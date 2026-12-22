@@ -136,7 +136,7 @@ fn pause_step_and_reset_use_the_same_lifecycle_clock() {
         control: "switch/left_bumper".into(),
         down: true,
     });
-    s.tick(1000.);
+    s.tick(1500.);
     let t = s.engine.lifecycle().unwrap();
     assert_eq!(t.progress(s.engine.now), 0.5);
     s.paused = true;

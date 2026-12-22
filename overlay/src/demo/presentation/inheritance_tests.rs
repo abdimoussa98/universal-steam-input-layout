@@ -19,7 +19,7 @@ fn cursor_cancellation_shows_the_exposed_modifier_binding() {
         };
         let mut e = Engine::new(layout);
         button(&mut e, primary, true);
-        e.advance_to(210);
+        e.advance_to(310);
         assert!(
             e.stack_titles()
                 .iter()
@@ -94,7 +94,7 @@ fn both_cursor_overlays_preserve_all_parent_labels_and_pad_inheritance() {
                 "right_trackpad"
             };
             let pad = e.pad_view(source, true);
-            e.advance_to(210);
+            e.advance_to(310);
             assert!(
                 e.stack_titles()
                     .iter()

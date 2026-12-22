@@ -9,7 +9,7 @@ ANALOG = set('''acceleration adaptive_threshold analog_emulation_duty_cycle_pct 
 custom_curve_exponent deadzone_enable_type flickstick_haptic_bump_per_angle
 flickstick_rotation_sensitivity friction gyro_natural_sensitivity gyro_precision_speed
 gyro_speed_deadzone gyro_to_2d_conversion_style gyro_vertical_horizontal_ratio
-mouse_move_threshold scroll_angle sensitivity sensitivity_vert_scale'''.split())
+mouse_move_threshold scroll_angle scroll_friction sensitivity sensitivity_vert_scale'''.split())
 PRESENTATION = {'button_dist', 'button_size', 'layer'}
 FEEDBACK = {'haptic_intensity', 'haptic_intensity_override'}
 ENTRY_SETTINGS = set('''activation_threshold chord_button delay_start double_tap_time
@@ -25,6 +25,7 @@ SIMPLIFIED = {
     'flickstick_haptic_bump_per_angle': 'Visual/audio ticks mark simulated threshold emissions, not physical haptic intervals.',
     'deadzone_enable_type': 'Browser deadzones use radial distance; Steam cross/ellipse variants are not modeled.',
     'scroll_angle': 'Uses tenths of a degree as a demo convention; exported units need Steam verification.',
+    'scroll_friction': 'A swipe fires once per touch: Steam\'s Momentum is not modeled, so 0 (Off) matches and Base\'s coasting swipe is approximated.',
 }
 
 

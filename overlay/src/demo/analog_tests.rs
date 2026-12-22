@@ -141,3 +141,35 @@ fn replay_and_slowdown_keep_identical_logical_events() {
     a.tick(190.);
     assert_eq!(a.engine.snapshot(), expected);
 }
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[test]
+fn edge_pad_click_holds_its_half_for_the_arrow_keys() {
+    for layout in Layout::catalog().unwrap() {
+        if layout.controller != "dse" {
+            continue;
+        }
+        for (x, key) in [(-1., "LEFT_ARROW"), (1., "RIGHT_ARROW")] {
+            let mut e = Engine::new(layout.clone());
+            let edge = |e: &mut Engine, position: [f64; 2], touching, click| {
+                e.input(&Input::Surface {
+                    source: "center_trackpad".into(),
+                    position,
+                    touching,
+                    click,
+                })
+            };
+            edge(&mut e, [0.3 * x, 0.], true, false);
+            e.advance_to(20);
+            edge(&mut e, [0.3 * x, 0.], true, true);
+            edge(&mut e, [0.9 * x, 0.], true, true);
+            assert!(e.output.down.contains(key), "{x}: {}", e.snapshot());
+            edge(&mut e, [0.3 * x, 0.], true, true);
+            edge(&mut e, [0.3 * x, 0.], true, false);
+            assert!(!e.held.iter().any(|c| c.ends_with("_trackpad_click")));
+            edge(&mut e, [0.3 * x, 0.], false, false);
+            e.advance_to(500);
+            assert!(e.output.down.is_empty(), "{}", e.snapshot());
+            assert_eq!(e.stack_titles(), ["Base"]);
+        }
+    }
+}

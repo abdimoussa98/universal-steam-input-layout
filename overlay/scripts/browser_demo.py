@@ -13,7 +13,7 @@ def run(browser):
     browser_bindings.slider(browser)
     browser_viewer.lifecycle(browser)
     state = browser.snapshot()
-    assert state['demo']['layout'] == 'ibex 1.2 · default', state
+    assert state['demo']['layout'] == 'ibex 1.3 · default', state
     assert state['demo']['timers'] == []
     browser.click('button_diamond/button_a')
     browser.wait(lambda: 'f' in browser.snapshot()['demo']['output']['text'], 'A must type its released-layout F binding')
@@ -75,7 +75,7 @@ def run(browser):
     for index in range(6):
         browser.click('layout')
         browser.click(f'layout:{index}')
-        expected = ['ibex 1.2', 'neptune 90.78', 'dse 1.2'][index // 2] + (' · alternative' if index % 2 else ' · default')
+        expected = ['ibex 1.3', 'neptune 90.79', 'dse 1.3'][index // 2] + (' · alternative' if index % 2 else ' · default')
         browser.wait(lambda: browser.snapshot()['demo']['layout'] == expected, 'selected layout rendered')
         assert browser.snapshot()['demo']['error'] is None
         browser_viewer.selected_layout(browser, index)
@@ -99,7 +99,7 @@ def run(browser):
 
 def hardware(browser):
     browser.click('layout'); browser.click('layout:0')
-    browser.wait(lambda: browser.snapshot()['demo']['layout'] == 'ibex 1.2 · default', 'HID layout selected')
+    browser.wait(lambda: browser.snapshot()['demo']['layout'] == 'ibex 1.3 · default', 'HID layout selected')
     browser.click('speed:1')
     browser.click('connect')
     browser.wait(lambda: browser.snapshot()['browser_connection']['connected'], 'WebHID connection')

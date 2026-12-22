@@ -19,11 +19,11 @@ def slider(browser):
     browser.wait(lambda: browser.snapshot()['scale'] == 7, 'slider drags to an intermediate speed')
     control = 'switch/left_bumper'
     browser.sequence([(0, control, 'mousedown', 0, 0),
-                      (700, control, 'mousemove', 0, 0),
+                      (1050, control, 'mousemove', 0, 0),
                       (0, control, 'mouseup', 0, 0)])
     frames = browser.js('return demoSequenceFrames')
     assert abs(frames[1]['timeline']['progress'] - .5) < .01, frames[1]['timeline']
-    assert abs(frames[1]['timeline']['remaining_ms'] - 700) <= 7
+    assert abs(frames[1]['timeline']['remaining_ms'] - 1050) <= 7
     browser.click('reset'); browser.click('speed:1')
     browser.wait(lambda: browser.snapshot()['scale'] == 1, 'slider returns to normal speed')
     print('PASS: draggable 1–10× slider supports intermediate speeds on the shared lifecycle clock', flush=True)
@@ -34,7 +34,7 @@ def inherited(browser, index):
     for scale in (1, 10):
         browser.click('reset'); browser.click(f'speed:{scale}')
         browser.sequence([(0, owner, 'mousedown', 0, 0),
-                          (210*scale, owner, 'mousemove', 0, 0)])
+                          (310*scale, owner, 'mousemove', 0, 0)])
         initial, held = browser.js('return demoSequenceFrames')
         assert any(t.endswith('Temp Cursor Gyro') for t in held['demo']['stack']), held['demo']['stack']
         for state in (initial, held):

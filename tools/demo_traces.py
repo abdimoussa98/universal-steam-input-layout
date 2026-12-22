@@ -37,6 +37,12 @@ def sequences():
         for direction in ('dpad_north', 'dpad_east', 'dpad_south', 'dpad_west'):
             yield f'{pad} double touch {direction}', [(0, pad+'/touch', True), (60, pad+'/touch', False),
                 (50, pad+'/touch', True), (0, pad+'/'+direction, True), (80, pad+'/'+direction, False), (0, pad+'/touch', False), (500, '', False)]
+    for half in ('left', 'right'):
+        # The Edge's arrow keys: Base mode-shifts the pad while a half's click switch is held (DSE 1.3).
+        click = f'switch/{half}_trackpad_click'
+        yield f'center_trackpad {half} half click arrows', [(0, 'center_trackpad/touch', True), (20, click, True),
+            (0, 'center_trackpad/click', True), (30, 'center_trackpad/dpad_west', True), (60, 'center_trackpad/dpad_west', False),
+            (0, 'center_trackpad/click', False), (0, click, False), (0, 'center_trackpad/touch', False), (500, '', False)]
     for bumper in ('switch/left_bumper', 'switch/right_bumper', 'left_trigger/edge', 'right_trigger/edge'):
         yield f'{bumper} concurrent chord and release', [(0, bumper, True), (60, 'button_diamond/button_a', True),
             (100, bumper, False), (300, 'button_diamond/button_a', False), (500, '', False)]

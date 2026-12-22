@@ -23,7 +23,7 @@ def lifecycle(browser):
         browser.click(f'speed:{scale}')
         control = 'switch/left_bumper'
         browser.sequence([(30, control, 'mousedown', 0, 0),
-                          (100*scale, control, 'mousemove', 0, 0),
+                          (150*scale, control, 'mousemove', 0, 0),
                           (0, control, 'mouseup', 0, 0),
                           (50*scale, control, 'mousemove', 0, 0),
                           (20*scale, control, 'mousedown', 0, 0),
@@ -34,7 +34,7 @@ def lifecycle(browser):
             'InitialHold', 'InitialHold', 'ReleaseWindow', 'ReleaseWindow',
             'SecondHold', 'Covered', None], [s['timeline'] for s in frames]
         assert abs(frames[1]['timeline']['progress'] - .5) < .01
-        assert abs(frames[1]['timeline']['remaining_ms'] - 100*scale) <= scale
+        assert abs(frames[1]['timeline']['remaining_ms'] - 150*scale) <= scale
         assert frames[-1]['timeline']['text'] == ''
         initial = frames[0]['targets']
         for state in frames:

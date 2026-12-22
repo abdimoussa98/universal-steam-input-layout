@@ -25,6 +25,8 @@ hold, release-window and second-hold phases.
   Explicit blocks and disabled sources remain blank.
 - Select **Touch** or **Click** for the pads, then drag. Touch is finger contact;
   Click adds a physical press. Left-pad swipes type keys in the output playground.
+  On DSE's whole pad, a click also holds the click switch of the half under the
+  thumb, which turns the pad into the arrow keys until the click is let go.
 - For right-pad circular scrolling, briefly touch and lift, touch the top/bottom
   within the release window, then circle. Clockwise scrolls down; reverse to go up.
   Both 150 ms windows stretch with the selected slowdown.
@@ -77,7 +79,11 @@ Digital execution follows the repository's documented simulator assumptions:
 ordered layer operations, inheritance/blocking, held-input rebinding, delayed
 and repeating activators, chord interruption, release ownership, mode shifts and
 the existing native Gamepad Long/Double Press exceptions. Generated reference
-traces run against both native Rust and WASM.
+traces run against both native Rust and WASM. One difference: the simulator
+lets a mode shift that Base holds answer through a layer whose pad group is in
+the mode Base's group is written in (assumption A81, unverified), and the demo
+keeps the mode barrier, so on DSE a pad click while the right stick turns gives
+no arrow key.
 
 Analog response remains a **browser approximation**, explicitly listed in
 Details. The JSON does not specify Steam's complete transfer functions/defaults.
@@ -127,7 +133,7 @@ Laptop checks also keep the gamepad, gyro and output preview on screen together;
 visible output and threshold-meter checks run against the real rendered app.
 The fixture does not change the packaged app or its layout timings.
 An additional Rust/WASM regression checks inheritance against the Python source
-layout audit for every declared layer: 2,650 family-chain stacks and 134,550
+layout audit for every declared layer: 2,642 family-chain stacks and 134,788
 binding lookups across the six bundled layouts. This covers binding ownership,
 explicit blocks, and mode barriers, not every timed or stale-stack combination.
 Regenerate its source-derived fixture with `python3 overlay/scripts/demo_inheritance.py`

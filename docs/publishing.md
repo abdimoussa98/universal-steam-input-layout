@@ -66,6 +66,15 @@ for delivery, or publishing it:
    git push origin main ibex-v1.1 neptune-v90.77 dse-v1.1
    ```
 
+9. **Bring the web demo to the new tags before that push.** With the tags made
+   locally, run `python3 -m tools.compile_demo`,
+   `python3 overlay/scripts/demo_inheritance.py` and `python3 -m tools.demo_traces`,
+   fix what the release changed in the demo's tests and checks
+   ([overlay/AGENTS.md](../overlay/AGENTS.md)), and commit that on top of the
+   tagged commit. The [Layout playground](../.github/workflows/overlay.yml)
+   workflow compares the committed catalog with the latest tags: without that
+   commit it fails, and the web image stays on the previous release.
+
 ## What the workflow does
 
 [release.yml](../.github/workflows/release.yml) runs on every pushed

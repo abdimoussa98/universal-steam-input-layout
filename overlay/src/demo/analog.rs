@@ -43,7 +43,13 @@ impl Engine {
             self.center_contact(source);
         }
         self.button(&format!("{source}/touch"), touching, false);
+        if click && !old.click {
+            self.half_click(source, position[0], true);
+        }
         self.button(&format!("{source}/click"), click, false);
+        if !click && old.click {
+            self.half_click(source, position[0], false);
+        }
         let (mode, settings, _) = self.effective(source);
         self.surface_directions(source, &mode, &settings);
         if touching && old.touching && mode == old.mode {
@@ -59,6 +65,24 @@ impl Engine {
         }
         if !touching && pad {
             self.clear_surface_edges(source);
+        }
+    }
+    /// The Edge's pad clicks as one button, and Steam also reports the half under the thumb as a switch:
+    /// pressed before the pad's click, released after it, as the Python scenarios do. Base mode-shifts the
+    /// pad to its arrow keys on those switches since DSE 1.3.
+    fn half_click(&mut self, source: &str, x: f64, down: bool) {
+        if source != "center_trackpad" {
+            return;
+        }
+        let side = if x < 0. { "left" } else { "right" };
+        for half in ["left", "right"] {
+            let control = format!("switch/{half}_trackpad_click");
+            let held = self.held.contains(&control);
+            if down && half == side && !held {
+                self.button(&control, true, false);
+            } else if !down && held {
+                self.button(&control, false, false);
+            }
         }
     }
     fn surface_edge(&mut self, source: &str) {
