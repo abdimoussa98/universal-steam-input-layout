@@ -19,6 +19,8 @@ concurrency:
   group: release
   cancel-in-progress: false
 
+# The jobs stay on Ubuntu 24.04: setup-python has no Python 3.9 for Ubuntu 26.04, which ubuntu-latest became
+# (the runs on ibex-v1.3, neptune-v90.79 and dse-v1.3, 2026-12-22, stopped there).
 env:
   VDF_EXTENSION_URL: https://open-vsx.org/api/pfwobcke/vscode-vdf/5.12.3/file/pfwobcke.vscode-vdf-5.12.3.vsix
   VDF_EXTENSION_SHA256: 8fd847e3f78e07dd3a4a45c9b9cba86d541b8afec629171735659533ed8d23c9
@@ -26,7 +28,7 @@ env:
 jobs:
   plan:
     name: Find the tags to publish
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       tags: ${{ steps.pending.outputs.tags }}
       commits: ${{ steps.pending.outputs.commits }}
@@ -50,7 +52,7 @@ jobs:
     name: Tests (${{ matrix.part }}) at ${{ matrix.commit }}
     needs: plan
     if: needs.plan.outputs.tags != '[]'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -101,7 +103,7 @@ jobs:
     name: Complete test evidence at ${{ matrix.commit }}
     needs: [plan, test]
     if: always() && !cancelled() && needs.plan.outputs.tags != '[]' && needs.plan.result == 'success'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -135,7 +137,7 @@ jobs:
     name: Publish
     needs: plan                   # not the tests: they run beside it (author, 2026-10-17)
     if: needs.plan.outputs.tags != '[]'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
         with:
