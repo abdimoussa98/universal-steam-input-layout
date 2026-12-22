@@ -48,6 +48,9 @@ It removes the stateful layer and everything above Base except `Gyro`.
 
 ## The flow
 
+The same flow and every stateful layer's ways in and out are drawn as state
+machines in [Stateful Layer Diagrams](Stateful%20Layer%20Diagrams.md).
+
 ```
 Base: menu button press
   └─ Menu Entry Point ................... (1) decides where the clicks lead

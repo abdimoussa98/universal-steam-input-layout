@@ -15,6 +15,7 @@ controller/source boundaries and local/CI validation.
 | [Delay Timers and Repeat Rates](../resources/Delay%20Timers%20and%20Repeat%20Rates.md) | Layer removals accelerating held repeats, inconsistent delay resets, and immediate firing after rapid add/remove transitions; why timing must not carry mission-critical behavior |
 | [Layout Vocabulary](../resources/Layout%20Vocabulary.md) | Hold / Tap, then hold timed gestures, button overlays, owning layers, interaction stacks and recovery terminology |
 | [Stateful Layer Transitions](../resources/Stateful%20Layer%20Transitions.md) | The menu-plus-stick-click gesture map, Entry Points, stick guards and transition layers every stateful layer goes through. Built in 90.10 |
+| [Stateful Layer Diagrams](../resources/Stateful%20Layer%20Diagrams.md) | Mermaid state machines for the ways into and out of every stateful layer, checked against Ibex 1.3 |
 | [Cleanup Functions](../resources/Cleanup%20Functions.md) | The kinds of cleanup and their terms. A draft; where it differs from R127 to R132, the rules are right |
 | [Steam Input JSON Structure](../resources/Steam%20Input%20JSON%20Structure.md) | JSON format, binding execution order, and the sections below |
 | [Neptune Chorded Button Ids](../resources/Neptune%20Chorded%20Button%20Ids.md) | The `chord_button` ID and mask bit of each Deck button. `neptune_chord_ids.json` and `.vdf` are its probe layout |
