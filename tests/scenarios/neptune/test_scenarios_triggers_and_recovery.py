@@ -114,10 +114,10 @@ class TriggersAndRampUp(ScenarioCase):
             pad.hold("L1", "R1").wait(50).let_go("R1", "L1").wait(300)
             self.assertEqual(pad.stack, pad.layers("Base", "Gyro"))
         for pad in self.each():
-            pad.hold("L1", "R1").wait(250).let_go("R1", "L1").wait(300)      # past 200 ms
+            pad.hold("L1", "R1").wait(350).let_go("R1", "L1").wait(300)      # past 300 ms (200 until Ibex 1.3)
             self.assertEqual(pad.stack, pad.layers("Base"))
         for pad in self.each():                                              # right after an interrupted attempt
-            pad.hold("L1", "R1").wait(100).let_go("R1").hold("R1").wait(250).let_go("R1", "L1").wait(300)
+            pad.hold("L1", "R1").wait(100).let_go("R1").hold("R1").wait(350).let_go("R1", "L1").wait(300)
             self.assertFalse([t for t in pad.stack if "Modifier" in t or "Cover" in t])
 
     @scenario("Default trigger reference match DT2", rests=("A11",), variants=("default",))

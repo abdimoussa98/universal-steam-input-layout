@@ -109,7 +109,9 @@ class CursorGyro(ScenarioCase):
             for pad in self.each():
                 enter(pad).mark().hold(menu).wait(50)
                 self.assertEqual(pad.top, ENTRY_POINT[menu])
-                self.assertTrue(pad.gyro_off())                                 # the pointer stops while a menu button is held
+                # Until Ibex 1.3 the pointer stopped while a menu button was held. Since then only the Fn layers
+                # turn the gyro off (R142): the Entry Point leaves it to the cursor under it.
+                self.assertFalse(pad.gyro_off())
                 pad.let_go(menu).wait(400)
                 self.assertEqual((pad.stack, pad.typed()), (pad.layers(*HOME), [key]))
 

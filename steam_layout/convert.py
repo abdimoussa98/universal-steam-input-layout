@@ -7,9 +7,12 @@ that controller's rules, one function each below, and never edited by hand (Laye
     R180  dse      `header`: the Edge's Steam names; the gyro style stays Player Space
     R181  dse      `swap_grips`: L4 with L5, R4 with R5
     R183  dse      `whole_pad`: the left pad's role goes to the whole touchpad, with six CTP: layers
+    R183  dse      `arrow_shift`: since DSE 1.3 the click mode-shifts the whole pad to the arrow keys; the two CTP:
+                   click layers can no longer be reached and go by R178 (f)
     R182  dse      `drop_absent`: no stick touch (R178 a to e), and no right pad (R183)
     R184  dse      `mute`: the mute button is the middle mouse button
-    R185  dse      `gyro_always_on`: no gyro enable mask in `Gyro` and its modifiers; Base keeps its own
+    R185  dse      `gyro_always_on`: no gyro enable mask in `Gyro` and its modifiers; `base_gyro`: since DSE 1.3
+                   Base's mask is the old Edge layouts' (Start and Select), with Steam's default Any/All
     R178  all      `delete_unreachable`: (f) a layer the layout can no longer reach goes, with every command naming it
 
     data, report = convert.convert(ibex, "dse", "default", "1.0")          # a new dict; `ibex` is not changed
@@ -325,6 +328,65 @@ def rename_commands(data, renames):
             entry["bindings"]["binding"] = new if isinstance(binding, list) else new[0]
 
 
+# --- R183: the arrow keys, a mode shift of the whole pad --------------------------------------------
+
+ARROWS_LAYER, CLICK_ENTRY = "CTP: Arrow Keys", "CTP: Click Entry Point"
+ARROWS = ("dpad_north", "dpad_south", "dpad_east", "dpad_west")
+HALF_CLICKS = ("left_trackpad_click", "right_trackpad_click")   # switches: on the Edge, the touchpad's two halves
+CLICK_BUMP = {"haptic_intensity": "3"}                         # the High bump CTP: Arrow Keys's click gave
+
+
+def arrow_shift(data, report):
+    """The arrow keys are a mode shift: Base's whole-pad mode-shift slot becomes `CTP: Arrow Keys`'s arrow D-pad,
+    with no layer command, and Base's switches bind both pad-half clicks to shift the whole pad to it. Every add of
+    `CTP: Click Entry Point` goes, so both CTP: click layers can no longer be reached and R178 (f) deletes them.
+    Returns the mode-shift group's id."""
+    cm = data["controller_mappings"]
+    names = titles(data)
+    groups = {group["id"]: group for group in cm["group"]}
+    presets = {names[preset["name"]]: preset for preset in cm["preset"]}
+    (model,) = [groups[gid] for gid, state in presets[ARROWS_LAYER]["group_source_bindings"].items()
+                if state == "center_trackpad active"]
+    base = cm["preset"][0]
+    slots = [gid for gid, state in base["group_source_bindings"].items()
+             if state == "center_trackpad inactive modeshift"]
+    if len(slots) != 1:
+        raise ValueError(f"Base has {len(slots)} whole-pad mode-shift slots")
+    shift = groups[slots[0]]
+    arrows = {}
+    for name in ARROWS:
+        press = model["inputs"][name]["activators"]["Full_Press"]
+        if any(COMMAND.search(a) for a in actions(press)):
+            raise ValueError(f"{ARROWS_LAYER} {name}: the arrow's press has a layer command")
+        arrows[name] = {"activators": {"Full_Press": copy.deepcopy(press)}, "disabled_activators": {}}
+    shift.update({"mode": model["mode"], "inputs": arrows,
+                  "settings": {k: v for k, v in (model.get("settings") or {}).items() if k != "layer"}})
+    (switch,) = [groups[gid] for gid, state in base["group_source_bindings"].items() if state == "switch active"]
+    for name in HALF_CLICKS:
+        switch.setdefault("inputs", {})[name] = {
+            "activators": {"Full_Press": {"bindings": {"binding": f"mode_shift center_trackpad {shift['id']}"},
+                                          "settings": dict(CLICK_BUMP)}},
+            "disabled_activators": {}}
+    stripped = []
+    for group in cm["group"]:
+        for name, value in list((group.get("inputs") or {}).items()):
+            def keep(kind, entry, group=group, name=name):
+                listed = actions(entry)
+                left = [a for a in listed if ("add_layer", CLICK_ENTRY) not in COMMAND.findall(a)]
+                if len(left) == len(listed):
+                    return True
+                stripped.append(f"group {group['id']} {name} {kind}")
+                if not left:
+                    return False                      # the bind only added the Click Entry Point
+                entry["bindings"]["binding"] = left if len(left) > 1 else left[0]
+                return True
+            if not keep_activators(value, keep):
+                del group["inputs"][name]
+    report.add("R183", f"the arrow keys are a mode shift to group {shift['id']} on {', '.join(HALF_CLICKS)}; "
+                       f"{len(stripped)} adds of {CLICK_ENTRY} gone")
+    return shift["id"]
+
+
 # --- R182 (R178 a to e): absent inputs ---------------------------------------------------------
 
 def drop_absent(data, controller, report):
@@ -407,6 +469,19 @@ def gyro_always_on(data):
     return changed
 
 
+def base_gyro(data, mask):
+    """Base's gyro enable mask is `mask`, with Steam's default Any/All (no `requireany_or_all` key), as the old Edge
+    layouts had it (author, 2026-12-21). Returns the mask it replaced."""
+    base = data["controller_mappings"]["preset"][0]
+    groups = {group["id"]: group for group in data["controller_mappings"]["group"]}
+    (gid,) = [gid for gid, state in base["group_source_bindings"].items() if state == "gyro active"]
+    settings = groups[gid].setdefault("settings", {})
+    before = settings.get(MASK)
+    settings[MASK] = mask
+    settings.pop(ANY_OR_ALL, None)
+    return before
+
+
 # --- R178 (f): layers that can no longer be reached ---------------------------------------------
 
 def reachable(data):
@@ -487,12 +562,17 @@ def convert(ibex, name, variant, version):
         report.add("R181", f"the grips trade places in {swap_grips(data, controller)} groups")
     if controller.whole_pad:
         whole_pad(data, report)                                                        # R183
+    if controller.arrow_shift:
+        arrow_shift(data, report)                                                      # R183, since DSE 1.3
     dropped = drop_absent(data, controller, report)                                    # R182, R178 (a) to (e)
     if controller.absent or controller.absent_sources:
         report.add("R182", f"{dropped} activators on absent inputs dropped")
     if controller.mute:
         mute(data, controller)                                                         # R184
     always = gyro_always_on(data) if controller.always_gyro else []                    # R185
+    if controller.base_gyro_mask:
+        replaced = base_gyro(data, controller.base_gyro_mask)                          # R185, since DSE 1.3
+        report.add("R185", f"Base's gyro mask {controller.base_gyro_mask} (was {replaced}), Steam's default Any/All")
     report.add("R179" if name == "neptune" else "R180",
                f"gyro style {controller.gyro_style} in {gyro_style(data, controller.gyro_style)} groups")
     gone = delete_unreachable(data, report)                                            # R178 (f)

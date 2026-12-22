@@ -17,6 +17,10 @@ Author direction, 2026-09-30:
   no touch: a second tap north or south goes to Circular Scroll, and anywhere
   else stays in mouse mode.
 
+The window's swipe group keeps a `scroll_friction` it already has: since Ibex 1.3 every swipe override states
+Scroll Wheel Mode Off, so a swipe types its key once (the Ibex 1.3 builder sets it; R172). Older builds have none
+and are unchanged.
+
 On the DualSense Edge the whole pad, `center_trackpad`, has the left pad's role and there is no right
 pad (R183): the left pad's part applies to the whole pad and the right pad's part is left out.
 
@@ -29,6 +33,7 @@ from ..model import TARGET, Layout, actions, always_on_layers, bindings
 EMPTY = "controller_action empty_binding, , "
 SWIPES = ("dpad_west", "dpad_east", "dpad_north", "dpad_south")
 SWIPE_LAYER = "LTP: Entry Point"
+MOMENTUM = "scroll_friction"        # Directional Swipe's Scroll Wheel Mode; 0 is Off (A79)
 
 
 def cleared():
@@ -76,7 +81,10 @@ def fix(data):
         for direction, (key, settings) in keys.items():
             inputs[direction] = {"activators": {"Full_Press": {"bindings": {"binding": key}, "settings": settings}},
                                  "disabled_activators": {}}
-        wanted = {"mode": base["mode"], "settings": {"layer": "1", **base.get("settings", {})}, "inputs": inputs}
+        settings = {"layer": "1", **base.get("settings", {})}
+        if MOMENTUM in (left.get("settings") or {}):          # the window's own Scroll Wheel Mode stays (Ibex 1.3)
+            settings[MOMENTUM] = left["settings"][MOMENTUM]
+        wanted = {"mode": base["mode"], "settings": settings, "inputs": inputs}
         if any(left.get(k) != v for k, v in wanted.items()):
             if left["mode"] != "disabled" and left["mode"] != base["mode"]:
                 raise ValueError(f"{title}: unexpected left pad mode {left['mode']}")

@@ -4,6 +4,10 @@ Fixture responsibility: contracts/neptune. See docs/testing.md and tests/test-ma
 """
 from tests.support.fixtures.menu_base_chords import *
 
+# Base's gyro deadzone and precision speed since 90.79 (author, 2026-12-21: 0.18 and 0.54 deg/s, in hundredths)
+BASE_GYRO_1_3 = {'gyro_speed_deadzone': '18', 'gyro_precision_speed': '54'}
+
+
 class MenuBaseChords(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -24,7 +28,8 @@ class MenuBaseChords(unittest.TestCase):
                     actual, reference = layout.active(new)['gyro'], self.reference.active(old)['gyro']
                     self.assertEqual(actual['mode'], reference['mode'])
                     # The gyro style is each controller's own since 90.75 (R179); test_controllers checks it.
-                    self.assertEqual(without_gyro_style(actual['settings']), without_gyro_style(reference['settings']))
+                    wanted = {**reference['settings'], **(BASE_GYRO_1_3 if name == 'Base' else {})}
+                    self.assertEqual(without_gyro_style(actual['settings']), without_gyro_style(wanted))
                     self.assertEqual(actual.get('inputs', {}), reference.get('inputs', {}))
 
 

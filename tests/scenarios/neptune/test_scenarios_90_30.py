@@ -117,18 +117,18 @@ class PadWindow(ScenarioCase):
 class NoCoverResets(ScenarioCase):
     @scenario("90.30 T1", rests=("A13", "A16"))
     def test_a_pad_touch_no_longer_postpones_a_hold(self):
-        holds = (("L1", "L1: Temp Cursor Gyro"), ("Select", "Menu Left: Fn Layer"))
-        for button, lands in holds:
+        holds = (("L1", "L1: Temp Cursor Gyro", 300), ("Select", "Menu Left: Fn Layer", 200))   # 300 ms since Ibex 1.3
+        for button, lands, ms in holds:
             for first in ("hold", "touch"):
                 for gap in (10, 60, 120, 190):
                     for pad in self.each():
                         if first == "hold":
-                            pad.hold(button).wait(gap).touch("RP").wait(199 - gap)
+                            pad.hold(button).wait(gap).touch("RP").wait(ms - 1 - gap)
                         else:
-                            pad.touch("RP").wait(gap).hold(button).wait(199)
+                            pad.touch("RP").wait(gap).hold(button).wait(ms - 1)
                         self.assertTrue(pad.lacks(lands))
                         pad.wait(2)
-                        self.assertTrue(pad.has(lands), (button, first, gap))     # 200 ms after the press, every time
+                        self.assertTrue(pad.has(lands), (button, first, gap))     # its time after the press, every time
 
     @scenario("90.30 T2", rests=("A16",))
     def test_the_tap_covers_still_come_at_150_ms_and_a_short_touch_still_opens_the_window(self):

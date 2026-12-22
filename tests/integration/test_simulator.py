@@ -43,10 +43,10 @@ class WalkCrossCheck(unittest.TestCase):
                     s = self.compare(layout, n, [
                         ((*first, entry, "hold the first side"), ("press", first)),
                         ((*second, "chord", "hold the second side"), ("press", second)),
-                        ((*second, "chord", "200 ms: the combined cover"), ("wait", 200)),
+                        ((*second, "chord", "300 ms: the combined cover"), ("wait", 300)),   # 200 until 90.79
                         ((*first, "release", "let go of the first"), ("release", first)),
                         ((*first, "chord", "press it again"), ("press", first)),
-                        ((*first, "chord", "200 ms: the combined cover"), ("wait", 200)),
+                        ((*first, "chord", "300 ms: the combined cover"), ("wait", 300)),
                         ((*second, "release", "let go of the second"), ("release", second)),
                         ((*first, "release", "let go of the first"), ("release", first))])
                     self.assertEqual(s.stack, n.base)

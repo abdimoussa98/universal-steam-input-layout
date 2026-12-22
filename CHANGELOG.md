@@ -7,6 +7,48 @@ Steam Deck and `dse` the DualSense Edge. Pushing the tag
 ([publishing](docs/publishing.md)). A conversion's section names the Ibex
 release it is made from, as `From ibex <version>.`
 
+## dse 1.3
+
+From ibex 1.3, with the Ibex changes below and two of the Edge's own
+([record](findings/2026-12-21-layout-fixes/README.md)). Not yet checked on an
+Edge.
+
+- **The arrow keys are a mode shift.** A click on either half of the touchpad
+  switches the whole pad to the four arrow keys while it is held: a click at
+  the edge gives that direction's arrow with one bump, and a click in the
+  centre gives nothing. `CTP: Click Entry Point` and `CTP: Arrow Keys` are
+  gone (72 layers). Once the click is let go the pad swipes again, so bring
+  the thumb back from the edge before letting go: at the edge, the swipe under
+  it may type its key.
+- **Base's gyro mask is the old Edge layouts' one:** Start or Select. Held,
+  they aim the gyro until their Fn layer comes in, after 200 ms; a double tap
+  and hold, which brings no Fn, aims it for as long as it is held. `Gyro`
+  stays always on.
+
+## neptune 90.79
+
+From ibex 1.3: the same five changes (see ibex 1.3). Not yet checked on the
+Deck.
+
+## ibex 1.3
+
+Five fixes from the author's list of 2026-12-21
+([record](findings/2026-12-21-layout-fixes/README.md)):
+
+- **A swipe in a window or menu layer types its key once.** The 22 layers
+  whose left pad types Escape, Enter, Tab and Backspace straight from a swipe
+  have Momentum off, so the swipe doesn't coast. Base's swipe keeps it.
+- **The right stick keeps its speed with a modifier held.** The four modifier
+  layers that set it to 75 now leave it to the layer under it, Base's 150.
+- **A modifier's hold takes 300 ms,** where it took 200: a bumper (or
+  trigger, in the alternative layout) let go within 300 ms is a tap, and
+  rocking the bumpers faster than that counts as quick taps. The Steering
+  stick modifiers keep their 200.
+- **Only the Fn layers turn the gyro off.** A menu button held, tapped or
+  double-tapped leaves the gyro to the layer under it until Fn comes in.
+- **Base's gyro:** speed deadzone 0.18 °/s and precision speed 0.54 °/s,
+  where they were 0 and 3 °/s.
+
 ## dse 1.2
 
 From ibex 1.2: the menu button's half-second hold works again after a stick

@@ -32,6 +32,8 @@ class ConversionTests(unittest.TestCase):
         for variant in controllers.VARIANTS:
             model, made = self.ibex_layouts[variant], self.dse_layouts[variant]
             for old, new in convert.WHOLE_PAD_LAYERS.items():
+                if new in (convert.CLICK_ENTRY, convert.ARROWS_LAYER):
+                    continue                    # gone since DSE 1.3: the click is a mode shift (R183)
                 with self.subTest(variant, layer=new):
                     self.assertEqual(differences(model, old, made, new), [])
 
@@ -40,10 +42,11 @@ class ConversionTests(unittest.TestCase):
             layout = self.dse_layouts[variant]
             titles = list(layout.presets)
             with self.subTest(variant):
-                self.assertEqual(len(titles), 75)
+                self.assertEqual(len(titles), 73)           # 75 until DSE 1.2: the two CTP: click layers went
                 self.assertFalse([t for t in titles if t.startswith(("LST:", "RST:", "LTP:", "RTP:"))])
                 self.assertEqual(sorted(t for t in titles if t.startswith("CTP:")),
-                                 sorted(convert.WHOLE_PAD_LAYERS.values()))
+                                 sorted(set(convert.WHOLE_PAD_LAYERS.values())
+                                        - {convert.CLICK_ENTRY, convert.ARROWS_LAYER}))
                 states = [s for p in layout.presets.values() for s in p["group_source_bindings"].values()]
                 self.assertFalse([s for s in states if s.split(" ")[0] in ("left_trackpad", "right_trackpad")])
                 for title, preset in layout.presets.items():
@@ -59,7 +62,7 @@ class ConversionTests(unittest.TestCase):
                             for op, target in layout.layer_ops(entry):
                                 self.assertIn(target, layout.presets, f"{title} {name} names a deleted layer")
                 cm = data["controller_mappings"]
-                self.assertEqual((cm["controller_type"], cm["title"].rsplit(" :: ", 1)[-1]), ("controller_ps5_edge", "1.2"))
+                self.assertEqual((cm["controller_type"], cm["title"].rsplit(" :: ", 1)[-1]), ("controller_ps5_edge", "1.3"))
 
     def test_mute_and_gyro_on_the_edge(self):                                            # R184, R185, R180
         for variant, data in self.dse.items():
@@ -74,10 +77,10 @@ class ConversionTests(unittest.TestCase):
                 self.assertEqual(len(gyros), 9)                       # the two Temporary Gyro layers are gone
                 masked = {t for t, g in gyros.items() if "gyro_ratchet_button_mask" in g["settings"]}
                 self.assertEqual(masked, {"Base"})
-                # Base keeps its mask, with the stick touches dropped: each needs that stick's deflection too (R178 d)
-                self.assertEqual((gyros["Base"]["settings"]["gyro_ratchet_button_mask"],
-                                  gyros["Base"]["settings"]["gyro_ratchet_button_requireany_or_all"]),
-                                 (str(1 << 12 | 1 << 14 | 1 << 30 | 1 << 31), "1"))
+                # Since DSE 1.3 Base's mask is the old Edge layouts': Start and Select, Steam's default Any/All
+                # (author, 2026-12-21). Until 1.2 it was Ibex's with the stick touches dropped (R178 d).
+                self.assertEqual(gyros["Base"]["settings"]["gyro_ratchet_button_mask"], str(1 << 12 | 1 << 14))
+                self.assertNotIn("gyro_ratchet_button_requireany_or_all", gyros["Base"]["settings"])
                 for g in gyros.values():
                     self.assertEqual(g["settings"]["gyro_to_2d_conversion_style"], "4")
                 self.assertEqual(layout.active("Gyro Off Ramp Up")["gyro"]["mode"], "disabled")

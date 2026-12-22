@@ -5,7 +5,9 @@ plans/2026-10-15-controller-dirs-and-release-pipeline.md, part 4. Each runs on t
 (`self.each(controller="dse")`); the layers they reach count for the Edge, not for Neptune.
 
 - The whole pad, `CP`, has the left pad's gestures: a swipe adds a key layer whose touch types the key, a click on
-  the ring gives that direction's arrow key, and a click in the centre gives nothing (R183).
+  the ring gives that direction's arrow key, and a click in the centre gives nothing (R183). Since 1.3 the click
+  is Base's mode shift of the whole pad to an arrow-key D-pad, on either half's click switch (A80); E2 to E4
+  were rewritten for it, where they used the click layers 1.3 deleted.
 - The mute button is the middle mouse button (R184).
 - `Gyro` and its modifiers have no gyro enable button: there the gyro aims with both sticks centred, and
   `Gyro Off Ramp Up` turns it off. Base keeps its own (R185).
@@ -16,13 +18,14 @@ plans/2026-10-15-controller-dirs-and-release-pipeline.md, part 4. Each runs on t
 import unittest
 
 from steam_layout.flow_model import chord_condition
-from tests.scenario import ScenarioCase, scenario
+from tests.scenario import DIRECTIONS as ARROW_PARTS, ScenarioCase, scenario
 
 CP = "center_trackpad"
 SWIPES = {"CTP: Escape": ("left", "dpad_west", "ESCAPE"), "CTP: Enter": ("right", "dpad_east", "RETURN"),
           "CTP: Tab": ("up", "dpad_north", "TAB"), "CTP: Backspace": ("down", "dpad_south", "BACKSPACE")}
 ARROWS = {"left": "LEFT_ARROW", "right": "RIGHT_ARROW", "up": "UP_ARROW", "down": "DOWN_ARROW"}
-PAD_LAYERS = {"CTP: Click Entry Point", "CTP: Arrow Keys", *SWIPES}
+HALVES = ("left_trackpad_click", "right_trackpad_click")
+HOMES = (None, ("Base", "Gyro"), ("Base", "Steering"), ("Base", "Cursor Gyro"))   # E2's start stacks
 
 
 def swipe(pad, part):
@@ -33,8 +36,19 @@ def swipe(pad, part):
     return pad.wait(60)
 
 
-def on_pad(pad):
-    return {title for title in pad.names() if title in PAD_LAYERS}
+def click(pad, half):
+    """The thumb lands in the centre of the whole pad and clicks it, on one half: the half's switch and the
+    pad's click."""
+    pad.touch("CP").wait(20)
+    pad.sim.press(("switch", half))
+    pad.sim.press((CP, "click"))
+    return pad.wait(30)
+
+
+def let_go(pad, half):
+    pad.sim.release((CP, "click"))
+    pad.sim.release(("switch", half))
+    return pad.lift("CP")
 
 
 def gyro_aims(pad):
@@ -62,38 +76,57 @@ class WholePad(ScenarioCase):
                 pad.lift("CP").wait(100)
                 self.assertEqual(pad.names(), ("Base",))
 
-    @scenario("dse 1.0 E2", rules=("R183",), rests=("A5", "A6", "A10", "A76"), controller="dse")
+    @scenario("dse 1.0 E2", rules=("R183",), rests=("A10", "A76", "A80"), controller="dse")
     def test_a_click_on_the_ring_gives_that_directions_arrow_key(self):
-        for where, arrow in ARROWS.items():
+        """Since 1.3 the click is Base's mode shift of the whole pad, on the half's switch (A80). The thumb leaves
+        the ring before the click lets go: the shift ends with the click, and a direction still held then is
+        Base's swipe again, which the simulator fires (the old click layers stayed until the thumb lifted; an
+        Edge check in findings/2026-12-21-layout-fixes/). The shift is Base's, so it answers only where no layer
+        above has a group of its own for the pad: in `Gyro`, `Steering` and `Cursor Gyro` as in Base, where the
+        click layers of 1.0 to 1.2 gave the arrows too."""
+        for start in HOMES:
+            home = start or ("Base",)
+            for half in HALVES:
+                for where, arrow in ARROWS.items():
+                    for pad in self.each(start=start, controller="dse"):
+                        click(pad, half)
+                        pad.sim.press((CP, "edge"))
+                        pad.sim.press((CP, ARROW_PARTS[where]))
+                        pad.wait(150)
+                        self.assertEqual(pad.names(), home, "no layer: the arrows are a mode shift")
+                        self.assertEqual(pad.typed(), [arrow], (start, half, where))
+                        pad.sim.release((CP, ARROW_PARTS[where]))
+                        pad.sim.release((CP, "edge"))
+                        let_go(pad, half).wait(100)
+                        self.assertEqual(pad.names(), home)
+                        self.assertEqual(pad.typed(), [arrow], "the shift ends with the click")
+
+    @scenario("dse 1.0 E3", rules=("R183",), rests=("A10", "A76", "A80"), controller="dse")
+    def test_a_click_in_the_centre_gives_nothing(self):
+        for half in HALVES:
             for pad in self.each(controller="dse"):
-                pad.press_pad("CP", where).wait(200)
-                self.assertEqual(on_pad(pad), {"CTP: Arrow Keys"})
-                self.assertEqual(pad.typed(), [arrow])
-                pad.let_go_pad("CP").wait(100)
+                click(pad, half).wait(200)
+                self.assertEqual(pad.typed(), [], "no middle click and no Caps Lock")
+                self.assertEqual(pad.names(), ("Base",))
+                let_go(pad, half).wait(100)
                 self.assertEqual(pad.names(), ("Base",))
 
-    @scenario("dse 1.0 E3", rules=("R183",), rests=("A5", "A10", "A76"), controller="dse")
-    def test_a_click_in_the_centre_gives_nothing(self):
-        for pad in self.each(controller="dse"):
-            pad.press_pad("CP", "centre").wait(200)
-            self.assertEqual(pad.typed(), [], "no middle click and no Caps Lock")
-            self.assertEqual(on_pad(pad), {"CTP: Click Entry Point"})
-            pad.let_go_pad("CP").wait(100)
-            self.assertEqual(pad.names(), ("Base",))
-
-    @scenario("dse 1.0 E4", rules=("R183",), rests=("A5", "A6", "A76"), either=("A9",), controller="dse")
+    @scenario("dse 1.0 E4", rules=("R183",), rests=("A6", "A76", "A80"), either=("A9",), controller="dse")
     def test_a_click_in_a_key_layer_ends_it_and_goes_on_to_the_arrow_keys(self):
+        """The half's switch goes down before the pad's click: the simulator can't press the two at once, and
+        with the click first the key layer's removal shows Base's swipe again before the shift is held (the
+        Edge check in findings/2026-12-21-layout-fixes/)."""
         for layer, (where, part, key) in SWIPES.items():
             for pad in self.each(controller="dse"):
                 swipe(pad, part)
+                pad.sim.press(("switch", HALVES[0]))
                 pad.sim.press((CP, "click"))
                 pad.wait(150)
                 self.assertTrue(pad.lacks(layer), "the click removes the key layer")
-                self.assertTrue(pad.has("CTP: Arrow Keys"), "Base's click carried on, at the ring")
-                self.assertEqual(pad.typed(), [key, ARROWS[where]])
+                self.assertEqual(pad.typed(), [key, ARROWS[where]], "Base's shift answers the held direction")
                 pad.sim.release((CP, part))
-                pad.sim.release((CP, "click"))
-                pad.lift("CP").wait(150)
+                pad.sim.release((CP, "edge"))
+                let_go(pad, HALVES[0]).wait(150)
                 self.assertEqual(pad.names(), ("Base",))
 
 

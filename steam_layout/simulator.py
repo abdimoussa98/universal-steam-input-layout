@@ -172,16 +172,16 @@ class Simulator:
         return found
 
     def _mode_shifts(self):
-        """{(layer, control): (source, group id)}: a Regular Press in an action layer that mode-shifts a source.
+        """{(layer, control): (source, group id)}: a Regular Press in a layer or the action set that mode-shifts a
+        source.
 
         While that layer answers the held control, the layer's own group for the source is swapped for the
-        target group (A34, A70). A layer above with its own group for the source is not reached. The Base
-        set's mode shifts stay unsupported.
+        target group (A34, A70). A layer above with its own group for the source is not reached. The action
+        set's mode shifts are modelled since DSE 1.3, whose arrow keys are one (R183, A80): until then they were
+        unsupported, and the only ones, Base's pad-touch shifts of the D-pad and face buttons, bind Base's own keys.
         """
         found = {}
         for title in self.layout.presets:
-            if title == self.base:
-                continue
             for source, group in self.layout.active(title).items():
                 for name, value in group.get("inputs", {}).items():
                     for kind, raw in entries(value.get("activators", {})):

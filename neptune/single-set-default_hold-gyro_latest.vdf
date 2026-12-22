@@ -2,7 +2,7 @@
 {
 	"version"				"3"
 	"revision"				"12896"
-	"title"					"single-set-default :: always-gyro :: 90.78"
+	"title"					"single-set-default :: always-gyro :: 90.79"
 	"description"			"WASD movement, gyro aiming, right-stick turn assist, and circular trackpad scrolling. L2/R2: mouse buttons; L1/R1: modifiers. Includes Fn controls, Steering, Cursor Gyro, and Gamepad modes."
 	"creator"				"76561198079670632"
 	"progenitor"			""
@@ -1616,7 +1616,6 @@
 		"settings"
 		{
 			"layer"						"1"
-			"sensitivity"				"75"
 			"edge_binding_invert"		"0"
 		}
 	}
@@ -2471,7 +2470,6 @@
 		"settings"
 		{
 			"layer"						"1"
-			"sensitivity"				"75"
 			"edge_binding_invert"		"0"
 		}
 	}
@@ -3426,8 +3424,8 @@
 			"flickstick_rotation_sensitivity"			"3853"
 			"gyro_vertical_horizontal_ratio"			"200"
 			"gyro_to_2d_conversion_style"				"2"
-			"gyro_speed_deadzone"						"0"
-			"gyro_precision_speed"						"300"
+			"gyro_speed_deadzone"						"18"
+			"gyro_precision_speed"						"54"
 			"gyro_ratchet_button_mask"					"211109453778944"
 			"gyro_ratchet_button_requireany_or_all"		"1"
 		}
@@ -6967,8 +6965,9 @@
 		"description"		""
 		"settings"
 		{
-			"layer"				"1"
-			"sensitivity"		"50"
+			"layer"					"1"
+			"sensitivity"			"50"
+			"scroll_friction"		"0"
 		}
 		"inputs"
 		{
@@ -7144,8 +7143,9 @@
 		"description"		""
 		"settings"
 		{
-			"layer"				"1"
-			"sensitivity"		"50"
+			"layer"					"1"
+			"sensitivity"			"50"
+			"scroll_friction"		"0"
 		}
 		"inputs"
 		{
@@ -7992,8 +7992,9 @@
 		"description"		""
 		"settings"
 		{
-			"layer"				"1"
-			"sensitivity"		"50"
+			"layer"					"1"
+			"sensitivity"			"50"
+			"scroll_friction"		"0"
 		}
 		"inputs"
 		{
@@ -8225,8 +8226,9 @@
 		"description"		""
 		"settings"
 		{
-			"layer"				"1"
-			"sensitivity"		"50"
+			"layer"					"1"
+			"sensitivity"			"50"
+			"scroll_friction"		"0"
 		}
 		"inputs"
 		{
@@ -9187,8 +9189,9 @@
 		"description"		""
 		"settings"
 		{
-			"layer"				"1"
-			"sensitivity"		"50"
+			"layer"					"1"
+			"sensitivity"			"50"
+			"scroll_friction"		"0"
 		}
 		"inputs"
 		{
@@ -10084,8 +10087,9 @@
 		"description"		""
 		"settings"
 		{
-			"layer"				"1"
-			"sensitivity"		"50"
+			"layer"					"1"
+			"sensitivity"			"50"
+			"scroll_friction"		"0"
 		}
 		"inputs"
 		{
@@ -10264,8 +10268,9 @@
 		"description"		""
 		"settings"
 		{
-			"layer"				"1"
-			"sensitivity"		"50"
+			"layer"					"1"
+			"sensitivity"			"50"
+			"scroll_friction"		"0"
 		}
 		"inputs"
 		{
@@ -11079,61 +11084,6 @@
 	}
 	"group"
 	{
-		"id"				"1200"
-		"mode"				"disabled"
-		"name"				""
-		"description"		""
-		"settings"
-		{
-			"layer"		"1"
-		}
-	}
-	"group"
-	{
-		"id"				"1201"
-		"mode"				"disabled"
-		"name"				""
-		"description"		""
-		"settings"
-		{
-			"layer"		"1"
-		}
-	}
-	"group"
-	{
-		"id"				"1202"
-		"mode"				"disabled"
-		"name"				""
-		"description"		""
-		"settings"
-		{
-			"layer"		"1"
-		}
-	}
-	"group"
-	{
-		"id"				"1203"
-		"mode"				"disabled"
-		"name"				""
-		"description"		""
-		"settings"
-		{
-			"layer"		"1"
-		}
-	}
-	"group"
-	{
-		"id"				"1204"
-		"mode"				"disabled"
-		"name"				""
-		"description"		""
-		"settings"
-		{
-			"layer"		"1"
-		}
-	}
-	"group"
-	{
 		"id"				"1241"
 		"mode"				"disabled"
 		"name"				""
@@ -11701,7 +11651,6 @@
 		"settings"
 		{
 			"layer"						"1"
-			"sensitivity"				"75"
 			"edge_binding_invert"		"0"
 		}
 	}
@@ -12712,7 +12661,6 @@
 		"settings"
 		{
 			"layer"						"1"
-			"sensitivity"				"75"
 			"edge_binding_invert"		"0"
 		}
 	}
@@ -14746,28 +14694,6 @@
 	}
 	"group"
 	{
-		"id"				"13032"
-		"mode"				"disabled"
-		"name"				""
-		"description"		""
-		"settings"
-		{
-			"layer"		"1"
-		}
-	}
-	"group"
-	{
-		"id"				"13033"
-		"mode"				"disabled"
-		"name"				""
-		"description"		""
-		"settings"
-		{
-			"layer"		"1"
-		}
-	}
-	"group"
-	{
 		"id"				"13034"
 		"mode"				"disabled"
 		"name"				""
@@ -14990,7 +14916,7 @@
 						"settings"
 						{
 							"chord_button"			"1"
-							"delay_start"			"200"
+							"delay_start"			"300"
 							"interruptable"			"0"
 							"haptic_intensity"		"0"
 						}
@@ -15004,7 +14930,7 @@
 						"settings"
 						{
 							"hold_repeats"		"1"
-							"repeat_rate"		"250"
+							"repeat_rate"		"350"
 							"interruptable"		"0"
 						}
 					}
@@ -15221,7 +15147,7 @@
 						"settings"
 						{
 							"chord_button"			"2"
-							"delay_start"			"200"
+							"delay_start"			"300"
 							"interruptable"			"0"
 							"haptic_intensity"		"0"
 						}
@@ -15235,7 +15161,7 @@
 						"settings"
 						{
 							"hold_repeats"		"1"
-							"repeat_rate"		"250"
+							"repeat_rate"		"350"
 							"interruptable"		"0"
 						}
 					}
@@ -15663,7 +15589,7 @@
 						{
 							"chord_button"			"1"
 							"haptic_intensity"		"0"
-							"delay_start"			"200"
+							"delay_start"			"300"
 						}
 					}
 					"Full_Press"
@@ -15675,7 +15601,7 @@
 						"settings"
 						{
 							"hold_repeats"		"1"
-							"repeat_rate"		"250"
+							"repeat_rate"		"350"
 							"interruptable"		"0"
 						}
 					}
@@ -15829,7 +15755,7 @@
 						{
 							"chord_button"			"2"
 							"haptic_intensity"		"0"
-							"delay_start"			"200"
+							"delay_start"			"300"
 						}
 					}
 					"Full_Press"
@@ -15841,7 +15767,7 @@
 						"settings"
 						{
 							"hold_repeats"		"1"
-							"repeat_rate"		"250"
+							"repeat_rate"		"350"
 							"interruptable"		"0"
 						}
 					}
@@ -17941,7 +17867,7 @@
 						"settings"
 						{
 							"chord_button"			"1"
-							"delay_start"			"200"
+							"delay_start"			"300"
 							"interruptable"			"0"
 							"haptic_intensity"		"0"
 						}
@@ -17955,7 +17881,7 @@
 						"settings"
 						{
 							"hold_repeats"		"1"
-							"repeat_rate"		"250"
+							"repeat_rate"		"350"
 							"interruptable"		"0"
 						}
 					}
@@ -18172,7 +18098,7 @@
 						"settings"
 						{
 							"chord_button"			"2"
-							"delay_start"			"200"
+							"delay_start"			"300"
 							"interruptable"			"0"
 							"haptic_intensity"		"0"
 						}
@@ -18186,7 +18112,7 @@
 						"settings"
 						{
 							"hold_repeats"		"1"
-							"repeat_rate"		"250"
+							"repeat_rate"		"350"
 							"interruptable"		"0"
 						}
 					}
@@ -18366,7 +18292,7 @@
 						{
 							"chord_button"			"1"
 							"haptic_intensity"		"0"
-							"delay_start"			"200"
+							"delay_start"			"300"
 						}
 					}
 					"Full_Press"
@@ -18378,7 +18304,7 @@
 						"settings"
 						{
 							"hold_repeats"		"1"
-							"repeat_rate"		"250"
+							"repeat_rate"		"350"
 							"interruptable"		"0"
 						}
 					}
@@ -18532,7 +18458,7 @@
 						{
 							"chord_button"			"2"
 							"haptic_intensity"		"0"
-							"delay_start"			"200"
+							"delay_start"			"300"
 						}
 					}
 					"Full_Press"
@@ -18544,7 +18470,7 @@
 						"settings"
 						{
 							"hold_repeats"		"1"
-							"repeat_rate"		"250"
+							"repeat_rate"		"350"
 							"interruptable"		"0"
 						}
 					}
@@ -18838,17 +18764,6 @@
 				}
 			}
 		}
-		"settings"
-		{
-			"layer"		"1"
-		}
-	}
-	"group"
-	{
-		"id"				"13047"
-		"mode"				"disabled"
-		"name"				""
-		"description"		""
 		"settings"
 		{
 			"layer"		"1"
@@ -22852,20 +22767,6 @@
 	}
 	"group"
 	{
-		"id"				"13111"
-		"mode"				"disabled"
-		"name"				""
-		"description"		""
-		"inputs"
-		{
-		}
-		"settings"
-		{
-			"layer"		"1"
-		}
-	}
-	"group"
-	{
 		"id"				"13112"
 		"mode"				"trigger"
 		"name"				""
@@ -22950,20 +22851,6 @@
 				{
 				}
 			}
-		}
-		"settings"
-		{
-			"layer"		"1"
-		}
-	}
-	"group"
-	{
-		"id"				"13117"
-		"mode"				"disabled"
-		"name"				""
-		"description"		""
-		"inputs"
-		{
 		}
 		"settings"
 		{
@@ -33852,8 +33739,9 @@
 		}
 		"settings"
 		{
-			"layer"				"1"
-			"sensitivity"		"50"
+			"layer"					"1"
+			"sensitivity"			"50"
+			"scroll_friction"		"0"
 		}
 	}
 	"group"
@@ -34197,8 +34085,9 @@
 		}
 		"settings"
 		{
-			"layer"				"1"
-			"sensitivity"		"50"
+			"layer"					"1"
+			"sensitivity"			"50"
+			"scroll_friction"		"0"
 		}
 	}
 	"group"
@@ -38824,8 +38713,9 @@
 		}
 		"settings"
 		{
-			"layer"				"1"
-			"sensitivity"		"50"
+			"layer"					"1"
+			"sensitivity"			"50"
+			"scroll_friction"		"0"
 		}
 	}
 	"group"
@@ -40612,8 +40502,9 @@
 		}
 		"settings"
 		{
-			"layer"				"1"
-			"sensitivity"		"50"
+			"layer"					"1"
+			"sensitivity"			"50"
+			"scroll_friction"		"0"
 		}
 	}
 	"group"
@@ -46040,8 +45931,9 @@
 		}
 		"settings"
 		{
-			"sensitivity"		"50"
-			"layer"				"1"
+			"sensitivity"			"50"
+			"layer"					"1"
+			"scroll_friction"		"0"
 		}
 	}
 	"group"
@@ -46910,8 +46802,9 @@
 		"description"		""
 		"settings"
 		{
-			"layer"				"1"
-			"sensitivity"		"50"
+			"layer"					"1"
+			"sensitivity"			"50"
+			"scroll_friction"		"0"
 		}
 		"inputs"
 		{
@@ -47089,8 +46982,9 @@
 		"description"		""
 		"settings"
 		{
-			"layer"				"1"
-			"sensitivity"		"50"
+			"layer"					"1"
+			"sensitivity"			"50"
+			"scroll_friction"		"0"
 		}
 		"inputs"
 		{
@@ -47268,8 +47162,9 @@
 		"description"		""
 		"settings"
 		{
-			"layer"				"1"
-			"sensitivity"		"50"
+			"layer"					"1"
+			"sensitivity"			"50"
+			"scroll_friction"		"0"
 		}
 		"inputs"
 		{
@@ -47445,8 +47340,9 @@
 		"description"		""
 		"settings"
 		{
-			"layer"				"1"
-			"sensitivity"		"50"
+			"layer"					"1"
+			"sensitivity"			"50"
+			"scroll_friction"		"0"
 		}
 		"inputs"
 		{
@@ -47622,8 +47518,9 @@
 		"description"		""
 		"settings"
 		{
-			"layer"				"1"
-			"sensitivity"		"50"
+			"layer"					"1"
+			"sensitivity"			"50"
+			"scroll_friction"		"0"
 		}
 		"inputs"
 		{
@@ -47801,8 +47698,9 @@
 		"description"		""
 		"settings"
 		{
-			"layer"				"1"
-			"sensitivity"		"50"
+			"layer"					"1"
+			"sensitivity"			"50"
+			"scroll_friction"		"0"
 		}
 		"inputs"
 		{
@@ -47980,8 +47878,9 @@
 		"description"		""
 		"settings"
 		{
-			"layer"				"1"
-			"sensitivity"		"50"
+			"layer"					"1"
+			"sensitivity"			"50"
+			"scroll_friction"		"0"
 		}
 		"inputs"
 		{
@@ -48159,8 +48058,9 @@
 		"description"		""
 		"settings"
 		{
-			"layer"				"1"
-			"sensitivity"		"50"
+			"layer"					"1"
+			"sensitivity"			"50"
+			"scroll_friction"		"0"
 		}
 		"inputs"
 		{
@@ -48338,8 +48238,9 @@
 		"description"		""
 		"settings"
 		{
-			"layer"				"1"
-			"sensitivity"		"50"
+			"layer"					"1"
+			"sensitivity"			"50"
+			"scroll_friction"		"0"
 		}
 		"inputs"
 		{
@@ -48515,8 +48416,9 @@
 		"description"		""
 		"settings"
 		{
-			"layer"				"1"
-			"sensitivity"		"50"
+			"layer"					"1"
+			"sensitivity"			"50"
+			"scroll_friction"		"0"
 		}
 		"inputs"
 		{
@@ -49325,7 +49227,6 @@
 		{
 			"869"		"left_trigger active"
 			"870"		"right_trigger active"
-			"13033"		"gyro active"
 			"13118"		"switch active"
 			"13119"		"joystick active"
 			"13120"		"right_joystick active"
@@ -49341,7 +49242,6 @@
 		{
 			"13042"		"left_trigger active"
 			"13043"		"right_trigger active"
-			"13047"		"gyro active"
 			"13131"		"switch active"
 			"13132"		"joystick active"
 			"13133"		"right_joystick active"
@@ -49432,7 +49332,6 @@
 			"1149"		"right_trackpad active"
 			"1165"		"right_joystick active"
 			"1166"		"joystick active"
-			"13032"		"gyro active"
 		}
 	}
 	"preset"
@@ -49449,7 +49348,6 @@
 			"1145"		"right_trackpad active"
 			"1167"		"right_joystick active"
 			"1168"		"joystick active"
-			"1200"		"gyro active"
 		}
 	}
 	"preset"
@@ -49463,7 +49361,6 @@
 			"1114"		"right_trigger active"
 			"1115"		"switch active"
 			"1169"		"right_joystick active"
-			"1203"		"gyro active"
 			"13190"		"joystick active"
 		}
 	}
@@ -49478,7 +49375,6 @@
 			"1118"		"right_trigger active"
 			"1119"		"switch active"
 			"1171"		"right_joystick active"
-			"1204"		"gyro active"
 			"13191"		"joystick active"
 		}
 	}
@@ -49492,7 +49388,6 @@
 			"1053"		"left_trigger active"
 			"1054"		"right_trigger active"
 			"1055"		"switch active"
-			"1201"		"gyro active"
 			"13348"		"joystick active"
 			"13349"		"right_joystick active"
 		}
@@ -49507,7 +49402,6 @@
 			"1057"		"left_trigger active"
 			"1058"		"right_trigger active"
 			"1059"		"switch active"
-			"1202"		"gyro active"
 			"13350"		"joystick active"
 			"13351"		"right_joystick active"
 		}
@@ -49917,7 +49811,6 @@
 		{
 			"13106"		"left_trigger active"
 			"13107"		"right_trigger active"
-			"13111"		"gyro active"
 			"13121"		"switch active"
 			"13122"		"joystick active"
 			"13123"		"right_joystick active"
@@ -49933,7 +49826,6 @@
 		{
 			"13112"		"left_trigger active"
 			"13113"		"right_trigger active"
-			"13117"		"gyro active"
 			"13134"		"switch active"
 			"13135"		"joystick active"
 			"13136"		"right_joystick active"

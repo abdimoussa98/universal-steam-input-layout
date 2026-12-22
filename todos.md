@@ -17,6 +17,13 @@ its supporting layers separately. This replaces the earlier “stateful set”
 wording. These features use layers throughout; action-set switching is excluded
 because the author reports buggy behavior with Steam action sets.
 
+## Six layout fixes (plan of 2026-12-21)
+
+- [x] **Built as Ibex 1.3, Neptune 90.79 and DSE 1.3, from Ibex 1.2** (author, 2026-12-21: "go ahead and build it"; [record](findings/2026-12-21-layout-fixes/README.md) · [plan](plans/2026-12-21-layout-fixes.md)). Momentum off on the swipe overrides; no right stick sensitivity in the modifier layers; the modifiers' hold 300 ms with its reset at 350; only the Fn layers and after turn the gyro off; Base's gyro deadzone 0.18 °/s and precision 0.54 °/s; on the Edge the arrow keys are a mode shift and Base takes the old Edge mask. Tagged 2026-12-22.
+- [ ] **Confirm, the author:** on the Edge Base's gyro buttons are now Start and Select, the menu buttons, and only Fn turns the gyro off. In Base the gyro aims for the first 200 ms of a hold, until Fn comes in; all through a double tap and hold, which brings no Fn; and in `Menu Keys` with both held ([record](findings/2026-12-21-layout-fixes/README.md#parts-4-and-5-together-on-the-edge-bases-gyro-and-the-menu-buttons)).
+- [ ] **On the Deck, 90.79**, in [this order](findings/2026-12-21-layout-fixes/README.md#on-the-devices): a quick swipe in `L1: Double Tap` types once (A79); a bumper let go at a quarter second is a tap, held past a third of a second the cursor gyro; the right stick at full speed with a bumper held; Select held in `Gyro` aims until Fn; the new gyro deadzone and precision speed.
+- [ ] **On the DualSense Edge, DSE 1.3**, in [this order](findings/2026-12-21-layout-fixes/README.md#on-the-devices): a click at each side of the ring gives that arrow with a bump, the centre nothing, on both halves (A80); a click inside a key layer; letting go of a click with the thumb still at the ring; a click during the turn assist gives the arrow (A81); Base's gyro with Start or Select held, and in a double tap and hold.
+
 ## The Fn layers take over from the Entry Points (plan of 2026-10-16)
 
 - [x] **Fixed in Ibex 1.2, Neptune 90.78 and DSE 1.2: the Entry Point stays under Fn** (author, 2026-10-17: "I think the issue is we are removing the entry point layer"; [record](findings/2026-10-17-entry-point-stays-under-fn/README.md)). On 90.77 a stick guard that ate the menu button's 200 ms delay made the next hold bring Fn in at once.

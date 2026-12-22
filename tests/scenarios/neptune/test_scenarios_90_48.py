@@ -11,16 +11,16 @@ class QuietGyroSwitch(ScenarioCase):
         for gyro in (False, True):
             for first, second in ORDERS:
                 for released in (first, second):
-                    for duration in (30, 199, 200, 350):
+                    for duration in (30, 299, 300, 450):                    # the hold is 300 ms since Ibex 1.3
                         for pad in self.each(start=home(gyro)):
                             pad.hold(first).wait(30).hold(second).wait(duration)
-                            if duration >= 200:
+                            if duration >= 300:
                                 self.assertTrue(pad.has('L1&R1: Tap Cover'))
                             self.assertEqual(pad.seen('haptic'), [])
                             last = second if released == first else first
                             pad.let_go(released).wait(30).let_go(last).wait(400)
                             self.assertEqual(pad.seen('haptic'), [])
-                            if duration < 200:
+                            if duration < 300:
                                 self.assertEqual(pad.stack, pad.layers(*home(not gyro)))
                                 self.assertEqual(pad.seen('beep'), [('beep', 'Gyro')])
                             self.assertEqual(pad.down(), [])

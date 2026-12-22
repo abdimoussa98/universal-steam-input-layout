@@ -78,7 +78,9 @@ class CleanupLists(ScenarioCase):
             for first, second in (("L1", "R1"), ("R1", "L1")):
                 for pad in self.each(start=start):
                     home = pad.stack
-                    pad.hold(first, second).wait(200).let_go(first).hold(first).wait(200).let_go(second).let_go(first)
+                    # Each step lasts the hold, 300 ms since Ibex 1.3 (200 before): a rock inside it is two quick
+                    # taps, which toggle the gyro twice and scroll once, as inside 200 ms before.
+                    pad.hold(first, second).wait(300).let_go(first).hold(first).wait(300).let_go(second).let_go(first)
                     self.assertEqual((pad.stack, pad.typed()), (home, []))
 
     @scenario("90.12 C6", rests=("A10",))

@@ -15,6 +15,9 @@ REFERENCE = ROOT / "findings/2026-07-11-layer-order-swap/MOST_RECENT_LAYOUT.post
 RIGHT_STICK_90_45 = {"Base": {"sensitivity": "150"},
                      "Turning Ramp Up 0": {"sensitivity": "200", "sensitivity_vert_scale": "75"},
                      "Turning Ramp Up 1": {"sensitivity": "250", "sensitivity_vert_scale": "60"}}
+# Base's gyro speed deadzone and precision speed since Ibex 1.3 and Neptune 90.79 (author, 2026-12-21): 0.18 and
+# 0.54 deg/s, in the file's hundredths of a degree per second. Every other gyro setting is the reference's.
+BASE_GYRO_1_3 = {"gyro_speed_deadzone": "18", "gyro_precision_speed": "54"}
 
 
 def active_sources(layout, title):
@@ -47,7 +50,7 @@ class NeptuneGyroTests(unittest.TestCase):
                     actual = active_sources(layout, title)[source]
                     reference = active_sources(self.reference, title)[source]
                     self.assertEqual(actual["mode"], reference["mode"])
-                    changed = RIGHT_STICK_90_45.get(title, {}) if source == "right_joystick" else {}
+                    changed = RIGHT_STICK_90_45.get(title, {}) if source == "right_joystick" else BASE_GYRO_1_3
                     # The gyro style is each controller's own since 90.75 (R179); test_controllers checks it.
                     self.assertEqual(without_gyro_style(actual["settings"]),
                                      without_gyro_style({**reference["settings"], **changed}))
@@ -56,30 +59,30 @@ class NeptuneGyroTests(unittest.TestCase):
                     with self.subTest(variant=variant, layer=title):
                         sources = active_sources(layout, title)
                         # No outer ring radius since 90.31: 7209 and 4915 were below what the editor can set (R173).
+                        # No sensitivity since 90.79: the stick has the layer under it's (author, 2026-12-21).
                         self.assertEqual(sources["right_joystick"]["settings"], {
-                            "layer": "1", "sensitivity": "75", "edge_binding_invert": "0"})
+                            "layer": "1", "edge_binding_invert": "0"})
                         self.assertEqual(sources["joystick"]["settings"], {
                             "layer": "1", "edge_binding_invert": "0"})
 
     def test_gyro_sources_only_override_owned_properties_or_explicitly_disable(self):
+        # R142 since 90.79 (author, 2026-12-21: "only fn layers should do that"): the Fn layers and the layers after
+        # them turn the gyro off; the Entry Points, the tap windows and their covers have no gyro group of their own.
         disabled = {"Gyro Off Ramp Up", "Transition Set 0", "Transition Set 1", "Transition Set 2", "Gamepad"}
-        disabled |= {"Menu " + side + ": " + suffix
-                     for side in ("Left", "Right")
-                     for suffix in ("Entry Point", "Fn Layer", "Double Tap", "Double Tap Cover")}
-        disabled |= {"Menu Left: Escape", "Menu Right: Tab"}
+        disabled |= {"Menu " + side + ": Fn Layer" for side in ("Left", "Right")}
         # The chorded menu chains (90.25) copy the window, the second-press layer and the cover, gyro included.
+        # The second menu button's press brings the first one's Fn layer in under them: they keep the gyro off (R142).
         disabled |= {f"Menu {sides}: {part}" for sides, key in (("Left!Right", "Enter"), ("Right!Left", "Backspace"))
                      for part in ("Double Tap", key, "Double Tap Cover")}
-        # The steering Menu Tap Covers sit only on their protected entry and
-        # inherit its disabled gyro (90.7). Since 90.21 those Entry Points serve
-        # every stateful layer and are named Stateful.
-        disabled |= {f'Stateful | Menu {side}: Entry Point' for side in ('Left', 'Right')}
+        # The Stateful Entry Points (90.21) leave the gyro to the layer under them since 90.79, as the others do.
         # Their own Fn layers (90.28) are copies of the Fn layers, gyro included.
         disabled |= {f'Stateful | Menu {side}: Fn Layer' for side in ('Left', 'Right')}
         gyro_activation = {"layer": "1", "gyro_ratchet_button_mask": "211109453758464",
                            "gyro_ratchet_button_requireany_or_all": "0"}
         for variant, layout in self.layouts.items():
-            expected = {"Base": ("gyro_to_mouse", active_sources(self.reference, "Base")["gyro"]["settings"])}
+            # Base's deadzone and precision speed are the author's since 90.79, 2026-12-21; the rest is July's.
+            expected = {"Base": ("gyro_to_mouse", {**active_sources(self.reference, "Base")["gyro"]["settings"],
+                                                   **BASE_GYRO_1_3})}
             expected.update({title: ("disabled", {"layer": "1"}) for title in disabled})
             expected.update({title: ("gyro_to_mouse", gyro_activation)
                              for title in layout["presets"] if title == "Gyro" or title.startswith("Gyro | ")})

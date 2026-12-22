@@ -25,7 +25,7 @@ class QuietTempCursorAdds(ScenarioCase):
                 for pad in self.each(start=home(gyro)):
                     parent = ('Gyro | ' if gyro else '') + owner
                     cursor = f'{side}: Temp Cursor Gyro'
-                    pad.hold(side).wait(199)
+                    pad.hold(side).wait(299)                                 # 200 ms until Ibex 1.3
                     self.assertTrue(pad.has(parent) and pad.lacks(cursor))
                     pad.wait(1)
                     self.assertTrue(pad.has(parent, cursor))

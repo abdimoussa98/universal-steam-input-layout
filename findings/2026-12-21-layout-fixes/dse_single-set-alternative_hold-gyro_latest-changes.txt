@@ -1,0 +1,308 @@
+Changes from dse_single-set-alternative_hold-gyro_1.2.json to dse_single-set-alternative_hold-gyro_latest.json
+Layers: 74 -> 72 (added: none; removed: CTP: Click Entry Point, CTP: Arrow Keys)
+
+== Base
+  center_trackpad mode shift: mode
+    before: "2dscroll"
+    after:  "dpad"
+  center_trackpad mode shift: settings
+    before: {"deadzone": null, "edge_binding_invert": null, "haptic_intensity_override": null, "layout": null, "requires_click": null}
+    after:  {"deadzone": "23000", "edge_binding_invert": "1", "haptic_intensity_override": "5", "layout": "0", "requires_click": "0"}
+  center_trackpad mode shift/dpad_north: input added
+    after:  Full_Press(haptic_intensity=0): key_press UP_ARROW
+  center_trackpad mode shift/dpad_south: input added
+    after:  Full_Press(haptic_intensity=0): key_press DOWN_ARROW
+  center_trackpad mode shift/dpad_east: input added
+    after:  Full_Press(haptic_intensity=0): key_press RIGHT_ARROW
+  center_trackpad mode shift/dpad_west: input added
+    after:  Full_Press(haptic_intensity=0): key_press LEFT_ARROW
+  gyro: settings
+    before: {"gyro_precision_speed": "300", "gyro_ratchet_button_mask": "3221245952", "gyro_ratchet_button_requireany_or_all": "1", "gyro_speed_deadzone": "0"}
+    after:  {"gyro_precision_speed": "54", "gyro_ratchet_button_mask": "20480", "gyro_ratchet_button_requireany_or_all": null, "gyro_speed_deadzone": "18"}
+  switch/left_trackpad_click: input added
+    after:  Full_Press(haptic_intensity=3): mode_shift center_trackpad center_trackpad mode shift
+  switch/right_trackpad_click: input added
+    after:  Full_Press(haptic_intensity=3): mode_shift center_trackpad center_trackpad mode shift
+  center_trackpad/click: input removed
+    before: Full_Press(haptic_intensity=0,hold_repeats=1,repeat_rate=50): add_layer CTP: Click Entry Point
+
+== Turning Ramp Up 0
+  center_trackpad/click: binding
+    before: Full_Press(haptic_intensity=0): remove_layer Gyro Off Ramp Up ; remove_layer Turning Ramp Up 0 ; remove_layer Turning Ramp Up 1 ; add_layer CTP: Click Entry Point
+    after:  Full_Press(haptic_intensity=0): remove_layer Gyro Off Ramp Up ; remove_layer Turning Ramp Up 0 ; remove_layer Turning Ramp Up 1
+
+== Turning Ramp Up 1
+  center_trackpad/click: binding
+    before: Full_Press(haptic_intensity=0): remove_layer Gyro Off Ramp Up ; remove_layer Turning Ramp Up 0 ; remove_layer Turning Ramp Up 1 ; add_layer CTP: Click Entry Point
+    after:  Full_Press(haptic_intensity=0): remove_layer Gyro Off Ramp Up ; remove_layer Turning Ramp Up 0 ; remove_layer Turning Ramp Up 1
+
+== Menu Keys
+  joystick/click: binding
+    before: Full_Press: key_press Q
+    before: chord(gyro_ratchet_button_mask=20480,gyro_ratchet_button_requireany_or_all=0,interruptable=0): remove_layer CTP: Arrow Keys ; remove_layer CTP: Escape ; remove_layer CTP: Tab ; remove_layer CTP: Backspace ; remove_layer CTP: Enter ; remove_layer CTP: Click Entry Point ; remove_layer Menu Keys ; add_layer Transition Set 2
+    after:  Full_Press: key_press Q
+    after:  chord(gyro_ratchet_button_mask=20480,gyro_ratchet_button_requireany_or_all=0,interruptable=0): remove_layer CTP: Escape ; remove_layer CTP: Tab ; remove_layer CTP: Backspace ; remove_layer CTP: Enter ; remove_layer Menu Keys ; add_layer Transition Set 2
+  right_joystick/click: binding
+    before: Full_Press: key_press E
+    before: chord(gyro_ratchet_button_mask=20480,gyro_ratchet_button_requireany_or_all=0,interruptable=0): remove_layer CTP: Arrow Keys ; remove_layer CTP: Escape ; remove_layer CTP: Tab ; remove_layer CTP: Backspace ; remove_layer CTP: Enter ; remove_layer CTP: Click Entry Point ; remove_layer Menu Keys ; add_layer Transition Set 2
+    after:  Full_Press: key_press E
+    after:  chord(gyro_ratchet_button_mask=20480,gyro_ratchet_button_requireany_or_all=0,interruptable=0): remove_layer CTP: Escape ; remove_layer CTP: Tab ; remove_layer CTP: Backspace ; remove_layer CTP: Enter ; remove_layer Menu Keys ; add_layer Transition Set 2
+
+== Gamepad
+  joystick/click: binding
+    before: Full_Press: xinput_button JOYSTICK_LEFT
+    before: chord(gyro_ratchet_button_mask=20480,gyro_ratchet_button_requireany_or_all=0,interruptable=0): remove_layer CTP: Arrow Keys ; remove_layer Gamepad ; add_layer Transition Set 2
+    after:  Full_Press: xinput_button JOYSTICK_LEFT
+    after:  chord(gyro_ratchet_button_mask=20480,gyro_ratchet_button_requireany_or_all=0,interruptable=0): remove_layer Gamepad ; add_layer Transition Set 2
+  right_joystick/click: binding
+    before: Full_Press: xinput_button JOYSTICK_RIGHT
+    before: chord(gyro_ratchet_button_mask=20480,gyro_ratchet_button_requireany_or_all=0,interruptable=0): remove_layer CTP: Arrow Keys ; remove_layer Gamepad ; add_layer Transition Set 2
+    after:  Full_Press: xinput_button JOYSTICK_RIGHT
+    after:  chord(gyro_ratchet_button_mask=20480,gyro_ratchet_button_requireany_or_all=0,interruptable=0): remove_layer Gamepad ; add_layer Transition Set 2
+
+== L2: Modifier 0
+  right_joystick: settings
+    before: {"sensitivity": "75"}
+    after:  {"sensitivity": null}
+  left_trigger/edge: binding
+    before: release: remove_layer L2: Temp Cursor Gyro ; remove_layer L2: Modifier 0 ; add_layer L2: Double Tap
+    before: chord(chord_button=7,delay_start=200,haptic_intensity=0,interruptable=0): add_layer L2: Temp Cursor Gyro
+    before: Full_Press(hold_repeats=1,interruptable=0,repeat_rate=250): remove_layer L2: Temp Cursor Gyro
+    after:  release: remove_layer L2: Temp Cursor Gyro ; remove_layer L2: Modifier 0 ; add_layer L2: Double Tap
+    after:  chord(chord_button=7,delay_start=300,haptic_intensity=0,interruptable=0): add_layer L2: Temp Cursor Gyro
+    after:  Full_Press(hold_repeats=1,interruptable=0,repeat_rate=350): remove_layer L2: Temp Cursor Gyro
+
+== R2: Modifier 1
+  right_joystick: settings
+    before: {"sensitivity": "75"}
+    after:  {"sensitivity": null}
+  right_trigger/edge: binding
+    before: release: remove_layer R2: Temp Cursor Gyro ; remove_layer R2: Modifier 1 ; add_layer R2: Double Tap
+    before: chord(chord_button=8,delay_start=200,haptic_intensity=0,interruptable=0): add_layer R2: Temp Cursor Gyro
+    before: Full_Press(hold_repeats=1,interruptable=0,repeat_rate=250): remove_layer R2: Temp Cursor Gyro
+    after:  release: remove_layer R2: Temp Cursor Gyro ; remove_layer R2: Modifier 1 ; add_layer R2: Double Tap
+    after:  chord(chord_button=8,delay_start=300,haptic_intensity=0,interruptable=0): add_layer R2: Temp Cursor Gyro
+    after:  Full_Press(hold_repeats=1,interruptable=0,repeat_rate=350): remove_layer R2: Temp Cursor Gyro
+
+== L2!R2: Modifier 2
+  right_trigger/edge: binding
+    before: release: remove_layer L2!R2: Modifier 2 ; remove_layer L2&R2: Tap Cover ; remove_layer R2: Tap Cover ; remove_layer L2: Tap Cover ; remove_layer R2: Modifier 1 ; remove_layer L2: Modifier 0 ; add_layer Gyro 1 1
+    before: chord(chord_button=7,delay_start=200,haptic_intensity=0): add_layer L2&R2: Tap Cover
+    before: Full_Press(hold_repeats=1,interruptable=0,repeat_rate=250): remove_layer L2&R2: Tap Cover
+    after:  release: remove_layer L2!R2: Modifier 2 ; remove_layer L2&R2: Tap Cover ; remove_layer R2: Tap Cover ; remove_layer L2: Tap Cover ; remove_layer R2: Modifier 1 ; remove_layer L2: Modifier 0 ; add_layer Gyro 1 1
+    after:  chord(chord_button=7,delay_start=300,haptic_intensity=0): add_layer L2&R2: Tap Cover
+    after:  Full_Press(hold_repeats=1,interruptable=0,repeat_rate=350): remove_layer L2&R2: Tap Cover
+
+== R2!L2: Modifier 2
+  left_trigger/edge: binding
+    before: release: remove_layer R2!L2: Modifier 2 ; remove_layer L2&R2: Tap Cover ; remove_layer R2: Tap Cover ; remove_layer L2: Tap Cover ; remove_layer R2: Modifier 1 ; remove_layer L2: Modifier 0 ; add_layer Gyro 1 1
+    before: chord(chord_button=8,delay_start=200,haptic_intensity=0): add_layer L2&R2: Tap Cover
+    before: Full_Press(hold_repeats=1,interruptable=0,repeat_rate=250): remove_layer L2&R2: Tap Cover
+    after:  release: remove_layer R2!L2: Modifier 2 ; remove_layer L2&R2: Tap Cover ; remove_layer R2: Tap Cover ; remove_layer L2: Tap Cover ; remove_layer R2: Modifier 1 ; remove_layer L2: Modifier 0 ; add_layer Gyro 1 1
+    after:  chord(chord_button=8,delay_start=300,haptic_intensity=0): add_layer L2&R2: Tap Cover
+    after:  Full_Press(hold_repeats=1,interruptable=0,repeat_rate=350): remove_layer L2&R2: Tap Cover
+
+== L2: Double Tap
+  center_trackpad: settings
+    before: {"scroll_friction": null}
+    after:  {"scroll_friction": "0"}
+
+== R2: Double Tap
+  center_trackpad: settings
+    before: {"scroll_friction": null}
+    after:  {"scroll_friction": "0"}
+
+== Gyro Off Ramp Up
+  center_trackpad/click: binding
+    before: Full_Press(haptic_intensity=0): remove_layer Gyro Off Ramp Up ; remove_layer Turning Ramp Up 0 ; remove_layer Turning Ramp Up 1 ; add_layer CTP: Click Entry Point
+    after:  Full_Press(haptic_intensity=0): remove_layer Gyro Off Ramp Up ; remove_layer Turning Ramp Up 0 ; remove_layer Turning Ramp Up 1
+
+== Menu Left: Entry Point
+  gyro: source removed
+  center_trackpad: settings
+    before: {"scroll_friction": null}
+    after:  {"scroll_friction": "0"}
+
+== Menu Right: Entry Point
+  gyro: source removed
+  center_trackpad: settings
+    before: {"scroll_friction": null}
+    after:  {"scroll_friction": "0"}
+
+== Menu Left: Fn Layer
+  joystick/click: binding
+    before: release: remove_layer CTP: Arrow Keys ; remove_layer CTP: Escape ; remove_layer CTP: Tab ; remove_layer CTP: Backspace ; remove_layer CTP: Enter ; remove_layer Menu Left: Fn Layer ; remove_layer Menu Left: Entry Point ; remove_layer CTP: Click Entry Point ; remove_layer Menu Left!Right: Entry Point ; remove_layer Menu Left!Right: Enter ; remove_layer Menu Left!Right: Double Tap Cover ; add_layer Transition Set 0
+    after:  release: remove_layer CTP: Escape ; remove_layer CTP: Tab ; remove_layer CTP: Backspace ; remove_layer CTP: Enter ; remove_layer Menu Left: Fn Layer ; remove_layer Menu Left: Entry Point ; remove_layer Menu Left!Right: Entry Point ; remove_layer Menu Left!Right: Enter ; remove_layer Menu Left!Right: Double Tap Cover ; add_layer Transition Set 0
+  right_joystick/click: binding
+    before: release: remove_layer CTP: Arrow Keys ; remove_layer CTP: Escape ; remove_layer CTP: Tab ; remove_layer CTP: Backspace ; remove_layer CTP: Enter ; remove_layer Menu Left: Fn Layer ; remove_layer Menu Left: Entry Point ; remove_layer CTP: Click Entry Point ; remove_layer Menu Left!Right: Entry Point ; remove_layer Menu Left!Right: Enter ; remove_layer Menu Left!Right: Double Tap Cover ; add_layer Transition Set 1
+    after:  release: remove_layer CTP: Escape ; remove_layer CTP: Tab ; remove_layer CTP: Backspace ; remove_layer CTP: Enter ; remove_layer Menu Left: Fn Layer ; remove_layer Menu Left: Entry Point ; remove_layer Menu Left!Right: Entry Point ; remove_layer Menu Left!Right: Enter ; remove_layer Menu Left!Right: Double Tap Cover ; add_layer Transition Set 1
+  center_trackpad: settings
+    before: {"scroll_friction": null}
+    after:  {"scroll_friction": "0"}
+
+== Menu Right: Fn Layer
+  joystick/click: binding
+    before: release: remove_layer CTP: Arrow Keys ; remove_layer CTP: Escape ; remove_layer CTP: Tab ; remove_layer CTP: Backspace ; remove_layer CTP: Enter ; remove_layer Menu Right: Fn Layer ; remove_layer Menu Right: Entry Point ; remove_layer CTP: Click Entry Point ; remove_layer Menu Right!Left: Entry Point ; remove_layer Menu Right!Left: Backspace ; remove_layer Menu Right!Left: Double Tap Cover ; add_layer Transition Set 1
+    after:  release: remove_layer CTP: Escape ; remove_layer CTP: Tab ; remove_layer CTP: Backspace ; remove_layer CTP: Enter ; remove_layer Menu Right: Fn Layer ; remove_layer Menu Right: Entry Point ; remove_layer Menu Right!Left: Entry Point ; remove_layer Menu Right!Left: Backspace ; remove_layer Menu Right!Left: Double Tap Cover ; add_layer Transition Set 1
+  right_joystick/click: binding
+    before: release: remove_layer CTP: Arrow Keys ; remove_layer CTP: Escape ; remove_layer CTP: Tab ; remove_layer CTP: Backspace ; remove_layer CTP: Enter ; remove_layer Menu Right: Fn Layer ; remove_layer Menu Right: Entry Point ; remove_layer CTP: Click Entry Point ; remove_layer Menu Right!Left: Entry Point ; remove_layer Menu Right!Left: Backspace ; remove_layer Menu Right!Left: Double Tap Cover ; add_layer Transition Set 0
+    after:  release: remove_layer CTP: Escape ; remove_layer CTP: Tab ; remove_layer CTP: Backspace ; remove_layer CTP: Enter ; remove_layer Menu Right: Fn Layer ; remove_layer Menu Right: Entry Point ; remove_layer Menu Right!Left: Entry Point ; remove_layer Menu Right!Left: Backspace ; remove_layer Menu Right!Left: Double Tap Cover ; add_layer Transition Set 0
+  center_trackpad: settings
+    before: {"scroll_friction": null}
+    after:  {"scroll_friction": "0"}
+
+== Menu Left: Double Tap
+  center_trackpad: settings
+    before: {"scroll_friction": null}
+    after:  {"scroll_friction": "0"}
+  gyro: source removed
+
+== Menu Right: Double Tap
+  center_trackpad: settings
+    before: {"scroll_friction": null}
+    after:  {"scroll_friction": "0"}
+  gyro: source removed
+
+== Menu Left: Escape
+  gyro: source removed
+
+== Menu Right: Tab
+  gyro: source removed
+
+== Menu Left: Double Tap Cover
+  gyro: source removed
+
+== Menu Right: Double Tap Cover
+  gyro: source removed
+
+== Menu Left!Right: Entry Point
+  switch/button_escape: binding
+    before: release(haptic_intensity=0): remove_layer Menu Left!Right: Entry Point ; add_layer Menu Left!Right: Double Tap
+    before: chord(chord_button=15,delay_start=200,haptic_intensity=1): remove_layer Gyro ; remove_layer CTP: Arrow Keys ; remove_layer CTP: Escape ; remove_layer CTP: Tab ; remove_layer CTP: Backspace ; remove_layer CTP: Enter ; remove_layer Menu Left: Fn Layer ; remove_layer Menu Left: Entry Point ; remove_layer CTP: Click Entry Point ; remove_layer Menu Left!Right: Entry Point ; add_layer Menu Keys 0 1
+    before: Full_Press(hold_repeats=1,interruptable=0,repeat_rate=250): remove_layer Menu Keys
+    after:  release(haptic_intensity=0): remove_layer Menu Left!Right: Entry Point ; add_layer Menu Left!Right: Double Tap
+    after:  chord(chord_button=15,delay_start=200,haptic_intensity=1): remove_layer Gyro ; remove_layer CTP: Escape ; remove_layer CTP: Tab ; remove_layer CTP: Backspace ; remove_layer CTP: Enter ; remove_layer Menu Left: Fn Layer ; remove_layer Menu Left: Entry Point ; remove_layer Menu Left!Right: Entry Point ; add_layer Menu Keys 0 1
+    after:  Full_Press(hold_repeats=1,interruptable=0,repeat_rate=250): remove_layer Menu Keys
+
+== Menu Left!Right: Double Tap
+  center_trackpad: settings
+    before: {"scroll_friction": null}
+    after:  {"scroll_friction": "0"}
+
+== Menu Left!Right: Enter
+  center_trackpad: settings
+    before: {"scroll_friction": null}
+    after:  {"scroll_friction": "0"}
+
+== Menu Right!Left: Entry Point
+  switch/button_menu: binding
+    before: release(haptic_intensity=0): remove_layer Menu Right!Left: Entry Point ; add_layer Menu Right!Left: Double Tap
+    before: chord(chord_button=14,delay_start=200,haptic_intensity=1): remove_layer Gyro ; remove_layer CTP: Arrow Keys ; remove_layer CTP: Escape ; remove_layer CTP: Tab ; remove_layer CTP: Backspace ; remove_layer CTP: Enter ; remove_layer Menu Right: Fn Layer ; remove_layer Menu Right: Entry Point ; remove_layer CTP: Click Entry Point ; remove_layer Menu Right!Left: Entry Point ; add_layer Menu Keys 0 1
+    before: Full_Press(hold_repeats=1,interruptable=0,repeat_rate=250): remove_layer Menu Keys
+    after:  release(haptic_intensity=0): remove_layer Menu Right!Left: Entry Point ; add_layer Menu Right!Left: Double Tap
+    after:  chord(chord_button=14,delay_start=200,haptic_intensity=1): remove_layer Gyro ; remove_layer CTP: Escape ; remove_layer CTP: Tab ; remove_layer CTP: Backspace ; remove_layer CTP: Enter ; remove_layer Menu Right: Fn Layer ; remove_layer Menu Right: Entry Point ; remove_layer Menu Right!Left: Entry Point ; add_layer Menu Keys 0 1
+    after:  Full_Press(hold_repeats=1,interruptable=0,repeat_rate=250): remove_layer Menu Keys
+
+== Menu Right!Left: Double Tap
+  center_trackpad: settings
+    before: {"scroll_friction": null}
+    after:  {"scroll_friction": "0"}
+
+== Menu Right!Left: Backspace
+  center_trackpad: settings
+    before: {"scroll_friction": null}
+    after:  {"scroll_friction": "0"}
+
+== Gyro | L2: Modifier 0
+  right_joystick: settings
+    before: {"sensitivity": "75"}
+    after:  {"sensitivity": null}
+  left_trigger/edge: binding
+    before: release: remove_layer L2: Temp Cursor Gyro ; remove_layer Gyro | L2: Modifier 0 ; add_layer L2: Double Tap
+    before: chord(chord_button=7,delay_start=200,haptic_intensity=0,interruptable=0): add_layer L2: Temp Cursor Gyro
+    before: Full_Press(hold_repeats=1,interruptable=0,repeat_rate=250): remove_layer L2: Temp Cursor Gyro
+    after:  release: remove_layer L2: Temp Cursor Gyro ; remove_layer Gyro | L2: Modifier 0 ; add_layer L2: Double Tap
+    after:  chord(chord_button=7,delay_start=300,haptic_intensity=0,interruptable=0): add_layer L2: Temp Cursor Gyro
+    after:  Full_Press(hold_repeats=1,interruptable=0,repeat_rate=350): remove_layer L2: Temp Cursor Gyro
+
+== Gyro | R2: Modifier 1
+  right_joystick: settings
+    before: {"sensitivity": "75"}
+    after:  {"sensitivity": null}
+  right_trigger/edge: binding
+    before: release: remove_layer R2: Temp Cursor Gyro ; remove_layer Gyro | R2: Modifier 1 ; add_layer R2: Double Tap
+    before: chord(chord_button=8,delay_start=200,haptic_intensity=0,interruptable=0): add_layer R2: Temp Cursor Gyro
+    before: Full_Press(hold_repeats=1,interruptable=0,repeat_rate=250): remove_layer R2: Temp Cursor Gyro
+    after:  release: remove_layer R2: Temp Cursor Gyro ; remove_layer Gyro | R2: Modifier 1 ; add_layer R2: Double Tap
+    after:  chord(chord_button=8,delay_start=300,haptic_intensity=0,interruptable=0): add_layer R2: Temp Cursor Gyro
+    after:  Full_Press(hold_repeats=1,interruptable=0,repeat_rate=350): remove_layer R2: Temp Cursor Gyro
+
+== Gyro | L2!R2: Modifier 2
+  right_trigger/edge: binding
+    before: release: remove_layer Gyro | L2!R2: Modifier 2 ; remove_layer L2&R2: Tap Cover ; remove_layer R2: Tap Cover ; remove_layer L2: Tap Cover ; remove_layer Gyro | R2: Modifier 1 ; remove_layer Gyro | L2: Modifier 0 ; remove_layer Gyro 1 1
+    before: chord(chord_button=7,delay_start=200,haptic_intensity=0): add_layer L2&R2: Tap Cover
+    before: Full_Press(hold_repeats=1,interruptable=0,repeat_rate=250): remove_layer L2&R2: Tap Cover
+    after:  release: remove_layer Gyro | L2!R2: Modifier 2 ; remove_layer L2&R2: Tap Cover ; remove_layer R2: Tap Cover ; remove_layer L2: Tap Cover ; remove_layer Gyro | R2: Modifier 1 ; remove_layer Gyro | L2: Modifier 0 ; remove_layer Gyro 1 1
+    after:  chord(chord_button=7,delay_start=300,haptic_intensity=0): add_layer L2&R2: Tap Cover
+    after:  Full_Press(hold_repeats=1,interruptable=0,repeat_rate=350): remove_layer L2&R2: Tap Cover
+
+== Gyro | R2!L2: Modifier 2
+  left_trigger/edge: binding
+    before: release: remove_layer Gyro | R2!L2: Modifier 2 ; remove_layer L2&R2: Tap Cover ; remove_layer R2: Tap Cover ; remove_layer L2: Tap Cover ; remove_layer Gyro | R2: Modifier 1 ; remove_layer Gyro | L2: Modifier 0 ; remove_layer Gyro 1 1
+    before: chord(chord_button=8,delay_start=200,haptic_intensity=0): add_layer L2&R2: Tap Cover
+    before: Full_Press(hold_repeats=1,interruptable=0,repeat_rate=250): remove_layer L2&R2: Tap Cover
+    after:  release: remove_layer Gyro | R2!L2: Modifier 2 ; remove_layer L2&R2: Tap Cover ; remove_layer R2: Tap Cover ; remove_layer L2: Tap Cover ; remove_layer Gyro | R2: Modifier 1 ; remove_layer Gyro | L2: Modifier 0 ; remove_layer Gyro 1 1
+    after:  chord(chord_button=8,delay_start=300,haptic_intensity=0): add_layer L2&R2: Tap Cover
+    after:  Full_Press(hold_repeats=1,interruptable=0,repeat_rate=350): remove_layer L2&R2: Tap Cover
+
+== Steering | LS: Entry Guard
+  center_trackpad: settings
+    before: {"scroll_friction": null}
+    after:  {"scroll_friction": "0"}
+
+== Steering | LS Up: Double Tap
+  center_trackpad: settings
+    before: {"scroll_friction": null}
+    after:  {"scroll_friction": "0"}
+
+== Steering | LS Down: Double Tap
+  center_trackpad: settings
+    before: {"scroll_friction": null}
+    after:  {"scroll_friction": "0"}
+
+== Stateful | Menu Left: Entry Point
+  gyro: source removed
+  center_trackpad: settings
+    before: {"scroll_friction": null}
+    after:  {"scroll_friction": "0"}
+
+== Stateful | Menu Right: Entry Point
+  gyro: source removed
+  center_trackpad: settings
+    before: {"scroll_friction": null}
+    after:  {"scroll_friction": "0"}
+
+== Stateful | Menu Left: Fn Layer
+  joystick/click: binding
+    before: release: remove_layer CTP: Arrow Keys ; remove_layer CTP: Escape ; remove_layer CTP: Tab ; remove_layer CTP: Backspace ; remove_layer CTP: Enter ; remove_layer Steering ; remove_layer Stateful | Menu Left: Entry Point ; remove_layer CTP: Click Entry Point ; remove_layer Cursor Gyro ; remove_layer Stateful | Menu Left: Fn Layer ; add_layer Transition Set 2
+    after:  release: remove_layer CTP: Escape ; remove_layer CTP: Tab ; remove_layer CTP: Backspace ; remove_layer CTP: Enter ; remove_layer Steering ; remove_layer Stateful | Menu Left: Entry Point ; remove_layer Cursor Gyro ; remove_layer Stateful | Menu Left: Fn Layer ; add_layer Transition Set 2
+  right_joystick/click: binding
+    before: release: remove_layer CTP: Arrow Keys ; remove_layer CTP: Escape ; remove_layer CTP: Tab ; remove_layer CTP: Backspace ; remove_layer CTP: Enter ; remove_layer Steering ; remove_layer Stateful | Menu Left: Entry Point ; remove_layer CTP: Click Entry Point ; remove_layer Cursor Gyro ; remove_layer Stateful | Menu Left: Fn Layer ; add_layer Transition Set 2
+    after:  release: remove_layer CTP: Escape ; remove_layer CTP: Tab ; remove_layer CTP: Backspace ; remove_layer CTP: Enter ; remove_layer Steering ; remove_layer Stateful | Menu Left: Entry Point ; remove_layer Cursor Gyro ; remove_layer Stateful | Menu Left: Fn Layer ; add_layer Transition Set 2
+  center_trackpad: settings
+    before: {"scroll_friction": null}
+    after:  {"scroll_friction": "0"}
+
+== Stateful | Menu Right: Fn Layer
+  joystick/click: binding
+    before: release: remove_layer CTP: Arrow Keys ; remove_layer CTP: Escape ; remove_layer CTP: Tab ; remove_layer CTP: Backspace ; remove_layer CTP: Enter ; remove_layer Steering ; remove_layer Stateful | Menu Right: Entry Point ; remove_layer CTP: Click Entry Point ; remove_layer Cursor Gyro ; remove_layer Stateful | Menu Right: Fn Layer ; add_layer Transition Set 2
+    after:  release: remove_layer CTP: Escape ; remove_layer CTP: Tab ; remove_layer CTP: Backspace ; remove_layer CTP: Enter ; remove_layer Steering ; remove_layer Stateful | Menu Right: Entry Point ; remove_layer Cursor Gyro ; remove_layer Stateful | Menu Right: Fn Layer ; add_layer Transition Set 2
+  right_joystick/click: binding
+    before: release: remove_layer CTP: Arrow Keys ; remove_layer CTP: Escape ; remove_layer CTP: Tab ; remove_layer CTP: Backspace ; remove_layer CTP: Enter ; remove_layer Steering ; remove_layer Stateful | Menu Right: Entry Point ; remove_layer CTP: Click Entry Point ; remove_layer Cursor Gyro ; remove_layer Stateful | Menu Right: Fn Layer ; add_layer Transition Set 2
+    after:  release: remove_layer CTP: Escape ; remove_layer CTP: Tab ; remove_layer CTP: Backspace ; remove_layer CTP: Enter ; remove_layer Steering ; remove_layer Stateful | Menu Right: Entry Point ; remove_layer Cursor Gyro ; remove_layer Stateful | Menu Right: Fn Layer ; add_layer Transition Set 2
+  center_trackpad: settings
+    before: {"scroll_friction": null}
+    after:  {"scroll_friction": "0"}
+
+39 layers changed, 68 changes
+

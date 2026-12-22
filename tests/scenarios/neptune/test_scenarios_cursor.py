@@ -23,7 +23,7 @@ class TempCursorGyro(ScenarioCase):
                 cursor, _ = names(side)
                 for pad in self.each(start=start):
                     home = pad.stack
-                    pad.hold(side).wait(199)
+                    pad.hold(side).wait(299)                                 # 200 ms until Ibex 1.3
                     self.assertTrue(pad.lacks(cursor))
                     pad.wait(1)
                     self.assertEqual(pad.top, cursor)
