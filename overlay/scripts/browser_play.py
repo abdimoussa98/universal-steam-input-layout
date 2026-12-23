@@ -106,15 +106,15 @@ def latches(browser):
 def foresight(browser):
     """The rail's promises, against doing what it says."""
     browser.click('reset'); browser.click('speed:10')
-    browser.sequence([(0, L1, 'mousedown', 0, 0), (1000, L1, 'mouseup', 0, 0), (100, L1, 'mousemove', 0, 0)])
-    state = browser.snapshot()
+    # One sequence on the controlled clock: between two, a slow machine's real time would close the window.
+    after = browser.sequence([(0, L1, 'mousedown', 0, 0), (1000, L1, 'mouseup', 0, 0), (100, L1, 'mousemove', 0, 0),
+                              (0, L1, 'mousedown', 0, 0), (400, L1, 'mouseup', 0, 0), (9000, L1, 'mousemove', 0, 0)])
+    state = browser.js('return demoSequenceFrames[2]')
     assert state['timeline']['phase'] == 'ReleaseWindow', state['timeline']
     said = dict(state['timeline']['next'])
     assert said['Tap again'].startswith('Scroll down'), said
-    before = state['demo']['output']['wheel']
-    browser.sequence([(0, L1, 'mousedown', 0, 0), (400, L1, 'mouseup', 0, 0), (9000, L1, 'mousemove', 0, 0)])
-    assert browser.snapshot()['demo']['output']['wheel'] > before, said
-    countdowns = browser.snapshot()['demo']['countdowns']
+    assert after['demo']['output']['wheel'] > state['demo']['output']['wheel'], said
+    countdowns = after['demo']['countdowns']
     assert countdowns == [], countdowns
     browser.click('reset')
     print('PASS: the next steps on the rail are what the gesture then does', flush=True)

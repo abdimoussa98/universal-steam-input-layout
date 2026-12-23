@@ -118,7 +118,9 @@ def policy(browser):
                          geolocation=False, usb=False, hid=True), tried
     log = [entry['message'] for entry in browser.request('POST', f'/session/{browser.session}/se/log', {'type': 'browser'})]
     noise = [line for line in log if 'example.com' not in line and 'Content Security Policy' not in line
-             and 'TrustedHTML' not in line and 'GPU' not in line and 'GL Driver' not in line]
+             and 'TrustedHTML' not in line and 'GPU' not in line and 'GL Driver' not in line
+             # Chrome on Linux has no Web Bluetooth, so it doesn't know the name being refused.
+             and "Unrecognized feature: 'bluetooth'" not in line]
     assert noise == [], noise
     print('PASS: the page runs inside its policy, which stops inline code, other sites and unused powers', flush=True)
 
