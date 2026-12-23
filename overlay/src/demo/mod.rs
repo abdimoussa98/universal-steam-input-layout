@@ -25,11 +25,16 @@ mod pointer;
 #[cfg(test)]
 mod position_tests;
 pub(crate) mod presentation;
+#[cfg(any(feature = "ui", test))]
+pub(crate) mod recipes;
 mod resolve;
 mod session;
 mod soft;
 #[cfg(test)]
 mod tests;
+mod watch;
+#[cfg(test)]
+mod watch_tests;
 
 pub(crate) use analog::Surface;
 pub use data::{Catalog, Layout};
@@ -38,5 +43,11 @@ pub use engine::Engine;
 pub(crate) use engine::{Act, Binding, Phase};
 pub(crate) use gyro::Gyro;
 pub use input::Input;
+#[cfg(feature = "ui")]
+pub(crate) use output::Event;
 pub(crate) use output::Output;
 pub use session::Session;
+#[cfg(any(feature = "ui", test))]
+pub(crate) use watch::Gesture;
+#[cfg(feature = "ui")]
+pub(crate) use watch::{Countdown, Wait};

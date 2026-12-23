@@ -25,6 +25,21 @@ pub enum Input {
     },
     Recenter,
 }
+impl Input {
+    /// Press or release a control by its name. A trigger's edge is a full pull.
+    pub fn control(control: &str, down: bool) -> Self {
+        match control.strip_suffix("/edge") {
+            Some(source) if source.ends_with("_trigger") => Self::Trigger {
+                source: source.into(),
+                value: f64::from(u8::from(down)),
+            },
+            _ => Self::Button {
+                control: control.into(),
+                down,
+            },
+        }
+    }
+}
 impl Engine {
     pub fn input(&mut self, input: &Input) {
         if self.error.is_some() {
@@ -128,7 +143,9 @@ impl Engine {
             .iter()
             .filter(|b| b.entry.kind == "release" && !b.inverted)
         {
+            self.output.cause = vec![control.into()];
             self.execute(b, None, true, true);
+            self.output.cause.clear();
         }
         self.rebind(self.stack.clone());
         self.drain();

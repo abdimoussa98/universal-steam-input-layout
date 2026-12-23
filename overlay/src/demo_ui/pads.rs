@@ -1,6 +1,6 @@
-use super::{ACCENT, BORDER, DemoApp, MUTED, mouse::Target};
+use super::{ACCENT, AMBER, BORDER, DemoApp, EDGE, MUTED, TEXT, WELL, hands::Target, palette};
 use crate::demo::presentation::PadView;
-use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, Stroke, vec2};
+use eframe::egui::{self, Pos2, Rect, Stroke, vec2};
 
 #[derive(Clone, Copy)]
 struct Geometry {
@@ -42,90 +42,112 @@ impl DemoApp {
     ) {
         let (angle, diagram) = options;
         let geometry = Geometry { rect, angle };
-        let view = self.session.engine.pad_view(source, self.pad_click);
-        let state = self.session.engine.surfaces.get(source);
-        let active = state.is_some_and(|s| s.touching);
+        let state = self.session.engine.surfaces.get(source).cloned();
+        let state = state.filter(|s| s.touching);
+        let clicked = state.as_ref().is_some_and(|s| s.click);
+        let click = self.pad_click || clicked;
+        let view = self.session.engine.pad_view(source, click);
         let painter = ui.painter();
+        let edge = match (clicked, state.is_some()) {
+            (true, _) => AMBER,
+            (_, true) => ACCENT,
+            _ => EDGE,
+        };
         painter.add(egui::Shape::convex_polygon(
             geometry.outline(),
-            Color32::from_rgb(21, 24, 29),
-            Stroke::new(1.0_f32, if active { ACCENT } else { BORDER }),
+            WELL,
+            Stroke::new(1.2_f32, edge),
         ));
         let radius = rect.width().min(rect.height()) * 0.5;
-        let color = if self.pad_click {
-            Color32::from_rgb(244, 191, 88)
-        } else {
-            BORDER
-        };
+        let color = if click { AMBER } else { BORDER };
         for fraction in [view.inner, view.outer] {
-            painter.circle_stroke(
-                rect.center(),
-                radius * fraction,
-                Stroke::new(1.5_f32, color),
-            );
+            let stroke = Stroke::new(1.2_f32, color.gamma_multiply(0.8));
+            painter.circle_stroke(rect.center(), radius * fraction, stroke);
         }
         pad_labels(ui, geometry, &view);
-        if !self.pad_click && (view.circular || view.mode == "scrollwheel") {
-            for offset in [0., std::f32::consts::PI] {
-                let points = (0..25)
-                    .map(|i| {
-                        let a = offset + 0.55 + i as f32 * 2. / 24.;
-                        geometry.at(a.cos() * 0.86, -a.sin() * 0.86)
-                    })
-                    .collect();
-                painter.add(egui::Shape::line(points, Stroke::new(3.0_f32, ACCENT)));
-            }
+        if !click && (view.circular || view.mode == "scrollwheel") {
+            scroll_arcs(painter, geometry);
         }
-        if let Some(s) = state.filter(|s| s.touching) {
-            painter.circle_stroke(
-                geometry.at(s.position[0] as f32, s.position[1] as f32),
-                if s.click { 5. } else { 4. },
-                Stroke::new(2.0_f32, ACCENT),
-            );
-        }
+        self.contact(painter, geometry, source, state.as_ref());
         let id = if diagram {
             source.into()
         } else {
             format!("explorer:{source}")
         };
         self.hit(ui, &id, Target::Surface(source.into()), (rect, angle));
-        ui.interact(rect, ui.id().with(&id), egui::Sense::hover())
-            .on_hover_text(format!(
-                "{} · {}\nUse Touch or Click above the gamepad.",
-                source.replace('_', " "),
-                view.mode.replace('_', " ")
-            ));
+        self.explain(
+            ui,
+            &id,
+            rect,
+            "Drag to touch. Right-drag, or Shift, clicks.",
+        );
+    }
+    /// The thumb and the path it took.
+    fn contact(
+        &self,
+        p: &egui::Painter,
+        g: Geometry,
+        source: &str,
+        state: Option<&crate::demo::Surface>,
+    ) {
+        let trail: Vec<_> = self
+            .effects
+            .trail(source)
+            .map(|([x, y], life)| (g.at(x as f32, y as f32), life))
+            .collect();
+        for pair in trail.windows(2) {
+            let ((from, _), (to, life)) = (pair[0], pair[1]);
+            // Two touches in a row aren't one stroke across the pad.
+            if from.distance(to) < g.rect.width() * 0.45 {
+                let stroke = Stroke::new(1. + 5. * life, ACCENT.gamma_multiply(0.5 * life));
+                p.line_segment([from, to], stroke);
+            }
+        }
+        if let Some(s) = state {
+            let at = g.at(s.position[0] as f32, s.position[1] as f32);
+            let color = if s.click { AMBER } else { ACCENT };
+            let size = if s.click { 8. } else { 6. };
+            p.circle_filled(at, size + 5., color.gamma_multiply(0.2));
+            p.circle(at, size, color, Stroke::new(1.5_f32, TEXT));
+        }
+    }
+}
+/// The two ends of the pad that start a circular scroll.
+fn scroll_arcs(p: &egui::Painter, g: Geometry) {
+    for offset in [0., std::f32::consts::PI] {
+        let points = (0..25)
+            .map(|i| {
+                let a = offset + 0.55 + i as f32 * 2. / 24.;
+                g.at(a.cos() * 0.86, -a.sin() * 0.86)
+            })
+            .collect();
+        p.add(egui::Shape::line(
+            points,
+            Stroke::new(3.0_f32, ACCENT.gamma_multiply(0.8)),
+        ));
     }
 }
 fn pad_labels(ui: &egui::Ui, g: Geometry, view: &PadView) {
-    let p = ui
-        .painter()
-        .with_clip_rect(g.rect.expand(7.).intersect(ui.clip_rect()));
-    let size = (g.rect.width().min(g.rect.height()) * 0.078).clamp(9., 14.);
-    p.text(
-        g.rect.center(),
-        Align2::CENTER_CENTER,
-        &view.center,
-        FontId::proportional(size),
-        Color32::WHITE,
-    );
+    let bounds = g.rect.expand(7.).intersect(ui.clip_rect());
+    let p = ui.painter().with_clip_rect(bounds);
+    let small = g.rect.width().min(g.rect.height());
+    let size = (small * 0.088).clamp(9., 14.);
+    let area =
+        |at: Pos2, share: f32| Rect::from_center_size(at, vec2(g.rect.width() * share, size * 1.6));
+    let centre = area(g.rect.center(), 0.6);
+    palette::fitted(&p, centre, &view.center, size, TEXT);
     // Tiny integrated pads remain an overview; expanded detail retains every label.
-    if g.rect.width().min(g.rect.height()) < 80. {
+    if small < 80. {
         return;
     }
-    for (index, (x, y)) in [(0., -0.8), (0.76, 0.), (0., 0.8), (-0.76, 0.)]
+    for (index, (x, y)) in [(0., -0.84), (0.74, 0.), (0., 0.84), (-0.74, 0.)]
         .into_iter()
         .enumerate()
     {
         let text = &view.directions[index];
         if text != "—" {
-            p.text(
-                g.at(x, y),
-                Align2::CENTER_CENTER,
-                text,
-                FontId::proportional(size * 0.85),
-                MUTED,
-            );
+            let share = if x == 0. { 0.7 } else { 0.34 };
+            palette::fitted(&p, area(g.at(x, y), share), text, size * 0.9, MUTED);
         }
     }
 }

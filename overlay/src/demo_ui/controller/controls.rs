@@ -1,6 +1,7 @@
 use super::*;
-use crate::demo_ui::mouse::Target;
-use eframe::egui::{Align2, FontId, StrokeKind};
+use crate::demo::presentation::friendly;
+use crate::demo_ui::{hands::Target, names, palette};
+use eframe::egui::{Align2, StrokeKind};
 
 const CONTROLS: [(&str, &str, f32, f32, f32, f32); 16] = [
     ("A", "button_diamond/button_a", 735., 257., 48., 48.),
@@ -24,13 +25,14 @@ impl Diagram<'_> {
     pub(super) fn controls(&mut self) {
         for (label, control, mut x, mut y, mut w, h) in CONTROLS {
             match self.app.session.engine.layout.controller.as_str() {
-                "neptune" if label == "L3" => {
-                    x = 340.;
-                    y = 200.;
+                "neptune" if label == "L3" || label == "R3" => {
+                    x = if label == "L3" { 312. } else { 688. };
+                    y = 232.;
                 }
-                "neptune" if label == "R3" => {
-                    x = 660.;
-                    y = 200.;
+                "neptune" if label == "Select" || label == "Start" => {
+                    x = if label == "Select" { 312. } else { 688. };
+                    y = 146.;
+                    w = 116.;
                 }
                 "neptune" if matches!(label, "Up" | "Right" | "Down" | "Left") => {
                     x -= 80.;
@@ -63,152 +65,112 @@ impl Diagram<'_> {
             }
         }
     }
-    fn button(&mut self, name: &str, control: &str, rect: Rect) {
-        let engine = &self.app.session.engine;
-        let down = engine.held.contains(control);
-        let color = if down { ACCENT } else { EDGE };
-        let p = self.ui.painter();
-        let fill = if down {
-            Color32::from_rgb(36, 70, 61)
+    pub(super) fn button(&mut self, name: &str, control: &str, rect: Rect) {
+        let binding = self.app.binding_label(self.ui, control);
+        let down = self.app.session.engine.held.contains(control);
+        let ctx = self.ui.ctx();
+        let press = ctx.animate_bool_with_time(egui::Id::new(("press", control)), down, 0.09);
+        let news = self.app.effects.label_change(control, &binding);
+        let round = matches!(name, "A" | "B" | "X" | "Y");
+        let corner = if round {
+            rect.width() / 2.
         } else {
-            DARK
+            (10. * self.scale).max(5.)
         };
-        let stroke = Stroke::new(if down { 1.8_f32 } else { 1. }, color);
-        if matches!(name, "A" | "B" | "X" | "Y") {
-            p.circle(rect.center(), rect.width() * 0.5, fill, stroke);
+        let face = self.cap(control, rect, corner, [press, news]);
+        let size = (if rect.width() < 50. { 19. } else { 16. } * self.scale).max(10.);
+        let ink = if self.raised(control) {
+            palette::mix(TEXT, self.mode_ink(), 0.55)
         } else {
-            p.rect(rect, 9. * self.scale, fill, stroke, StrokeKind::Inside);
-        }
-        let binding = if name.ends_with(" touch") {
-            "Touch".into()
-        } else {
-            self.app.binding_label(self.ui, control)
+            TEXT
         };
-        let font = (if rect.width() < 50. { 20. } else { 16. } * self.scale).max(10.);
-        let measured = p
-            .layout_no_wrap(binding.clone(), FontId::proportional(font), Color32::WHITE)
-            .size()
-            .x;
-        let font = font * ((rect.width() - 6.) / measured.max(1.)).min(1.);
-        p.with_clip_rect(rect.intersect(self.ui.clip_rect())).text(
-            rect.center(),
-            Align2::CENTER_CENTER,
-            &binding,
-            FontId::proportional(font),
-            Color32::WHITE,
-        );
-        if let Some(source) = control
-            .strip_suffix("/edge")
-            .filter(|s| s.ends_with("_trigger"))
-        {
-            let amount = engine.trigger_values.get(source).copied().unwrap_or(0.) as f32;
-            let start = rect.left_bottom() + vec2(6., -3.);
-            p.line_segment(
-                [start, start + vec2(rect.width() - 12., 0.)],
-                Stroke::new(1.0_f32, EDGE),
-            );
-            p.line_segment(
-                [start, start + vec2((rect.width() - 12.) * amount, 0.)],
-                Stroke::new(2.0_f32, ACCENT),
-            );
-        }
-        self.ui
-            .interact(rect, self.ui.id().with(control), Sense::hover())
-            .on_hover_text(format!(
-                "{name} · {binding}\nHold to press; right-click to latch."
-            ));
+        let bounds = rect.intersect(self.ui.clip_rect());
+        let p = self.ui.painter().with_clip_rect(bounds);
+        palette::fitted(&p, face, &binding, size, ink);
+        self.pull(control, face);
+        self.key_hint(control, face);
+        let hit = (rect, 0.);
         self.app
-            .hit(self.ui, control, Target::Button(control.into()), (rect, 0.));
-    }
-    fn stick(&mut self, control: &str, rect: Rect) {
-        let source = control.strip_suffix("/click").unwrap();
-        let p = self.ui.painter();
-        p.circle(
-            rect.center(),
-            rect.width() / 2.,
-            DARK,
-            Stroke::new(1.0_f32, EDGE),
-        );
-        p.circle_stroke(
-            rect.center(),
-            rect.width() * 0.43,
-            Stroke::new(1.0_f32, EDGE),
-        );
-        let name = if source == "joystick" { "L3" } else { "R3" };
-        let label = self.app.binding_label(self.ui, control);
-        let click = Rect::from_center_size(
-            rect.center() - vec2(0., rect.height() * 0.15),
-            vec2(rect.width() * 0.64, rect.height() * 0.38),
-        );
-        p.text(
-            click.center(),
-            Align2::CENTER_CENTER,
-            &label,
-            FontId::proportional(
-                (rect.width() / (label.len().max(2) as f32 * 0.65)).min(20. * self.scale),
-            ),
-            Color32::WHITE,
-        );
-        self.app.hit(
+            .hit(self.ui, control, Target::Button(control.into()), hit);
+        self.app.explain(
             self.ui,
             control,
-            Target::Button(control.into()),
-            (click, 0.),
+            rect,
+            "Hold to press; right-click to latch.",
         );
-        self.stick_travel(source, rect);
-        self.ui
-            .interact(rect, self.ui.id().with(name), Sense::hover())
-            .on_hover_text(format!(
-                "{name} · {label}\nClick the label to press; drag the lower knob to move."
-            ));
-        self.stick_touch(source, rect);
     }
-    fn stick_travel(&mut self, source: &str, rect: Rect) {
+    /// True where a layer above Base answers the control, so its label isn't the resting one.
+    fn raised(&self, control: &str) -> bool {
+        let layer = self.app.session.engine.answering(control);
+        layer.is_some_and(|layer| layer != "Base")
+    }
+    fn mode_ink(&self) -> Color32 {
+        palette::mode_color(self.app.session.engine.mode())
+    }
+    /// The button's body. It lights as it goes down, and briefly when its binding changes.
+    fn cap(&self, control: &str, rect: Rect, corner: f32, [press, news]: [f32; 2]) -> Rect {
         let p = self.ui.painter();
-        let travel = Rect::from_center_size(
-            rect.center() + vec2(0., rect.height() * 0.22),
-            vec2(rect.width() * 0.38, rect.height() * 0.38),
-        );
-        let position = self
-            .app
-            .session
-            .engine
-            .surfaces
-            .get(source)
-            .map_or([0.; 2], |s| s.position);
-        p.circle(
-            travel.center(),
-            travel.width() / 2.,
-            DARK,
-            Stroke::new(1.0_f32, EDGE),
-        );
-        p.circle_filled(
-            travel.center() + vec2(position[0] as f32, position[1] as f32) * travel.width() * 0.3,
-            2.,
-            ACCENT,
-        );
-        self.app.hit(
-            self.ui,
-            source,
-            Target::Surface(source.into()),
-            (travel, 0.),
-        );
+        let mode = self.mode_ink();
+        if press > 0. {
+            for (grow, alpha) in [(6., 0.08), (3., 0.14)] {
+                let halo = ACCENT.gamma_multiply(alpha * press);
+                p.rect_filled(rect.expand(grow), corner + grow, halo);
+            }
+        }
+        let rest = palette::mix(palette::RAISED, mode, 0.05 + 0.4 * news);
+        let fill = palette::mix(rest, ACCENT, 0.32 * press);
+        let edge = if self.raised(control) {
+            palette::mix(EDGE, mode, 0.6)
+        } else {
+            EDGE
+        };
+        // A pressed cap sinks onto its own shadow.
+        let shadow = rect.translate(vec2(0., 2.5 * self.scale.max(0.5)));
+        p.rect_filled(shadow, corner, WELL);
+        let face = rect.translate(vec2(0., 1.8 * press * self.scale));
+        let stroke = Stroke::new(1. + 0.8 * press, palette::mix(edge, ACCENT, press));
+        p.rect(face, corner, fill, stroke, StrokeKind::Inside);
+        face
     }
-    fn stick_touch(&mut self, source: &str, rect: Rect) {
-        if self.app.session.engine.layout.controller != "dse" {
-            let touch = format!("{source}/touch");
-            let area = Rect::from_center_size(
-                rect.center() + vec2(0., rect.height() * 0.7),
-                vec2(rect.width(), 18.),
-            );
-            self.button(
-                if source == "joystick" {
-                    "LS touch"
-                } else {
-                    "RS touch"
-                },
-                &touch,
-                area,
+    /// How far a trigger is pulled, along its lower edge.
+    fn pull(&self, control: &str, face: Rect) {
+        let source = control.strip_suffix("/edge");
+        let trigger = |s: &&str| s.ends_with("_trigger") && face.height() > 18.;
+        let Some(source) = source.filter(trigger) else {
+            return;
+        };
+        let values = &self.app.session.engine.trigger_values;
+        let amount = values.get(source).copied().unwrap_or(0.) as f32;
+        let start = face.left_bottom() + vec2(8., -4.);
+        let full = vec2(face.width() - 16., 0.);
+        let p = self.ui.painter();
+        p.line_segment([start, start + full], Stroke::new(1.5_f32, EDGE));
+        if amount > 0. {
+            p.line_segment([start, start + full * amount], Stroke::new(2.5_f32, ACCENT));
+        }
+    }
+    fn key_hint(&self, control: &str, rect: Rect) {
+        let roomy = rect.width() >= 30. && self.scale >= 0.55;
+        if !self.app.key_hints || !roomy {
+            return;
+        }
+        if let Some(key) = names::key_for(control) {
+            let round = control.starts_with("button_diamond");
+            let at = if round {
+                rect.center() + vec2(-0.36, -0.36) * rect.width()
+            } else {
+                rect.left_top() + vec2(3., 2.)
+            };
+            let cap = Rect::from_center_size(at, vec2(13., 12.));
+            let p = self.ui.painter();
+            let edge = Stroke::new(1.0_f32, BORDER);
+            p.rect(cap, 3., WELL, edge, StrokeKind::Inside);
+            p.text(
+                cap.center(),
+                Align2::CENTER_CENTER,
+                key,
+                palette::strong(8.5),
+                MUTED,
             );
         }
     }
@@ -222,7 +184,7 @@ impl Diagram<'_> {
             let upper = name.ends_with('4');
             let dse_fn = self.app.session.engine.layout.controller == "dse" && upper;
             let (x, y) = if dse_fn {
-                (if name.starts_with('L') { 385. } else { 615. }, 455.)
+                (if name.starts_with('L') { 385. } else { 615. }, 482.)
             } else {
                 (x, if upper { 530. } else { 580. })
             };
@@ -236,11 +198,33 @@ impl Diagram<'_> {
                 self.box_at(500., 300., 100., 30.),
             );
         }
-        self.ui.painter().circle(
-            self.at(500., 245.),
-            24. * self.scale,
-            DARK,
-            Stroke::new(1.0_f32, EDGE),
-        );
+        self.middle();
+    }
+    /// The Steam or PS button, or the Deck's screen showing what the layout last sent to it.
+    fn middle(&self) {
+        let engine = &self.app.session.engine;
+        let p = self.ui.painter();
+        let (y, radius) = match engine.layout.controller.as_str() {
+            "neptune" => {
+                let screen = self.box_at(500., 355., 230., 60.);
+                let mode = palette::strong((22. * self.scale).max(9.));
+                p.text(
+                    screen.center_top(),
+                    Align2::CENTER_CENTER,
+                    engine.mode(),
+                    mode,
+                    self.mode_ink(),
+                );
+                let mut events = engine.output.events.iter().rev();
+                let last = events.find(|e| matches!(e.kind.as_str(), "down" | "tap"));
+                let last = last.map_or_else(String::new, |e| friendly(&e.detail));
+                palette::fitted(p, screen, &last, (30. * self.scale).max(10.), TEXT);
+                return;
+            }
+            "dse" => (260., 15.),
+            _ => (245., 24.),
+        };
+        let edge = Stroke::new(1.0_f32, EDGE);
+        p.circle(self.at(500., y), radius * self.scale, WELL, edge);
     }
 }

@@ -1,4 +1,8 @@
 use super::*;
+
+const COLUMNS: usize = 180;
+const LIT: Color32 = Color32::from_rgb(41, 46, 56);
+const SHADED: Color32 = Color32::from_rgb(24, 27, 34);
 impl Diagram<'_> {
     fn outline(&self) -> Vec<egui::Pos2> {
         let at = |x, y| self.at(x, y);
@@ -49,30 +53,50 @@ impl Diagram<'_> {
             p.rect(
                 self.box_at(500., 355., 270., 360.),
                 12. * self.scale,
-                DARK,
+                WELL,
                 Stroke::new(1.0_f32, EDGE),
                 egui::StrokeKind::Inside,
             );
             return;
         }
         let outline = self.outline();
-        let at = |x, y| self.at(x, y);
-        let shell = SHELL;
-        let edge = EDGE;
-        // This outline is star-shaped around the bridge. A triangle fan preserves
-        // its concave underside, unlike egui's convex-polygon fill.
-        let mut mesh = egui::Mesh::default();
-        mesh.colored_vertex(at(500.0, 280.0), shell);
-        for pos in &outline {
-            mesh.colored_vertex(*pos, shell);
-        }
-        for n in 0..outline.len() {
-            mesh.add_triangle(0, (n + 1) as u32, ((n + 1) % outline.len() + 1) as u32);
-        }
-        p.add(egui::Shape::mesh(mesh));
+        p.add(egui::Shape::mesh(self.body(&outline)));
         p.add(egui::Shape::closed_line(
             outline,
-            egui::Stroke::new(1.2_f32, edge),
+            egui::Stroke::new(1.4_f32, EDGE),
         ));
+    }
+    /// Fill the shell in columns. Every vertical line crosses the outline once going in and once coming out,
+    /// grips included, so columns keep the hollow underside that a fan of triangles would bridge.
+    fn body(&self, outline: &[egui::Pos2]) -> egui::Mesh {
+        let (top, height) = (self.at(0., 110.).y, 560. * self.scale);
+        let shade = |y: f32| palette::mix(LIT, SHADED, (y - top) / height);
+        let left = outline.iter().map(|p| p.x).fold(f32::MAX, f32::min);
+        let right = outline.iter().map(|p| p.x).fold(f32::MIN, f32::max);
+        let mut mesh = egui::Mesh::default();
+        for column in 0..=COLUMNS {
+            let x = left + (right - left) * column as f32 / COLUMNS as f32;
+            let (mut upper, mut lower) = (f32::MAX, f32::MIN);
+            for index in 0..outline.len() {
+                let (a, b) = (outline[index], outline[(index + 1) % outline.len()]);
+                if a.x.min(b.x) <= x && x <= a.x.max(b.x) {
+                    let share = (x - a.x) / (b.x - a.x);
+                    let y = if share.is_finite() {
+                        a.y + (b.y - a.y) * share
+                    } else {
+                        a.y
+                    };
+                    (upper, lower) = (upper.min(y), lower.max(y));
+                }
+            }
+            mesh.colored_vertex(egui::pos2(x, upper), shade(upper));
+            mesh.colored_vertex(egui::pos2(x, lower), shade(lower));
+            if column > 0 {
+                let base = 2 * column as u32;
+                mesh.add_triangle(base - 2, base - 1, base);
+                mesh.add_triangle(base - 1, base, base + 1);
+            }
+        }
+        mesh
     }
 }

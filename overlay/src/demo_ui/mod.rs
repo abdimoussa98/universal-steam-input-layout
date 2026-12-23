@@ -2,21 +2,24 @@
 mod app;
 mod controller;
 mod controls;
+mod effects;
 mod gyro;
+mod hands;
 mod hardware;
-mod mouse;
+mod keyboard;
+mod layers;
+mod names;
 mod output;
 mod pads;
+mod palette;
 mod panels;
+mod scope;
 mod timeline;
 mod toolbar;
 
 pub use app::DemoApp;
-use eframe::egui::{self, Color32};
-const ACCENT: Color32 = Color32::from_rgb(125, 211, 184);
-const MUTED: Color32 = Color32::from_rgb(156, 164, 177);
-const SURFACE: Color32 = Color32::from_rgb(24, 27, 32);
-const BORDER: Color32 = Color32::from_rgb(44, 49, 57);
+use eframe::egui;
+use palette::{ACCENT, AMBER, BORDER, DANGER, EDGE, LAYER, MUTED, RAISED, SURFACE, TEXT, WELL};
 
 impl DemoApp {
     fn binding_label(&self, ui: &egui::Ui, control: &str) -> String {

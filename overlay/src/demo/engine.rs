@@ -39,6 +39,7 @@ pub(crate) struct Act {
     pub allow_ops: bool,
 }
 
+#[derive(Clone)]
 pub struct Engine {
     pub(crate) presentation: super::presentation::Presentation,
     pub layout: Arc<Layout>,
@@ -142,6 +143,12 @@ impl Engine {
         }
         self.error = Some("Layout exceeded the scheduled event limit".into());
     }
+    /// Nothing pending and nothing rolling: time alone won't change anything.
+    #[cfg(feature = "ui")]
+    pub(crate) fn resting(&self) -> bool {
+        let moving = |s: &Surface| s.touching || s.glide.rolling || s.position != [0.; 2];
+        self.next_deadline().is_none() && !self.surfaces.values().any(moving)
+    }
     pub fn next_deadline(&self) -> Option<u64> {
         self.acts.values().filter_map(|a| a.due).min()
     }
@@ -192,7 +199,7 @@ impl Engine {
             "layout": self.layout.label(), "tag": self.layout.tag, "sha256": self.layout.sha256,
             "now": self.now, "mode": self.mode(), "stack": self.stack_titles(), "held": self.held,
             "output": self.output, "gyro": self.gyro_status(), "surfaces": self.surfaces,
-            "timers": self.timers(), "error": self.error, "lifecycle": self.lifecycle(),
+            "timers": self.timers(), "countdowns": self.countdowns(), "error": self.error, "lifecycle": self.lifecycle(),
         })
     }
     pub(crate) fn timers(&self) -> Vec<serde_json::Value> {

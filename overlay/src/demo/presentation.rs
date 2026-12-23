@@ -11,6 +11,8 @@ mod tests;
 
 use super::{Engine, Entry, Layout, Operation};
 pub(crate) use lifecycle::Presentation;
+#[cfg(feature = "ui")]
+pub(crate) use lifecycle::{Lifecycle, LifecyclePhase};
 #[cfg(any(feature = "ui", test))]
 pub(crate) use pads::PadView;
 
@@ -30,6 +32,33 @@ pub(crate) fn friendly(value: &str) -> String {
         "ESCAPE" => "Escape",
         "RETURN" => "Enter",
         "BACKSPACE" => "Backspace",
+        "END" => "End",
+        "HOME" => "Home",
+        "PAGE_UP" => "Page up",
+        "PAGE_DOWN" => "Page down",
+        "NUM_LOCK" => "Num Lock",
+        "RIGHT_SHIFT" => "Right Shift",
+        "RIGHT_CONTROL" => "Right Ctrl",
+        "RIGHT_ALT" => "Right Alt",
+        "BACK_TICK" => "`",
+        "BACKSLASH" => "\\",
+        "FORWARD_SLASH" => "/",
+        "LEFT_BRACKET" => "[",
+        "RIGHT_BRACKET" => "]",
+        "SEMICOLON" => ";",
+        "SINGLE_QUOTE" => "'",
+        "COMMA" => ",",
+        "PERIOD" => ".",
+        "xinput_button SHOULDER_LEFT" => "Pad LB",
+        "xinput_button SHOULDER_RIGHT" => "Pad RB",
+        "xinput_button JOYSTICK_LEFT" => "Pad L3",
+        "xinput_button JOYSTICK_RIGHT" => "Pad R3",
+        "xinput_button DPAD_UP" => "Pad ↑",
+        "xinput_button DPAD_DOWN" => "Pad ↓",
+        "xinput_button DPAD_LEFT" => "Pad ←",
+        "xinput_button DPAD_RIGHT" => "Pad →",
+        "xinput_button START" => "Pad Start",
+        "xinput_button SELECT" => "Pad Select",
         "CAPSLOCK" => "Caps Lock",
         "TAB" => "Tab",
         "SPACE" => "Space",

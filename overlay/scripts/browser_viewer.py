@@ -106,7 +106,7 @@ def reveal(browser, target):
 
 def narrow(browser):
     browser.request('POST', f'/session/{browser.session}/window/rect', {'width':700,'height':1100})
-    browser.wait(lambda: browser.snapshot()['targets']['controller'][2] < 780, 'narrow diagram rendered')
+    browser.wait(lambda: browser.snapshot()['targets']['controller'][2] < 680, 'narrow diagram rendered')
     browser.point('gyro')
     geometry(browser.snapshot())
     for target in ('source', 'connect', 'layout', 'pad-click'):
@@ -115,5 +115,5 @@ def narrow(browser):
     browser.click('button_diamond/button_a')
     browser.wait(lambda: 'f' in browser.snapshot()['demo']['output']['text'], 'narrow gamepad remains clickable')
     browser.request('POST', f'/session/{browser.session}/window/rect', {'width':1300,'height':1100})
-    browser.wait(lambda: browser.snapshot()['targets']['controller'][2] == 780, 'desktop restored')
+    browser.wait(lambda: browser.snapshot()['targets']['controller'][2] >= 680, 'desktop restored')
     print('PASS: narrow viewer keeps the gamepad, timeline, gyro and header controls usable', flush=True)

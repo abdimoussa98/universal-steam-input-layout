@@ -1,97 +1,99 @@
-use super::{DemoApp, target};
+use super::{DemoApp, palette, target};
 use crate::ui::Command;
 use eframe::egui;
 
+/// Start a new row when what comes next won't fit. Combo boxes and sliders don't wrap by themselves.
+fn room_for(ui: &mut egui::Ui, width: f32) {
+    if ui.available_size_before_wrap().x < width {
+        ui.end_row();
+    }
+}
 impl DemoApp {
     pub(super) fn toolbar(&mut self, ctx: &egui::Context) {
-        egui::TopBottomPanel::top("demo.header").show(ctx, |ui| {
-            ui.spacing_mut().item_spacing = egui::vec2(6., 5.);
-            ui.spacing_mut().button_padding = egui::vec2(9., 5.);
-            ui.spacing_mut().interact_size.y = 28.;
-            let width = ui.available_width().min(1000.);
-            ui.with_layout(egui::Layout::left_to_right(egui::Align::Min), |ui| {
-                ui.add_space(((ui.available_width() - width) / 2.).max(0.));
-                ui.vertical(|ui| {
-                    ui.set_width(width);
-                    self.header(ui);
+        let frame = egui::Frame::new()
+            .fill(palette::BACKGROUND)
+            .inner_margin(egui::Margin::symmetric(12, 7));
+        egui::TopBottomPanel::top("demo.header")
+            .frame(frame)
+            .show_separator_line(false)
+            .show(ctx, |ui| {
+                ui.spacing_mut().item_spacing = egui::vec2(6., 6.);
+                ui.spacing_mut().button_padding = egui::vec2(10., 5.);
+                ui.spacing_mut().interact_size.y = 28.;
+                ui.horizontal_wrapped(|ui| {
+                    self.layout_controls(ui);
+                    self.playback_controls(ui);
+                    self.pad_controls(ui);
+                    self.source_selector(ui);
+                    self.switches(ui);
                 });
             });
-        });
     }
-    fn header(&mut self, ui: &mut egui::Ui) {
-        ui.horizontal_wrapped(|ui| {
-            let title_size = if ui.available_width() < 400. {
-                20.
-            } else {
-                22.
-            };
-            ui.label(
-                egui::RichText::new("Binding reference")
-                    .size(title_size)
-                    .strong(),
-            );
-            let mut index = self.selection;
-            let response = egui::ComboBox::from_id_salt("demo.layout")
-                .width(130.)
-                .truncate()
-                .height(300.)
-                .selected_text(self.catalog[index].label())
-                .show_ui(ui, |ui| {
-                    for (i, l) in self.catalog.iter().enumerate() {
-                        let r = ui.selectable_value(&mut index, i, l.label());
-                        target(ui, &format!("layout:{i}"), r.rect);
-                    }
-                });
-            target(ui, "layout", response.response.rect);
-            if index != self.selection {
-                self.select_layout(index);
-            }
-            let downloads = ui.button("Download layouts");
-            target(ui, "downloads", downloads.rect);
-            if downloads.clicked() {
-                self.backend.command(Command::DownloadLayouts);
-            }
-            let details = ui.checkbox(&mut self.inspector, "Details");
-            target(ui, "details", details.rect);
-        });
-        self.playback_controls(ui);
-        ui.horizontal_wrapped(|ui| {
-            self.pad_controls(ui);
-            self.source_selector(ui);
-            let sound = ui.checkbox(&mut self.sound, "Sound");
-            target(ui, "sound", sound.rect);
-            if sound.changed() {
-                self.enable_sound();
-            }
-        });
+    fn layout_controls(&mut self, ui: &mut egui::Ui) {
+        if ui.ctx().screen_rect().width() >= 640. {
+            let title = egui::RichText::new("Layout playground").font(palette::strong(17.));
+            ui.label(title);
+            ui.add_space(4.);
+        }
+        let mut index = self.selection;
+        let response = egui::ComboBox::from_id_salt("demo.layout")
+            .width(166.)
+            .truncate()
+            .height(300.)
+            .selected_text(self.catalog[index].label())
+            .show_ui(ui, |ui| {
+                for (i, l) in self.catalog.iter().enumerate() {
+                    let r = ui.selectable_value(&mut index, i, l.label());
+                    target(ui, &format!("layout:{i}"), r.rect);
+                }
+            });
+        target(ui, "layout", response.response.rect);
+        if index != self.selection {
+            self.select_layout(index);
+        }
+        let downloads = ui.button("Download");
+        target(ui, "downloads", downloads.rect);
+        if downloads.clicked() {
+            self.backend.command(Command::DownloadLayouts);
+        }
+    }
+    fn switches(&mut self, ui: &mut egui::Ui) {
+        let sound = ui.checkbox(&mut self.sound, "Sound");
+        target(ui, "sound", sound.rect);
+        if sound.changed() {
+            self.enable_sound();
+        }
+        let keys = ui.checkbox(&mut self.key_hints, "Keys");
+        target(ui, "key-hints", keys.rect);
+        keys.on_hover_text("Show which computer key plays each control.");
+        let details = ui.checkbox(&mut self.inspector, "Details");
+        target(ui, "details", details.rect);
     }
     fn playback_controls(&mut self, ui: &mut egui::Ui) {
-        ui.horizontal_wrapped(|ui| {
-            self.speed_slider(ui);
-            let pause = ui.button(if self.session.paused {
-                "Resume"
-            } else {
-                "Pause"
-            });
-            target(ui, "pause", pause.rect);
-            if pause.clicked() {
-                self.session.paused = !self.session.paused;
-                self.capture = None;
-                self.cancel_sound();
-            }
-            let reset = ui.button("Reset");
-            target(ui, "reset", reset.rect);
-            if reset.clicked() {
-                self.reset();
-            }
-            let more = ui.menu_button("More", |ui| self.extra_playback(ui));
-            target(ui, "playback-options", more.response.rect);
+        self.speed_slider(ui);
+        let pause = ui.button(if self.session.paused {
+            "Resume"
+        } else {
+            "Pause"
         });
+        target(ui, "pause", pause.rect);
+        if pause.clicked() {
+            self.session.paused = !self.session.paused;
+            self.cancel_sound();
+        }
+        let reset = ui.button("Reset");
+        target(ui, "reset", reset.rect);
+        if reset.clicked() {
+            self.reset();
+        }
+        let more = ui.menu_button("More", |ui| self.extra_playback(ui));
+        target(ui, "playback-options", more.response.rect);
     }
     fn speed_slider(&mut self, ui: &mut egui::Ui) {
+        room_for(ui, 280.);
         ui.horizontal(|ui| {
             ui.label("Slow motion");
-            ui.spacing_mut().slider_width = 100.;
+            ui.spacing_mut().slider_width = 84.;
             let r = ui
                 .add(egui::Slider::new(&mut self.session.scale, 1..=10).show_value(false))
                 .on_hover_text("Drag to stretch gesture timing from normal speed to 10× longer.");
@@ -111,7 +113,7 @@ impl DemoApp {
                 );
             }
             ui.add_sized(
-                [67., 20.],
+                [62., 20.],
                 egui::Label::new(if self.session.scale == 1 {
                     "Normal".into()
                 } else {
@@ -136,8 +138,7 @@ impl DemoApp {
             self.cancel_sound();
             self.session.replay();
             self.feedback_seen = 0;
-            self.pinned.clear();
-            self.capture = None;
+            self.hands.clear();
             ui.close_menu();
         }
     }
@@ -154,8 +155,9 @@ impl DemoApp {
             } else {
                 "Mouse"
             });
+        room_for(ui, 130.);
         let selector = egui::ComboBox::from_id_salt("demo.input")
-            .width(100.)
+            .width(84.)
             .truncate()
             .selected_text(name)
             .show_ui(ui, |ui| {
@@ -183,13 +185,20 @@ impl DemoApp {
             self.gyro_bias = [0; 3];
             self.backend.command(Command::Select(self.source.clone()));
         }
-        if let Some(connection) = data.browser_connection {
+        self.connect_button(ui, data.browser_connection);
+    }
+    fn connect_button(
+        &mut self,
+        ui: &mut egui::Ui,
+        connection: Option<crate::ui::BrowserConnection>,
+    ) {
+        if let Some(connection) = connection {
             let r = ui.add_enabled(
                 connection.available && !connection.busy,
                 egui::Button::new(if connection.connected {
                     "Disconnect"
                 } else {
-                    "Connect controller"
+                    "Connect"
                 }),
             );
             target(ui, "connect", r.rect);

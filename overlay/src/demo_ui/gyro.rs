@@ -1,4 +1,4 @@
-use super::{ACCENT, BORDER, DemoApp, MUTED, SURFACE, mouse::Target, target};
+use super::{ACCENT, BORDER, DemoApp, MUTED, SURFACE, hands::Target, target};
 use crate::demo::Input;
 use eframe::egui::{self, Color32, Rect, Sense, Stroke, vec2};
 

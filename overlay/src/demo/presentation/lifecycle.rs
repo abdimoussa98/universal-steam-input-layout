@@ -71,7 +71,7 @@ impl Lifecycle {
             .map(|d| d.saturating_sub(now) * u64::from(scale))
     }
 }
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(crate) struct Presentation {
     pub layers: BTreeMap<usize, Lifecycle>,
     serial: u64,
@@ -152,6 +152,9 @@ impl Layout {
         let name = layer_label(&self.layers[layer].title);
         if name == "Entry Point" {
             let hold = self.entry_label(std::slice::from_ref(hold), 2);
+            // The right pad's touch has nothing for a tap: name what is being touched instead.
+            let owner = self.layers[layer].title.split(':').next();
+            let tap = if tap.is_empty() { owner? } else { &tap };
             return Some(format!("{tap} :: {hold}"));
         }
         Some(format!("{name} :: {tap}"))

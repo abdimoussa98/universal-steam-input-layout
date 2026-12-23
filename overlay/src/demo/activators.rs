@@ -189,9 +189,11 @@ impl Engine {
     }
     pub(crate) fn fire(&mut self, id: u64) {
         let mut act = self.acts[&id].clone();
+        self.output.cause = self.origin(&act.binding);
         if act.phase == Phase::Tap {
             self.acts.remove(&id);
             self.execute(&act.binding, None, true, true);
+            self.output.cause.clear();
             return;
         }
         if act.binding.entry.kind == "Long_Press" && act.first {
@@ -222,6 +224,7 @@ impl Engine {
         act.allow_ops = true;
         self.acts.insert(id, act.clone());
         self.execute(&act.binding, Some(id), false, allow);
+        self.output.cause.clear();
     }
     pub(crate) fn reset_delays(&mut self, removed: &[usize], skip: Option<u64>) {
         for (id, act) in &mut self.acts {

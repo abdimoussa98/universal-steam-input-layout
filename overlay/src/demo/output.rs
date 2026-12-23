@@ -1,7 +1,7 @@
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-#[derive(Default, Serialize)]
+#[derive(Clone, Default, Serialize)]
 pub(crate) struct Output {
     pub down: BTreeSet<String>,
     pub text: String,
@@ -14,8 +14,11 @@ pub(crate) struct Output {
     /// When a covered binding last let go of an output, for A37 within one instant.
     #[serde(skip)]
     pub handed: BTreeMap<String, u64>,
+    /// The controls whose binding is running now.
+    #[serde(skip)]
+    pub cause: Vec<String>,
 }
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 pub(crate) struct Event {
     pub sequence: u64,
     pub at: u64,
@@ -23,6 +26,8 @@ pub(crate) struct Event {
     pub detail: String,
     /// Haptic strength, 1 (Low) to 3 (High); 0 for everything else.
     pub level: u64,
+    /// The physical controls that caused it, where a binding did.
+    pub from: Vec<String>,
 }
 impl Output {
     /// Press an output. A key handed over and back within one instant carries on; it isn't typed again.
@@ -47,6 +52,7 @@ impl Output {
             kind: kind.into(),
             detail,
             level: 0,
+            from: self.cause.clone(),
         });
         if self.events.len() > 512 {
             self.events.pop_front();

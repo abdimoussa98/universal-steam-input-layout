@@ -2,7 +2,7 @@ use super::data::number;
 use super::{Engine, Settings};
 use serde::Serialize;
 
-#[derive(Default, Serialize)]
+#[derive(Clone, Default, Serialize)]
 pub(crate) struct Gyro {
     pub pose: [f64; 3],
     pub raw: [f64; 2],

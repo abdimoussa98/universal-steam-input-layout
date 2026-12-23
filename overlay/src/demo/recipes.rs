@@ -1,0 +1,206 @@
+//! Gestures the playground can perform by itself. Each is a script of physical inputs, run by the engine like
+//! any other input, so a recipe shows what the layout does and not what this file says it does.
+use super::{Input, Layout, session::RecordedInput};
+use std::f64::consts::PI;
+
+pub(crate) struct Recipe {
+    pub name: &'static str,
+    pub how: String,
+    pub steps: Vec<RecordedInput>,
+    pub end: u64,
+}
+#[derive(Default)]
+struct Script {
+    at: u64,
+    steps: Vec<RecordedInput>,
+}
+impl Script {
+    fn wait(mut self, ms: u64) -> Self {
+        self.at += ms;
+        self
+    }
+    fn input(mut self, input: Input) -> Self {
+        self.steps.push(RecordedInput { at: self.at, input });
+        self
+    }
+    fn down(self, control: &str) -> Self {
+        self.input(Input::control(control, true))
+    }
+    fn up(self, control: &str) -> Self {
+        self.input(Input::control(control, false))
+    }
+    fn tap(self, control: &str) -> Self {
+        self.down(control).wait(70).up(control)
+    }
+    fn surface(self, source: &str, position: [f64; 2], touching: bool) -> Self {
+        self.input(Input::Surface {
+            source: source.into(),
+            position,
+            touching,
+            click: false,
+        })
+    }
+    fn done(self, name: &'static str, how: String) -> Recipe {
+        Recipe {
+            name,
+            how,
+            end: self.at + 700,
+            steps: self.steps,
+        }
+    }
+}
+const A: &str = "button_diamond/button_a";
+const SELECT: &str = "switch/button_menu";
+const START: &str = "switch/button_escape";
+const L3: &str = "joystick/click";
+const R3: &str = "right_joystick/click";
+
+fn script() -> Script {
+    Script::default().wait(250)
+}
+/// Hold a menu button, click a stick, let go of the stick and then the menu button.
+fn menu_click(menu: &str, click: &str) -> Script {
+    script()
+        .down(menu)
+        .wait(260)
+        .tap(click)
+        .wait(120)
+        .up(menu)
+        .wait(400)
+}
+fn cursor_gyro(touch: bool) -> Recipe {
+    let mut script = menu_click(SELECT, R3);
+    if touch {
+        script = script.down("right_joystick/touch").wait(150);
+    }
+    for step in 0..60 {
+        let turn = f64::from(step) / 60. * 2. * PI;
+        script = script
+            .input(Input::Motion {
+                degrees: [turn.sin() * 0.5, turn.cos() * 0.6, 0.],
+                duration_ms: 16,
+            })
+            .wait(16);
+    }
+    if touch {
+        script = script.up("right_joystick/touch");
+    }
+    let last = if touch { ", then touch RS" } else { "" };
+    let how = format!("Hold Select, click R3, let go of both{last}");
+    script.done("Cursor Gyro", how)
+}
+fn circle_scroll() -> Recipe {
+    let pad = "right_trackpad";
+    let mut script = script()
+        .surface(pad, [0.; 2], true)
+        .wait(60)
+        .surface(pad, [0.; 2], false)
+        .wait(60);
+    for step in 0..=60 {
+        let angle = f64::from(step) * PI / 20. - PI / 2.;
+        let position = [0.85 * angle.cos(), 0.85 * angle.sin()];
+        script = script.surface(pad, position, true).wait(18);
+    }
+    let how = "Tap the right pad, touch its top, then circle".into();
+    script
+        .surface(pad, [0., 0.85], false)
+        .done("Circle to scroll", how)
+}
+fn swipe() -> Recipe {
+    let pad = "left_trackpad";
+    let mut script = script();
+    for direction in [[1., 0.], [0., -1.]] {
+        for step in 0..=8 {
+            let reach = f64::from(step) / 8. * 0.9;
+            let position = direction.map(|v: f64| v * reach);
+            script = script.surface(pad, position, true).wait(12);
+        }
+        script = script.surface(pad, [0.; 2], false).wait(500);
+    }
+    let how = "Flick across the left pad and lift";
+    script.done("Swipe for keys", how.into())
+}
+fn steering() -> Recipe {
+    let mut script = menu_click(START, L3);
+    for step in 0..=90 {
+        let x = (f64::from(step) / 90. * 2. * PI).sin() * 0.95;
+        script = script.surface("joystick", [x, 0.], true).wait(14);
+    }
+    script.surface("joystick", [0.; 2], false).done(
+        "Steering",
+        "Hold Start, click L3, let go of both, then steer".into(),
+    )
+}
+
+fn gamepad() -> Recipe {
+    menu_click(START, R3).tap(A).wait(200).done(
+        "Gamepad",
+        "Hold Start, click R3, let go of both, then press A".into(),
+    )
+}
+fn menu_keys() -> Recipe {
+    script()
+        .down(SELECT)
+        .wait(40)
+        .down(START)
+        .wait(320)
+        .up(START)
+        .wait(30)
+        .up(SELECT)
+        .wait(300)
+        .done("Menu Keys", "Hold Select and Start together".into())
+}
+
+impl Layout {
+    pub(crate) fn recipes(&self) -> Vec<Recipe> {
+        let edge = self.controller == "dse";
+        let (left, right, l, r) = if self.variant == "alternative" {
+            ("left_trigger/edge", "right_trigger/edge", "L2", "R2")
+        } else {
+            ("switch/left_bumper", "switch/right_bumper", "L1", "R1")
+        };
+        let mut found = vec![
+            script().tap(left).wait(500).done(
+                "Tap a modifier",
+                format!("Tap {l} and let its window close"),
+            ),
+            script()
+                .down(left)
+                .wait(450)
+                .tap(A)
+                .wait(200)
+                .up(left)
+                .done("Modifier + button", format!("Hold {l}, then press A")),
+            script()
+                .down(left)
+                .wait(60)
+                .down(right)
+                .wait(450)
+                .tap(A)
+                .wait(200)
+                .up(right)
+                .wait(40)
+                .up(left)
+                .done("Both modifiers", format!("Hold {l} then {r}, and press A")),
+            script()
+                .tap(left)
+                .wait(80)
+                .down(left)
+                .wait(700)
+                .up(left)
+                .done(
+                    "Tap, then hold",
+                    format!("Tap {l} and press it again before the window closes"),
+                ),
+            cursor_gyro(!edge),
+            steering(),
+            gamepad(),
+            menu_keys(),
+        ];
+        if !edge {
+            found.push(circle_scroll());
+            found.push(swipe());
+        }
+        found
+    }
+}

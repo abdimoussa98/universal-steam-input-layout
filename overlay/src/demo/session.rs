@@ -82,6 +82,14 @@ impl Session {
         self.replaying = true;
         self.replay_end = end;
     }
+    /// Play a prepared gesture from a fresh start, through the same input path as a hand.
+    pub fn play(&mut self, steps: Vec<RecordedInput>, end: u64) {
+        self.reset();
+        self.recording.clone_from(&steps);
+        self.replay = steps;
+        self.replaying = true;
+        self.replay_end = end;
+    }
     pub fn step(&mut self) {
         self.paused = true;
         let input = self

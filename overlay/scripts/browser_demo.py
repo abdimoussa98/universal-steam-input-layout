@@ -1,15 +1,18 @@
 """Packaged-browser acceptance tests of executable layout outputs and mouse UI."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import math
 from pathlib import Path
 import shutil
+import traceback
 from demo_browser_client import Browser
 import browser_viewer
 import browser_responsive
 import browser_bindings
+import browser_play
 
 
-def run(browser):
+def basics(browser):
     browser_bindings.slider(browser)
     browser_viewer.lifecycle(browser)
     state = browser.snapshot()
@@ -66,6 +69,9 @@ def run(browser):
         assert abs(edges[1]['at'] - edges[0]['at'] - 60) <= 1, edges
         assert abs(edges[2]['at'] - edges[1]['at'] - 50) <= 1, edges
     print('PASS: mouse double-touch scroll at 1x and 10x, exact input timing and 200 ms slow-frame regression', flush=True)
+
+
+def layouts(browser):
     browser.click('pause')
     frozen = browser.snapshot()['demo']['now']
     browser.click('button_diamond/button_b')
@@ -85,10 +91,14 @@ def run(browser):
     print('PASS: pause, reset and six layout selections', flush=True)
     print('PASS: all six layouts show and emit Mod 0 G/T/Z/X at 1x/10x, preserve labels through covers, and restore base labels', flush=True)
     browser_viewer.explorer(browser)
-    if browser.args.webhid:
-        hardware(browser)
+
+
+def sizes(browser):
     browser_viewer.narrow(browser)
     browser_responsive.responsive(browser)
+
+
+def time_and_downloads(browser):
     browser_responsive.gyro_meter(browser)
     browser_responsive.playback(browser)
     browser.click('downloads')
@@ -120,6 +130,31 @@ def hardware(browser):
     print('PASS: queued WebHID button edges, real layer transitions, decoded gyro and disconnect', flush=True)
 
 
+PARTS = {'basics': basics, 'layouts': layouts, 'play': browser_play.run, 'sizes': sizes,
+         'time': time_and_downloads, 'hid': hardware}
+
+
+def check(name, args):
+    """One part in a browser of its own, so parts can't lean on what another left behind."""
+    browser = Browser(args)
+    try:
+        browser.start()
+        PARTS[name](browser)
+        if args.screenshot and name == 'basics':
+            browser.screenshot(args.screenshot)
+        return None
+    except Exception as error:
+        report = [f'FAIL: {name}', ''.join(traceback.format_exception(type(error), error, error.__traceback__))]
+        if browser.session:
+            report += [f"Browser diagnostic: {browser.snapshot().get('demo')}",
+                       f"Sequence timing: {browser.js('return window.demoSequenceTiming')}"]
+            if args.screenshot:
+                browser.screenshot(args.screenshot)
+        return '\n'.join(report)
+    finally:
+        browser.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--bundle', type=Path, default=Path('overlay/dist'))
@@ -128,24 +163,17 @@ def main():
     parser.add_argument('--webhid', action='store_true')
     parser.add_argument('--webdriver-delay-ms', type=int, default=0)
     parser.add_argument('--screenshot', type=Path)
+    parser.add_argument('--part', choices=PARTS, action='append', help='Run only this part; repeatable')
+    parser.add_argument('--jobs', type=int, default=3, help='Browsers to run at the same time')
     args = parser.parse_args()
     if not args.driver:
         parser.error('ChromeDriver required')
-    browser = Browser(args)
-    try:
-        browser.start()
-        run(browser)
-        if args.screenshot:
-            browser.screenshot(args.screenshot)
-    except Exception:
-        if browser.session:
-            print('Browser diagnostic:', browser.snapshot().get('demo'))
-            print('Sequence timing:', browser.js('return window.demoSequenceTiming'))
-            if args.screenshot:
-                browser.screenshot(args.screenshot)
-        raise
-    finally:
-        browser.close()
+    names = args.part or [name for name in PARTS if name != 'hid' or args.webhid]
+    with ThreadPoolExecutor(args.jobs) as pool:
+        failures = [report for report in pool.map(lambda name: check(name, args), names) if report]
+    for report in failures:
+        print(report, flush=True)
+    raise SystemExit(bool(failures))
 
 
 if __name__ == '__main__':
