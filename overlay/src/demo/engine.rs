@@ -9,6 +9,8 @@ pub(crate) enum Phase {
     Down,
     Up,
     Tap,
+    /// Soft Presses read by position, which run beside the input's held-or-not activators.
+    Soft,
 }
 #[derive(Clone)]
 pub(crate) struct Binding {
@@ -48,8 +50,13 @@ pub struct Engine {
     pub(crate) acts: BTreeMap<u64, Act>,
     pub(crate) bound: BTreeMap<(String, Phase), Option<(usize, usize)>>,
     pub(crate) inverted: BTreeSet<String>,
+    pub(crate) soft: BTreeSet<String>,
+    /// Layers' inputs that hold a mode shift, so the common case needs no search.
+    pub(crate) shifts: BTreeSet<(usize, String)>,
     pub(crate) pressed_at: BTreeMap<String, u64>,
     pub(crate) order: u64,
+    /// Outputs whose binding was covered this instant; the next owner may keep them down (A37).
+    pub(crate) handover: BTreeSet<String>,
     pub(crate) output: Output,
     pub(crate) surfaces: BTreeMap<String, Surface>,
     pub(crate) gyro: Gyro,
@@ -70,8 +77,11 @@ impl Engine {
             acts: BTreeMap::new(),
             bound: BTreeMap::new(),
             inverted: BTreeSet::new(),
+            soft: BTreeSet::new(),
+            shifts: BTreeSet::new(),
             pressed_at: BTreeMap::new(),
             order: 0,
+            handover: BTreeSet::new(),
             output: Output::default(),
             surfaces: BTreeMap::new(),
             gyro: Gyro::default(),
@@ -111,7 +121,7 @@ impl Engine {
             let motion = self
                 .surfaces
                 .iter()
-                .any(|(s, v)| s.contains("joystick") && v.position != [0.; 2]);
+                .any(|(s, v)| v.glide.rolling || s.contains("joystick") && v.position != [0.; 2]);
             let due = self
                 .next_deadline()
                 .into_iter()
@@ -144,24 +154,27 @@ impl Engine {
                 .min_by_key(|(_, a)| (a.due, a.order))
                 .map(|(id, _)| *id);
             let Some(id) = next else {
-                self.sync_outputs();
+                self.end_handover();
                 return;
             };
             self.fire(id);
         }
         self.error = Some(format!("Layout did not settle at {} ms", self.now));
         self.acts.clear();
+        self.end_handover();
+    }
+    fn end_handover(&mut self) {
+        for output in std::mem::take(&mut self.handover) {
+            self.output.handed.insert(output, self.now);
+        }
         self.sync_outputs();
     }
     pub(crate) fn note(&mut self, kind: &str, detail: String) {
         self.output.note(self.now, kind, detail);
     }
     pub(crate) fn sync_outputs(&mut self) {
-        let down: BTreeSet<_> = self
-            .acts
-            .values()
-            .flat_map(|a| a.down.iter().cloned())
-            .collect();
+        let held = self.acts.values().flat_map(|a| &a.down);
+        let down: BTreeSet<_> = held.chain(&self.handover).cloned().collect();
         for output in self
             .output
             .down

@@ -1,34 +1,31 @@
 use super::{Binding, Engine, Phase, Settings};
 
 impl Engine {
-    pub(crate) fn group_at(&self, layer: usize, source: &str) -> Option<usize> {
-        self.group_on(&self.stack, layer, source)
-    }
-    fn group_on(&self, stack: &[usize], layer: usize, source: &str) -> Option<usize> {
-        for control in &self.held {
-            let (owner, entries) = self.binding_on(stack, control, false);
-            if owner.map(|o| o.0) != Some(layer) {
-                continue;
-            }
-            for binding in entries {
-                if binding.entry.kind != "Full_Press" {
-                    continue;
+    /// The group a held mode shift of this layer puts in place of its own for a source.
+    fn shift_of(&self, stack: &[usize], layer: usize, source: &str) -> Option<usize> {
+        self.held
+            .iter()
+            .filter(|control| control.split_once('/').is_some_and(|(s, _)| s != source))
+            .filter(|control| self.shifts.contains(&(layer, (*control).clone())))
+            .find_map(|control| {
+                let (owner, entries) = self.binding_on(stack, control, false);
+                if owner?.0 != layer {
+                    return None;
                 }
-                for op in binding.entry.commands {
-                    if let super::Operation::ModeShift {
-                        source: target,
-                        target: gid,
-                    } = op
-                        && target == source
-                        && !control.starts_with(&format!("{source}/"))
-                    {
-                        return Some(gid);
-                    }
-                }
-            }
-        }
-        self.layout.layers[layer].sources.get(source).copied()
+                entries
+                    .iter()
+                    .filter(|b| b.entry.kind == "Full_Press")
+                    .flat_map(|b| &b.entry.commands)
+                    .find_map(|op| match op {
+                        super::Operation::ModeShift { source: to, target } if to == source => {
+                            Some(*target)
+                        }
+                        _ => None,
+                    })
+            })
     }
+    /// The layer that answers a control, by the groups as the layout writes them. A mode shift that layer holds
+    /// then swaps its group: it doesn't count as a change of mode for the layers above it (A2, A81).
     pub(crate) fn binding_on(
         &self,
         stack: &[usize],
@@ -38,29 +35,22 @@ impl Engine {
         let Some((source, name)) = control.split_once('/') else {
             return (None, vec![]);
         };
-        let mut mode = None;
-        let mut top = None;
+        let mut top: Option<(usize, usize)> = None;
         for &layer in stack.iter().rev() {
-            let gid = if shifted {
-                self.group_on(stack, layer, source)
-            } else {
-                self.layout.layers[layer].sources.get(source).copied()
-            };
-            let Some(gid) = gid else {
+            let Some(&gid) = self.layout.layers[layer].sources.get(source) else {
                 continue;
             };
             let group = &self.layout.groups[gid];
             if group.mode == "disabled" {
                 return (Some((layer, gid)), vec![]);
             }
-            if mode.is_none() {
-                mode = Some(&group.mode);
-                top = Some((layer, gid));
-            }
-            if mode != Some(&group.mode) {
-                return (top, vec![]);
+            let first = *top.get_or_insert((layer, gid));
+            if self.layout.groups[first.1].mode != group.mode {
+                return (Some(first), vec![]);
             }
             if group.inputs.contains_key(name) {
+                let shift = shifted.then(|| self.shift_of(stack, layer, source));
+                let gid = shift.flatten().unwrap_or(gid);
                 return (Some((layer, gid)), self.entries_of(layer, gid, control));
             }
         }
@@ -108,31 +98,44 @@ impl Engine {
             for (source, gid) in &data.sources {
                 for name in self.layout.groups[*gid].inputs.keys() {
                     let control = format!("{source}/{name}");
-                    if self
-                        .entries_of(layer, *gid, &control)
-                        .iter()
-                        .any(|e| e.inverted)
-                    {
+                    let entries = self.entries_of(layer, *gid, &control);
+                    if entries.iter().any(|e| e.entry.kind == "Soft_Press") {
+                        self.soft.insert(control.clone());
+                    }
+                    let shifts = |e: &Binding| {
+                        let mut commands = e.entry.commands.iter();
+                        commands.any(|op| matches!(op, super::Operation::ModeShift { .. }))
+                    };
+                    if entries.iter().any(shifts) {
+                        self.shifts.insert((layer, control.clone()));
+                    }
+                    if entries.iter().any(|e| e.inverted) {
                         self.inverted.insert(control);
                     }
                 }
             }
         }
     }
+    /// The mode a source runs in now, with its settings from every group that shares that mode down the stack.
     pub(crate) fn effective(&self, source: &str) -> (String, Settings, Option<super::Condition>) {
-        let mut mode = String::new();
+        let mut run: Option<&str> = None;
         let mut settings = Settings::new();
         let mut condition = None;
         for &layer in self.stack.iter().rev() {
-            let Some(gid) = self.group_at(layer, source) else {
+            let Some(&gid) = self.layout.layers[layer].sources.get(source) else {
                 continue;
             };
             let group = &self.layout.groups[gid];
-            if mode.is_empty() {
-                mode = group.mode.clone();
-            }
-            if group.mode != mode {
+            if *run.get_or_insert(&group.mode) != group.mode {
                 break;
+            }
+            if let Some(shift) = self.shift_of(&self.stack, layer, source) {
+                let target = &self.layout.groups[shift];
+                return (
+                    target.mode.clone(),
+                    target.settings.clone(),
+                    target.condition.clone(),
+                );
             }
             for (key, value) in &group.settings {
                 settings.entry(key.clone()).or_insert(value.clone());
@@ -141,7 +144,7 @@ impl Engine {
                 condition = group.condition.clone();
             }
         }
-        (mode, settings, condition)
+        (run.unwrap_or_default().into(), settings, condition)
     }
     pub(crate) fn rebind(&mut self, before: Vec<usize>) {
         let cancelled: Vec<_> = self
@@ -164,6 +167,7 @@ impl Engine {
                 .filter(|c| !self.held.contains(*c) || self.between.contains(*c))
                 .map(|c| (c.clone(), Phase::Up)),
         );
+        live.extend(self.soft_live().into_iter().map(|c| (c, Phase::Soft)));
         for &layer in &self.stack {
             for (source, gid) in &self.layout.layers[layer].sources {
                 if self.layout.groups[*gid]

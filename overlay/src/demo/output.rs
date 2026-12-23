@@ -11,6 +11,9 @@ pub(crate) struct Output {
     pub events: VecDeque<Event>,
     pub sequence: u64,
     pub feedback: u64,
+    /// When a covered binding last let go of an output, for A37 within one instant.
+    #[serde(skip)]
+    pub handed: BTreeMap<String, u64>,
 }
 #[derive(Serialize)]
 pub(crate) struct Event {
@@ -18,8 +21,18 @@ pub(crate) struct Event {
     pub at: u64,
     pub kind: String,
     pub detail: String,
+    /// Haptic strength, 1 (Low) to 3 (High); 0 for everything else.
+    pub level: u64,
 }
 impl Output {
+    /// Press an output. A key handed over and back within one instant carries on; it isn't typed again.
+    pub fn press(&mut self, at: u64, output: &str) {
+        if !self.down.insert(output.into()) {
+            return;
+        }
+        let carried = self.handed.remove(output) == Some(at);
+        self.note(at, if carried { "carry" } else { "down" }, output.into());
+    }
     pub fn note(&mut self, at: u64, kind: &str, detail: String) {
         if matches!(kind, "down" | "tap") {
             self.apply_key(&detail);
@@ -33,9 +46,23 @@ impl Output {
             at,
             kind: kind.into(),
             detail,
+            level: 0,
         });
         if self.events.len() > 512 {
             self.events.pop_front();
+        }
+    }
+    /// One event per stretch of motion. One per frame would push every key and layer out of the log.
+    pub fn pointer_moved(&mut self, at: u64, source: &str) {
+        let same = |e: &Event| e.kind == "pointer" && e.detail == source && at - e.at < 500;
+        if !self.events.back().is_some_and(same) {
+            self.note(at, "pointer", source.into());
+        }
+    }
+    pub fn haptic(&mut self, at: u64, control: &str, level: u64) {
+        self.note(at, "haptic", control.into());
+        if let Some(event) = self.events.back_mut() {
+            event.level = level;
         }
     }
     fn apply_key(&mut self, key: &str) {

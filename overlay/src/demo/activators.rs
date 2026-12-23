@@ -41,32 +41,48 @@ impl Engine {
             .filter(|(_, a)| a.binding.control == control && a.phase == phase)
             .map(|(id, _)| *id)
             .collect();
-        let mut removed = vec![];
+        let mut holds = BTreeSet::new();
         for id in ids {
             let act = self.acts.remove(&id).unwrap();
-            if !handover {
-                for target in act.holds {
-                    if target != 0 && self.stack.contains(&target) {
-                        self.stack.retain(|v| *v != target);
-                        removed.push(target);
-                        self.note("remove", self.layout.layers[target].title.clone());
-                    }
-                }
+            if handover {
+                self.handover.extend(act.down);
+            } else {
+                holds.extend(act.holds);
             }
         }
         self.bound.remove(&(control.into(), phase));
-        if !removed.is_empty() {
-            self.reset_delays(&removed, None);
-        }
+        self.release_holds(holds);
         if !handover {
             self.sync_outputs();
+        }
+    }
+    /// Take off the layers an ended activator was holding (A42).
+    pub(crate) fn release_holds(&mut self, holds: BTreeSet<usize>) {
+        let mut removed = vec![];
+        for target in holds {
+            if target != 0 && self.stack.contains(&target) {
+                self.stack.retain(|v| *v != target);
+                removed.push(target);
+                self.note("remove", self.layout.layers[target].title.clone());
+            }
+        }
+        if !removed.is_empty() {
+            self.reset_delays(&removed, None);
         }
     }
     pub(crate) fn establish(&mut self, control: &str, phase: Phase, how: &str) {
         let (answer, mut found) = self.binding(control);
         self.bound.insert((control.into(), phase), answer);
+        if phase == Phase::Soft {
+            for binding in self.soft_active(found) {
+                self.arm(binding, phase, how, None);
+            }
+            return;
+        }
+        if self.positional(control) {
+            found.retain(|b| b.entry.kind != "Soft_Press");
+        }
         self.filter_soft(control, phase, &mut found);
-        found.retain(|b| self.analog_soft_active(b));
         found.retain(|e| e.entry.kind != "release" && e.inverted == (phase == Phase::Up));
         if phase == Phase::Down {
             found = self.native(control, how, found);
@@ -151,7 +167,7 @@ impl Engine {
             })
             .collect()
     }
-    fn arm(&mut self, binding: Binding, phase: Phase, how: &str, delay: Option<u64>) {
+    pub(crate) fn arm(&mut self, binding: Binding, phase: Phase, how: &str, delay: Option<u64>) {
         let delay = delay.unwrap_or_else(|| binding.entry.value("delay_start"));
         let edge = how == "pressed" || how == "exposed";
         let allow_ops = edge || delay > 0 || (binding.entry.repeat().is_some() && how == "landed");
@@ -196,9 +212,7 @@ impl Engine {
         {
             if act.first {
                 act.down.insert(output.clone());
-                if self.output.down.insert(output.clone()) {
-                    self.note("down", output);
-                }
+                self.output.press(self.now, &output);
             } else {
                 self.note("tap", output);
             }

@@ -25,6 +25,20 @@ impl Layout {
         groups
     }
 }
+/// Where a click counts as the centre and where as the ring: the Soft Press thresholds along the click's chain.
+fn click_ranges(groups: &[&Group]) -> (Option<f64>, Option<f64>) {
+    let (mut outer, mut inner): (Option<f64>, Option<f64>) = (None, None);
+    let presses = groups.iter().filter_map(|g| g.inputs.get("edge")).flatten();
+    for entry in presses.filter(|e| e.kind == "Soft_Press") {
+        let value = entry.value("activation_threshold") as f64;
+        if entry.flag("edge_binding_invert") {
+            inner = Some(inner.unwrap_or(value).max(value));
+        } else {
+            outer = Some(outer.unwrap_or(value).min(value));
+        }
+    }
+    (outer, inner)
+}
 impl Engine {
     pub(crate) fn pad_view(&self, source: &str, click: bool) -> PadView {
         let (mode, _, _) = self.effective(source);
@@ -64,7 +78,7 @@ impl Engine {
             }
             .into()
         };
-        let (outer, inner) = self.soft_ranges(source);
+        let (outer, inner) = click_ranges(&groups);
         PadView {
             mode,
             center,

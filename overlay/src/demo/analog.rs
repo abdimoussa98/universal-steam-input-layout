@@ -2,7 +2,11 @@ use super::data::number;
 use super::{Engine, Settings};
 use serde::Serialize;
 
-const DIRECTIONS: [&str; 4] = ["dpad_north", "dpad_east", "dpad_south", "dpad_west"];
+/// Steam's outer ring where a group states none: Valve's own templates write 24995 to 24999 (A41, A50).
+const DEFAULT_RING: f64 = 24996.;
+/// Half of a 45° sector: how far off an axis a direction still counts when diagonals press two.
+const OVERLAP: f64 = 0.382_683;
+pub(crate) const DIRECTIONS: [&str; 4] = ["dpad_north", "dpad_east", "dpad_south", "dpad_west"];
 #[derive(Clone, Default, Serialize)]
 pub(crate) struct Surface {
     pub position: [f64; 2],
@@ -13,8 +17,70 @@ pub(crate) struct Surface {
     pub accumulated: f64,
     pub origin: [f64; 2],
     pub swiped: bool,
+    pub glide: super::pointer::Glide,
+}
+impl Surface {
+    /// Distance from the centre on the 0 to 32767 scale the layout's thresholds use.
+    pub fn radius(&self) -> f64 {
+        self.position[0].hypot(self.position[1]).min(1.) * 32767.
+    }
+}
+/// Which of up, right, down and left a thumb position presses.
+///
+/// `layout` 0 is Radial Without Overlap, the nearest direction only; anything else lets a diagonal press two
+/// (A51). A pad that doesn't state `requires_click` needs one; a stick has nothing to click.
+fn directions(source: &str, mode: &str, settings: &Settings, surface: &Surface) -> [bool; 4] {
+    let pad = source.ends_with("trackpad");
+    let dpad = mode == "dpad";
+    let deflects = !pad && matches!(mode, "joystick_mouse" | "joystick_move");
+    let click = pad && number(settings, "requires_click", 1.) != 0.;
+    if !(dpad || deflects) || (pad && !surface.touching) || (click && !surface.click) {
+        return [false; 4];
+    }
+    let deadzone = if dpad {
+        number(settings, "deadzone", 13276.)
+    } else {
+        number(settings, "deadzone_inner_radius", 3280.)
+    };
+    if surface.radius() <= deadzone {
+        return [false; 4];
+    }
+    let [x, y] = surface.position;
+    if dpad && settings.get("layout").is_some_and(|v| v == "0") {
+        let vertical = y.abs() >= x.abs();
+        return [
+            vertical && y < 0.,
+            !vertical && x > 0.,
+            vertical && y > 0.,
+            !vertical && x < 0.,
+        ];
+    }
+    let reach = x.hypot(y) * OVERLAP;
+    [y < -reach, x > reach, y > reach, x < -reach]
 }
 impl Engine {
+    /// Read a stick or pad by position from now on, rather than as separate held-or-not inputs.
+    pub(crate) fn enable_analog(&mut self, source: &str) {
+        if self.surfaces.contains_key(source) {
+            return;
+        }
+        for name in DIRECTIONS.into_iter().chain(["edge"]) {
+            for phase in [super::Phase::Down, super::Phase::Up] {
+                self.end(&format!("{source}/{name}"), phase, true);
+            }
+        }
+        self.surfaces.insert(source.into(), Surface::default());
+        self.rebind(self.stack.clone());
+        self.drain();
+    }
+    /// Feel for the capacitive touch only where the controller has one: the Edge's sticks don't.
+    fn feels(&self, source: &str) -> bool {
+        self.layout.layers.iter().any(|l| {
+            l.sources
+                .get(source)
+                .is_some_and(|g| self.layout.groups[*g].inputs.contains_key("touch"))
+        })
+    }
     pub(crate) fn surface(
         &mut self,
         source: &str,
@@ -22,7 +88,8 @@ impl Engine {
         touching: bool,
         click: bool,
     ) {
-        let old = self.surfaces.get(source).cloned().unwrap_or_default();
+        self.enable_analog(source);
+        let old = self.surfaces[source].clone();
         let mut next = old.clone();
         next.position = position;
         next.touching = touching;
@@ -38,11 +105,15 @@ impl Engine {
         // Position is available before touch/click changes expose new bindings.
         if touching || !pad {
             self.surface_edge(source);
+            self.soft_moved(source);
         }
         if pad && touching && !old.touching {
             self.center_contact(source);
         }
-        self.button(&format!("{source}/touch"), touching, false);
+        self.touch_switch(source, position[0], touching);
+        if self.feels(source) {
+            self.button(&format!("{source}/touch"), touching, false);
+        }
         if click && !old.click {
             self.half_click(source, position[0], true);
         }
@@ -60,11 +131,32 @@ impl Engine {
                 _ => {}
             }
         }
+        self.soft_moved(source);
+        self.glide_contact(source, &mode, &old);
         if let Some(surface) = self.surfaces.get_mut(source) {
             surface.mode = mode;
         }
         if !touching && pad {
             self.clear_surface_edges(source);
+        }
+    }
+    /// A pad's touch is also a switch input, which Base uses to mode-shift the D-pad and face buttons. The
+    /// Edge has one touchpad, and its two switches are the halves (A76).
+    fn touch_switch(&mut self, source: &str, x: f64, down: bool) {
+        let side = match source {
+            "left_trackpad" => "left",
+            "right_trackpad" => "right",
+            "center_trackpad" if x < 0. => "left",
+            "center_trackpad" => "right",
+            _ => return,
+        };
+        let halves: &[&str] = match source {
+            "center_trackpad" => &["left", "right"],
+            _ => &[side],
+        };
+        for half in halves {
+            let control = format!("switch/{half}_trackpad_touch");
+            self.button(&control, down && *half == side, false);
         }
     }
     /// The Edge's pad clicks as one button, and Steam also reports the half under the thumb as a switch:
@@ -85,43 +177,26 @@ impl Engine {
             }
         }
     }
-    fn surface_edge(&mut self, source: &str) {
-        let surface = &self.surfaces[source];
-        let radius = surface.position[0].hypot(surface.position[1]).min(1.) * 32767.;
-        let (_, settings, _) = self.effective(source);
-        let control = format!("{source}/edge");
-        let (outer, inner) = self.soft_ranges(source);
-        let edge = number(&settings, "edge_binding_radius", outer.unwrap_or(32767.));
-        let between = source.ends_with("trackpad")
-            && outer
-                .zip(inner)
-                .is_some_and(|(a, b)| radius >= a && radius < b);
-        self.button(
-            &control,
-            (radius >= edge && radius > 0.) || between,
-            between,
-        );
+    /// The ring a stick or pad edge answers at: the answering group's own radius, or Steam's default near the
+    /// rim. A group doesn't take the radius of the one it replaces lower down (A41, A50).
+    pub(crate) fn ring_radius(&self, source: &str) -> f64 {
+        let owner = self.binding(&format!("{source}/edge")).0;
+        owner.map_or(DEFAULT_RING, |(_, gid)| {
+            number(
+                &self.layout.groups[gid].settings,
+                "edge_binding_radius",
+                DEFAULT_RING,
+            )
+        })
     }
-    pub(crate) fn soft_ranges(&self, source: &str) -> (Option<f64>, Option<f64>) {
-        let entries = self
-            .layout
-            .layers
-            .iter()
-            .filter_map(|l| l.sources.get(source))
-            .filter_map(|g| self.layout.groups[*g].inputs.get("edge"))
-            .flatten()
-            .filter(|e| e.kind == "Soft_Press");
-        let mut outer: Option<f64> = None;
-        let mut inner: Option<f64> = None;
-        for entry in entries {
-            let value = entry.value("activation_threshold") as f64;
-            if entry.flag("edge_binding_invert") {
-                inner = Some(inner.unwrap_or(value).max(value));
-            } else {
-                outer = Some(outer.unwrap_or(value).min(value));
-            }
-        }
-        (outer, inner)
+    fn surface_edge(&mut self, source: &str) {
+        let radius = self.surfaces[source].radius();
+        let edge = self.ring_radius(source);
+        self.button(
+            &format!("{source}/edge"),
+            radius >= edge && radius > 0.,
+            false,
+        );
     }
     fn center_contact(&mut self, source: &str) {
         let (mode, settings, _) = self.effective(source);
@@ -146,99 +221,15 @@ impl Engine {
     }
     fn surface_directions(&mut self, source: &str, mode: &str, settings: &Settings) {
         let surface = self.surfaces[source].clone();
-        let pad = source.ends_with("trackpad");
-        let [x, y] = surface.position;
-        let radius = x.hypot(y) * 32767.;
-        let active = (mode == "dpad"
-            || (!pad && matches!(mode, "joystick_mouse" | "joystick_move")))
-            && (!pad || surface.touching)
-            && radius
-                > number(
-                    settings,
-                    "deadzone",
-                    number(settings, "deadzone_inner_radius", 13276.),
-                )
-            && (number(settings, "requires_click", 0.) == 0. || surface.click);
-        let hits = if pad {
-            [y < -x.abs(), x > y.abs(), y > x.abs(), x < -y.abs()]
-        } else {
-            [y < -0.25, x > 0.25, y > 0.25, x < -0.25]
-        };
+        let hits = directions(source, mode, settings, &surface);
         // Releases precede newly entered directions; diagonal sticks may hold two.
         for down in [false, true] {
             for (index, name) in DIRECTIONS.iter().enumerate() {
-                if (active && hits[index]) == down {
+                if hits[index] == down {
                     self.button(&format!("{source}/{name}"), down, false);
                 }
             }
         }
-    }
-    fn pulse(&mut self, control: &str) {
-        self.button(control, true, false);
-        self.button(control, false, false);
-    }
-    fn circular(&mut self, source: &str, settings: &Settings, old: &Surface) {
-        let surface = self.surfaces.get_mut(source).unwrap();
-        let [x, y] = surface.position;
-        if x.hypot(y) < 0.2 {
-            surface.angle = None;
-            surface.accumulated = 0.;
-            return;
-        }
-        let angle = y.atan2(x).to_degrees();
-        let previous = old
-            .angle
-            .unwrap_or_else(|| old.position[1].atan2(old.position[0]).to_degrees());
-        let delta = (angle - previous + 180.).rem_euclid(360.) - 180.;
-        surface.angle = Some(angle);
-        if delta.signum() != surface.accumulated.signum() {
-            surface.accumulated = 0.;
-        }
-        surface.accumulated += delta;
-        // Export scale is not documented by Valve; demo convention: tenths of a degree.
-        let threshold = (number(settings, "scroll_angle", 150.) / 10.).max(1.);
-        let ticks = (surface.accumulated / threshold).trunc() as i32;
-        surface.accumulated -= f64::from(ticks) * threshold;
-        let control = format!(
-            "{source}/{}",
-            if ticks >= 0 {
-                "scroll_clockwise"
-            } else {
-                "scroll_counterclockwise"
-            }
-        );
-        for _ in 0..ticks.unsigned_abs().min(360) {
-            self.pulse(&control);
-        }
-    }
-    fn pad_pointer(&mut self, position: [f64; 2], old: &Surface, settings: &Settings) {
-        let scale = number(settings, "sensitivity", 100.) * 2.;
-        let delta = [
-            (position[0] - old.position[0]) * scale,
-            (position[1] - old.position[1]) * scale,
-        ];
-        self.move_pointer(delta, "pad");
-    }
-    fn swipe(&mut self, source: &str, settings: &Settings) {
-        let surface = &self.surfaces[source];
-        if surface.swiped {
-            return;
-        }
-        let dx = surface.position[0] - surface.origin[0];
-        let dy = surface.position[1] - surface.origin[1];
-        let threshold = 0.3 * 50. / number(settings, "sensitivity", 50.).max(1.);
-        if dx.hypot(dy) < threshold {
-            return;
-        }
-        let index = if dx.abs() > dy.abs() {
-            if dx > 0. { 1 } else { 3 }
-        } else if dy > 0. {
-            2
-        } else {
-            0
-        };
-        self.surfaces.get_mut(source).unwrap().swiped = true;
-        self.pulse(&format!("{source}/{}", DIRECTIONS[index]));
     }
     pub(crate) fn trigger(&mut self, source: &str, value: f64) {
         self.trigger_values.insert(source.into(), value);
@@ -257,83 +248,5 @@ impl Engine {
                 .axes
                 .insert(format!("trigger:{output}"), [value, 0.]);
         }
-    }
-    pub(crate) fn integrate_sticks(&mut self, end: u64) {
-        let dt = end.saturating_sub(self.integrated_at) as f64 / 1000.;
-        self.integrated_at = end;
-        let before = self.now;
-        self.now = end;
-        self.output.axes.clear();
-        for (source, value) in &self.trigger_values {
-            let (mode, settings, _) = self.effective(source);
-            if mode == "trigger"
-                && let Some(output) = settings.get("output_trigger")
-            {
-                self.output
-                    .axes
-                    .insert(format!("trigger:{output}"), [*value, 0.]);
-            }
-        }
-        for source in ["joystick", "right_joystick"] {
-            let Some(surface) = self.surfaces.get(source) else {
-                continue;
-            };
-            let position = surface.position;
-            let (mode, settings, _) = self.effective(source);
-            let deadzone = number(&settings, "deadzone_inner_radius", 3280.) / 32767.;
-            let outer = number(&settings, "deadzone_outer_radius", 32767.) / 32767.;
-            let radius = position[0].hypot(position[1]);
-            let amount = ((radius - deadzone) / (outer - deadzone).max(0.001)).clamp(0., 1.);
-            let xy = position.map(|v| v / radius.max(0.001) * amount);
-            if mode == "joystick_mouse" {
-                let sensitivity = number(&settings, "sensitivity", 150.);
-                let vertical = number(&settings, "sensitivity_vert_scale", 100.) / 100.;
-                self.move_pointer(
-                    [
-                        xy[0] * sensitivity * dt,
-                        xy[1] * sensitivity * dt * vertical,
-                    ],
-                    source,
-                );
-            } else if mode == "joystick_move" {
-                let output = settings
-                    .get("output_joystick")
-                    .map(String::as_str)
-                    .unwrap_or("0");
-                self.output.axes.insert(format!("stick:{output}"), xy);
-            }
-        }
-        self.now = before;
-    }
-    pub(crate) fn move_pointer(&mut self, delta: [f64; 2], source: &str) {
-        if delta.iter().all(|v| v.abs() < 1e-9) {
-            return;
-        }
-        for (i, v) in delta.iter().enumerate() {
-            self.output.pointer[i] += v;
-        }
-        self.note(
-            "pointer",
-            format!("{source} {:.4} {:.4}", delta[0], delta[1]),
-        );
-    }
-    pub(crate) fn analog_soft_active(&self, binding: &super::Binding) -> bool {
-        let Some((source, name)) = binding.control.split_once('/') else {
-            return true;
-        };
-        let Some(surface) = self.surfaces.get(source) else {
-            return true;
-        };
-        if name != "edge" || binding.entry.kind != "Soft_Press" {
-            return true;
-        }
-        let radius = surface.position[0].hypot(surface.position[1]) * 32767.;
-        let threshold = binding.entry.value("activation_threshold") as f64;
-        (!source.ends_with("trackpad") || surface.touching)
-            && if binding.inverted {
-                radius < threshold
-            } else {
-                radius >= threshold
-            }
     }
 }

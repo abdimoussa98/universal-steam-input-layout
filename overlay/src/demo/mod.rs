@@ -10,6 +10,8 @@ mod commands;
 mod coverage_tests;
 mod data;
 mod engine;
+#[cfg(test)]
+mod fuzz_tests;
 mod gyro;
 #[cfg(test)]
 mod inheritance_tests;
@@ -19,9 +21,13 @@ mod lifecycle_tests;
 mod output;
 #[cfg(test)]
 mod parity_tests;
+mod pointer;
+#[cfg(test)]
+mod position_tests;
 pub(crate) mod presentation;
 mod resolve;
 mod session;
+mod soft;
 #[cfg(test)]
 mod tests;
 

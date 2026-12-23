@@ -1,6 +1,16 @@
 use super::{Binding, Engine, Operation};
 
 impl Engine {
+    /// The bump a bind gives. Its group's override decides over it: Off silences the bind, and 5, Use Activator
+    /// Settings, leaves it to the bind (A57).
+    fn haptic_level(&self, binding: &Binding) -> u64 {
+        let own = binding.entry.value("haptic_intensity");
+        let settings = &self.layout.groups[binding.group].settings;
+        match settings.get("haptic_intensity_override").map(|v| v.parse()) {
+            Some(Ok(level)) if own > 0 && level < 5 => level,
+            _ => own,
+        }
+    }
     pub(crate) fn execute(
         &mut self,
         binding: &Binding,
@@ -53,8 +63,11 @@ impl Engine {
                 _ => {}
             }
         }
-        if commands && binding.entry.value("haptic_intensity") > 0 {
-            self.note("haptic", binding.control.clone());
+        // Also when a layer lands on a held input: its layer commands don't run there, but its bump is felt, as
+        // the pad click layers' self-hold is on the Deck (A5, A56).
+        let level = self.haptic_level(binding);
+        if level > 0 {
+            self.output.haptic(self.now, &binding.control, level);
         }
         if !removed.is_empty() {
             self.reset_delays(&removed, act);
