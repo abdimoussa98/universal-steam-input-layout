@@ -17,6 +17,11 @@ its supporting layers separately. This replaces the earlier “stateful set”
 wording. These features use layers throughout; action-set switching is excluded
 because the author reports buggy behavior with Steam action sets.
 
+## Gyro precision zone (2026-12-22)
+
+- [x] **Built as Ibex 1.4, Neptune 90.80 and DSE 1.4, from Ibex 1.3** (author, 2026-12-22; [record](findings/2026-12-22-gyro-precision-zone/README.md)). Base's gyro precision speed 3 °/s and speed deadzone 0.
+- [ ] **On the Deck and the Edge:** Base's gyro with the new precision speed and no deadzone. This replaces the 1.3 gyro check in the lists below; the rest of those lists still applies to 90.80 and DSE 1.4.
+
 ## Six layout fixes (plan of 2026-12-21)
 
 - [x] **Built as Ibex 1.3, Neptune 90.79 and DSE 1.3, from Ibex 1.2** (author, 2026-12-21: "go ahead and build it"; [record](findings/2026-12-21-layout-fixes/README.md) · [plan](plans/2026-12-21-layout-fixes.md)). Momentum off on the swipe overrides; no right stick sensitivity in the modifier layers; the modifiers' hold 300 ms with its reset at 350; only the Fn layers and after turn the gyro off; Base's gyro deadzone 0.18 °/s and precision 0.54 °/s; on the Edge the arrow keys are a mode shift and Base takes the old Edge mask. Tagged 2026-12-22.

@@ -1,0 +1,9 @@
+Changes from dse_single-set-default_hold-gyro_1.3.json to dse_single-set-default_hold-gyro_latest.json
+Layers: 72 -> 72 (added: none; removed: none)
+
+== Base
+  gyro: settings
+    before: {"gyro_precision_speed": "54", "gyro_speed_deadzone": "18"}
+    after:  {"gyro_precision_speed": "300", "gyro_speed_deadzone": "0"}
+
+1 layer changed, 1 change

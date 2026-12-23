@@ -117,7 +117,8 @@ class LayoutFixes(unittest.TestCase):
     def test_bases_gyro_has_the_new_deadzone_and_precision_speed(self):
         for name, layout in self.each():
             settings = layout.active('Base')['gyro']['settings']
-            self.assertEqual((settings['gyro_speed_deadzone'], settings['gyro_precision_speed']), ('18', '54'))
+            # 1.3 set 18 and 54; Ibex 1.4 (author, 2026-12-22) sets 0 and 300: 3 deg/s, no deadzone.
+            self.assertEqual((settings['gyro_speed_deadzone'], settings['gyro_precision_speed']), ('0', '300'))
 
 
 if __name__ == '__main__':

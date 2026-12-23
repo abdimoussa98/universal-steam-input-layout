@@ -7,6 +7,22 @@ Steam Deck and `dse` the DualSense Edge. Pushing the tag
 ([publishing](docs/publishing.md)). A conversion's section names the Ibex
 release it is made from, as `From ibex <version>.`
 
+## dse 1.4
+
+From ibex 1.4: the one change below. Not yet checked on an Edge.
+
+## neptune 90.80
+
+From ibex 1.4: the one change below. Not yet checked on the Deck.
+
+## ibex 1.4
+
+The author's change of 2026-12-22
+([record](findings/2026-12-22-gyro-precision-zone/README.md)):
+
+- **Base's gyro:** precision speed 3 °/s and no speed deadzone, where 1.3
+  had 0.54 °/s and 0.18 °/s. Nothing else changes.
+
 ## dse 1.3
 
 From ibex 1.3, with the Ibex changes below and two of the Edge's own

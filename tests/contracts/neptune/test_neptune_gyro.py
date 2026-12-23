@@ -17,7 +17,7 @@ RIGHT_STICK_90_45 = {"Base": {"sensitivity": "150"},
                      "Turning Ramp Up 1": {"sensitivity": "250", "sensitivity_vert_scale": "60"}}
 # Base's gyro speed deadzone and precision speed since Ibex 1.3 and Neptune 90.79 (author, 2026-12-21): 0.18 and
 # 0.54 deg/s, in the file's hundredths of a degree per second. Every other gyro setting is the reference's.
-BASE_GYRO_1_3 = {"gyro_speed_deadzone": "18", "gyro_precision_speed": "54"}
+BASE_GYRO_1_4 = {"gyro_speed_deadzone": "0", "gyro_precision_speed": "300"}  # Ibex 1.4; 1.3 had 18 and 54
 
 
 def active_sources(layout, title):
@@ -50,7 +50,7 @@ class NeptuneGyroTests(unittest.TestCase):
                     actual = active_sources(layout, title)[source]
                     reference = active_sources(self.reference, title)[source]
                     self.assertEqual(actual["mode"], reference["mode"])
-                    changed = RIGHT_STICK_90_45.get(title, {}) if source == "right_joystick" else BASE_GYRO_1_3
+                    changed = RIGHT_STICK_90_45.get(title, {}) if source == "right_joystick" else BASE_GYRO_1_4
                     # The gyro style is each controller's own since 90.75 (R179); test_controllers checks it.
                     self.assertEqual(without_gyro_style(actual["settings"]),
                                      without_gyro_style({**reference["settings"], **changed}))
@@ -82,7 +82,7 @@ class NeptuneGyroTests(unittest.TestCase):
         for variant, layout in self.layouts.items():
             # Base's deadzone and precision speed are the author's since 90.79, 2026-12-21; the rest is July's.
             expected = {"Base": ("gyro_to_mouse", {**active_sources(self.reference, "Base")["gyro"]["settings"],
-                                                   **BASE_GYRO_1_3})}
+                                                   **BASE_GYRO_1_4})}
             expected.update({title: ("disabled", {"layer": "1"}) for title in disabled})
             expected.update({title: ("gyro_to_mouse", gyro_activation)
                              for title in layout["presets"] if title == "Gyro" or title.startswith("Gyro | ")})
