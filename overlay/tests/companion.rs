@@ -31,6 +31,8 @@ fn check_asset_boundaries(server: &TestServer) {
     for asset in [
         "start.js",
         "steam-hid.js",
+        "style.css",
+        "favicon.svg",
         "downloads.js",
         "layouts/index.json",
         "layouts/deck_1.0.vdf",
@@ -40,6 +42,8 @@ fn check_asset_boundaries(server: &TestServer) {
         let response = request(&format!("/{asset}?v=release-hash"));
         assert!(response.starts_with("HTTP/1.0 200"), "{asset}: {response}");
         assert!(response.contains("test asset"));
+        assert!(response.contains("Content-Security-Policy: default-src 'none';"));
+        assert!(response.contains("X-Frame-Options: DENY"));
     }
     assert!(request("/../profile.json?v=release-hash").starts_with("HTTP/1.0 404"));
 }

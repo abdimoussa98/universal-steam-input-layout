@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def write_web_assets(bundle, source=ROOT / 'web'):
-    for name in ('index.html', 'start.js', 'steam-hid.js', 'downloads.js'):
+    for name in ('index.html', 'style.css', 'favicon.svg', 'start.js', 'steam-hid.js', 'downloads.js'):
         shutil.copyfile(source / name, bundle / name)
     # The entry URL changes whenever any runtime asset changes. The bootstrap
     # carries this version into every import and the explicit WASM fetch.
@@ -21,9 +21,11 @@ def write_web_assets(bundle, source=ROOT / 'web'):
         digest.update(name.encode() + b'\0' + hashlib.sha256((bundle / name).read_bytes()).digest())
     index = bundle / 'index.html'
     html = index.read_text()
-    if html.count('src="./start.js"') != 1:
-        raise ValueError('Expected one viewer bootstrap script in index.html')
-    index.write_text(html.replace('src="./start.js"', f'src="./start.js?v={digest.hexdigest()}"'))
+    for name in ('src="./start.js"', 'href="./style.css"'):
+        if html.count(name) != 1:
+            raise ValueError(f'Expected {name} once in index.html')
+        html = html.replace(name, f'{name[:-1]}?v={digest.hexdigest()}"')
+    index.write_text(html)
 
 
 def main():
@@ -40,7 +42,7 @@ def main():
     write_web_assets(ROOT / 'dist')
     write_notices(ROOT / 'dist/THIRD_PARTY_NOTICES.txt', 'wasm32-unknown-unknown', 'web')
     print(f'Static viewer: {ROOT / "dist"}')
-    print('Serve with: python3 -m http.server 8080 --bind 127.0.0.1 --directory overlay/dist')
+    print('Try it with: python3 overlay/scripts/serve_web.py --open')
 
 
 if __name__ == '__main__':

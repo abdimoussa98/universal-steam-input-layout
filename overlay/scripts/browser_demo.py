@@ -93,6 +93,36 @@ def layouts(browser):
     browser_viewer.explorer(browser)
 
 
+def policy(browser):
+    """The page's own policy, seen from inside it: what it may not do."""
+    reports = browser.js('return window.demoViolations')
+    assert reports == [], ('the page breaks its own policy', reports)
+    tried = browser.request('POST', f'/session/{browser.session}/execute/async', {'script': '''
+      const done = arguments[arguments.length - 1], tried = {};
+      const inline = document.createElement('div');
+      inline.setAttribute('style', 'color: rgb(1, 2, 3)'); document.body.append(inline);
+      tried.style = getComputedStyle(inline).color === 'rgb(1, 2, 3)'; inline.remove();
+      try { inline.innerHTML = '<b>x</b>'; tried.html = true; } catch { tried.html = false; }
+      const frame = document.createElement('iframe'); frame.src = 'https://example.com/';
+      (async () => {
+        try { await fetch('https://example.com/', {mode: 'no-cors'}); tried.elsewhere = true; }
+        catch { tried.elsewhere = false; }
+        tried.isolated = crossOriginIsolated;
+        for (const name of ['camera', 'microphone', 'geolocation', 'usb'])
+          tried[name] = document.featurePolicy ? document.featurePolicy.allowsFeature(name) : false;
+        tried.hid = document.featurePolicy ? document.featurePolicy.allowsFeature('hid') : true;
+        done(tried);
+      })();
+    ''', 'args': []})
+    assert tried == dict(style=False, html=False, elsewhere=False, isolated=True, camera=False, microphone=False,
+                         geolocation=False, usb=False, hid=True), tried
+    log = [entry['message'] for entry in browser.request('POST', f'/session/{browser.session}/se/log', {'type': 'browser'})]
+    noise = [line for line in log if 'example.com' not in line and 'Content Security Policy' not in line
+             and 'TrustedHTML' not in line and 'GPU' not in line and 'GL Driver' not in line]
+    assert noise == [], noise
+    print('PASS: the page runs inside its policy, which stops inline code, other sites and unused powers', flush=True)
+
+
 def sizes(browser):
     browser_viewer.narrow(browser)
     browser_responsive.responsive(browser)
@@ -130,7 +160,7 @@ def hardware(browser):
     print('PASS: queued WebHID button edges, real layer transitions, decoded gyro and disconnect', flush=True)
 
 
-PARTS = {'basics': basics, 'layouts': layouts, 'play': browser_play.run, 'sizes': sizes,
+PARTS = {'policy': policy, 'basics': basics, 'layouts': layouts, 'play': browser_play.run, 'sizes': sizes,
          'time': time_and_downloads, 'hid': hardware}
 
 

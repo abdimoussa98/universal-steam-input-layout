@@ -1,0 +1,16 @@
+# The viewer pins its base image, actions and crates. This proposes updates, so a pin doesn't go stale.
+version: 2
+updates:
+  - package-ecosystem: docker
+    directory: /overlay/deploy
+    schedule: {interval: monthly}
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: monthly}
+    groups:
+      actions: {patterns: ['*']}
+  - package-ecosystem: cargo
+    directory: /overlay
+    schedule: {interval: monthly}
+    # Security fixes only: the interface depends on exact versions of its toolkit.
+    open-pull-requests-limit: 0

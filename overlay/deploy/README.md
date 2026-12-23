@@ -3,7 +3,14 @@
 ```text
 Push to main → GitHub Actions builds → GitHub Container Registry
 Dockge deploy/update → pull the image from GHCR → serve port 18091
-Existing HTTPS tunnel → http://SERVER_LAN_IP:18091 → viewer in your browser
+Existing HTTPS tunnel → http://127.0.0.1:18091 → viewer in your browser
+```
+
+To try a change before it ships, run it on your own computer. It is served under
+the same security headers as the container:
+
+```sh
+python3 overlay/scripts/serve_web.py --build --open
 ```
 
 The image contains Nginx and the static web bundle. GitHub publishes the image;
@@ -25,13 +32,14 @@ No server API credentials, self-hosted runner, or Terraform is needed.
    [compose.yaml](compose.yaml), and replace the example `image:` with the
    reference from step 1. Deploy the stack. No source checkout or build on the
    server is needed.
-4. Open `http://SERVER_LAN_IP:18091` to check the page. Point your existing
-   HTTPS tunnel at that address and use the HTTPS hostname in your browser.
-   If the tunnel runs in a separate container, use a reachable server address;
-   `localhost` would mean the tunnel container. Change host port `18091` in
+4. Point your HTTPS tunnel at `http://127.0.0.1:18091` and use the HTTPS hostname
+   in your browser. The port answers **only on the server itself**, so the tunnel
+   is the one way in. If the tunnel runs in its own container or on another
+   machine, set `VIEWER_BIND=SERVER_LAN_IP` in the stack's `.env` and point the
+   tunnel at `http://SERVER_LAN_IP:18091`. Change host port `18091` in
    Compose if it is already occupied; the container listens on `8080`.
 5. Plug the Steam Controller 2 or its wireless receiver into your computer,
-   click **Connect controller** in the viewer, and select it in the browser picker. No local
+   click **Connect** in the viewer, and select it in the browser picker. No local
    helper or Steam installation is required for this connection.
 
 Use HTTPS for the public viewer so browser controller APIs are available.
@@ -42,16 +50,48 @@ loads current code even when a browser still has the previous scripts cached.
 Keep query strings in the tunnel/CDN cache key; a normal page reload after
 updating the container loads the new bundle.
 
+## Security
+
+The container serves fixed files and nothing else: no accounts, uploads, database,
+cookies or server code. Visitors' controller input never reaches it.
+
+- **The page** may only load its own files, talk to GitHub's release list and
+  files, and to the optional helper on the visitor's own computer. Inline scripts,
+  frames, plugins and other sites' code are refused, and so is every browser power
+  except the controller, sound and copying a path. The policy is one file,
+  [security-headers.conf](security-headers.conf); Nginx, the local server and the
+  helper all read it.
+- **The container** runs as an unprivileged user with no Linux capabilities, a
+  read-only disk, a small `/tmp` that can't run programs, and limits on memory,
+  CPU, processes, connections and request rate. Only GET and HEAD are answered.
+- **The build** pins its base image and every GitHub action to an exact hash and
+  checks the Rust dependencies for known vulnerabilities. CI starts the finished
+  image with the settings in [compose.yaml](compose.yaml) and checks its answers
+  before it can be published. Dependabot proposes base-image and action updates
+  monthly, which is how security fixes reach a pinned image: merge them.
+
+Check your running site, through the tunnel as visitors see it:
+
+```sh
+python3 overlay/scripts/check_site_security.py https://your-hostname/
+```
+
+It reports any header the tunnel removed or changed. What stays with you: updating
+the server and tunnel, and who may open the site. If it is only for you, put your
+tunnel's own login (Cloudflare Access, Tailscale) in front of it.
+
+An existing stack keeps its old settings until you paste the new
+[compose.yaml](compose.yaml) into Dockge.
+
 ## Updating and choosing a version
 
 Relevant pushes to `main` publish after the web bundle and container build.
 Relevant paths include `overlay/**`, shared profile/export code, Ibex profile
 sources and the viewer workflow. Pull requests build without publishing.
-The viewer pipeline skips tests, browser/container smoke tests, formatting
-checks and Clippy. Windows/macOS helper builds run independently and do not
-block publishing the web image. CI builds Linux amd64, saves the container,
-and publishes that same image without rebuilding it. Tests remain available
-for local runs using the commands below.
+The web image is published only after formatting, Clippy, Rust, WASM, browser and
+container checks pass. Windows/macOS helper builds run independently and do not
+block it. CI builds Linux amd64, saves the container, and publishes that same
+image without rebuilding it.
 
 Each release has a full commit SHA tag and an immutable `@sha256:...` digest.
 The current `main` release also updates `:latest`; an older workflow cannot
@@ -79,7 +119,7 @@ images in GHCR if you want to return to them later.
 ## Steam Controller in the hosted browser
 
 Open the HTTPS viewer in a desktop browser with WebHID enabled. Click
-**Connect controller** and choose your Steam Controller 2 or its wireless
+**Connect** and choose your Steam Controller 2 or its wireless
 receiver in the browser's permission dialog. The viewer selects a controller automatically. It reads
 buttons, triggers, sticks, capacitive stick touches and trackpad positions
 straight from USB, then feeds the same Rust bindings and gesture engine.
@@ -100,7 +140,7 @@ For wireless input, use a controller already paired with the receiver. The
 viewer listens to the receiver's controller interfaces and follows the first
 active slot. It supports one controller at a time and retains that slot when
 the controller powers off or the receiver is unplugged. To choose another
-controller, use **Disconnect controller**, turn off other controllers, and
+controller, use **Disconnect**, turn off other controllers, and
 connect again. The receiver can stay connected while waiting for its controller;
 held controls and timers clear immediately on a radio disconnect report.
 The viewer does not change pairing or update controller firmware.
@@ -114,8 +154,8 @@ Brave must allow the site's HID requests. See
 A permission grant cannot expose an interface blocked by the browser or OS.
 
 Unplugging or stalled input clears held controls and timers. Reconnecting the
-same authorized device can resume input; otherwise click **Connect controller**
-again. **Disconnect controller** closes USB access. Background tabs pause the
+same authorized device can resume input; otherwise click **Connect**
+again. **Disconnect** closes USB access. Background tabs pause the
 viewer and resume only from a fresh report. The browser temporarily disables
 the controller's desktop mouse emulation while connected, matching SDL's
 transient setting; the controller restores it when the connection stops.
@@ -135,7 +175,7 @@ discovery; versioned asset URLs address stale scripts across deployments.
 
 The older native companion remains available for existing desktop users. It
 is optional for direct USB browser input. Its usage is documented in the
-[viewer README](../README.md#optional-macos-companion-steam-not-required).
+[legacy README](../README.legacy.md#optional-macos-companion-steam-not-required).
 
 ## Local validation
 
@@ -144,20 +184,13 @@ python3 -m unittest discover -s overlay/scripts -p 'test_*.py'
 node --test overlay/scripts/test_webhid.mjs
 cargo test --locked --manifest-path overlay/Cargo.toml --features desktop
 python3 overlay/scripts/build_web.py
-python3 overlay/scripts/browser_smoke.py --bundle overlay/dist --webhid --stale-cache
-cargo build --locked --manifest-path overlay/Cargo.toml --features desktop --example companion_fixture
-python3 overlay/scripts/browser_smoke.py --bundle overlay/dist \
-  --companion-fixture overlay/target/debug/examples/companion_fixture --hosted-companion
+python3 overlay/scripts/browser_smoke.py --bundle overlay/dist --webhid
 python3 overlay/scripts/release_manifest.py --bundle overlay/dist --revision "$(git rev-parse HEAD)"
 docker build -f overlay/deploy/Dockerfile -t keybind-viewer:test overlay
+python3 overlay/scripts/check_site_security.py http://127.0.0.1:18091/   # with the container running
 ```
 
-The smoke test needs ChromeDriver/Chrome (paths can be passed explicitly) and
-OpenSSL. It creates a temporary HTTPS certificate/profile, accepts that test
-certificate only, and leaves browser CORS/mixed-content protections enabled.
-These tests run locally without publishing an image or updating a server.
-
-To repeat the optional native-companion hardware check, use `--live-helper
-overlay/target/debug/keybind-overlay --hosted-companion` instead of
-`--companion-fixture`. This requires a connected controller. `--browser-binary`
-can point to Brave; use a ChromeDriver version matching its Chromium version.
+The browser suite needs Chrome and a matching ChromeDriver; `--driver` and
+`--browser-binary` take explicit paths. It serves the bundle under the container's
+security headers. The commands of the retired viewer's suite, including its native
+helper checks, are in `overlay/scripts/browser_legacy.py`.

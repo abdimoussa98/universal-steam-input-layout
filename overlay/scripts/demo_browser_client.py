@@ -1,7 +1,5 @@
 """Small real-Chrome test driver shared by browser demo scenarios."""
 import base64
-import functools
-import http.server
 import json
 from pathlib import Path
 import socket
@@ -11,15 +9,14 @@ import time
 import urllib.request
 import urllib.error
 
+import serve_web
+
 
 class Browser:
     def __init__(self, args):
         self.args = args
-        class Quiet(http.server.SimpleHTTPRequestHandler):
-            def log_message(self, *args):
-                pass
-        bundle = args.bundle.resolve()
-        self.server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(bundle.parent)))
+        # The suite runs under the container's own headers, so a policy that breaks the page fails here.
+        self.server = serve_web.server(args.bundle.resolve())
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         with socket.socket() as sock:
             sock.bind(('127.0.0.1', 0))
@@ -27,7 +24,7 @@ class Browser:
         self.driver = subprocess.Popen([args.driver, f'--port={port}'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.endpoint = f'http://127.0.0.1:{port}'
         self.session = None
-        self.url = f'http://127.0.0.1:{self.server.server_port}/{bundle.name}/'
+        self.url = f'http://127.0.0.1:{self.server.server_port}/'
 
     def request(self, method, path, data=None):
         body = json.dumps(data).encode() if data is not None else None
@@ -55,6 +52,10 @@ class Browser:
         self.cdp('Page.addScriptToEvaluateOnNewDocument', {'source': audio})
         clock = (Path(__file__).resolve().parents[1] / 'tests/fixtures/demo-clock.js').read_text()
         self.cdp('Page.addScriptToEvaluateOnNewDocument', {'source': clock})
+        self.cdp('Page.addScriptToEvaluateOnNewDocument', {'source': '''
+          window.demoViolations = [];
+          document.addEventListener('securitypolicyviolation',
+            e => demoViolations.push([e.violatedDirective, e.blockedURI, e.sourceFile, e.lineNumber]));'''})
         if self.args.webhid:
             source = (Path(__file__).resolve().parents[1] / 'tests/fixtures/webhid.js').read_text()
             self.cdp('Page.addScriptToEvaluateOnNewDocument', {'source': source})
@@ -125,6 +126,9 @@ class Browser:
           demoClock.begin(arguments[1]);
           (async()=>{
             try {
+            // A page at rest paints a few times a second. Wake it, so its clock starts where this one stands.
+            const [cx,cy]=snapshot().targets[events[0][1]];
+            canvas.dispatchEvent(new MouseEvent('mousemove',{bubbles:true,clientX:cx,clientY:cy}));
             await rendered();
             const initial=snapshot(), start=demoClock.realNow();
             let elapsed=0;

@@ -4,3 +4,4 @@
 !deploy/
 !deploy/Dockerfile
 !deploy/nginx.conf
+!deploy/security-headers.conf

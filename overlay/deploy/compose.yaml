@@ -1,15 +1,27 @@
-# Paste into a Dockge stack and replace the image with your GHCR reference.
-# Point your existing HTTPS tunnel to http://SERVER_LAN_IP:18091.
+# Paste into a Dockge stack and replace the image with your GHCR reference. For the strongest guarantee use the
+# digest from the publish job's summary (…-web@sha256:…): it can only ever be the image that was tested.
 services:
   viewer:
     image: ghcr.io/your-owner/your-repo-web:latest
     restart: unless-stopped
     ports:
-      - "18091:8080"
+      # Only this machine can reach the viewer, so your HTTPS tunnel is the one way in. If the tunnel runs on
+      # another machine or in its own container, set VIEWER_BIND to this server's LAN address in the stack's .env.
+      - "${VIEWER_BIND:-127.0.0.1}:18091:8080"
+    user: "101:101"
     read_only: true
     tmpfs:
-      - /tmp:rw,noexec,nosuid,size=32m
+      - /tmp:rw,noexec,nosuid,nodev,size=16m,uid=101,gid=101,mode=0700
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
+    mem_limit: 96m
+    memswap_limit: 96m
+    cpus: 0.5
+    pids_limit: 32
+    logging:
+      driver: json-file
+      options:
+        max-size: 1m
+        max-file: "3"

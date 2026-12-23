@@ -84,6 +84,8 @@ export async function currentLayouts(assetUrl, fetcher = fetch) {
     return {entries: validateCatalog(await response.json()), live: false};
   }
 }
+// Layouts are about 1 MB. Nothing a release list claims should make the page fetch or hold far more.
+const largestFile = 32 * 1024 * 1024;
 export function validateCatalog(catalog) {
   const entries = catalog?.layouts;
   const names = new Set();
@@ -95,7 +97,7 @@ export function validateCatalog(catalog) {
         && entry.filename === filenameFor(release.id, entry.variant, release.version) && /^[a-f0-9]{40}$/.test(entry.git_sha1)
       : /^[a-f0-9]{64}$/.test(entry.sha256);
     if (!/^[a-z0-9][a-z0-9_.-]*\.vdf$/.test(entry.filename) || names.has(entry.filename)
-      || !verified || !Number.isSafeInteger(entry.bytes) || entry.bytes <= 0
+      || !verified || !Number.isSafeInteger(entry.bytes) || entry.bytes <= 0 || entry.bytes > largestFile
       || !['default', 'alternative'].includes(entry.variant) || typeof entry.controller !== 'string'
       || !/^\d+(\.\d+)+$/.test(entry.version)) throw new Error('Invalid layout download list.');
     names.add(entry.filename);

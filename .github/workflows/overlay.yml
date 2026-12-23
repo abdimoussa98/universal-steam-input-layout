@@ -4,9 +4,9 @@ on:
     # Branches only: a release tag's commit still has the previous release's catalog, which the new tag makes
     # stale, and a tag run can't publish. The Release workflow's completion below rebuilds main instead.
     branches: ['**']
-    paths: ['overlay/**', 'steam_layout/demo_compile.py', 'steam_layout/demo_coverage.py', 'tools/compile_demo.py', 'tools/demo_traces.py', 'steam_layout/simulator.py', 'steam_layout/overlay_profile.py', 'tools/export_overlay_profile.py', 'tests/integration/profiles/test_overlay_profile.py', 'steam_layout/model.py', 'steam_layout/flow_model.py', 'steam_layout/chains.py', 'steam_layout/covers.py', 'steam_layout/flow_config.json', 'steam_layout/exceptions.py', 'versions/**', 'steam_layout/controllers.py', 'tools/release.py', '.github/workflows/overlay.yml']
+    paths: ['overlay/**', 'steam_layout/demo_compile.py', 'steam_layout/demo_coverage.py', 'tools/compile_demo.py', 'tools/demo_traces.py', 'tools/demo_fuzz.py', 'steam_layout/simulator.py', 'steam_layout/overlay_profile.py', 'tools/export_overlay_profile.py', 'tests/integration/profiles/test_overlay_profile.py', 'steam_layout/model.py', 'steam_layout/flow_model.py', 'steam_layout/chains.py', 'steam_layout/covers.py', 'steam_layout/flow_config.json', 'steam_layout/exceptions.py', 'versions/**', 'steam_layout/controllers.py', 'tools/release.py', '.github/workflows/overlay.yml', '.github/dependabot.yml']
   pull_request:
-    paths: ['overlay/**', 'steam_layout/demo_compile.py', 'steam_layout/demo_coverage.py', 'tools/compile_demo.py', 'tools/demo_traces.py', 'steam_layout/simulator.py', 'steam_layout/overlay_profile.py', 'tools/export_overlay_profile.py', 'tests/integration/profiles/test_overlay_profile.py', 'steam_layout/model.py', 'steam_layout/flow_model.py', 'steam_layout/chains.py', 'steam_layout/covers.py', 'steam_layout/flow_config.json', 'steam_layout/exceptions.py', 'versions/**', 'steam_layout/controllers.py', 'tools/release.py', '.github/workflows/overlay.yml']
+    paths: ['overlay/**', 'steam_layout/demo_compile.py', 'steam_layout/demo_coverage.py', 'tools/compile_demo.py', 'tools/demo_traces.py', 'tools/demo_fuzz.py', 'steam_layout/simulator.py', 'steam_layout/overlay_profile.py', 'tools/export_overlay_profile.py', 'tests/integration/profiles/test_overlay_profile.py', 'steam_layout/model.py', 'steam_layout/flow_model.py', 'steam_layout/chains.py', 'steam_layout/covers.py', 'steam_layout/flow_config.json', 'steam_layout/exceptions.py', 'versions/**', 'steam_layout/controllers.py', 'tools/release.py', '.github/workflows/overlay.yml', '.github/dependabot.yml']
   workflow_dispatch:
     inputs:
       stress_timing:
@@ -23,13 +23,15 @@ jobs:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: '1.99.0'
           components: rustfmt, clippy
           targets: wasm32-unknown-unknown
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
       - run: python3 overlay/scripts/check_rust_size.py
@@ -37,20 +39,27 @@ jobs:
       - run: cargo clippy --locked --manifest-path overlay/Cargo.toml --all-targets --no-default-features -- -D warnings
       - run: cargo test --locked --manifest-path overlay/Cargo.toml --no-default-features
       - run: cargo clippy --locked --manifest-path overlay/Cargo.toml --all-targets --target wasm32-unknown-unknown --features web -- -D warnings
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2
+        with:
+          tool: cargo-audit
+      - name: Check dependencies against known vulnerabilities
+        run: cargo audit --file overlay/Cargo.lock
   macos:
     needs: quality
     if: github.event_name != 'workflow_run'
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: '1.99.0'
           components: clippy
       - run: cargo clippy --locked --manifest-path overlay/Cargo.toml --all-targets --features desktop -- -D warnings
       - run: cargo test --locked --manifest-path overlay/Cargo.toml --features desktop
       - run: cargo build --locked --manifest-path overlay/Cargo.toml --release --features desktop
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: keybind-viewer-macos-helper
           path: overlay/target/release/keybind-overlay
@@ -62,18 +71,20 @@ jobs:
       RUSTFLAGS: '-C target-feature=+crt-static'
       CMAKE_TOOLCHAIN_FILE: ${{ github.workspace }}/overlay/cmake/windows-static-crt.cmake
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: '1.99.0'
           components: clippy
       - run: cargo clippy --locked --manifest-path overlay/Cargo.toml --all-targets --features desktop -- -D warnings
       - run: cargo test --locked --manifest-path overlay/Cargo.toml --features desktop
       - run: cargo build --locked --manifest-path overlay/Cargo.toml --release --features desktop
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: keybind-viewer-windows-helper
           path: overlay/target/release/keybind-overlay.exe
@@ -82,10 +93,11 @@ jobs:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          persist-credentials: false
           fetch-depth: 0
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: '1.99.0'
           targets: wasm32-unknown-unknown
@@ -95,7 +107,7 @@ jobs:
           node --test overlay/scripts/test_downloads.mjs overlay/scripts/test_webhid.mjs
           python3 -m unittest discover -s overlay/scripts -p 'test_*.py'
       - run: python3 overlay/scripts/build_web.py
-      - uses: browser-actions/setup-chrome@v2
+      - uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2
         id: chrome
         with:
           # Keep aligned with scripts/browser_linux.Dockerfile for reproduction.
@@ -119,7 +131,7 @@ jobs:
           python3 -u overlay/scripts/browser_smoke.py --bundle overlay/dist --webhid --webdriver-delay-ms "$WEBDRIVER_DELAY_MS" --driver "$CHROMEDRIVER" --browser-binary "$CHROME_BIN" --screenshot "$RUNNER_TEMP/browser-smoke.png"
       - name: Keep browser failure screenshot
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: browser-failure
           path: ${{ runner.temp }}/browser-smoke.png
@@ -129,14 +141,20 @@ jobs:
       - name: Build the web container
         run: |
           docker build -f overlay/deploy/Dockerfile -t keybind-web:build --build-arg REVISION="$GITHUB_SHA" --build-arg SOURCE="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" overlay
+          # Run it exactly as the stack does, and ask it for things it must refuse.
+          sed 's|image: .*|image: keybind-web:build|' overlay/deploy/compose.yaml > "$RUNNER_TEMP/compose.yaml"
+          docker compose -f "$RUNNER_TEMP/compose.yaml" up --detach --wait --wait-timeout 60
+          python3 overlay/scripts/check_site_security.py http://127.0.0.1:18091/
+          python3 overlay/scripts/release_manifest.py --verify http://127.0.0.1:18091/ --revision "$GITHUB_SHA"
+          docker compose -f "$RUNNER_TEMP/compose.yaml" down
           docker save keybind-web:build -o "$RUNNER_TEMP/keybind-web-image.tar"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: keybind-viewer-image
           path: ${{ runner.temp }}/keybind-web-image.tar
           retention-days: 3
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: keybind-viewer-web
           path: overlay/dist/
@@ -153,12 +171,14 @@ jobs:
       group: keybind-web-publish
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: keybind-viewer-image
           path: image
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}

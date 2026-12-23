@@ -197,6 +197,8 @@ impl DemoApp {
                 connection.available && !connection.busy,
                 egui::Button::new(if connection.connected {
                     "Disconnect"
+                } else if ui.ctx().screen_rect().width() >= 1440. {
+                    "Connect controller"
                 } else {
                     "Connect"
                 }),

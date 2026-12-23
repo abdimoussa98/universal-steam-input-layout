@@ -10,7 +10,7 @@ import urllib.request
 from urllib.parse import urlparse
 
 
-ASSETS = ('index.html', 'start.js', 'steam-hid.js', 'downloads.js', 'layouts/index.json',
+ASSETS = ('index.html', 'style.css', 'favicon.svg', 'start.js', 'steam-hid.js', 'downloads.js', 'layouts/index.json',
           'pkg/keybind_overlay.js', 'pkg/keybind_overlay_bg.wasm')
 REVISION = re.compile(r'[a-f0-9]{40}')
 
@@ -73,7 +73,12 @@ def wait_for_site(base_url, revision, timeout=90):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--bundle', type=Path, required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument('--bundle', type=Path, help='Write version.json into this built bundle')
+    source.add_argument('--verify', metavar='URL', help='Check that a running viewer serves this revision intact')
     parser.add_argument('--revision', required=True)
     args = parser.parse_args()
-    write_manifest(args.bundle, args.revision)
+    if args.verify:
+        print('Serving', wait_for_site(args.verify, args.revision, 30))
+    else:
+        write_manifest(args.bundle, args.revision)

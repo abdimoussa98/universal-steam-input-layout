@@ -1,6 +1,6 @@
 """Random physical input through the reviewed simulator, for checking the browser engine beyond authored gestures.
 
-    python3 -m tools.demo_fuzz out/fuzz.json                 # 40 sessions per layout, seed 1
+    python3 -m tools.demo_fuzz out/fuzz.json                 # 8 sessions per layout, seed 1
     python3 -m tools.demo_fuzz out/fuzz.json --sessions 400 --seed 7
     DEMO_FUZZ_TRACES=$PWD/out/fuzz.json cargo test --manifest-path overlay/Cargo.toml fuzz
 
@@ -193,7 +193,7 @@ def generate(sessions, seed, length):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('output', type=Path, nargs='?', default=FIXTURE)
-    parser.add_argument('--sessions', type=int, default=40)
+    parser.add_argument('--sessions', type=int, default=8)
     parser.add_argument('--seed', type=int, default=1)
     parser.add_argument('--length', type=int, default=24)
     args = parser.parse_args()

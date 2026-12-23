@@ -29,4 +29,6 @@ def write_notices(destination, target, feature):
         licenses = sorted(p for p in directory.rglob('*') if p.is_file() and p.name.upper().startswith(('LICENSE', 'LICENCE', 'COPYING', 'NOTICE')))
         for path in licenses:
             texts.append(f'\n--- {path.relative_to(directory)} ---\n{path.read_text(errors="replace")}\n')
+    font = ROOT / 'assets/fonts/OFL.txt'
+    texts.append(f'\n=== Inter 4.1, a subset ===\nSource: https://github.com/rsms/inter\n{font.read_text()}\n')
     Path(destination).write_text(''.join(texts), encoding='utf-8')

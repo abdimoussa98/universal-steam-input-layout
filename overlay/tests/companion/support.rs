@@ -163,6 +163,8 @@ fn write_assets(directory: &std::path::Path) {
         "index.html",
         "start.js",
         "steam-hid.js",
+        "style.css",
+        "favicon.svg",
         "downloads.js",
         "layouts/index.json",
         "layouts/deck_1.0.vdf",

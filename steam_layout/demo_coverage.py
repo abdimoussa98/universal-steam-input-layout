@@ -18,7 +18,7 @@ hold_repeats interruptable long_press_time repeat_rate soft_press_sytle'''.split
 COMMANDS = set('add_layer remove_layer hold_layer empty key_press mouse_button xinput_button mouse_wheel mode_shift'.split())
 SIMPLIFIED = {
     'acceleration': 'The browser pad uses direct relative movement, without Steam acceleration.',
-    'friction': 'No trackball inertia after lift; browser motion stops with contact.',
+    'friction': 'A lifted thumb lets the pointer glide on, longer at lower friction; the glide times are estimates.',
     'curve_exponent': 'The browser stick uses a linear response after its deadzone.',
     'custom_curve_exponent': 'The browser stick uses a linear response after its deadzone.',
     'analog_emulation_duty_cycle_pct': 'Directional keys are held continuously; Steam duty-cycle modulation is not modeled.',

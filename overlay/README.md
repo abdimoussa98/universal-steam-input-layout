@@ -1,62 +1,53 @@
 # Layout playground
 
-An interactive browser demonstration compiled from the released Steam Input
-layouts. Use a mouse without installing Steam or connecting a controller.
+A browser playground that runs the released Steam Input layouts. You need no
+Steam and no controller: play with the mouse, a touch screen or the keyboard.
 Choose Ibex, Neptune or DualSense Edge, Default or Alternative. The title shows
-the **actual bundled version**; Details includes its release tag and source hash.
-The demo never injects keyboard or mouse events into other applications.
+the **bundled version**; Details adds its release tag and source hash. The
+playground never sends keys or mouse events to other applications.
 
-The illustrated gamepad is the main view, with the original binding labels and
-interactive pads. Its minimal lifecycle timeline sits above it; a small
-gyro cuboid sits directly below (160 × 100, or 100 × 76 on narrow screens).
-The gamepad fits the viewport width and available height. A compact output
-preview shows emitted keys, pointer motion and scrolling without opening a panel.
-Trackpad detail, the full output playground and extra analog controls expand
-when needed; trackpad detail cards stack on phones. The
-presentation reads the executable layout engine, including the timeline's
-hold, release-window and second-hold phases.
+Three panes sit side by side from 1,180 px wide and stack below that:
+
+- **Now** (left): the layer stack, top first, with what put each layer there; the
+  timers now running; and **Watch a gesture**, which plays the layout's gestures
+  by itself.
+- **The controller** (middle), with every binding as the stack resolves it right
+  now. The timeline above it shows the modifiers' lifecycle: the tap, the window
+  for a second press and how much of it is left, and what each next move would do.
+- **What comes out** (right): keys, pointer, scrolling, typed text and gamepad
+  axes, and a trace of what each input did and which layer it came from.
+
+Every forecast and label is read from the same engine that runs the input. "If you
+press now" is answered by pressing it on a copy of the engine, not by a table.
 
 ## Try it
 
-- Press/hold any controller button. Right-click to latch it for a chord, then
-  right-click again to release. Hover for its resolved binding.
-  Labels follow the active stack and immediate cursor cancellation: holding
-  Mod 0 keeps A's inherited G visible before and after its Tap Cover activates.
-  Explicit blocks and disabled sources remain blank.
-- Select **Touch** or **Click** for the pads, then drag. Touch is finger contact;
-  Click adds a physical press. Left-pad swipes type keys in the output playground.
-  On DSE's whole pad, a click also holds the click switch of the half under the
-  thumb, which turns the pad into the arrow keys until the click is let go.
-- For right-pad circular scrolling, briefly touch and lift, touch the top/bottom
-  within the release window, then circle. Clockwise scrolls down; reverse to go up.
-  Both 150 ms windows stretch with the selected slowdown.
-- Click a stick's binding label to press it, drag its lower knob to move it,
-  and use **Touch** below the stick for capacitive contact. Expand **Analog
-  controls** to adjust trigger travel.
-  Back buttons, DSE mute and DSE's whole pad use their own compiled bindings.
-- Enter **Cursor Gyro** by holding Select, clicking/releasing R3, then releasing
-  Select. Hold RS touch on Ibex/Neptune to open its gyro gate. Drag the rectangular
-  block for pitch/yaw or use Roll. Fine motion makes threshold buildup easier to
-  see. Recenter changes only the displayed pose. Sound is optional. **Gyro
-  controls…** opens roll, calibration and source help.
-- Modes change through the layout's real gestures. For example, Start + L3
-  enters Steering; Start + R3 enters Gamepad. The same gestures exit stateful modes.
-  There is no manual layer picker in the main demo.
-- Pause or reset from the toolbar; **More** contains Next event and Replay.
-  Drag **Slow motion** from normal speed to 10× slower, including intermediate
-  values. It changes the logical clock, keeping input, output and pending timers together.
-  The top timeline has no text outside a `::` lifecycle. It stays visible through
-  active held/cover phases even when there is no pending timer. Its fixed height
-  keeps mouse targets stationary. Pad and gyro drags never scroll the page;
-  use the mouse wheel or scrollbars to navigate the viewer.
+Start it with `python3 overlay/scripts/serve_web.py --open` (see
+[Build and validate](#build-and-validate) for the first build).
 
-The gyro shows activation help when off, and a separate threshold meter only
-while threshold-based gyro is active. Its output pulse uses the same logical
-clock as the timeline and slowdown.
+| Control | Mouse or finger | Keyboard |
+|---|---|---|
+| L1 / R1, L2 / R2 | Press | Q / P, 1 / 0 |
+| Left stick, click, touch | Drag the knob, press its label, **Touch** | W A S D, X, Z |
+| Right stick, click, touch | The same | Arrows, M, comma |
+| D-pad, face buttons | Press | T F G H, I J K L |
+| Select, Start | Press | V, N |
+| Back buttons, DSE mute | Press | 3 4 7 8, 5 |
+| Pads | Drag to touch; right-drag or Shift to click | |
+| Keep a button held | Right-click it; right-click again lets go | |
 
-The expandable output playground displays held keys/mouse buttons, typed text, pointer movement,
-wheel output and gamepad axes. Details exposes the actual active stack, recent
-events and a construct coverage report. Labels and behavior share one engine.
+- On a touch screen several fingers play at once, so chords need no latching.
+- Point at a control to see its binding and the layer that owns it. A blank
+  control has no binding there: it is blocked or its source is disabled.
+- **Tap a modifier** and watch the timeline: the window for a double press runs
+  down while you can still use it. **Slow motion** stretches time up to 10×,
+  timers and output together. Pause, Next event and Replay step through it.
+- **Circular scrolling**: touch the right pad briefly and lift, touch the top or
+  bottom within the window, then circle.
+- **Cursor Gyro**: hold Select, click R3, let go of both, then hold the right
+  stick's touch on Ibex and Neptune. Drag the block under the controller to tilt.
+- Modes change only through the layout's gestures: Start + L3 is Steering,
+  Start + R3 is Gamepad, and the same gesture leaves again.
 
 ## Controller input
 
@@ -78,12 +69,19 @@ sampled input to the browser and retains its existing executable/pairing URL.
 Digital execution follows the repository's documented simulator assumptions:
 ordered layer operations, inheritance/blocking, held-input rebinding, delayed
 and repeating activators, chord interruption, release ownership, mode shifts and
-the existing native Gamepad Long/Double Press exceptions. Generated reference
-traces run against both native Rust and WASM. One difference: the simulator
-lets a mode shift that Base holds answer through a layer whose pad group is in
-the mode Base's group is written in (assumption A81, unverified), and the demo
-keeps the mode barrier, so on DSE a pad click while the right stick turns gives
-no arrow key.
+the existing native Gamepad Long/Double Press exceptions. Stick rings, pad halves and
+soft presses answer to a position by the layout's own thresholds.
+
+It is checked against the Python simulator in two ways, natively and in WASM:
+
+- Written traces of each gesture (`tools/demo_traces.py`).
+- Random play (`tools/demo_fuzz.py`): seeded sessions of presses, touches and waits
+  on all six layouts, comparing stack, held outputs and events after every step. A
+  small set is committed as a fixture; a wider run takes a minute.
+
+Both share the simulator's assumptions about Steam, listed in
+[Steam Behaviour Assumptions](<../resources/Steam Behaviour Assumptions.md>). Agreement proves
+the playground plays what the simulator plays, not what a real controller does.
 
 Analog response remains a **browser approximation**, explicitly listed in
 Details. The JSON does not specify Steam's complete transfer functions/defaults.
@@ -94,7 +92,8 @@ cadence still need device comparison. The threshold number is shown in demo
 output units; the optional threshold tick is explanatory feedback, separate
 from layer-change beeps and physical haptics. Circular scrolling uses the
 exported `scroll_angle` with a documented tenths-of-a-degree demo convention.
-Pointer acceleration/inertia, response curves and OS key composition are not
+A flicked pad glides on by its friction setting, with estimated times.
+Pointer acceleration, response curves and OS key composition are not
 claims of pixel-for-pixel Steam or operating-system equivalence.
 
 ## Build and validate
@@ -103,8 +102,9 @@ claims of pixel-for-pixel Steam or operating-system equivalence.
 python3 -m tools.compile_demo             # latest immutable tags, all six layouts
 python3 -m tools.compile_demo --check     # reject stale generated data
 python3 -m tools.demo_traces              # regenerate Python reference traces
+python3 -m tools.demo_fuzz                # regenerate the random-play fixture
 python3 overlay/scripts/build_web.py     # compile releases, Rust/WASM and downloads
-python3 -m http.server 8080 --bind 127.0.0.1 --directory overlay/dist
+python3 overlay/scripts/serve_web.py --open   # run it here, under the container's headers
 ```
 
 Full Git history/tags and the existing Rust/WASM toolchain are required. Unknown
@@ -127,6 +127,8 @@ and wait for each real frame, so slow rendering cannot turn a 60 ms tap into a
 hold. They assert input timestamps at 1×/10× and include a 200 ms slow-frame
 regression. Playback checks also control this clock so driver latency cannot
 expire the pending event before Pause or finish replay before it is observed.
+The suite runs under the container's security headers and fails on any blocked
+request; its parts run in parallel browsers (`--jobs`, `--part`).
 The suite also checks all six layouts' gesture outputs, timeline
 phases and geometry, the trackpad explorer, and 320/390/700px mouse controls.
 Laptop checks also keep the gamepad, gyro and output preview on screen together;

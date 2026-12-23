@@ -28,8 +28,10 @@ impl CompanionServer {
             || (preflight && !(cors.is_some() && preflight_allowed(&req)))
             || (api
                 && !preflight
-                && header(&req, "X-Keybind-Session").unwrap_or_default() != self.session)
-        {
+                && !same_secret(
+                    &header(&req, "X-Keybind-Session").unwrap_or_default(),
+                    &self.session,
+                )) {
             reply(403, b"Forbidden".to_vec(), "text/plain")
         } else if preflight {
             reply(204, vec![], "text/plain")
@@ -106,6 +108,16 @@ impl CompanionServer {
     }
 }
 
+/// Compares without stopping at the first difference, so timing tells a guesser nothing.
+fn same_secret(given: &str, secret: &str) -> bool {
+    given.len() == secret.len()
+        && given
+            .bytes()
+            .zip(secret.bytes())
+            .fold(0, |diff, (a, b)| diff | (a ^ b))
+            == 0
+}
+
 fn header(req: &Request, name: &str) -> Option<String> {
     req.headers()
         .iter()
@@ -142,14 +154,23 @@ fn reply(code: u16, body: Vec<u8>, mime: &str) -> Response<Cursor<Vec<u8>>> {
 }
 
 fn security_headers(mut response: Response<Cursor<Vec<u8>>>) -> Response<Cursor<Vec<u8>>> {
-    for (name, value) in [
-        ("Cache-Control", "no-store"),
-        ("X-Content-Type-Options", "nosniff"),
-        ("Referrer-Policy", "no-referrer"),
-    ] {
+    response.add_header(Header::from_bytes("Cache-Control", "no-store").expect("header"));
+    for (name, value) in site_policy() {
         response.add_header(Header::from_bytes(name, value).expect("header"));
     }
     response
+}
+
+/// The hosted viewer's own headers, so the page has the same limits wherever it is served from.
+fn site_policy() -> impl Iterator<Item = (&'static str, &'static str)> {
+    include_str!("../../../deploy/security-headers.conf")
+        .lines()
+        .filter_map(|line| {
+            line.strip_prefix("add_header ")?
+                .strip_suffix(" always;")?
+                .split_once(' ')
+        })
+        .map(|(name, value)| (name, value.trim_matches('"')))
 }
 
 fn cors_headers(response: &mut Response<Cursor<Vec<u8>>>, origin: &str, preflight: bool) {
@@ -177,6 +198,8 @@ fn asset_path(path: &str) -> Option<(&str, &str)> {
         "/steam-hid.js" => Some(("steam-hid.js", "text/javascript")),
         "/downloads.js" => Some(("downloads.js", "text/javascript")),
         "/layouts/index.json" => Some(("layouts/index.json", "application/json")),
+        "/style.css" => Some(("style.css", "text/css")),
+        "/favicon.svg" => Some(("favicon.svg", "image/svg+xml")),
         "/start.js" => Some(("start.js", "text/javascript")),
         "/pkg/keybind_overlay.js" => Some(("pkg/keybind_overlay.js", "text/javascript")),
         "/pkg/keybind_overlay_bg.wasm" => Some(("pkg/keybind_overlay_bg.wasm", "application/wasm")),
