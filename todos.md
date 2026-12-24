@@ -17,6 +17,10 @@ its supporting layers separately. This replaces the earlier “stateful set”
 wording. These features use layers throughout; action-set switching is excluded
 because the author reports buggy behavior with Steam action sets.
 
+## The Edge's gyro mask and arrow keys (plan of 2026-12-24)
+
+- [ ] **Build DSE 1.5** from the author's own 1.2.2, on their go ([plan](plans/2026-12-24-dse-gyro-mask-and-arrow-shift.md)). On 1.4 the arrow keys' switches have names Steam's layouts don't use, and `Gyro` takes Base's mask, so it isn't always on.
+
 ## Gyro precision zone (2026-12-22)
 
 - [x] **Built as Ibex 1.4, Neptune 90.80 and DSE 1.4, from Ibex 1.3** (author, 2026-12-22; [record](findings/2026-12-22-gyro-precision-zone/README.md)). Base's gyro precision speed 3 °/s and speed deadzone 0.
