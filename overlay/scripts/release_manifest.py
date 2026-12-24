@@ -11,8 +11,8 @@ from urllib.parse import urlparse
 
 
 SCRIPTS = ('start.js', 'app.js', 'art.js', 'controller.js', 'dom.js', 'downloads.js', 'hands.js', 'lookup.js',
-           'outputs.js', 'pad.js', 'paint.js', 'panels.js', 'pointer.js', 'scenes.js', 'sides.js', 'sound.js', 'tilt.js',
-           'steam-hid.js')
+           'outputs.js', 'pad.js', 'paint.js', 'panels.js', 'pointer.js', 'scenes.js', 'sound.js', 'stage.js',
+           'steam-hid.js', 'strip.js', 'tilt.js')
 ASSETS = ('index.html', 'style.css', 'favicon.svg', *SCRIPTS, 'layouts/index.json',
           'pkg/keybind_overlay.js', 'pkg/keybind_overlay_bg.wasm')
 REVISION = re.compile(r'[a-f0-9]{40}')

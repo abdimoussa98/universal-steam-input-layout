@@ -110,6 +110,14 @@ pub(super) fn active(engine: &Engine, goal: &str) -> bool {
         _ => named(goal) == Some(engine.mode()),
     }
 }
+/// What sorts the chips, in the words that sort the scenes: a layer that is held, one that stays, or Base.
+pub(super) fn kind(goal: &str) -> &'static str {
+    match goal {
+        _ if HOLDS.contains(&goal) => "held",
+        _ if MODES.contains(&goal) => "stateful",
+        _ => "base",
+    }
+}
 /// The two buttons that hold the modifiers in this layout, left then right.
 pub(super) fn modifiers(layout: &Layout) -> [&'static str; 2] {
     if layout.variant == "alternative" {

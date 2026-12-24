@@ -24,8 +24,10 @@ const places = [...ways, [0, 0]].map(way => way.map(n => n * edge));
 /** `app` is the running layout, `controller` the drawing that is up now, and `keeping` whether the next press is to stay. */
 export function installHands(root, {app, controller, keeping, wake}) {
   const target = event => {
-    const {parts} = controller(), pad = event.pointerType === 'touch' && parts.get(ownerOf(event.target)?.pad);
-    const node = (pad && pad.near(event.clientX, event.clientY)) || event.target, on = ownerOf(node);
+    const {parts} = controller(), at = event.pointerType === 'touch' ? event : event.changedTouches?.[0], under = ownerOf(event.target);
+    // A fingertip covers more than its middle: beside a key it still means the key.
+    const meant = at && (under ? parts.get(under.pad)?.near(at.clientX, at.clientY) : controller().near(at.clientX, at.clientY));
+    const node = meant || event.target, on = ownerOf(node);
     if (!on || !root.contains(on.node)) return null;
     return {...on, part: parts.get(on.source ?? on.id), press: Boolean(on.map), key: node.closest('[data-way]')?.dataset.way};
   };

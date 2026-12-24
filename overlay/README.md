@@ -9,11 +9,11 @@ sends keys or mouse events to other applications.
 - **The controller** in the middle says on each control what it does right now: a
   tap on the control's face, a hold under it. A label wears the colour of the
   layer it comes from. On a pad, the plain words are for touching it or swiping
-  their way, and the keys are for pressing it there. L3 and R3 are on their
-  sticks. A held button shows what it sends now, and a line round it runs down with
-  its timer. The Deck is drawn as two halves. **Size** draws it smaller or larger.
-- **The strip above** has one button per layer, with the gesture that brings it.
-  A click performs that gesture.
+  their way, and the keys are for pressing it there. A small outlined tag is the
+  control's own name, such as L4 or A. A held button shows what it sends now, and a
+  line round it runs down with its timer. All of it fits any window; **Size** changes that.
+- **The bar above** has every layer, those you hold and those that stay on, with the
+  gesture that brings each. A click performs it. A layer that is up has its colour.
 - **The bar over the controller** shows a press as it runs: how long until a tap
   becomes a hold, the window for a second tap, and what each way on would do.
 - **Left**: the layers on now, top first, each with what it is about to do by itself;
@@ -38,10 +38,9 @@ Start it with `python3 overlay/scripts/serve_web.py --open` (see
 | Press a pad | Click one of its keys, or right-click where the thumb would be | Arrows, Space |
 | Tilt the controller | Drag its body, or the pointer's box | Arrows in the pointer's box |
 
-- **On a phone** held upright, one side of the controller fills the screen: swipe the
-  body, or use the buttons at the bottom, for the other. Keep held lets one hand hold
-  a button on one side and press on the other. Turned sideways, the whole controller
-  stays in view beside the page, and several fingers play at once.
+- **On a phone** the whole controller fits the screen, and a finger beside a small key
+  means that key. Keep held lets one hand hold a button and press another. Turned
+  sideways, it stays in view beside the page, and several fingers play at once.
 - **Tap a modifier** and watch the bar: the window for a double tap runs down
   while you can still use it. The page starts at an eighth of full speed, which
   slows the layout and its timers together; the slider's right end is full speed.
@@ -127,9 +126,10 @@ any blocked request. Its parts run in parallel browsers (`--part`, `--jobs`):
 |---|---|
 | `truth` | Every word on the drawing, in every state of every layout. Faults planted on the page must be reported. |
 | `presses`, `pads` | A click on each word in the main layers, or a swipe for those on a pad, sends what the word says; a tap is no swipe, and a double tap and a circle scroll |
-| `look` | Controls stand where they do on the real controllers; nothing overlaps, clips, is too small or too faint, at four window sizes and in a wide font too |
+| `fit` | All of each controller is in view in windows of any size, and again when the window changes |
+| `look` | Controls stand where they do on the real controllers; nothing overlaps, clips, is too small or too faint, and names keep clear of every key and edge, at four window sizes and in a wide font too |
 | `upright`, `sideways`, `tablet` | The same on small and large phones and tablets, where every control is also big enough for a finger |
-| `touch` | Real touches: both sides, thumbs, a kept button, two at once, turning the phone; the drawing never moves under a finger |
+| `touch` | Real touches: beside a key, thumbs, a kept button, two at once, turning the phone; the drawing never moves under a finger |
 | `page`, `layers` | Mouse, keys, speed, size, timing, pause and replay, lookup, downloads, every layer and gesture, tilting |
 | `scenes` and `scenes-…` | Every gesture line by line, its outlines against the simulator's ways out, and its room at every size |
 | `policy`, `hid` | What the page may not do; a controller over WebHID with made-up reports, its sticks a hair off their middle |

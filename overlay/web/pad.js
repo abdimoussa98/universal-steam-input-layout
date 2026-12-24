@@ -1,10 +1,9 @@
 // A trackpad, drawn once for all it does. What pressing it does stands on a cross of keys in its middle. What touching or
 // swiping it does stands in plain words in the frame around them, on the side it goes to.
-import {animate, countdown, legend, mark, s, width} from './dom.js';
+import {animate, countdown, legend, mark, nearest, s, width} from './dom.js';
 import {arm, box, chevron, padPath, spin, ways, xy} from './art.js';
 
 const titles = {left_trackpad: 'Left pad', right_trackpad: 'Right pad', center_trackpad: 'Touchpad'};
-const FINGER = 12; // how far beside a key a fingertip can land and still mean it, in pixels
 const FRAME = 30; // how much the frame takes on each side, and from here on sizes of the drawing
 const GAP = 1.1; // half of what is left between two keys
 const [WORD, KEY, SIGN, NOTE] = [14.5, 13.5, 17, 13.4]; // letters, where SIGN is a key's that has only one
@@ -105,12 +104,7 @@ export class Pad {
   near(x, y) {
     const at = new DOMPoint(x, y).matrixTransform(this.node.getScreenCTM().inverse());
     if (this.bounds && (Math.abs(at.x) > this.bounds[0] || Math.abs(at.y) > this.bounds[1])) return null;
-    const far = node => {
-      const box = node.getBoundingClientRect();
-      return box.width && !node.hasAttribute('data-empty') ? Math.hypot(Math.max(box.x - x, 0, x - box.right), Math.max(box.y - y, 0, y - box.bottom)) : Infinity;
-    };
-    const keys = this.press.chips, best = Math.min(...keys.map(far));
-    return best <= FINGER ? keys.find(key => far(key) === best) : null;
+    return nearest(this.press.chips.filter(node => !node.hasAttribute('data-empty')), x, y);
   }
   /** A finger that slides one way, to show what a swipe is. */
   show(way) {

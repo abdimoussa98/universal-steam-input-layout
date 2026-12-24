@@ -458,12 +458,20 @@ RISING = """window.rising = {seen: 0, most: 0, wrong: new Set()};
 def layers(browser):
     """Every layer's button, and every gesture the page can show."""
     fresh(browser)
-    goals = browser.js('return [...document.querySelectorAll("#chips button")].map(node => node.dataset.goal)')
+    bar = browser.js('return Object.fromEntries([...document.querySelectorAll("#chips > *")].map(kind => [kind.dataset.kind, [...kind.querySelectorAll("button")].map(node => node.dataset.goal)]))')
+    assert bar == {'base': ['base'], 'held': ['mod0', 'mod1', 'mod2', 'fn'], 'stateful': ['gyro', 'cursor', 'steering', 'gamepad', 'menu']}, bar
+    goals = sum(bar.values(), [])
     for goal in goals[1:] + goals[:1]:
         browser.click('layer:base')
         browser.wait(lambda: browser.js('return !demoPage.find("layer:" + arguments[0]).disabled', goal), f'{goal} can be reached')
         browser.click(f'layer:{goal}')
         browser.wait(lambda: browser.js('return demoPage.find("layer:" + arguments[0]).getAttribute("aria-pressed")', goal) == 'true', f'{goal} is on')
+        browser.run('await demoPage.frames(2); for (const motion of document.getAnimations()) motion.finish()')
+        # A layer that is up is filled with the colour of its dot at any other time, and no other has a fill.
+        odd = browser.js("""const tone = goal => { const dot = document.createElement('i'); dot.className = 'dot'; dot.dataset.tone = goal; document.body.append(dot); const colour = getComputedStyle(dot).backgroundColor; dot.remove(); return colour; };
+          return [...document.querySelectorAll('#chips button:not(:hover)')].filter(node => { const fill = getComputedStyle(node).backgroundColor;
+            return node.getAttribute('aria-pressed') === 'true' ? fill !== tone(node.dataset.goal) : fill !== 'rgba(0, 0, 0, 0)'; }).map(node => node.dataset.goal)""")
+        assert not odd, (goal, odd)
         assert engine(browser, 'error') is None
     fresh(browser)
     browser.js(RISING)

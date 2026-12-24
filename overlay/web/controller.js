@@ -1,6 +1,6 @@
 // The controller, drawn. Every word on it comes from the running layout, except a control's own name.
-import {animate, countdown, h, legend, mark, put, s} from './dom.js';
-import {box, circle, compass, controllers, quarter, wayNames, ways} from './art.js';
+import {animate, countdown, h, legend, mark, nearest, put, s, width} from './dom.js';
+import {box, circle, compass, controllers, quarter, round, wayNames, ways} from './art.js';
 import {Pad} from './pad.js';
 
 /** What on the drawing a node belongs to: a button, a stick, a pad, or the keys on a pad. `id` is its name in `parts`. */
@@ -11,13 +11,14 @@ export function ownerOf(node) {
   return {node: own, control, stick, pad, map, source: stick ?? pad ?? map, id: control ?? stick ?? pad ?? `${map}/press`};
 }
 
+const HOLD = 13.6; // the letters of a second line
+
 export class Controller {
-  /** `form` is how much is drawn: the `whole` of it, only its `controls`, or those with larger words for a phone held `sideways`. */
-  constructor(name, form) {
-    this.name = name;
-    this.form = form;
-    this.art = controllers[name];
-    const [x, y, w, hh] = form === 'whole' ? this.art.view : this.art.controls;
+  /** `form` is how much is drawn, the `whole` of it or only its `controls`, and `words` how many times larger than usual
+   *  its words are, as far as there is room for that. */
+  constructor(name, {form, words}) {
+    Object.assign(this, {name, form, words, art: controllers[name]});
+    const [x, y, w, hh] = this.art[form === 'whole' ? 'view' : 'controls'];
     this.node = s('svg', {viewBox: `${x} ${y} ${w} ${hh}`, class: `controller ${name}`, role: 'group',
       'aria-label': `${this.art.title}, as the layout has it now`});
     this.parts = new Map();
@@ -27,20 +28,22 @@ export class Controller {
     for (const [source, stick] of Object.entries(this.art.sticks)) this.stick(source, stick);
     for (const [source, pad] of Object.entries(this.art.pads)) this.pad(source, pad);
     this.node.append(this.flights);
-    // Where it comes to rest when it is wider than the screen: each side, and the middle if there is a pad in it.
-    this.stops = ['left', Object.values(this.art.pads).some(pad => pad.at[0] === this.art.axis) && 'middle', 'right'];
-    this.body = h('div', {class: 'body'}, this.node, this.stops.map(stop => stop && h('i', {class: `stop ${stop}`})));
+    this.body = h('div', {class: 'body'}, this.node);
   }
   /** A size chosen for the Steam Controller 2, on this controller. */
-  size(n, part = 'buttons') { return n * (this.form === 'sideways' ? this.art.sideways[part] : this.art.unit); }
+  size(n, part = 'buttons') { return n * this.art.unit * Math.min(this.words, this.art.most[part]); }
+  /** The control that a fingertip meant which came down here beside it. */
+  near(x, y) {
+    return nearest([...this.node.querySelectorAll('.control > .face, .stick > .well, .surface > .face')], x, y)?.parentNode;
+  }
   shell() {
-    const {shell, deck, dots} = this.art;
+    const {shell, deck, glass = [], dots} = this.art;
     const shade = (id, ...stops) => s('linearGradient', {id, x1: 0, y1: 0, x2: 0, y2: 1},
       stops.map(([at, name]) => s('stop', {offset: at, class: name})));
     this.behind = s('g');
     this.front = s('g');
-    this.node.append(s('defs', {}, shade('shell-shade', [0, 'shell-top'], [1, 'shell-low']), shade('key-shade', [0, 'key-top'], [1, 'key-low'])),
-      this.behind, s('path', {class: 'shell', d: shell}), s('path', {class: 'panel', d: deck}),
+    this.node.append(s('defs', {}, shade('shell-shade', [0, 'shell-top'], [1, 'shell-low']), shade('key-shade', [0, 'key-top'], [1, 'key-low']), shade('glass-shade', [0, 'glass-top'], [1, 'glass-low'])),
+      this.behind, s('path', {class: 'shell', d: shell}), s('path', {class: 'panel', d: deck}), ...glass.map(([name, d]) => s('path', {class: name, d})),
       ...dots.map(({at, r, pill}) => s('path', {class: 'plain', d: pill ? box(...pill, Math.min(pill[2], pill[3]) / 2) : circle(...at, r)})), this.front);
   }
   /** A thing a hand can press: its shape, a countdown round its `rim`, and what it says it does. */
@@ -51,30 +54,55 @@ export class Controller {
     parent.append(node);
     return {node, lines, timer: lines[1], kind};
   }
-  button({id, kind, path, rim, outer, key, name, glyph, behind, under}) {
+  button({id, kind, path, rim, outer, key, name, sign, behind, under}) {
     const part = this.control(id, behind ? `${kind} behind` : kind, path, under ? this.behind : this.front, rim);
-    const {at: [x, y], w} = key, big = kind === 'plate' ? 16 : kind === 'arm' ? 21 : 23;
+    // A round key and an arm of a D-pad have room for one large word, which needs no more.
+    const plate = kind === 'plate', big = plate ? this.size(16) : (kind === 'arm' ? 21 : 23) * this.art.unit;
+    const {at: [x, y], w, tag} = this.room(part, key, name, sign);
     if (outer) mark(part.node.firstChild, 'stroke-dasharray', `${outer} 999`);
     part.at = [x, y];
-    part.tap = legend(part.node, [x, y], w, this.size(big), 'tap', kind === 'plate' ? 600 : 650);
-    const symbol = glyph && this.glyph(glyph);
-    part.lower = second => {
-      const up = second ? this.size(-9.5) : 0;
+    part.tap = legend(part.node, [x, y], w, big, 'tap', plate ? 600 : 650);
+    if (plate) part.hold = legend(part.node, [x, y + this.size(9.6)], w, this.size(HOLD), 'hold', 500);
+    // What holding it does goes under what a tap does. Where it is too long for that it has the width of the key, under the tag.
+    part.say = (tap, hold) => {
+      const long = key.wide && width(hold, this.size(HOLD), 500) > w, up = hold ? this.size(-9.2) : 0;
+      part.tap(tap);
       part.tap.move(x, y + up);
-      if (symbol) mark(symbol, 'transform', `translate(0 ${up})`);
+      part.hold?.(hold, long ? key.wide : w);
+      part.hold?.move(long ? key.at[0] : x, y + this.size(9.6));
+      if (long || sign) mark(tag, 'transform', long && `translate(0 ${round(this.size(-6.5))})`);
     };
-    if (kind === 'plate') part.hold = legend(part.node, [key.middle ?? x, y + this.size(10.5)], key.middle ? key.wide : w - this.size(5), this.size(13.6), 'hold', 500);
-    if (symbol) part.node.append(symbol);
-    if (name && !name.hidden) {
-      part.node.append(s('text', {x: name.at[0], y: name.at[1], class: name.inside ? 'name inside' : 'name', 'font-size': this.size(name.inside ? 12.8 : 13)}, name.text));
-    }
     part.title = name?.text ?? `D-pad ${wayNames[compass.indexOf(id.split('_').pop())]}`;
     this.parts.set(id, part);
   }
-  glyph({kind, at: [x, y]}) {
-    const [w, t] = [this.size(7), this.size(5)];
+  /** Put up the tag with a control's own name, and return where that leaves its words and how much room they have. */
+  room(part, {at: [x, y], w}, name, sign) {
+    if (!name) return {at: [x, y], w};
+    const {inline, out, r, at} = name, inside = !out, size = this.tagSize(name.text, sign);
+    const [air, gap] = [this.size(9), this.size(4.5)];
+    let middle = at;
+    if (out) middle = out.map((n, i) => [x, y][i] + n * (r + gap + size[0] * 0.58));
+    if (inline) middle = [x - inline * (w / 2 - air - size[0] / 2), y];
+    const tag = this.tag(part.node, name.text, middle, size, {inside, sign});
+    if (!inline) return {at: [x, y], w, tag};
+    const [from, to] = [middle[0] + inline * (size[0] / 2 + gap), x + inline * (w / 2 - this.size(7))];
+    return {at: [(from + to) / 2, y], w: Math.abs(to - from), tag};
+  }
+  tagSize(text, sign) {
+    const tall = this.size(17), letters = this.size(11.6);
+    return [sign ? this.size(22) : Math.max(tall, width(text, letters, 650) + this.size(9.5)), tall];
+  }
+  /** What is printed on the real control, in an outline of its own so that it isn't taken for what the control does. */
+  tag(parent, text, [x, y], [w, tall], {inside = true, sign} = {}) {
+    const what = sign ? this.sign(sign, x, y) : s('text', {x, y, class: inside ? 'name inside' : 'name', 'font-size': this.size(11.6)}, text);
+    const node = s('g', {class: 'tag'}, s('rect', {x: x - w / 2, y: y - tall / 2, width: w, height: tall, rx: this.size(5)}), what);
+    parent.append(node);
+    return node;
+  }
+  sign(kind, x, y) {
+    const [w, t] = [this.size(5.4), this.size(3.8)];
     const lines = kind === 'menu' ? `M${x - w} ${y - t}h${2 * w}M${x - w} ${y}h${2 * w}M${x - w} ${y + t}h${2 * w}`
-      : `M${x - w} ${y - t - 1}h${1.3 * w}v${1.4 * t}h${-1.3 * w}ZM${x + w} ${y - 1}v${1.4 * t}h${-1.3 * w}`;
+      : `M${x - w} ${y - t - 0.6}h${1.3 * w}v${1.4 * t}h${-1.3 * w}ZM${x + w} ${y - 0.6}v${1.4 * t}h${-1.3 * w}`;
     return s('path', {class: 'glyph', d: lines});
   }
   /** A stick in its well, and a cap to click. Its ring has a quarter for each way that is a key, or is all one. */
@@ -90,8 +118,9 @@ export class Controller {
     const labels = ways.map(([dx, dy]) => legend(lean, [dx * gap, dy * gap], dx ? (ring - cap) * 0.92 : wide, Math.min(this.size(17), (ring - cap) * 0.78), 'way', 650));
     const label = this.bow(lean, `bow-${source}`, gap, Math.min(this.size(14.5), (ring - cap) * 0.56));
     const click = this.control(`${source}/click`, 'click', circle(0, 0, cap), top);
-    click.tap = legend(click.node, [0, cap * 0.14], cap * (this.form === 'sideways' ? 1.68 : 1.52), this.size(17), 'tap', 650);
-    click.node.append(s('text', {y: -cap * 0.5, class: 'name', 'font-size': this.size(12.8)}, name));
+    click.tap = legend(click.node, [0, cap * 0.26], cap * 1.5, this.size(17), 'tap', 650);
+    click.say = tap => click.tap(tap);
+    this.tag(click.node, name, [0, -cap * 0.46], this.tagSize(name));
     this.front.append(lean);
     Object.assign(click, {at: [x, y], title: name});
     this.parts.set(`${source}/click`, click);

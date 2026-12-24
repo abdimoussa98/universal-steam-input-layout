@@ -21,11 +21,11 @@ visible behavior when reorganizing code. Keep unrelated layout files untouched.
   and pointer helpers in `dom.js`, one class for each thing drawn. A new file goes in
   `SCRIPTS` in both `release_manifest.py` and `platform/server/request.rs`.
 - All three controllers share one page and one drawing code; only `art.js` differs.
-- `style.css` picks how the drawing is laid out for a window, in the custom property
-  `--form` (`whole`, `controls` without the grips, `sideways` with larger words), and
-  `sides.js` follows it. `--size` is how large the visitor wants it, 1 where it fits:
-  every rule that sets the drawing's size multiplies by it. Scripts don't measure the
-  window. Hover rules stay inside `@media (hover:hover)`: after a tap they would stick.
+- All of the controller fits every window. `style.css` says how large it is, times
+  `--size`, which the visitor sets and is 1 where it fits, and in `--form` how much is
+  drawn (`whole`, or only the `controls` without the grips). `stage.js` measures how
+  large that came out, never the window, and makes the words larger on a small drawing,
+  up to `most` in `art.js`. Hover rules stay inside `@media (hover:hover)`.
 - Preserve the existing public API during refactors. Do not add blanket lint
   allowances or raise thresholds to pass. A necessary compatibility exception
   must use a narrowly scoped `#[expect(..., reason = "...")]`. The existing
@@ -51,7 +51,7 @@ run `wasm-pack test --headless --chrome overlay --no-default-features`, then
 `python3 overlay/scripts/browser_smoke.py --bundle overlay/dist --webhid`.
 The library's tests share 20 seconds in the browser, on a machine half as fast as
 yours: keep a broad search native only, with a plain `#[test]`.
-A new control or word must pass the suite's phone parts too: `upright`, `sideways`, `tablet` and `touch`.
+A new control or word must pass the suite's `fit` and its phone parts too: `upright`, `sideways`, `tablet` and `touch`.
 A gesture to watch is a scene in `src/playground/recipes/list.rs`: a script of inputs with a line for each act. Give it a row
 in the tables of `tests/recipes.rs` and `tests/story.rs`. Its ways out are found by trying them, never written down.
 Companion tests and browser checks need loopback networking. Browser checks need

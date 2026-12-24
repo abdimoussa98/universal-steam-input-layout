@@ -48,6 +48,16 @@ export function follow(node, start, move, end) {
   }
   return down;
 }
+/** The nearest of these nodes to a point on the screen that is no further from it than a fingertip reaches, in pixels. */
+const FINGER = 12;
+export function nearest(nodes, x, y) {
+  const far = node => {
+    const box = node.getBoundingClientRect();
+    return box.width ? Math.hypot(Math.max(box.x - x, 0, x - box.right), Math.max(box.y - y, 0, y - box.bottom)) : Infinity;
+  };
+  const best = Math.min(...nodes.map(far));
+  return best <= FINGER ? nodes.find(node => far(node) === best) : null;
+}
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 /** Whether this is played with fingers. */
 export const touch = matchMedia('(pointer: coarse)');

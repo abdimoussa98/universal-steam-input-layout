@@ -21,7 +21,7 @@ def text(browser):
 def still(browser):
     """Where the page and its drawing are."""
     return browser.js('''const {x, y} = demoPage.find('.controller').getBoundingClientRect();
-      return [scrollX, scrollY, demoPage.find('#stage').scrollLeft, x, y].map(Math.round)''')
+      return [scrollX, scrollY, x, y].map(Math.round)''')
 
 
 def seen(browser, target):
@@ -30,41 +30,31 @@ def seen(browser, target):
       return x > 0 && x < innerWidth && demoPage.find(arguments[0]).contains(document.elementFromPoint(x, y))''', target)
 
 
-def side(browser, name):
-    browser.js('[...demoPage.find("#sides").children].find(node => node.textContent === arguments[0]).click()', name)
-    browser.wait(lambda: browser.js('return demoPage.find("#sides [aria-pressed=true]").textContent') == name, f'the {name} side is up')
-    browser.run('await demoPage.settled(demoPage.find("#stage"))')
-
-
-def sides(browser):
-    """Upright, one side of the controller fills the screen. The buttons and a swipe on the body bring the other."""
+def whole(browser):
+    """Upright, all of the controller is on the screen at once, and a fingertip beside a small key still means that key."""
     browser.size(*UPRIGHT, touch=True)
-    for controller, stops in (('ibex', 2), ('neptune', 2), ('dse', 3)):
+    for controller in ('ibex', 'neptune', 'dse'):
         choose(browser, controller, 'default')
         fresh(browser)
-        assert browser.js('return [...demoPage.find("#sides").children].filter(node => !node.hidden).length') == stops, controller
-        side(browser, 'Right')
-        assert seen(browser, A) and not seen(browser, UP), f'{controller}: the right side is up'
+        browser.at(UP)
+        assert seen(browser, A) and seen(browser, UP), f'{controller}: both sides are on the screen'
         browser.tap(A)
         browser.wait(lambda: text(browser) == 'f', f'{controller}: A plays')
-        side(browser, 'Left')
         browser.tap(UP)
         browser.wait(lambda: text(browser) == 'f1', f'{controller}: up plays')
+        x, y = browser.js("const box = demoPage.face(demoPage.find(arguments[0]).firstChild).getBoundingClientRect(); return [box.x + box.width / 2, box.bottom + 7]", A)
+        browser.fingers('touchStart', [x, y])
+        browser.wait(lambda: held(browser) == ['button_diamond/button_a'], f'{controller}: a fingertip that lands beside A means A')
+        browser.fingers('touchEnd')
+        browser.wait(lambda: text(browser) == 'f1f', f'{controller}: and plays it')
     choose(browser, 'ibex', 'default')
-    side(browser, 'Left')
-    # Below the pad there is only the body.
-    x, y = browser.js('''const box = demoPage.find('pad:left_trackpad').getBoundingClientRect(); return [box.right - 30, box.bottom + 14]''')
-    browser.drag([x, y], [x - 260, y])
-    browser.fingers('touchEnd')
-    browser.wait(lambda: browser.js('return demoPage.find("#sides [aria-pressed=true]").textContent') == 'Right', 'a swipe on the body brings the other side')
-    print('PASS: upright, one side fills the screen, and the other is a tap or a swipe away on every controller', flush=True)
+    print('PASS: upright, all of each controller is on the screen, and a finger beside a key plays it', flush=True)
 
 
 def thumbs(browser):
     """Touches on controls play them, and never scroll, select or zoom the page."""
     browser.size(*UPRIGHT, touch=True)
     choose(browser, 'ibex', 'default')
-    side(browser, 'Left')
     fresh(browser)
     pad = 'pad:left_trackpad'
     middle, out = browser.at(pad, -.5, .3), browser.js('return demoPage.at(arguments[0], .75, .3)', pad)
@@ -89,7 +79,7 @@ def thumbs(browser):
     # The layout itself drops a quick press of the pad while the stick's double tap is still open.
     browser.wait(lambda: engine(browser, 'stack') == ['Base'], 'the double tap window is over')
     browser.at(pad)
-    x, y = browser.js('''const box = demoPage.find('[data-map=left_trackpad] [data-way="2"]').getBoundingClientRect(); return [box.right + 7, box.y + box.height / 2]''')
+    x, y = browser.js('''const box = demoPage.find('[data-map=left_trackpad] [data-way="2"]').getBoundingClientRect(); return [box.right + 4, box.bottom - 3]''')
     browser.fingers('touchStart', [x, y])
     browser.fingers('touchEnd')
     browser.wait(lambda: tapped(browser)[-1:] == ['DOWN_ARROW'], f'a fingertip beside a key of the pad means the key, not {tapped(browser)}')
@@ -97,41 +87,36 @@ def thumbs(browser):
 
 
 def keeping(browser):
-    """One hand is enough: a button can be told to stay, on one side, for a press on the other."""
+    """One hand is enough: a button can be told to stay while another is pressed."""
     browser.size(*UPRIGHT, touch=True)
     choose(browser, 'ibex', 'default')
-    side(browser, 'Left')
     fresh(browser)
     browser.tap('#keep')
     browser.tap(L1)
     browser.wait(lambda: held(browser) == ['switch/left_bumper'], 'L1 stays')
     assert browser.js('return demoPage.find("#keep").getAttribute("aria-pressed")') == 'false', 'it counts once'
-    side(browser, 'Right')
     browser.tap(A)
     browser.wait(lambda: text(browser) == 'g', 'A under L1')
-    side(browser, 'Left')
     browser.tap(L1)
     browser.wait(lambda: held(browser) == [], 'a tap lets it go')
-    print('PASS: a kept button holds while the other side is played, and a tap lets it go', flush=True)
+    print('PASS: a kept button holds while another is played, and a tap lets it go', flush=True)
 
 
 def watching(browser):
     """A gesture asked for further down the page plays where it can be seen."""
     browser.size(*UPRIGHT, touch=True)
     choose(browser, 'ibex', 'default')
-    side(browser, 'Left')
     fresh(browser)
     scene = browser.js('return [...document.querySelectorAll("#scenes button")].findIndex(node => node.textContent === "Circle to scroll")')
     browser.tap(f'[data-scene="{scene}"]')
     browser.wait(lambda: seen(browser, 'pad:right_trackpad'), 'the right pad comes into view as it is played')
-    print('PASS: a gesture that plays by itself brings its side of the drawing into view', flush=True)
+    print('PASS: a gesture that plays by itself brings the drawing into view', flush=True)
 
 
 def turning(browser):
     """Sideways, all of the controller is in view and stays there. What is held stays held through a turn."""
     browser.size(*UPRIGHT, touch=True)
     choose(browser, 'neptune', 'default')
-    side(browser, 'Left')
     fresh(browser)
     browser.tap('#keep')
     browser.tap(L1)
@@ -184,5 +169,5 @@ def calm(browser):
 
 
 def touch(browser):
-    for check in (sides, thumbs, keeping, watching, turning, calm):
+    for check in (whole, thumbs, keeping, watching, turning, calm):
         check(browser)

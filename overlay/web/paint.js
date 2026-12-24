@@ -21,9 +21,7 @@ export function paintLabels(controller, labels, base) {
 function paintButton(part, {tap, hold, full, layer}, base) {
   if (!part) return;
   const second = hold ? `hold ${hold.cap}` : full && tap ? 'full pull' : '';
-  part.tap(tap?.cap ?? '');
-  part.hold?.(second);
-  part.lower?.(second);
+  part.say(tap?.cap ?? '', second);
   mark(part.node, 'data-tone', tap || hold ? tone([tap, hold], [base.tap, base.hold], layer) : 'base');
   if (part.hold) mark(part.hold.node, 'data-tone', layers[hold?.id]);
   // While it is held, it wears the colour of what it brings.

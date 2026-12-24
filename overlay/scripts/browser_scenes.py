@@ -191,7 +191,7 @@ def stepping(browser):
 ALONG = '''
   const [index, to] = args, {find, frames} = demoPage, tops = [];
   // Sideways the drawing stays on the screen, and elsewhere in its place on the page.
-  const stays = getComputedStyle(find('#stage')).getPropertyValue('--form') === 'sideways';
+  const stays = getComputedStyle(find('#stage')).position === 'fixed';
   const top = () => { tops.push(Math.round(find('#stage').getBoundingClientRect().y + (stays ? 0 : scrollY))); }, part = () => document.querySelector('#scene .steps [aria-current]')?.dataset.part;
   demoClock.begin();
   try {

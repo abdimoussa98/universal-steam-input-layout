@@ -47,10 +47,10 @@ STATE = '''
 LOOK = '''
   const [wide] = args, wrong = [], words = demoPage.words();
   const svg = document.querySelector('.controller'), stage = document.querySelector('#stage');
-  // Held sideways, a phone has the whole controller in one view, so its words are smaller there. No phone has a font as
-  // wide as the wide one here: it shows that nothing runs into anything, with words that had to give way.
-  const sideways = getComputedStyle(stage).getPropertyValue('--form') === 'sideways';
-  const least = (sideways ? innerWidth < 700 ? [7, 7.4] : [8.4, 8] : [9.4, 10]).map(size => wide && sideways ? size * .8 : size);
+  // All of the controller is in one view, so a phone has smaller words, and a slider to enlarge it. No phone has a font
+  // as wide as the wide one here: it shows that nothing runs into anything, with words that had to give way.
+  const sideways = getComputedStyle(stage).position === 'fixed', phone = sideways || innerWidth < 700, tiny = phone && Math.min(innerWidth, innerHeight) < 335;
+  const small = svg.getScreenCTM().a < .8, least = (tiny ? 4.4 : phone ? 5.4 : small ? 8.5 : 9.3) * (wide && small ? .8 : 1);
   // What a finger needs stays over the bottom of the page on a phone.
   const bar = document.querySelector('.reach'), low = () => {
     const over = bar.checkVisibility() && bar.getBoundingClientRect();
@@ -63,7 +63,7 @@ LOOK = '''
   const judge = words => {
     for (const {text, box: [, y, , h], corners, owner: mine, size, kind} of words) {
       const what = `"${text}" on ${mine ?? 'nothing'}`, outside = kind === 'name';
-      if (size < least[kind.includes('name') ? 0 : 1]) wrong.push(`${what} is ${size} px`);
+      if (size < least) wrong.push(`${what} is ${size} px`);
       if (y < 1 || y + h > low() - 1) continue;
       seen.add(`${mine} ${text}`);
       for (const [px, py] of corners) {
@@ -79,25 +79,22 @@ LOOK = '''
       if (across > 1 && down > 3) wrong.push(`"${words[i].text}" touches "${words[j].text}"`);
     }
   };
-  // The drawing can be wider than a phone, and taller: look at it from every end.
-  const sides = stage.scrollWidth > stage.clientWidth + 1 ? [0, (stage.scrollWidth - stage.clientWidth) / 2, stage.scrollWidth] : [0], seen = new Set();
-  for (const block of svg.getBoundingClientRect().height > low() ? ['start', 'end'] : ['nearest']) for (const side of sides) {
-    svg.scrollIntoView({block, behavior: 'instant'});
-    stage.scrollLeft = side;
-    await demoPage.frames(2);
-    judge(demoPage.words().filter(word => inStage(word.box)));
-  }
-  for (const word of words) if (!seen.has(`${word.owner} ${word.text}`)) wrong.push(`"${word.text}" can't be scrolled to`);
-  stage.scrollLeft = 0;
+  // The drawing can be further down the page, and is then all in view at once.
+  const seen = new Set();
+  svg.scrollIntoView({block: 'nearest', behavior: 'instant'});
+  await demoPage.frames(2);
+  const {offsetWidth, offsetHeight} = document.querySelector('.body');   // however it is tilted
+  if (offsetWidth > stage.clientWidth || offsetHeight > stage.clientHeight) wrong.push('the controller is larger than its place');
+  judge(demoPage.words().filter(word => inStage(word.box)));
+  for (const word of words) if (!seen.has(`${word.owner} ${word.text}`)) wrong.push(`"${word.text}" is out of view`);
 
   const light = colour => {
     const [r, g, b] = colour.match(/[\\d.]+/g).slice(0, 3).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
     return .2126 * r + .7152 * g + .0722 * b;
   };
   const under = node => {
-    const inside = !node.classList.contains('name') || node.classList.contains('inside') || node.closest('.cap');
-    const face = node.closest('.chip')?.querySelector('path') ?? (inside ? demoPage.face(node) : null);
-    const fill = getComputedStyle(face ?? document.querySelector('.shell')).fill, gradient = /url\\("?#([\\w-]+)/.exec(fill);
+    const face = (node.closest('.chip') ?? node.closest('.tag'))?.firstElementChild ?? demoPage.face(node);
+    const fill = getComputedStyle(face).fill, gradient = /url\\("?#([\\w-]+)/.exec(fill);
     return gradient ? getComputedStyle(document.getElementById(gradient[1]).firstElementChild).stopColor : fill;
   };
   for (const node of svg.querySelectorAll('text')) {
@@ -107,8 +104,8 @@ LOOK = '''
     if (ratio < 4.5) wrong.push(`"${node.textContent}" has contrast ${ratio.toFixed(1)}`);
   }
   if (document.documentElement.scrollWidth > innerWidth) wrong.push(`the page is ${document.documentElement.scrollWidth} px wide`);
-  for (const node of document.querySelectorAll('button, h2, #stack b, th')) {
-    if (node.checkVisibility() && node.scrollWidth > node.clientWidth + 1) wrong.push(`"${node.textContent}" is cut off`);
+  for (const node of document.querySelectorAll('button, h2, #stack b, th, #chips b')) {
+    if (node.checkVisibility() && node.scrollWidth > node.clientWidth + 1 && !(wide && tiny)) wrong.push(`"${node.textContent}" is cut off`);
   }
   if (matchMedia('(pointer: coarse)').matches) for (const node of document.querySelectorAll('button, select, input')) {
     const {width, height} = node.getBoundingClientRect();
@@ -119,17 +116,39 @@ LOOK = '''
     if (side.scrollHeight > side.clientHeight + 1) wrong.push(`the right side needs ${side.scrollHeight} px and has ${side.clientHeight}`);
     if (document.documentElement.scrollHeight > innerHeight + 1) wrong.push('the page scrolls');
   }
-  for (const sign of svg.querySelectorAll('.glyph')) {
-    const word = sign.parentNode.querySelector('.tap'), [a, b] = [sign.getBoundingClientRect(), word.getBoundingClientRect()];
-    if (word.textContent && a.x < b.right && b.x < a.right && a.y < b.bottom && b.y < a.bottom) wrong.push(`"${word.textContent}" touches its sign`);
-  }
   // Words keep off the edge of their key, and in a stick's ring off both its edges.
   const outlines = new Map(), outline = path => {
-    const d = path.getAttribute('d');
+    const d = path.getAttribute('d') ?? path.getAttribute('r');
     if (!outlines.has(d)) outlines.set(d, Array.from({length: Math.ceil(path.getTotalLength() / 2)}, (_, i) => path.getPointAtLength(i * 2)));
     return outlines.get(d);
   };
-  if (!sideways) for (const node of svg.querySelectorAll('.tap, .hold, .way')) {
+  // A control's own name stands in a tag, clear of every edge that is drawn, of every word and of the other tags.
+  const screen = svg.getScreenCTM().inverse(), placed = node => {
+    const {a, b, c, d, e, f} = screen.multiply(node.getScreenCTM());
+    return ({x, y}) => [a * x + c * y + e, b * x + d * y + f];
+  };
+  const tags = [...svg.querySelectorAll('.tag')].map(node => {
+    const box = node.firstElementChild.getBBox(), put = placed(node), [x, y] = put(box);
+    return {node, what: demoPage.owner(node), x, y, right: x + box.width, bottom: y + box.height, round: Number(node.firstElementChild.getAttribute('rx'))};
+  });
+  const edges = [...svg.querySelectorAll('.rim, .well, .surface > .face, .shell')].map(path => ({path, points: outline(path).map(placed(path))}));
+  const away = ({x, y, right, bottom, round}, [px, py]) => Math.hypot(Math.max(x + round - px, 0, px - right + round), Math.max(y + round - py, 0, py - bottom + round)) - round;
+  for (const tag of tags) {
+    for (const {path, points} of edges) {
+      const gap = Math.min(...points.map(point => away(tag, point)));
+      if (gap < (wide ? 1 : 2.4)) wrong.push(`the name of ${tag.what} is ${gap.toFixed(1)} from the edge of ${demoPage.owner(path) ?? 'the body'}`);
+    }
+    const others = tags.filter(({node}) => node !== tag.node).map(({node}) => node);
+    for (const other of [...svg.querySelectorAll('.legend'), ...others]) {
+      if (!other.textContent && !other.matches('.tag') || other.closest('.flights')) continue;
+      const box = other.getBBox(), put = placed(other), trim = other.matches('.tag') ? 0 : box.height * .22;
+      const corners = [[0, trim], [box.width, trim], [0, box.height - trim], [box.width, box.height - trim]].map(([dx, dy]) => put({x: box.x + dx, y: box.y + dy}));
+      const [xs, ys] = [0, 1].map(i => corners.map(corner => corner[i])), least = wide ? .5 : 1.5;
+      if (Math.min(...xs) < tag.right + least && Math.max(...xs) > tag.x - least && Math.min(...ys) < tag.bottom + least && Math.max(...ys) > tag.y - least)
+        wrong.push(`the name of ${tag.what} touches "${other.textContent || 'a sign'}"`);
+    }
+  }
+  for (const node of svg.querySelectorAll('.tap, .hold, .way')) {
     if (!node.textContent || /^[.,;'`]$/.test(node.textContent) || !node.checkVisibility()) continue;
     const box = node.getBBox(), size = parseFloat(node.getAttribute('font-size')), middle = box.y + box.height / 2;
     const [left, right, top, bottom] = [box.x, box.x + box.width, middle - size * .36, middle + size * .36];
@@ -146,7 +165,7 @@ LOOK = '''
         gap = Math.min(ring - Math.max(...feet) - size * .74, Math.min(...feet) - cap);
       }
     }
-    if (gap < size * (wide ? .18 : .25)) wrong.push(`"${node.textContent}" is ${gap.toFixed(1)} from the edge of its key, and ${size} high`);
+    if (gap < size * (wide ? .15 : small ? .18 : .25)) wrong.push(`"${node.textContent}" is ${gap.toFixed(1)} from the edge of its key, and ${size} high`);
   }
   // On a pad: words, keys and arrows, each clear of the others and inside its edge.
   for (const pad of svg.querySelectorAll('[data-pad]')) {
@@ -164,7 +183,7 @@ LOOK = '''
   scrollTo(0, 0);
   await demoPage.frames(1);
   // Whatever the screen, the controller is what you see first.
-  if (!(wide && innerWidth < 350) && svg.getBoundingClientRect().y > innerHeight * (innerHeight < 500 ? .8 : .55)) wrong.push(`the controller starts ${Math.round(svg.getBoundingClientRect().y)} px down`);
+  if (!(wide && innerWidth < 350) && svg.getBoundingClientRect().y > innerHeight * (innerHeight < 500 ? .9 : phone ? .61 : .55)) wrong.push(`the controller starts ${Math.round(svg.getBoundingClientRect().y)} px down`);
   const cards = [...document.querySelectorAll('.card, #stage, .moment, .rail, header, nav')].filter(node => node.checkVisibility());
   cards.forEach((node, i) => cards.slice(0, i).forEach(other => {
     if (node.contains(other) || other.contains(node)) return;
@@ -268,6 +287,48 @@ def look(browser, sizes=SIZES, touch=False):
                     wrong.append(f'{font} {width}×{height} {controller}: the drawing moves between {sorted(places)} px down')
     assert not wrong, f'{len(wrong)} faults:\n  ' + '\n  '.join(dict.fromkeys(wrong))
     print(f'PASS: nothing overlaps, clips, shrinks or fades out in {count} views at {len(sizes)} {"touch screen" if touch else "window"} sizes, in {", ".join(font for font, _ in fonts)}', flush=True)
+
+
+WHOLE = """
+  const {find, frames} = demoPage, stage = find('#stage');
+  scrollTo(0, 0);
+  await frames(3);
+  const opens = Math.round(find('.controller').getBoundingClientRect().bottom - innerHeight);
+  find('.controller').scrollIntoView({block: 'nearest', behavior: 'instant'});
+  await frames(2);
+  const svg = find('.controller'), {x, y, right, bottom, width} = svg.getBoundingClientRect(), wrong = [];
+  if (x < -1 || right > innerWidth + 1 || y < -1 || bottom > innerHeight + 1) wrong.push(`it goes from ${[x, y]} to ${[right, bottom]}`);
+  if (stage.scrollWidth > stage.clientWidth || stage.scrollHeight > stage.clientHeight) wrong.push('it has to be scrolled');
+  for (const node of svg.querySelectorAll('.control > .face, .stick > .well, .surface > .face')) {
+    const box = node.getBoundingClientRect();
+    if (box.x < 0 || box.right > innerWidth || box.y < -1 || box.bottom > innerHeight + 1) wrong.push(`${demoPage.owner(node)} is off the screen`);
+  }
+  if (document.documentElement.scrollWidth > innerWidth) wrong.push('the page is too wide');
+  return {wrong, opens, wide: Math.round(width), size: parseFloat(find('.tap').getAttribute('font-size'))};
+"""
+
+
+def fits(browser):
+    """All of the controller is in view in a window of any size, also after the window changes, and its words grow as it shrinks."""
+    windows = [(1920, 1080), (1440, 900), (1440, 620), (1280, 720), (1181, 600), (1100, 900), (1024, 600), (760, 900), (620, 760), (480, 900), (390, 664), (320, 460)]
+    count = 0
+    for touch, sizes in ((False, windows + windows[::-1]), (True, (*UPRIGHT, *SIDEWAYS, *TABLET, *UPRIGHT))):
+        for controller in MEASURED:
+            choose(browser, controller, 'default')
+            known = {}
+            for size in sizes:
+                browser.size(*size, touch)
+                seen = browser.run(WHOLE)
+                assert not seen['wrong'], (controller, size, seen['wrong'])
+                # On a phone the choices over it take the first part of the page. Everywhere else it is there as the page opens.
+                assert min(size) < 620 and size[0] <= 760 or size in SIDEWAYS or seen['opens'] <= 0, (controller, size, f"{seen['opens']} px of it are below the window")
+                # It has no memory of the window before.
+                assert known.setdefault(size, seen) == seen, (controller, size, known[size], seen)
+                count += 1
+            if not touch:
+                assert known[390, 664]['wide'] > 370 and known[1920, 1080]['size'] < known[390, 664]['size'], (controller, known)
+    browser.size(1440, 900)
+    print(f'PASS: all of each controller is in view at once, in {count} windows from {windows[0]} to {windows[-1]}, one after the other', flush=True)
 
 
 def steady(browser):

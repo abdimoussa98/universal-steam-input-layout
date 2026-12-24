@@ -8,7 +8,8 @@ import {Lookup} from './lookup.js';
 import {Scenes} from './scenes.js';
 import {Outputs} from './outputs.js';
 import {Tilt} from './tilt.js';
-import {Keep, Sides, Size} from './sides.js';
+import {Keep, Size, Stage} from './stage.js';
+import {Strip} from './strip.js';
 import {cancelSound, enableSound, tick} from './sound.js';
 
 const find = id => document.getElementById(id);
@@ -23,15 +24,15 @@ export class Page {
     this.frame = this.frame.bind(this);
     this.seen = {labels: -1, event: 0, epoch: -1};
     this.panels = new Panels(find);
-    this.scenes = new Scenes(find, index => { this.sides.look(); this.act('play', index); });
+    this.scenes = new Scenes(find, index => { this.stage.look(); this.act('play', index); });
     this.lookup = new Lookup(find, app);
     this.outputs = new Outputs(find, subject => this.lookup.show(subject));
-    this.stage = find('stage');
-    this.sides = new Sides(find);
-    this.size = new Size(find, this.sides);
+    this.strip = new Strip(find, goal => this.act('goto', goal));
+    this.stage = new Stage(find);
+    this.size = new Size(find, this.stage, () => this.controller && this.draw());
     this.keep = new Keep(find);
     this.tilt = new Tilt(find, app, () => this.wake());
-    this.release = installHands(this.stage, {app, controller: () => this.controller, keeping: () => this.keep.use(), wake: () => this.wake()});
+    this.release = installHands(this.stage.node, {app, controller: () => this.controller, keeping: () => this.keep.use(), wake: () => this.wake()});
     this.pickers();
     this.buttons();
     this.looking();
@@ -61,13 +62,17 @@ export class Page {
   }
   /** Put up the drawing for this controller and this screen, unless it is up already. */
   draw() {
-    const {layouts, selection} = this.catalog, name = layouts[selection].controller, {form} = this.sides;
-    if (this.controller?.name === name && this.controller.form === form) return;
+    const {layouts, selection} = this.catalog, name = layouts[selection].controller, {form} = this.stage, up = this.controller;
+    if (up?.name !== name || up.form !== form) this.redraw(name, {form, words: 1});
+    // How large it came out says how large its words have to be. That is for a new window, controller or size: a line more
+    // of text over the drawing makes it a little smaller, and is no reason to let go of what is held.
+    const words = this.stage.words(this.controller);
+    if (words !== this.controller.words) this.redraw(name, {form, words});
+  }
+  redraw(name, how) {
     this.release();
-    this.controller = new Controller(name, form);
-    this.stage.replaceChildren(this.controller.body);
-    mark(this.stage, 'data-controller', name);
-    this.sides.load(this.controller);
+    this.controller = new Controller(name, how);
+    this.stage.put(this.controller);
     this.seen.labels = -1;
     this.wake();
   }
@@ -114,9 +119,10 @@ export class Page {
       const on = ownerOf(event.target);
       if (on) this.lookup.show({control: on.id});
     };
-    this.stage.addEventListener('pointerover', event => { if (event.buttons === 0) look(event); });
-    this.stage.addEventListener('pointerdown', look);
-    this.stage.addEventListener('focusin', look);
+    const {node} = this.stage;
+    node.addEventListener('pointerover', event => { if (event.buttons === 0) look(event); });
+    node.addEventListener('pointerdown', look);
+    node.addEventListener('focusin', look);
   }
   wake() {
     clearTimeout(this.sleeping);
@@ -149,23 +155,9 @@ export class Page {
     this.scenes.update(view, this.controller);
     this.outputs.update(view);
     this.tilt.update(this.controller, view);
-    this.sides.follow(view);
-    this.chips(view.chips);
+    this.strip.update(view.chips);
     this.controls(view);
     if (!view.paused) for (const event of view.events) if (['haptic', 'beep', 'gyro_tick'].includes(event.kind)) tick(event.at, view.scale, event.kind);
-  }
-  chips(chips) {
-    const bar = find('chips');
-    if (bar.children.length !== chips.length) {
-      bar.replaceChildren(...chips.map(({goal}) => h('button', {type: 'button', 'data-goal': goal, 'data-tone': goal, onclick: () => this.act('goto', goal)}, h('b'), h('span'))));
-    }
-    chips.forEach(({name, how, possible, active}, i) => {
-      const node = bar.children[i];
-      put(node.children[0], name);
-      put(node.children[1], how);
-      node.disabled = !possible;
-      press(node, active);
-    });
   }
   controls(view) {
     find('speed').value = FULL - Math.log2(view.scale);
@@ -189,7 +181,7 @@ export class Page {
     put(find('input-status'), error || (source || remote ? reporting ? 'Playing with your controller' : status : ''));
     mark(find('input-status'), 'data-error', Boolean(error));
     put(find('trouble'), view.error ?? '');
-    mark(this.stage, 'data-live', view.live);
+    mark(this.stage.node, 'data-live', view.live);
   }
   stop() {
     clearTimeout(this.sleeping);
