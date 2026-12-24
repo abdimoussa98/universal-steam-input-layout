@@ -20,7 +20,7 @@ No server API credentials, self-hosted runner, or Terraform is needed.
 
 ## First deployment
 
-1. Commit and push these files to `main`. In **Actions → Keybind viewer**, wait
+1. Commit and push these files to `main`. In **Actions → Layout playground**, wait
    for **Publish web image** to finish. You can also use **Run workflow**
    on `main`. The summary supplies your image reference:
    `ghcr.io/<owner>/<repository>-web:latest` (all lowercase).
@@ -53,7 +53,9 @@ updating the container loads the new bundle.
 ## Security
 
 The container serves fixed files and nothing else: no accounts, uploads, database,
-cookies or server code. Visitors' controller input never reaches it.
+cookies or server code. Visitors' controller input never reaches it. A visitor can
+therefore only attack Nginx itself, and the rest is there so that a hole in Nginx
+would not become a way into your server.
 
 - **The page** may only load its own files, talk to GitHub's release list and
   files, and to the optional helper on the visitor's own computer. Inline scripts,
@@ -61,27 +63,39 @@ cookies or server code. Visitors' controller input never reaches it.
   except the controller, sound and copying a path. The policy is one file,
   [security-headers.conf](security-headers.conf); Nginx, the local server and the
   helper all read it.
+- **The image** holds Nginx, its libraries and the page: no shell, package manager
+  or download tool to go on with.
 - **The container** runs as an unprivileged user with no Linux capabilities, a
   read-only disk, a small `/tmp` that can't run programs, and limits on memory,
-  CPU, processes, connections and request rate. Only GET and HEAD are answered.
+  CPU, processes, connections and request rate. It sees none of the server's files.
+  Only GET and HEAD are answered.
+- **Its network** is its own, and only answers. It can't open a connection to the
+  internet or to other machines, or look names up. It can still reach ports that are
+  open on this server itself, so keep those behind passwords.
 - **The build** pins its base image and every GitHub action to an exact hash and
   checks the Rust dependencies for known vulnerabilities. CI starts the finished
-  image with the settings in [compose.yaml](compose.yaml) and checks its answers
-  before it can be published. Dependabot proposes base-image and action updates
-  monthly, which is how security fixes reach a pinned image: merge them.
+  image with the settings in [compose.yaml](compose.yaml) and checks all of the
+  above before it can be published. Every Monday the image is built again with the
+  week's library fixes. Dependabot proposes a newer Nginx weekly and action updates
+  monthly: merge them.
 
-Check your running site, through the tunnel as visitors see it:
+**An existing stack keeps its old settings until you paste the new
+[compose.yaml](compose.yaml) into Dockge.** Versions before December 23, 2026 opened
+port 18091 to the whole network and set no limits.
+
+Two checks, which only look. The first asks your site as visitors do, and reports any
+header the tunnel removed or changed. The second runs on the server, needs only that
+one file, and says what your container may do that it shouldn't:
 
 ```sh
 python3 overlay/scripts/check_site_security.py https://your-hostname/
+sudo python3 check_container.py keybind-viewer-viewer-1
 ```
 
-It reports any header the tunnel removed or changed. What stays with you: updating
-the server and tunnel, and who may open the site. If it is only for you, put your
-tunnel's own login (Cloudflare Access, Tailscale) in front of it.
-
-An existing stack keeps its old settings until you paste the new
-[compose.yaml](compose.yaml) into Dockge.
+What stays with you: pulling the new image now and then, updating the server and
+tunnel, and who may open the site. If it is only for you, put your tunnel's own login
+(Cloudflare Access, Tailscale) in front of it. Never put Dockge itself on the tunnel
+without one: it controls every container on the server.
 
 ## Updating and choosing a version
 
@@ -188,6 +202,7 @@ python3 overlay/scripts/browser_smoke.py --bundle overlay/dist --webhid
 python3 overlay/scripts/release_manifest.py --bundle overlay/dist --revision "$(git rev-parse HEAD)"
 docker build -f overlay/deploy/Dockerfile -t keybind-viewer:test overlay
 python3 overlay/scripts/check_site_security.py http://127.0.0.1:18091/   # with the container running
+python3 overlay/scripts/check_container.py CONTAINER_NAME
 ```
 
 The browser suite needs Chrome and a matching ChromeDriver; `--driver` and

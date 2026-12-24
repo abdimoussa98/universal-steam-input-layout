@@ -70,10 +70,12 @@ class Policy(unittest.TestCase):
 
     def test_the_container_is_pinned_and_unprivileged(self):
         image = (ROOT / 'deploy/Dockerfile').read_text()
-        self.assertRegex(image, r'(?m)^FROM \S+@sha256:[a-f0-9]{64}$')
+        *bases, last = re.findall(r'(?m)^FROM (\S+)', image)
+        self.assertEqual(last, 'scratch')
+        self.assertTrue(all(re.search(r'@sha256:[a-f0-9]{64}$', base) for base in bases))
         self.assertIn('USER 101:101', image)
         stack = (ROOT / 'deploy/compose.yaml').read_text()
-        for line in ('read_only: true', '- ALL', 'no-new-privileges:true', 'pids_limit:', 'mem_limit:', '127.0.0.1'):
+        for line in ('read_only: true', '- ALL', 'no-new-privileges:true', 'pids_limit:', 'mem_limit:', '127.0.0.1', 'dns: 127.0.0.1', 'enable_ip_masquerade: "false"'):
             self.assertIn(line, stack)
 
     def test_every_action_is_pinned_to_a_commit(self):

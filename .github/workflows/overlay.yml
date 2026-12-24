@@ -16,6 +16,9 @@ on:
   workflow_run:
     workflows: [Release]
     types: [completed]
+  # A finished image gets no fixes. This builds it again with the week's, and checks the dependencies again.
+  schedule:
+    - cron: '23 5 * * 1'
 permissions:
   contents: read
 jobs:
@@ -46,7 +49,7 @@ jobs:
         run: cargo audit --file overlay/Cargo.lock
   macos:
     needs: quality
-    if: github.event_name != 'workflow_run'
+    if: github.event_name != 'workflow_run' && github.event_name != 'schedule'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -65,7 +68,7 @@ jobs:
           path: overlay/target/release/keybind-overlay
   windows:
     needs: quality
-    if: github.event_name != 'workflow_run'
+    if: github.event_name != 'workflow_run' && github.event_name != 'schedule'
     runs-on: windows-latest
     env:
       RUSTFLAGS: '-C target-feature=+crt-static'
@@ -144,7 +147,9 @@ jobs:
           # Run it exactly as the stack does, and ask it for things it must refuse.
           sed 's|image: .*|image: keybind-web:build|' overlay/deploy/compose.yaml > "$RUNNER_TEMP/compose.yaml"
           docker compose -f "$RUNNER_TEMP/compose.yaml" up --detach --wait --wait-timeout 60
+          curl --silent --show-error --fail --retry 10 --retry-delay 1 --retry-all-errors http://127.0.0.1:18091/healthz
           python3 overlay/scripts/check_site_security.py http://127.0.0.1:18091/
+          sudo python3 overlay/scripts/check_container.py "$(docker compose -f "$RUNNER_TEMP/compose.yaml" ps --quiet viewer)"
           python3 overlay/scripts/release_manifest.py --verify http://127.0.0.1:18091/ --revision "$GITHUB_SHA"
           docker compose -f "$RUNNER_TEMP/compose.yaml" down
           docker save keybind-web:build -o "$RUNNER_TEMP/keybind-web-image.tar"

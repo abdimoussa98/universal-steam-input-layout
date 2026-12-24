@@ -8,6 +8,8 @@ services:
       # Only this machine can reach the viewer, so your HTTPS tunnel is the one way in. If the tunnel runs on
       # another machine or in its own container, set VIEWER_BIND to this server's LAN address in the stack's .env.
       - "${VIEWER_BIND:-127.0.0.1}:18091:8080"
+    networks: [closed]
+    dns: 127.0.0.1      # it never looks a name up
     user: "101:101"
     read_only: true
     tmpfs:
@@ -25,3 +27,9 @@ services:
       options:
         max-size: 1m
         max-file: "3"
+networks:
+  # The viewer only answers. Whatever it tried to start itself would leave with an address nobody can answer, so a
+  # break-in could not download anything, or talk to the internet or the other machines on your network.
+  closed:
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"

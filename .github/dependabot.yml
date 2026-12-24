@@ -3,7 +3,8 @@ version: 2
 updates:
   - package-ecosystem: docker
     directory: /overlay/deploy
-    schedule: {interval: monthly}
+    # Nginx faces the internet, so its fixes don't wait for the end of a month.
+    schedule: {interval: weekly}
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: monthly}

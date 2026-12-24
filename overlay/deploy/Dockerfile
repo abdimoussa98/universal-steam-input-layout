@@ -1,23 +1,34 @@
 # The web CI job builds dist first; compilers are not shipped in the image.
 # Pinned by digest: a tag can be moved, and this can't. Dependabot proposes newer ones.
-FROM nginx:stable-alpine-slim@sha256:2192246648c6f5e77d39051cc572201eca0eb006a4bad0347eeab4768415b682
+FROM nginx:stable-alpine-slim@sha256:2192246648c6f5e77d39051cc572201eca0eb006a4bad0347eeab4768415b682 AS server
+COPY deploy/nginx.conf deploy/security-headers.conf /etc/nginx/
+COPY dist/ /out/usr/share/nginx/html/
+# Take the library fixes that are newer than the pinned image, then collect what serving needs and nothing else.
+RUN set -eu; \
+  test -s /out/usr/share/nginx/html/version.json; \
+  apk upgrade --no-cache; \
+  apk info -v | sort; \
+  nginx -t; \
+  find /out -type f \( -name '*.wasm' -o -name '*.js' -o -name '*.css' -o -name '*.vdf' -o -name '*.txt' \) -exec gzip -9 -k {} \; ; \
+  for file in /usr/sbin/nginx $(/lib/ld-musl-*.so.1 --list /usr/sbin/nginx | grep -o '/[^ ]*'); do \
+    install -D -m 555 "$file" "/out$file"; \
+  done; \
+  for file in nginx.conf security-headers.conf mime.types; do \
+    install -D -m 444 "/etc/nginx/$file" "/out/etc/nginx/$file"; \
+  done; \
+  chmod -R a=rX /out; \
+  install -d -m 1777 /out/tmp
+
+# No shell, package manager or downloader: whoever broke into Nginx would find nothing to go on with.
+# That leaves nothing to run a HEALTHCHECK with either. /healthz answers a monitor from outside.
+FROM scratch
 ARG REVISION
 ARG SOURCE
 LABEL org.opencontainers.image.title="Ibex binding viewer"
 LABEL org.opencontainers.image.revision=$REVISION
 LABEL org.opencontainers.image.source=$SOURCE
-COPY deploy/nginx.conf deploy/security-headers.conf /etc/nginx/
-RUN rm -rf /usr/share/nginx/html /etc/nginx/conf.d /docker-entrypoint.d /docker-entrypoint.sh
-COPY dist/ /usr/share/nginx/html/
-# Nothing the server runs as can change what it serves.
-RUN test -s /usr/share/nginx/html/version.json \
-  && find /usr/share/nginx/html -type f \( -name '*.wasm' -o -name '*.js' -o -name '*.css' -o -name '*.vdf' -o -name '*.txt' \) -exec gzip -9 -k {} \; \
-  && chown -R root:root /usr/share/nginx/html \
-  && chmod -R a=rX /usr/share/nginx/html \
-  && nginx -t \
-  && rm -rf /tmp/*
+COPY --from=server /out/ /
 USER 101:101
 EXPOSE 8080
-HEALTHCHECK --interval=15s --timeout=3s --start-period=10s --retries=3 \
-  CMD wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1
-ENTRYPOINT ["nginx", "-g", "daemon off;"]
+STOPSIGNAL SIGQUIT
+ENTRYPOINT ["/usr/sbin/nginx", "-e", "stderr", "-g", "daemon off;"]
