@@ -1,7 +1,6 @@
-// What the game gets: a keyboard and a mouse that light up, the pointer's path, and an Xbox pad where a layout plays one.
+// What the game gets: a keyboard and a mouse that light up, the way the mouse is moved, and an Xbox pad where a layout plays one.
 import {fit, mark, put, s} from './dom.js';
 import {box} from './art.js';
-import {PointerBox} from './pointer.js';
 
 const letters = text => [...text].map(c => [c, c]);
 const keyRows = [
@@ -43,16 +42,17 @@ class XboxPad {
     });
   }
 }
+const SLID = 150; // how long the mouse stays where a move took it, in milliseconds
 export class Outputs {
   constructor(find, choose) {
     this.keys = new Map();
     this.choose = choose;
     this.typed = find('typed');
-    this.pointer = find('pointer');
+    this.motion = find('motion');
     this.pad = new XboxPad(find('gamepad'));
     find('keyboard').append(this.keyboard());
-    find('mouse').append(this.mouse());
-    this.way = new PointerBox(this.pointer);
+    this.rodent = this.mouse();
+    find('mouse').append(this.rodent);
   }
   key(id, text, path, at, size, room) {
     const label = s('text', {x: at[0], y: at[1]}, text);
@@ -100,10 +100,25 @@ export class Outputs {
     for (const [id, node] of this.keys) mark(node, 'data-down', down.has(id));
     put(this.typed, view.text.slice(-34));
     const playing = view.mode === 'Gamepad' || [...down].some(id => id.startsWith('xinput_button') || /^(stick|trigger) /.test(id));
-    mark(this.pointer.parentElement, 'hidden', playing);
+    mark(this.motion.parentElement, 'hidden', playing);
     mark(this.pad.node.parentElement, 'hidden', !playing);
     if (playing) this.pad.update(down, view.axes);
-    this.way.update(view);
+    this.slide(view);
+  }
+  /** The mouse goes the way the pointer went, and comes back to its place when that stops. */
+  slide({pointer: [x, y], epoch}) {
+    const [left, top] = this.epoch === epoch ? this.stood : [x, y], [dx, dy] = [x - left, y - top], far = Math.hypot(dx, dy);
+    this.epoch = epoch;
+    this.stood = [x, y];
+    if (!far) return;
+    const reach = Math.min(8, 4 + far / 6) / far;
+    mark(this.rodent, 'data-moving', true);
+    this.rodent.style.transform = `translate(${(dx * reach).toFixed(1)}px,${(dy * reach).toFixed(1)}px)`;
+    clearTimeout(this.rests);
+    this.rests = setTimeout(() => {
+      mark(this.rodent, 'data-moving', false);
+      this.rodent.style.transform = '';
+    }, SLID);
   }
   flash(id) {
     const node = this.keys.get(id);

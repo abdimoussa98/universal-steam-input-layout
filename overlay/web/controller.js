@@ -1,6 +1,6 @@
 // The controller, drawn. Every word on it comes from the running layout, except a control's own name.
 import {animate, countdown, h, legend, mark, nearest, put, s, width} from './dom.js';
-import {box, circle, compass, controllers, quarter, round, wayNames, ways} from './art.js';
+import {box, circle, compass, controllers, quarter, round, wayNames, ways, xy} from './art.js';
 import {Pad} from './pad.js';
 
 /** What on the drawing a node belongs to: a button, a stick, a pad, or the keys on a pad. `id` is its name in `parts`. */
@@ -12,6 +12,13 @@ export function ownerOf(node) {
 }
 
 const HOLD = 13.6; // the letters of a second line
+/** What is printed on the Edge's face keys, drawn, so that all four are as large and as heavy in any font. */
+const shapes = {
+  triangle: (x, y, u) => `M${xy(x, y - 4.9 * u)}L${xy(x + 5.1 * u, y + 3.9 * u)}H${round(x - 5.1 * u)}Z`,
+  circle: (x, y, u) => circle(x, y, 4.7 * u),
+  cross: (x, y, u) => [-1, 1].map(way => `M${xy(x - 4 * u * way, y - 4 * u)}L${xy(x + 4 * u * way, y + 4 * u)}`).join(''),
+  square: (x, y, u) => box(x, y, 8.3 * u, 8.3 * u, 0.6 * u),
+};
 
 export class Controller {
   /** `form` is how much is drawn, the `whole` of it or only its `controls`, and `words` how many times larger than usual
@@ -90,7 +97,7 @@ export class Controller {
   }
   tagSize(text, sign) {
     const tall = this.size(17), letters = this.size(11.6);
-    return [sign ? this.size(22) : Math.max(tall, width(text, letters, 650) + this.size(9.5)), tall];
+    return [sign ? this.size(shapes[sign] ? 18.5 : 22) : Math.max(tall, width(text, letters, 650) + this.size(9.5)), tall];
   }
   /** What is printed on the real control, in an outline of its own so that it isn't taken for what the control does. */
   tag(parent, text, [x, y], [w, tall], {inside = true, sign} = {}) {
@@ -100,6 +107,7 @@ export class Controller {
     return node;
   }
   sign(kind, x, y) {
+    if (shapes[kind]) return s('path', {class: 'glyph', d: shapes[kind](x, y, this.size(1))});
     const [w, t] = [this.size(5.4), this.size(3.8)];
     const lines = kind === 'menu' ? `M${x - w} ${y - t}h${2 * w}M${x - w} ${y}h${2 * w}M${x - w} ${y + t}h${2 * w}`
       : `M${x - w} ${y - t - 0.6}h${1.3 * w}v${1.4 * t}h${-1.3 * w}ZM${x + w} ${y - 0.6}v${1.4 * t}h${-1.3 * w}`;
@@ -115,7 +123,7 @@ export class Controller {
     const top = s('g', {class: 'cap'}), thumb = s('circle', {class: 'thumb', r: this.size(5.5)});
     // The words come last: the thumb goes out under the one it presses.
     lean.append(s('circle', {class: 'well', r: ring}), ...quarters, band, start, edge, top, thumb);
-    const labels = ways.map(([dx, dy]) => legend(lean, [dx * gap, dy * gap], dx ? (ring - cap) * 0.92 : wide, Math.min(this.size(17), (ring - cap) * 0.78), 'way', 650));
+    const labels = ways.map(([dx, dy]) => legend(lean, [dx * gap, dy * gap], dx ? (ring - cap) * 0.92 : wide, Math.min(this.size(17), (ring - cap) * 0.73), 'way', 650));
     const label = this.bow(lean, `bow-${source}`, gap, Math.min(this.size(14.5), (ring - cap) * 0.56));
     const click = this.control(`${source}/click`, 'click', circle(0, 0, cap), top);
     click.tap = legend(click.node, [0, cap * 0.26], cap * 1.5, this.size(17), 'tap', 650);

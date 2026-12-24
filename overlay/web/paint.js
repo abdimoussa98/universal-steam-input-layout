@@ -88,7 +88,7 @@ export function paintState(controller, view) {
   for (const source of Object.keys(controller.art.sticks)) paintLean(controller.parts.get(source), view.surfaces[source], parked.has(source), way => held.has(`${source}/${way}`));
   for (const source of Object.keys(controller.art.pads)) {
     const part = controller.parts.get(source), timer = due.get(`${source}/touch`);
-    paintThumb(part, view.surfaces[source]);
+    paintThumb(part, view.surfaces[source], parked.has(source));
     run(part.lines, timer);
     // Where the second touch of a double tap counts, for as long as it does.
     const open = part.circle && timer?.kind === 'window';
@@ -118,11 +118,12 @@ function paintLean(part, surface, parked, held) {
   });
 }
 /** The thumb on a pad: how far a swipe has come and which way it went, or which key a press is on. */
-function paintThumb(part, surface) {
+function paintThumb(part, surface, parked) {
   const {x = 0, y = 0, from = [0, 0], touching, click, swiped, circling} = surface ?? {}, pressed = Boolean(touching && click);
   const [px, py] = [x * part.half[0], y * part.half[1]], start = from.map((n, i) => n * part.half[i]);
   const way = Math.hypot(x, y) < part.reach ? 4 : wayOf(x, y), swiping = Boolean(touching && part.swipes && !click);
   mark(part.node, 'data-held', Boolean(touching));
+  mark(part.node, 'data-parked', parked);
   mark(part.node, 'data-circling', Boolean(circling));
   mark(part.press.node, 'data-held', pressed);
   mark(part.thumb, 'cx', px);

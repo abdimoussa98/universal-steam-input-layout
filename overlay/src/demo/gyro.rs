@@ -5,6 +5,11 @@ use serde::Serialize;
 #[derive(Clone, Default, Serialize)]
 pub(crate) struct Gyro {
     pub pose: [f64; 3],
+    /// How fast each axis turns, in degrees a second, evened out over a few reports.
+    #[serde(skip)]
+    pub rate: [f64; 3],
+    #[serde(skip)]
+    turned: u64,
     pub raw: [f64; 2],
     pub pending: [f64; 2],
     pub emitted: [f64; 2],
@@ -16,9 +21,29 @@ pub(crate) struct Gyro {
     #[serde(skip)]
     pub gate: Option<(bool, Vec<usize>)>,
 }
+/// Over how long a speed is evened out: a hand, and a mouse still more, moves in little jerks.
+const EVEN_MS: f64 = 40.;
 impl Gyro {
     pub fn recenter(&mut self) {
         self.pose = [0.; 3];
+        self.rate = [0.; 3];
+    }
+    fn turn(&mut self, degrees: [f64; 3], duration: u64, now: u64) {
+        let ms = duration.max(1) as f64;
+        let share = 1. - (-ms / EVEN_MS).exp();
+        for (i, d) in degrees.iter().enumerate() {
+            self.pose[i] += d;
+            self.rate[i] += (d * 1000. / ms - self.rate[i]) * share;
+        }
+        self.turned = now;
+    }
+    /// How fast it turns now. A controller that has stopped reporting has stopped.
+    #[cfg(any(feature = "web", test))]
+    pub(crate) fn turning(&self, now: u64) -> [f64; 3] {
+        /// Longer than two reports are ever apart.
+        const SILENT_MS: u64 = 80;
+        let old = now.saturating_sub(self.turned) > SILENT_MS;
+        if old { [0.; 3] } else { self.rate }
     }
 }
 impl Engine {
@@ -70,9 +95,7 @@ impl Engine {
             "motion":self.gyro, "fidelity":"Simulated motion; threshold scale and feedback cadence are approximations"})
     }
     pub(crate) fn motion(&mut self, degrees: [f64; 3], duration: u64) {
-        for (i, d) in degrees.iter().enumerate() {
-            self.gyro.pose[i] += d;
-        }
+        self.gyro.turn(degrees, duration, self.now);
         let (active, settings, _) = self.gyro_gate();
         let response = format!("{active}:{settings:?}");
         if response != self.gyro.response {

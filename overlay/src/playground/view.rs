@@ -1,6 +1,10 @@
 //! What the page draws, as plain data. Everything in it is read from the running engine.
-use super::{Playground, gestures, labels::Does, labels::Labels, names};
-use crate::demo::{Countdown, Engine, Event, Wait};
+use super::{
+    Playground, gestures,
+    labels::{Does, Labels, PADS, STICKS, has},
+    names,
+};
+use crate::demo::{Countdown, Engine, Event, Layout, Wait};
 use serde_json::{Value, json};
 
 impl Playground {
@@ -9,7 +13,7 @@ impl Playground {
         let layouts: Vec<_> = self
             .catalog
             .iter()
-            .map(|l| json!({"controller": l.controller, "variant": l.variant, "version": l.version, "tag": l.tag}))
+            .map(|l| json!({"controller": l.controller, "variant": l.variant, "version": l.version, "tag": l.tag, "feels": feels(l)}))
             .collect();
         json!({"layouts": layouts, "selection": self.selection, "scenes": self.scenes()})
     }
@@ -54,8 +58,8 @@ impl Playground {
             && !self.session.replaying
             && !self.live
     }
-    /// Whether tilting the controller moves the pointer, and if not, whether a thumb on a stick would let it, at once
-    /// or after a tap.
+    /// How the controller is turned and how fast; and whether that moves the pointer, and if not, whether a thumb on a
+    /// stick would let it, at once or after a tap. Where the pointer goes in `step`s, how much of the next is `filled`.
     fn gyro(&self) -> Value {
         let engine = &self.session.engine;
         let status = engine.gyro_status();
@@ -66,9 +70,13 @@ impl Playground {
             Some(_) => "tap",
             None => "off",
         };
-        json!({"state": state, "cursor": status["cursor"], "threshold": status["threshold"],
-            "pending": engine.gyro.pending, "pose": engine.gyro.pose, "ticks": engine.gyro.ticks,
-            "moving": status["status"] == "Moving"})
+        let [x, y] = engine.gyro.pending;
+        let whole = status["threshold"]
+            .as_f64()
+            .filter(|t| state == "on" && *t > 0.);
+        let step =
+            whole.map(|t| json!({"filled": (x.hypot(y) / t).min(1.), "taken": engine.gyro.ticks}));
+        json!({"state": state, "pose": engine.gyro.pose, "rate": engine.gyro.turning(engine.now), "step": step})
     }
     fn chips(&self) -> Vec<Value> {
         let engine = &self.session.engine;
@@ -79,6 +87,14 @@ impl Playground {
         };
         self.chips.iter().map(chip).collect()
     }
+}
+/// The sticks and pads that a thumb can rest on without pressing them: all but the sticks of a DualSense Edge.
+fn feels(layout: &Layout) -> Vec<&'static str> {
+    let controls = layout.controls();
+    let sticks = STICKS.into_iter();
+    let sticks = sticks.filter(|stick| controls.contains(&format!("{stick}/touch")));
+    let pads = PADS.into_iter().filter(|pad| has(layout, pad));
+    sticks.chain(pads).collect()
 }
 fn surfaces(engine: &Engine) -> Value {
     let surface = |(source, s): (&String, &crate::demo::Surface)| {

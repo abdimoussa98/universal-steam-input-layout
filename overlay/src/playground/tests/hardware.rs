@@ -116,6 +116,11 @@ fn the_page_can_look_layers_up_turn_the_controller_and_play_again() {
     );
     play.latch("right_joystick/touch");
     assert_eq!(gyro(&play), "on");
+    let step = |play: &Playground| play.view(0, 0)["gyro"]["step"].clone();
+    assert_eq!(step(&play), serde_json::json!({"filled": 0., "taken": 0}));
+    play.motion([0., 0.1, 0.], 16);
+    let begun = step(&play)["filled"].as_f64().unwrap();
+    assert!(0. < begun && begun < 1., "{begun} of a step");
     play.motion([0., 5., 0.], 16);
     assert!(play.session.engine.output.pointer[0] < 0.);
     play.recenter();
@@ -131,45 +136,93 @@ fn the_page_can_look_layers_up_turn_the_controller_and_play_again() {
     );
 }
 
-/// The gyro card's button does what its text asks for: in Base a tap and then a resting thumb, in Gyro only the thumb.
+/// The page says which sticks and pads feel a thumb, and resting one there does what the gyro's card asks for: in Base
+/// after a tap, in Gyro at once. The Edge's sticks feel none.
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[test]
 fn a_thumb_on_the_stick_brings_the_gyro_where_the_layout_has_one() {
-    let mut table = [("ibex", "tap"), ("neptune", "tap"), ("dse", "off")].into_iter();
+    const STICK: &str = "right_joystick";
+    let all = vec!["joystick", STICK, "left_trackpad", "right_trackpad"];
+    let table = [
+        ("ibex", "tap", all.clone()),
+        ("neptune", "tap", all),
+        ("dse", "off", vec!["center_trackpad"]),
+    ];
     let mut play = Playground::new();
     let mut now = 0.;
-    let mut pass = |play: &mut Playground| {
-        for _ in 0..60 {
+    let mut pass = |play: &mut Playground, ms: u32| {
+        for _ in 0..ms / 16 {
             now += 16.;
             play.tick(now);
         }
     };
     let state = |play: &Playground| {
-        play.view(0, 0)["gyro"]["state"]
-            .as_str()
-            .unwrap()
-            .to_owned()
+        let gyro = play.view(0, 0)["gyro"]["state"].clone();
+        gyro.as_str().unwrap().to_owned()
     };
-    for index in [0, 2, 4] {
+    play.scale(1);
+    for (index, (controller, asks, feels)) in [0, 2, 4].into_iter().zip(table) {
         play.choose(index);
-        pass(&mut play);
-        let (controller, asks) = table.next().unwrap();
-        assert_eq!(play.catalog[index].controller, controller);
+        pass(&mut play, 32);
+        let layout = &play.catalog()["layouts"][index];
+        assert_eq!(layout["controller"], controller);
+        assert_eq!(layout["feels"], serde_json::json!(feels), "{controller}");
         assert_eq!(state(&play), asks, "{controller}");
         if asks == "off" {
             continue;
         }
-        play.aim();
-        pass(&mut play);
-        assert_eq!(state(&play), "on", "{controller}");
-        play.aim();
-        pass(&mut play);
+        play.thumb(STICK, "finger", [0.; 2], false);
+        pass(&mut play, 64);
+        assert_eq!(state(&play), "tap", "{controller}: a first touch is none");
+        play.let_go("finger");
+        pass(&mut play, 64);
+        play.park(STICK, [0.; 2]);
+        pass(&mut play, 320);
+        assert_eq!(state(&play), "on", "{controller}: the second is left there");
+        play.park(STICK, [0.; 2]);
+        pass(&mut play, 960);
         assert_eq!(state(&play), asks, "{controller}");
         play.goto("gyro");
-        pass(&mut play);
+        pass(&mut play, 960);
         assert_eq!(state(&play), "touch", "{controller}");
-        play.aim();
-        pass(&mut play);
+        play.park(STICK, [0.; 2]);
+        pass(&mut play, 320);
         assert_eq!(state(&play), "on", "{controller}");
     }
+}
+
+/// The page shows how far each axis is turned and how fast: evenly, whatever the reports are like, and not at all once
+/// they stop or the hand brings it back.
+#[test]
+fn the_page_is_told_how_fast_the_controller_turns() {
+    let mut play = Playground::new();
+    play.scale(1);
+    let mut now = 0.;
+    let mut turn = |play: &mut Playground, degrees: [f64; 3], times: usize| {
+        for _ in 0..times {
+            now += 10.;
+            play.tick(now);
+            play.motion(degrees, 10);
+        }
+        play.view(0, 0)["gyro"].clone()
+    };
+    let near = |value: &serde_json::Value, wanted: [f64; 3]| {
+        let far = |i: usize| (value[i].as_f64().unwrap() - wanted[i]).abs();
+        assert!((0..3).all(|i| far(i) < 0.5), "{value} for {wanted:?}");
+    };
+    let seen = turn(&mut play, [0.3, -1., 0.], 40);
+    near(&seen["rate"], [30., -100., 0.]);
+    near(&seen["pose"], [12., -40., 0.]);
+    assert_eq!(seen["step"], serde_json::Value::Null, "Base has no steps");
+    let first = turn(&mut play, [0., 2., 0.], 1);
+    let rate = first["rate"][1].as_f64().unwrap();
+    assert!(-100. < rate && rate < 0., "a jerk is evened out: {rate}");
+    near(&turn(&mut play, [0.; 3], 40)["rate"], [0.; 3]);
+    turn(&mut play, [0., 1., 0.], 40);
+    play.recenter();
+    near(&play.view(0, 0)["gyro"]["rate"], [0.; 3]);
+    let moving = turn(&mut play, [0., 1., 0.], 40);
+    near(&moving["rate"], [0., 100., 0.]);
+    play.tick(now + 200.);
+    near(&play.view(0, 0)["gyro"]["rate"], [0.; 3]);
 }

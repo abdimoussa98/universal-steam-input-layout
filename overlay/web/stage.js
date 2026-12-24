@@ -17,6 +17,7 @@ export class Stage {
   put(controller) {
     this.node.replaceChildren(controller.body);
     mark(this.node, 'data-controller', controller.name);
+    this.node.style.setProperty('--share', controller.art.share ?? 1);
   }
   /** How much larger words have to be where this drawing came out small. */
   words({node, art}) {

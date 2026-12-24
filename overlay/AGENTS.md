@@ -22,10 +22,13 @@ visible behavior when reorganizing code. Keep unrelated layout files untouched.
   `SCRIPTS` in both `release_manifest.py` and `platform/server/request.rs`.
 - All three controllers share one page and one drawing code; only `art.js` differs.
 - All of the controller fits every window. `style.css` says how large it is, times
-  `--size`, which the visitor sets and is 1 where it fits, and in `--form` how much is
+  `--size`, which the visitor sets and is 1 where it fits, and `--share`, a
+  controller's own in `art.js` where there is plenty of room, and in `--form` how much is
   drawn (`whole`, or only the `controls` without the grips). `stage.js` measures how
   large that came out, never the window, and makes the words larger on a small drawing,
   up to `most` in `art.js`. Hover rules stay inside `@media (hover:hover)`.
+- `pointer.js` says what a press on the drawing does: click, touch or tilt. Which sticks
+  and pads feel a touch comes with the layout. Anything new to press has to answer to all three.
 - Preserve the existing public API during refactors. Do not add blanket lint
   allowances or raise thresholds to pass. A necessary compatibility exception
   must use a narrowly scoped `#[expect(..., reason = "...")]`. The existing

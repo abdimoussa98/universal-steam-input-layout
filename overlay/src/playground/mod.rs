@@ -238,7 +238,7 @@ impl Playground {
             self.hold(control, LATCH);
         }
     }
-    /// Leave a stick leaning until the next time.
+    /// Leave a thumb where it is on a stick or a pad until the next time.
     pub fn park(&mut self, source: &str, position: [f64; 2]) {
         let parked = self.hands.parked().any(|s| s == source);
         if parked {
@@ -257,16 +257,6 @@ impl Playground {
             let plan = gestures::reach(&self.session.engine, &self.hands, goal, lit);
             self.schedule(plan);
             self.bound = goal.into();
-        }
-    }
-    /// Rest a thumb on the right stick, after a tap if the gyro needs one, or lift it again.
-    pub fn aim(&mut self) {
-        if self.hands.latched().any(|c| c == gestures::THUMB) {
-            self.latch(gestures::THUMB);
-        } else if self.start_plan() {
-            let touches = self.labels.sticks["right_joystick"].gyro;
-            let plan = gestures::aim(&self.session.engine, &self.hands, touches);
-            self.schedule(Some(plan));
         }
     }
     /// Press a pad at one place, for a moment.

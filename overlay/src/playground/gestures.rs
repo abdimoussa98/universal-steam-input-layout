@@ -197,15 +197,6 @@ fn hold_plans(engine: &Engine, hands: &Hands, goal: &str, sides: [&str; 2]) -> O
     };
     attempt(buttons).or_else(|| attempt(&[]))
 }
-/// Rest a thumb on the right stick, with a tap before it if that is what the gyro waits for.
-pub(super) fn aim(engine: &Engine, hands: &Hands, touches: u8) -> Plan {
-    let mut plan = Plan::new(engine, hands);
-    if touches > 1 {
-        plan.hold(THUMB, AUTO).wait(60).let_go(THUMB, AUTO).wait(60);
-    }
-    plan.hold(THUMB, LATCH);
-    plan
-}
 /// A quick stroke across a pad, from its middle to an edge.
 pub(super) fn flick(engine: &Engine, hands: &Hands, source: &str, way: [f64; 2]) -> Plan {
     let mut plan = Plan::new(engine, hands);
@@ -248,7 +239,7 @@ pub(super) fn how(layout: &Layout, mode: &str, goal: &str) -> String {
     };
     let steering = mode == "Steering";
     match goal {
-        "base" => "Let go of everything".into(),
+        "base" => "Let go of all".into(),
         "mod0" if steering => format!("Hold {l}, stick down"),
         "mod1" if steering => format!("Hold {r}, stick up"),
         "mod0" => format!("Hold {l}"),

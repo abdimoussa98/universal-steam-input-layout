@@ -249,6 +249,22 @@ def anatomy(browser):
     print('PASS: controls stand where they do on the three real controllers, mirrored, with L3 and R3 on their sticks', flush=True)
 
 
+def shapes(browser):
+    """The Edge's face keys have their four shapes, each in the middle of its tag, and all as large to the eye."""
+    choose(browser, 'dse', 'default')
+    seen = browser.js("""return Object.fromEntries(['a', 'b', 'x', 'y'].map(key => {
+      const tag = demoPage.find(`control:button_diamond/button_${key}`).querySelector('.tag'), [frame, shape] = ['rect', '.glyph'].map(part => tag.querySelector(part).getBBox());
+      const {width: w, height: h} = shape, line = tag.querySelector('.glyph');
+      return [key, {size: Math.sqrt(w * h) / frame.height, square: w / h, off: Math.hypot(shape.x + w / 2 - frame.x - frame.width / 2, shape.y + h / 2 - frame.y - frame.height / 2) / frame.height,
+        length: line.getTotalLength() / Math.sqrt(w * h), title: line.closest('[data-control]').getAttribute('aria-label').split(':')[0], weight: getComputedStyle(line).strokeWidth}]; }))""")
+    assert {key: shape['title'] for key, shape in seen.items()} == {'a': 'Cross', 'b': 'Circle', 'x': 'Square', 'y': 'Triangle'}, seen
+    for shape in seen.values():
+        assert .46 < shape['size'] < .58 and .9 < shape['square'] < 1.2 and shape['off'] < .04, seen
+    assert len({shape['weight'] for shape in seen.values()}) == 1 and len({round(shape['length'], 1) for shape in seen.values()}) == 4, ('four shapes, drawn with one pen', seen)
+    choose(browser, 'ibex', 'default')
+    print("PASS: the Edge's four shapes are as large and as heavy as each other, each in the middle of its tag", flush=True)
+
+
 def wear(browser, font):
     """Give the page a font before it starts, as another machine would. The page's own policy stays on."""
     browser.cdp('Page.enable', {})

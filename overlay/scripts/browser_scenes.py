@@ -152,21 +152,22 @@ def put_away(browser):
 
 
 STEPS = '''
-  const [index] = args, {find, frames, engine} = demoPage, seen = {}, box = find('#pointer svg');
+  const [index] = args, {find, frames, engine} = demoPage, seen = {}, step = find('#gyro-step');
+  const share = node => Number(/scaleX\\((-?[\\d.]+)/.exec(node.style.transform)?.[1] ?? 0);
   demoClock.begin();
   try {
     find('#reset').click(); demoPage.speed(1); await frames(2);
     find(`[data-scene="${index}"]`).click(); await frames(2);
     for (let i = 0; i < 700 && find(`[data-scene="${index}"]`).getAttribute('aria-pressed') === 'true'; i++) {
       demoClock.advance(12); await frames(1);
-      const line = find('#scene .line b').textContent, {pointer} = engine().output, one = seen[line] ??= {places: [], hands: 0};
+      const line = find('#scene .line b').textContent, {pointer} = engine().output, one = seen[line] ??= {places: [], filled: [], turns: 0, leans: 0, slides: 0};
       if (String(one.places.at(-1)) !== String(pointer)) one.places.push(pointer);
-      const gate = box.querySelector('.gate'), dot = box.querySelector('.pointer'), {x, y, width, height} = box.viewBox.baseVal;
-      const [cx, cy, r] = ['cx', 'cy', 'r'].map(name => Number((name === 'r' ? gate : dot).getAttribute(name)));
-      Object.assign(one, {gate: !gate.hasAttribute('hidden') && getComputedStyle(gate).display !== 'none', badge: find('#gyro-state').textContent, says: find('#gyro-text').textContent,
-        stops: (box.querySelector('.stops').getAttribute('d') ?? '').split('M').length - 1});
-      one.out ||= Math.abs(cx - x - width / 2) > width / 2 || Math.abs(cy - y - height / 2) > height / 2;
-      if (one.gate) one.cut ||= cx - r < x || cx + r > x + width || cy - r < y || cy + r > y + height;
+      const gated = !step.hasAttribute('hidden');
+      Object.assign(one, {gated, badge: find('#gyro-state').textContent, count: Number(step.querySelector('b').textContent)});
+      if (gated) one.filled.push(share(step.querySelector('i > i')));
+      one.turns += [...document.querySelectorAll('.rate > i')].some(bar => share(bar));
+      one.leans += find('.body').style.transform !== '';
+      one.slides += find('.mouse').hasAttribute('data-moving');
     }
     return seen;
   } finally { demoClock.end(); }
@@ -174,16 +175,20 @@ STEPS = '''
 
 
 def stepping(browser):
-    """The same tilt twice: it carries the pointer along, and under the cursor gyro only from one step to the next."""
+    """The same tilt twice: it carries the pointer along, and under the cursor gyro only from one step to the next. The
+    drawing goes with both, and the card shows how fast it turns and how much of the next step that has filled."""
     choose(browser, 'ibex', 'default')
     index = next(index for index, name in scenes(browser) if name == 'Temporary cursor gyro')
     seen = browser.run(STEPS, index)
     free, gated = seen['Tilt a little'], seen['Same tilt again']
-    assert free['badge'] == 'Gyro on' and not free['gate'] and len(free['places']) > 40, ('it goes along', len(free['places']), free['badge'])
-    assert gated['badge'] == 'Gyro on, in steps' and gated['gate'], (gated['badge'], gated['gate'])
+    assert free['badge'] == 'Gyro on' and not free['gated'] and len(free['places']) > 40, ('it goes along', len(free['places']), free['badge'])
+    assert gated['badge'] == 'Gyro on, in steps' and gated['gated'], (gated['badge'], gated['gated'])
     steps = len(gated['places']) - 1
-    assert 6 <= steps <= len(free['places']) / 4 and gated['stops'] == steps, ('it goes in steps, each with its mark', steps, gated['stops'])
-    assert not any(one['out'] or one.get('cut') for one in seen.values()), ('the pointer and its ring are in the box', seen.keys())
+    assert 6 <= steps <= len(free['places']) / 4 and gated['count'] == steps, ('it goes in steps, and each is counted', steps, gated['count'])
+    filled = gated['filled']
+    assert all(0 <= share <= 1 for share in filled) and max(filled) > .6, ('the next step fills up', filled)
+    assert sum(after < before for before, after in zip(filled, filled[1:])) >= steps - 1, ('and begins again with each', filled)
+    assert all(one[what] > 40 for one in (free, gated) for what in ('turns', 'leans')) and free['slides'] and gated['slides'], ('the drawing, the card and the mouse move', free, gated)
     print(f'PASS: under the temporary cursor gyro the pointer takes {steps} steps where the same tilt had moved it {len(free["places"])} times', flush=True)
 
 

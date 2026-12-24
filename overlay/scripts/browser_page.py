@@ -486,46 +486,127 @@ def layers(browser):
     print(f'PASS: {len(goals)} layers are reached by their own gestures, and every gesture on show plays out', flush=True)
 
 
-def drag(browser, target, dx, dy):
-    x, y = browser.js('const box = demoPage.find(arguments[0]).getBoundingClientRect(); return [box.x + box.width / 2, box.y + box.height * arguments[1]]',
-                      target, .62 if target == '.controller' else .5)
+def drag(browser, target, dx, dy, y=0):
+    """Drag from the middle of something, and return how the drawing leans and what the card says while it is held."""
+    x, y = browser.at(target, 0, y)
     browser.actions([{'type': 'pointerMove', 'x': round(x), 'y': round(y), 'duration': 0}, {'type': 'pointerDown', 'button': 0},
                      {'type': 'pointerMove', 'x': round(x + dx), 'y': round(y + dy), 'duration': 200}])
     browser.run('await demoPage.frames(2)')
-    lean = browser.js('return document.querySelector(".body").style.transform')
+    lean, axes = browser.js('return [document.querySelector(".body").style.transform, [...document.querySelectorAll("#motion li")].map(row => [...row.querySelectorAll("em, b, span")].map(node => node.textContent))]')
+    browser.wait(lambda: browser.js('return [...document.querySelectorAll("#motion li > span")].every(node => node.textContent === "0°/s")'), 'a hand that holds still turns nothing')
     browser.actions([{'type': 'pointerUp', 'button': 0}])
     browser.wait(lambda: browser.js('return document.querySelector(".body").style.transform') == '', 'the drawing settles')
-    return lean
+    return lean, {axis: float(far.rstrip('°').replace('−', '-')) for axis, far, _ in axes}
+
+
+def mode(browser, pointer):
+    browser.click(f'[data-pointer={pointer}]')
+    browser.wait(lambda: browser.js('return demoPage.find("#stage").dataset.pointer') == pointer, f'the pointer is to {pointer}')
+
+
+TOUCHING = CLOCKED % '''
+  const [target, x, y] = args, {find, at, point, settle, engine} = demoPage, node = find(target);
+  find('#reset').click(); demoPage.speed(1); await settle(20);
+  point('pointerdown', at(target, x, y)); await settle(400);
+  const {held, surfaces, output} = engine();
+  point('pointerup', at(target, x, y)); await settle(400);
+  const after = engine();
+  return {held: held.filter(control => !control.startsWith('switch/')), surfaces: Object.entries(surfaces).filter(([, {touching}]) => touching).map(([source, {position, click}]) => [source, position, click]),
+    typed: output.text, left: after.held};
+'''
+
+
+def touching(browser):
+    """To touch, a press anywhere on a stick or a pad rests a thumb there and presses nothing. A second touch counts as one,
+    a right-click leaves the thumb there, and a drag leans the stick from where it landed. Everything else still presses."""
+    for controller, sticks, pads in (('ibex', ('joystick', 'right_joystick'), ('left_trackpad', 'right_trackpad')), ('neptune', ('joystick', 'right_joystick'), ('left_trackpad', 'right_trackpad')), ('dse', (), ('center_trackpad',))):
+        choose(browser, controller, 'default')
+        mode(browser, 'touch')
+        feels = browser.js('return [...document.querySelectorAll("[data-feels]")].map(node => node.dataset.stick ?? node.dataset.pad)')
+        assert feels == [*sticks, *pads], (controller, feels)
+        for source in sticks:
+            for x in (0, .8):
+                seen = browser.run(TOUCHING, f'stick:{source}', x, 0)
+                assert seen == {'held': [f'{source}/touch'], 'surfaces': [[source, [0, 0], False]], 'typed': '', 'left': []}, (controller, source, x, seen)
+        for source in pads:
+            seen = browser.run(TOUCHING, f'map:{source}', 0, 1)
+            [[where, (_, y), click]] = seen['surfaces']
+            assert (where, click, seen['typed'], seen['left']) == (source, False, '', []) and y > .2, (controller, source, seen)
+        seen = browser.run(TOUCHING, 'control:right_joystick/click' if not sticks else A, 0, 0)
+        assert seen['held'] == ['button_diamond/button_a' if sticks else 'right_joystick/click'] or 'right_joystick/click' in seen['held'], (controller, seen)
+    choose(browser, 'ibex', 'default')
+    fresh(browser)
+    drag_from = browser.at('control:joystick/click')
+    browser.actions([{'type': 'pointerMove', 'x': round(drag_from[0]), 'y': round(drag_from[1]), 'duration': 0}, {'type': 'pointerDown', 'button': 0},
+                     {'type': 'pointerMove', 'x': round(drag_from[0]) + 60, 'y': round(drag_from[1]), 'duration': 100}])
+    browser.wait(lambda: engine(browser, 'output', 'down') == ['D'], 'a drag from the cap leans the stick')
+    browser.actions([{'type': 'pointerUp', 'button': 0}])
+    browser.wait(lambda: engine(browser, 'held') == [], 'and it springs back')
+    fresh(browser)
+    browser.run(CLOCKED % """const {find, at, point, settle} = demoPage, stick = 'control:right_joystick/click';
+      point('pointerdown', at(stick)); await settle(60); point('pointerup', at(stick)); await settle(60);
+      point('pointerdown', at(stick), 2); await settle(20); point('pointerup', at(stick), 2); await settle(300);""")
+    browser.wait(lambda: browser.text('#gyro-state') == 'Gyro on', 'a tap and a right-click rest a thumb, which has the gyro on')
+    browser.click(A)
+    browser.wait(lambda: engine(browser, 'output', 'text') == 'f', 'a button still presses')
+    assert browser.js('return demoPage.find("stick:right_joystick").hasAttribute("data-parked")') and browser.text('#gyro-state') == 'Gyro on', 'the thumb is still there'
+    browser.click('stick:right_joystick')
+    browser.wait(lambda: engine(browser, 'held') == [] and browser.text('#gyro-state') == 'Gyro off', 'the next press lifts it')
+    browser.click('pad:left_trackpad', button=2, x=.1, y=.2)
+    browser.wait(lambda: engine(browser, 'surfaces', 'left_trackpad', 'touching') and not engine(browser, 'surfaces', 'left_trackpad', 'click'), 'a thumb can rest on a pad')
+    mode(browser, 'click')
+    browser.click('pad:left_trackpad', x=-.9, y=.9)
+    browser.wait(lambda: not engine(browser, 'surfaces', 'left_trackpad', 'touching'), 'and a click lifts it as well')
+    browser.click('control:right_joystick/click')
+    browser.wait(lambda: engine(browser, 'output', 'text').endswith('e'), 'to click, the same place is R3')
+    fresh(browser)
+    print('PASS: to touch, sticks and pads feel a thumb that rests, taps twice or drags, on each controller that has them, and nothing is pressed', flush=True)
 
 
 def tilt(browser):
-    """The drawing is what gets tilted. It aims only where the layout has the gyro on."""
+    """The drawing is what gets tilted, and the card says how far. It aims only where the layout has the gyro on."""
+    choose(browser, 'ibex', 'default')
     fresh(browser)
-    assert 'rotate' in drag(browser, '.controller', 90, -40), 'a drag on the body tilts the drawing'
+    lean, axes = drag(browser, '.controller', 90, -40, y=.24)
+    assert 'rotate' in lean and axes == {'Yaw': 13.5, 'Pitch': 6., 'Roll': 0.}, ('a drag on the body tilts the drawing', lean, axes)
     assert engine(browser, 'output', 'pointer') == [0, 0], 'Base has no gyro without a thumb on a stick'
+    mode(browser, 'tilt')
+    lean, axes = drag(browser, A, -60, 0)
+    assert 'rotate' in lean and axes['Yaw'] == -9 and engine(browser, 'output', 'text') == '' and held(browser) == [], ('to tilt, a button is only a place to take hold', lean, axes)
     browser.click('layer:cursor')
     browser.wait(lambda: engine(browser, 'mode') == 'Cursor Gyro', 'Cursor Gyro')
-    browser.wait(lambda: browser.text('#gyro-thumb') == 'Rest a thumb on a stick', 'it says what the gyro waits for')
+    browser.wait(lambda: browser.text('#gyro-text') == 'Choose Touch and rest on a stick to aim', 'it says what the gyro waits for')
     browser.click('#sound')
-    browser.click('#gyro-thumb')
+    mode(browser, 'touch')
+    browser.wait(lambda: browser.text('#gyro-text') == 'Rest a thumb on a stick to aim', 'and what is left of that')
+    browser.click('stick:right_joystick', button=2)
     browser.wait(lambda: browser.text('#gyro-state') == 'Gyro on, in steps', 'a thumb on the stick opens it')
+    mode(browser, 'tilt')
     drag(browser, '.controller', 120, 0)
     state = browser.snapshot()
     assert state['output']['pointer'][0] > 0 and abs(state['output']['pointer'][1]) < 1e-6, ('right is right', state['output']['pointer'])
-    assert state['gyro']['motion']['ticks'] > 0, state['gyro']
+    ticks = state['gyro']['motion']['ticks']
+    assert ticks > 0 and browser.text('#gyro-step b') == str(ticks), (browser.text('#gyro-step b'), state['gyro'])
     browser.wait(lambda: browser.js('return demoAudio.events.some(e => e.frequency === 720)'), 'a tick is heard for a step')
     browser.click('#sound')
     count = browser.js('return demoAudio.events.length')
-    drag(browser, '#pointer', 0, 60)
+    drag(browser, '.controller', 0, 60)
     after = browser.snapshot()['output']['pointer']
     assert after[1] > state['output']['pointer'][1], ('down is down', after)
     assert browser.js('return demoAudio.events.length') == count, 'sound is off'
-    browser.click('#gyro-thumb')
+    browser.js('demoPage.find("#motion").focus()')
+    browser.keys('\ue014')
+    browser.wait(lambda: engine(browser, 'output', 'pointer')[0] > after[0], 'the arrow keys tilt it as well')
+    mode(browser, 'touch')
+    browser.click('stick:right_joystick')
     browser.wait(lambda: browser.text('#gyro-state') == 'Gyro off', 'lifting the thumb closes it')
+    after = browser.snapshot()['output']['pointer']
+    mode(browser, 'tilt')
     drag(browser, '.controller', 120, 0)
     assert engine(browser, 'output', 'pointer') == after, 'nothing moves with the gyro off'
+    mode(browser, 'click')
     fresh(browser)
-    print('PASS: dragging the body tilts it, which aims only with the gyro on, and each step ticks', flush=True)
+    print('PASS: dragging tilts the controller, by its body or anywhere, and aims only with the gyro on, and each step ticks', flush=True)
 
 
 GOALS = {'base': 'Base', 'mod0': 'Base + mod0', 'mod1': 'Base + mod1', 'mod2': 'Base + mod2', 'gamepad': 'Gamepad', 'steering': 'Steering', 'menu': 'Menu Keys'}
@@ -603,7 +684,9 @@ def hardware(browser):
     browser.wait(lambda: engine(browser, 'mode') == 'Cursor Gyro', 'Select and R3 bring Cursor Gyro')
     browser.js('fakeHid.device.frame(0x100000, {31: 1000, 43: 16384})')
     browser.wait(lambda: engine(browser, 'gyro', 'motion', 'ticks') > 0, 'its gyro moves the pointer')
-    assert browser.js('return document.querySelector(".body").style.transform') == '', 'the drawing stays level: the real one is in the hand'
+    lean = 'return document.querySelector(".body").style.transform'
+    browser.wait(lambda: 'rotate' in browser.js(lean), 'the drawing turns with the one in the hand')
+    browser.wait(lambda: browser.js(lean) == '', 'and however that is held then, the drawing comes back to rest')
     browser.click('#connect')
     browser.wait(lambda: browser.text('#connect') == 'Connect a controller', 'it is disconnected')
     browser.wait(lambda: engine(browser, 'output', 'down') == [] and held(browser) == [], 'nothing stays held')

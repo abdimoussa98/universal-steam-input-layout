@@ -102,6 +102,39 @@ def keeping(browser):
     print('PASS: a kept button holds while another is played, and a tap lets it go', flush=True)
 
 
+def aiming(browser):
+    """One finger taps a stick and stays on it, which has the gyro on, and another tilts the controller by its body. To
+    tilt, a finger takes hold of it anywhere. The page never scrolls with that."""
+    browser.size(*UPRIGHT, touch=True)
+    choose(browser, 'ibex', 'default')
+    fresh(browser)
+    browser.tap('[data-pointer=touch]')
+    stick = browser.at('stick:right_joystick')
+    before = still(browser)[:2]
+    browser.fingers('touchStart', stick)
+    browser.fingers('touchEnd')
+    browser.fingers('touchStart', stick)
+    browser.wait(lambda: browser.text('#gyro-state') == 'Gyro on', 'a finger that comes back to the stick has the gyro on')
+    body = browser.js('return demoPage.at(".controller", 0, .3)')
+    browser.fingers('touchStart', None, body)
+    for i in range(1, 7):
+        browser.fingers('touchMove', None, [body[0] + 8 * i, body[1]])
+        time.sleep(0.016)
+    browser.wait(lambda: engine(browser, 'output', 'pointer')[0] > 0, 'a second finger on the body aims')
+    browser.fingers('touchEnd')
+    browser.wait(lambda: engine(browser, 'held') == [], 'both are gone')
+    assert still(browser)[:2] == before, 'the page stays'
+    browser.tap('[data-pointer=tilt]')
+    start, before = browser.at(A), still(browser)[:2]
+    browser.drag(start, [start[0] - 40, start[1] - 50])
+    browser.wait(lambda: 'rotate' in browser.js('return demoPage.find(".body").style.transform'), 'to tilt, one finger does it')
+    assert held(browser) == [] and still(browser)[:2] == before, 'and neither presses nor scrolls'
+    browser.fingers('touchEnd')
+    browser.wait(lambda: browser.js('return demoPage.find(".body").style.transform') == '', 'it settles')
+    browser.tap('[data-pointer=click]')
+    print('PASS: a finger on a stick has the gyro on and another tilts, or one finger tilts it by any place', flush=True)
+
+
 def watching(browser):
     """A gesture asked for further down the page plays where it can be seen."""
     browser.size(*UPRIGHT, touch=True)
@@ -169,5 +202,5 @@ def calm(browser):
 
 
 def touch(browser):
-    for check in (whole, thumbs, keeping, watching, turning, calm):
+    for check in (whole, thumbs, keeping, aiming, watching, turning, calm):
         check(browser)

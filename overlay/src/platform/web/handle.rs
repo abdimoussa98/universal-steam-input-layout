@@ -139,10 +139,6 @@ impl WebHandle {
     pub fn flick(&self, source: &str, way: usize) {
         self.now().flick(source, way);
     }
-    /// Rest a thumb on the right stick so the gyro runs, or lift it.
-    pub fn aim(&self) {
-        self.now().aim();
-    }
     pub fn motion(&self, pitch: f64, yaw: f64, roll: f64, duration_ms: f64) {
         self.now().motion([pitch, yaw, roll], duration_ms as u64);
     }

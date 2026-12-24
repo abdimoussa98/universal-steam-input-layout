@@ -1,32 +1,29 @@
-// Tilting the controller, by dragging its body or the pointer's box. The drawing leans the way the layout was told it
-// did and settles when it is let go, as a hand would bring it back.
+// Tilting the controller by dragging it, and the drawing that goes with it: with a drag, with a gesture that plays, and with
+// a real controller in the hand. It settles when it is let go, as a hand would bring it back.
 import {ownerOf} from './controller.js';
-import {follow, mark, put} from './dom.js';
+import {follow, mark} from './dom.js';
 
 const turns = {ArrowUp: [3, 0, 0], ArrowDown: [-3, 0, 0], ArrowLeft: [0, 3, 0], ArrowRight: [0, -3, 0]};
-// How far the drawing goes with it, and at most, in degrees. It is seen from above, as when you look down at your hands.
-const lean = (degrees, share, most) => Math.max(-most, Math.min(most, degrees * share)).toFixed(2);
-const told = {on: 'Drag the controller’s body to aim', off: 'Nothing on this layer turns it on'};
-const stepped = 'Moves once a tilt fills the ring';
-const thumbs = {on: 'Lift the thumb', touch: 'Rest a thumb on a stick', tap: 'Tap a stick, then rest a thumb'};
+const PULL = 0.15; // degrees that a drag of one pixel turns it
+const STILL = 90; // how long a hand holds still before it says so, in milliseconds
+const HOME = 900; // and how long the drawing takes to come back to a real controller that is held some other way
+/** The same turn as long as it is small, and never more than `most`. */
+const soft = (degrees, most) => most * Math.tanh(degrees / most);
 export class Tilt {
-  constructor(find, app, wake) {
-    this.app = app;
-    this.wake = wake;
-    this.box = find('pointer');
-    this.badge = find('gyro-state');
-    this.text = find('gyro-text');
-    this.thumb = find('gyro-thumb');
-    this.drag(find('stage'), event => event.pointerType !== 'touch' && event.target.closest('.controller') && !ownerOf(event.target));
-    this.drag(this.box, () => true);
-    this.box.addEventListener('keydown', event => {
+  constructor(find, app, pointer, wake) {
+    Object.assign(this, {app, wake, rest: [0, 0, 0], at: 0});
+    // A second finger can tilt it while the first is on a stick.
+    this.drag(find('stage'), event => pointer.mode === 'tilt'
+      || (event.pointerType !== 'touch' || !event.isPrimary) && event.target.closest('.controller') && !ownerOf(event.target));
+    const card = find('motion');
+    card.addEventListener('keydown', event => {
       const turn = turns[event.code];
       if (!turn || event.metaKey || event.altKey || event.ctrlKey) return;
       event.preventDefault();
       app.motion(...event.shiftKey ? [0, 0, turn[1]] : turn, 60);
       wake();
     });
-    this.box.addEventListener('keyup', event => { if (turns[event.code]) this.level(); });
+    card.addEventListener('keyup', event => { if (turns[event.code]) this.level(); });
   }
   drag(node, mine) {
     follow(node, event => {
@@ -34,27 +31,36 @@ export class Tilt {
       event.preventDefault();
       return {last: event};
     }, (on, event) => {
-      const [dx, dy] = [event.clientX - on.last.clientX, event.clientY - on.last.clientY].map(n => n * 0.15);
+      const [dx, dy] = [event.clientX - on.last.clientX, event.clientY - on.last.clientY].map(n => n * PULL);
       if (!dx && !dy) return;
       this.app.motion(...event.shiftKey ? [0, 0, -dx] : [-dy, -dx, 0], Math.max(1, event.timeStamp - on.last.timeStamp));
       on.last = event;
+      clearTimeout(on.still);
+      on.still = setTimeout(() => { this.app.motion(0, 0, 0, 1000); this.wake(); }, STILL);
       this.wake();
-    }, () => this.level());
+    }, on => {
+      clearTimeout(on.still);
+      this.level();
+    });
   }
   level() {
     this.app.recenter();
     this.wake();
   }
-  update(controller, {gyro: {state, cursor, pose: [pitch, yaw, roll]}, latched, live}) {
-    const level = live || !(pitch || yaw || roll);
-    mark(controller.body, 'data-level', level);
-    controller.body.style.transform = level ? '' : `perspective(1500px) rotateX(${lean(-pitch, 0.7, 24)}deg) rotateY(${lean(-roll, 0.7, 24)}deg) rotateZ(${lean(-yaw, 0.5, 12)}deg)`;
-    put(this.badge, state === 'on' ? cursor ? 'Gyro on, in steps' : 'Gyro on' : 'Gyro off');
-    mark(this.badge, 'data-on', state === 'on');
-    put(this.text, state === 'on' && cursor ? stepped : live && state === 'on' ? 'Tilt your controller to aim' : told[state] ?? '');
-    mark(this.text, 'hidden', !told[state]);
-    const resting = latched.includes('right_joystick/touch');
-    mark(this.thumb, 'hidden', !resting && !['touch', 'tap'].includes(state));
-    put(this.thumb, thumbs[resting ? 'on' : state] ?? '');
+  /** How far the drawing is turned. Nobody says how a real controller is held at rest: that is how it was held lately. */
+  from(pose, live) {
+    const now = performance.now(), share = live ? 1 - Math.exp((this.at - now) / HOME) : 1;
+    this.rest = live ? this.rest.map((rest, i) => rest + (pose[i] - rest) * share) : [0, 0, 0];
+    this.at = now;
+    return pose.map((degrees, i) => degrees - this.rest[i]);
+  }
+  /** It is seen from above, as when you look down at your hands. It goes a little to where it points, and away from the
+   *  eye, so that it keeps clear of what stands round it. */
+  update({body}, {gyro: {pose}, live}) {
+    const [pitch, yaw, roll] = this.from(pose, live), far = Math.hypot(pitch, yaw, roll), level = far < 0.05;
+    mark(body, 'data-level', level);
+    const moved = [soft(-yaw, 14), soft(-pitch, 8), -120 * Math.tanh(far / 20)].map(n => `${n.toFixed(1)}px`);
+    const [x, y, z] = [soft(-pitch, 34), soft(-roll, 34), soft(-yaw, 11)].map(n => `${n.toFixed(2)}deg`);
+    body.style.transform = level ? '' : `perspective(1100px) translate3d(${moved}) rotateX(${x}) rotateY(${y}) rotateZ(${z})`;
   }
 }

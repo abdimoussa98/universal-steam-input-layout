@@ -37,7 +37,8 @@ PRINTED = {
     'button_diamond/button_b': 'B', 'button_diamond/button_x': 'X', 'button_diamond/button_y': 'Y',
     'joystick/click': 'L3', 'right_joystick/click': 'R3',
 }
-SHAPES = {'button_diamond/button_a': '✕', 'button_diamond/button_b': '○', 'button_diamond/button_x': '□', 'button_diamond/button_y': '△'}
+# The Edge has shapes there, which are drawn. `browser_look` checks those.
+SHAPES = {f'button_diamond/button_{key}' for key in 'abxy'}
 WAYS = {'up': (0, -1), 'right': (1, 0), 'down': (0, 1), 'left': (-1, 0)}
 
 
@@ -89,8 +90,7 @@ def read(controller, words):
             continue
         kind, source = owner.split(':')
         if kind == 'control':
-            own = SHAPES.get(source) if controller == 'dse' else None
-            if text == (own or PRINTED.get(source)) and 'name' in word['kind']:
+            if text == PRINTED.get(source) and 'name' in word['kind']:
                 printed.append(source)
                 continue
             found.setdefault(owner, []).append((word['at'][1], text))
@@ -108,7 +108,7 @@ def compare(controller, state, words, held):
     want = expected(controller, state)
     got, strays, printed = read(controller, words)
     wrong = [f'"{text}" stands on no control' for text in strays]
-    names = {c for c in PRINTED if c != 'switch/button_capture' or controller == 'dse'}
+    names = set(PRINTED) - (SHAPES if controller == 'dse' else {'switch/button_capture'})
     if sorted(printed) != sorted(names):
         wrong.append(f'names on the controller: {sorted(printed)}')
     for owner in sorted(set(want) | set(got)):

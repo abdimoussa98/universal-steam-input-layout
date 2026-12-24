@@ -7,7 +7,7 @@
 // A button's `name` is what is printed on the real one. It stands in a tag: `at` its middle, `inline` in front of the
 // key's word (1) or after it (-1), or `out` beside the key, that way from its middle.
 // `view` is all of it, and `controls` only what a hand can press, for a low screen that has no room for the grips.
-// `unit` is the size of its words, and `most` how much larger they can be where the drawing is small.
+// `share` is how much of the room it takes where there is plenty, `unit` the size of its words, and `most` how much larger they can be where the drawing is small.
 // The right half is always the left one mirrored, so the two sides can't drift apart.
 
 /** One decimal is as fine as a screen shows. */
@@ -94,7 +94,7 @@ function diamond([x, y], reach, r, print) {
   return Object.entries(faces).map(([letter, [dx, dy]]) => {
     const at = [x + dx * reach, y + dy * reach];
     return {id: `button_diamond/button_${letter}`, kind: 'face', path: circle(...at, r), key: {at, w: r * 1.38},
-      name: {text: print?.[letter] ?? letter.toUpperCase(), out: beside[letter], r}};
+      name: {text: print?.[letter] ?? letter.toUpperCase(), out: beside[letter], r}, sign: print?.[letter].toLowerCase()};
   });
 }
 const dpad = compass.map((name, i) => [`dpad/dpad_${name}`, ways[i]]);
@@ -146,7 +146,7 @@ const ibex = {
 };
 const D = 1.75;
 /** Where the Deck's screen is cut short: how far the edge goes to the right or left, by how far down it is. */
-const jags = [[14, -4], [52, 9], [88, -7], [139, 12], [171, -10], [236, 6], [262, -12], [327, 11], [371, -6], [402, 9], [468, -12], [505, 8], [556, -8], [604, 12], [648, -6], [708, 5]];
+const jags = [[14, -4], [52, 9], [88, -7], [139, 12], [171, -10], [236, 6], [262, -12], [327, 11], [371, -6], [402, 9], [450, -12], [489, 8], [534, -8], [582, 5]];
 /** That edge from one height to another, down or up, around `x`. */
 function torn(x, from, to) {
   const at = y => {
@@ -158,19 +158,20 @@ function torn(x, from, to) {
 }
 const middle = 454, apart = 11;
 /** The slots that the sound comes out of. */
-const speaker = x => [-3, -2, -1, 0, 1, 2, 3].map(i => ({pill: [x + i * 13, 576, 5, 30 - 5 * Math.abs(i)]}));
+const speaker = x => [-3, -2, -1, 0, 1, 2, 3].map(i => ({pill: [x + i * 11, 532, 4.5, 24 - 4 * Math.abs(i)]}));
 /** Both sides of something that the cut goes through: what is left of it, and the same mirrored, up to the edge. */
 function cut(half, top, low) {
   const side = (path, x) => `${path}${torn(x, low, top)}Z`;
   return side(half, middle - apart) + side(flip(half, middle), middle + apart);
 }
-// All of the Deck but the middle of its screen, which is cut out so that the two sides a hand is on stand close together.
+// All of the Deck but the middle of its screen, which is cut out so that the two sides a hand is on stand close together,
+// and with less under them than the real one has.
 const neptune = {
-  title: 'Steam Deck', view: [-16, -116, 940, 836], controls: [-12, -112, 932, 618], unit: 1.1, most: {buttons: 1.2, pads: 1.1}, axis: middle,
-  shell: cut('M440 14L215 14C120 14 72 16 34 44C10 62 5 96 5 150L9 400C10 520 12 590 48 644C90 700 150 708 320 708L440 708', 14, 708),
-  deck: cut('M440 196L236 196C190 196 170 236 164 300C152 430 146 620 236 708L440 708', 196, 708),
-  glass: [['bezel', cut('M430 52L402 52Q382 52 382 72L382 650Q382 670 402 670L430 670', 52, 670)], ['screen', cut('M440 70L404 70Q398 70 398 76L398 646Q398 652 404 652L440 652', 70, 652)]],
-  dots: [...[314, 2 * middle - 314].map(x => ({pill: [x, 678, 84, 24]})), ...speaker(196), ...speaker(2 * middle - 196)],
+  title: 'Steam Deck', view: [-16, -116, 940, 710], controls: [-12, -112, 932, 618], share: 0.9, unit: 1.1, most: {buttons: 1.2, pads: 1.1}, axis: middle,
+  shell: cut('M440 14L215 14C120 14 72 16 34 44C10 62 5 96 5 150L8 440C9 500 16 530 46 553C80 578 140 582 300 582L440 582', 14, 582),
+  deck: cut('M440 196L236 196C190 196 170 236 164 300C154 400 150 520 214 582L440 582', 196, 582),
+  glass: [['bezel', cut('M430 48L402 48Q382 48 382 68L382 528Q382 548 402 548L430 548', 48, 548)], ['screen', cut('M440 65L404 65Q398 65 398 71L398 525Q398 531 404 531L440 531', 65, 531)]],
+  dots: [...speaker(267), ...speaker(2 * middle - 267)],
   buttons: [
     ...mirror([
       shoulder('left_trigger/edge', 'L2', 'M286 0V-88Q286 -104 270 -104H150C100 -104 64 -94 42 -70C26 -52 18 -30 14 0L60 20Z', -24, [178, -71, 180], [66, -52]),
@@ -199,7 +200,7 @@ const dse = {
       {...plate('switch/button_back_left', 'L5', 371, 610, 132, 46), behind: true},
     ], 791.5),
     ...arrows([470, 341], 54, 27),
-    ...diamond([1113, 341], 66, 32, {y: '△', b: '○', a: '✕', x: '□'}),
+    ...diamond([1113, 341], 66, 32, {y: 'Triangle', b: 'Circle', a: 'Cross', x: 'Square'}),
     plate('switch/button_capture', 'Mute', 791.5, 506, 152, 42),
   ],
   sticks: {joystick: {at: [630, 455], ring: 75, cap: 45, name: 'L3'}, right_joystick: {at: [953, 455], ring: 75, cap: 45, name: 'R3'}},

@@ -12,14 +12,14 @@ sends keys or mouse events to other applications.
   their way, and the keys are for pressing it there. A small outlined tag is the
   control's own name, such as L4 or A. A held button shows what it sends now, and a
   line round it runs down with its timer. All of it fits any window; **Size** changes that.
-- **The bar above** has every layer, those you hold and those that stay on, with the
-  gesture that brings each. A click performs it. A layer that is up has its colour.
+- **The bar above** has every layer, held and stateful, with the gesture that brings
+  each. A click performs it and stays there. A layer that is up has its colour.
 - **The bar over the controller** shows a press as it runs: how long until a tap
   becomes a hold, the window for a second tap, and what each way on would do.
 - **Left**: the layers on now, top first, each with what it is about to do by itself;
   gestures to watch; and what happened, one row for each press.
-- **Right**: the control you point at, on every layer; the keyboard, mouse, pointer
-  and Xbox pad that the game sees. Click a key for the ways to press it.
+- **Right**: the control you point at, on every layer; the keyboard, mouse and Xbox pad
+  that the game sees; and the controller's motion. Click a key for the ways to press it.
 
 Every label and forecast is made by doing that press on a copy of the engine that
 runs your input, not by a table.
@@ -36,7 +36,7 @@ Start it with `python3 overlay/scripts/serve_web.py --open` (see
 | Lean a stick | Drag it; right-click leaves it there | Arrows |
 | Touch a pad, swipe it | Drag on it, or swipe over it with two fingers on a laptop. To scroll with the right pad, tap its top or bottom twice, hold, and go round | Arrows |
 | Press a pad | Click one of its keys, or right-click where the thumb would be | Arrows, Space |
-| Tilt the controller | Drag its body, or the pointer's box | Arrows in the pointer's box |
+| Tilt the controller | Drag its body, or choose **Tilt** and drag anywhere | Arrows in the motion card, Shift rolls |
 
 - **On a phone** the whole controller fits the screen, and a finger beside a small key
   means that key. Keep held lets one hand hold a button and press another. Turned
@@ -46,11 +46,11 @@ Start it with `python3 overlay/scripts/serve_web.py --open` (see
   slows the layout and its timers together; the slider's right end is full speed.
   Times are the layout's own at any speed. Pause, Step and Replay go through it
   moment by moment.
-- **Watch a gesture** gets into a layer, uses it and leaves it, line by line, with
-  every way out of that layer in red. *Temporary cursor gyro* does one tilt twice:
-  freely, and then in steps, each once the tilt has filled the ring round the pointer.
-- **Gyro**: the pointer's box says whether tilting aims now, and offers the thumb
-  on a stick that the layout waits for.
+- **Pointer** is what a press does. *Touch* rests a thumb on a stick or pad without
+  pressing it: tap twice, hold, drag, or right-click to leave it there. The rest still presses.
+- **Watch a gesture** plays a layer from start to end and lets go, with every way out in red.
+  *Temporary cursor gyro* does one tilt twice: freely, and then in steps.
+- **Gyro**: the drawing turns with every tilt. The motion card says how far, how fast, and how to aim.
 
 ## Controller input
 
@@ -130,7 +130,7 @@ any blocked request. Its parts run in parallel browsers (`--part`, `--jobs`):
 | `look` | Controls stand where they do on the real controllers; nothing overlaps, clips, is too small or too faint, and names keep clear of every key and edge, at four window sizes and in a wide font too |
 | `upright`, `sideways`, `tablet` | The same on small and large phones and tablets, where every control is also big enough for a finger |
 | `touch` | Real touches: beside a key, thumbs, a kept button, two at once, turning the phone; the drawing never moves under a finger |
-| `page`, `layers` | Mouse, keys, speed, size, timing, pause and replay, lookup, downloads, every layer and gesture, tilting |
+| `page`, `layers` | Mouse, keys, speed, size, timing, pause and replay, lookup, downloads, every layer and gesture, touching, tilting |
 | `scenes` and `scenes-…` | Every gesture line by line, its outlines against the simulator's ways out, and its room at every size |
 | `policy`, `hid` | What the page may not do; a controller over WebHID with made-up reports, its sticks a hair off their middle |
 

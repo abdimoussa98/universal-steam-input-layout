@@ -7,6 +7,8 @@ import {Panels} from './panels.js';
 import {Lookup} from './lookup.js';
 import {Scenes} from './scenes.js';
 import {Outputs} from './outputs.js';
+import {Motion} from './motion.js';
+import {Pointer} from './pointer.js';
 import {Tilt} from './tilt.js';
 import {Keep, Size, Stage} from './stage.js';
 import {Strip} from './strip.js';
@@ -31,8 +33,10 @@ export class Page {
     this.stage = new Stage(find);
     this.size = new Size(find, this.stage, () => this.controller && this.draw());
     this.keep = new Keep(find);
-    this.tilt = new Tilt(find, app, () => this.wake());
-    this.release = installHands(this.stage.node, {app, controller: () => this.controller, keeping: () => this.keep.use(), wake: () => this.wake()});
+    this.pointer = new Pointer(find, () => this.wake());
+    this.motion = new Motion(find);
+    this.tilt = new Tilt(find, app, this.pointer, () => this.wake());
+    this.release = installHands(this.stage.node, {app, pointer: this.pointer, controller: () => this.controller, keeping: () => this.keep.use(), wake: () => this.wake()});
     this.pickers();
     this.buttons();
     this.looking();
@@ -49,10 +53,11 @@ export class Page {
   /** The chosen layout is another one: draw its controller and read its labels afresh. */
   load() {
     this.catalog = JSON.parse(this.app.catalog());
-    const {layouts, selection, scenes} = this.catalog, layout = layouts[selection];
+    const {scenes} = this.catalog, {layout} = this;
     this.seen = {labels: -1, event: 0, epoch: -1};
     this.base = JSON.parse(this.app.layer_labels('base'));
     this.draw();
+    this.pointer.load(layout.feels, this.controller);
     this.lookup.forget(this.controller);
     this.coloured = 0;
     for (const node of find('controllers').children) press(node, node.dataset.controller === layout.controller);
@@ -60,9 +65,10 @@ export class Page {
     put(find('version'), layout.tag);
     this.scenes.load(scenes);
   }
+  get layout() { return this.catalog.layouts[this.catalog.selection]; }
   /** Put up the drawing for this controller and this screen, unless it is up already. */
   draw() {
-    const {layouts, selection} = this.catalog, name = layouts[selection].controller, {form} = this.stage, up = this.controller;
+    const name = this.layout.controller, {form} = this.stage, up = this.controller;
     if (up?.name !== name || up.form !== form) this.redraw(name, {form, words: 1});
     // How large it came out says how large its words have to be. That is for a new window, controller or size: a line more
     // of text over the drawing makes it a little smaller, and is no reason to let go of what is held.
@@ -73,11 +79,12 @@ export class Page {
     this.release();
     this.controller = new Controller(name, how);
     this.stage.put(this.controller);
+    this.pointer.load(this.layout.feels, this.controller);
     this.seen.labels = -1;
     this.wake();
   }
   choose(change) {
-    const {layouts, selection} = this.catalog, wanted = {...layouts[selection], ...change};
+    const {layouts, selection} = this.catalog, wanted = {...this.layout, ...change};
     const index = layouts.findIndex(l => l.controller === wanted.controller && l.variant === wanted.variant);
     if (index < 0 || index === selection) return;
     this.release();
@@ -109,7 +116,6 @@ export class Page {
     });
     on('connect', () => this.act(this.view.input.source ? 'disconnect' : 'connect'));
     on('calibrate', () => this.act('calibrate'));
-    on('gyro-thumb', () => this.act('aim'));
     on('download', () => window.openLayoutDownloads());
     find('device').addEventListener('change', event => this.act('select', event.target.value || undefined));
   }
@@ -151,10 +157,11 @@ export class Page {
     if (view.labels) paintLabels(this.controller, view.labels, this.base);
     paintState(this.controller, view);
     paintEvents(this.controller, view.events);
-    this.panels.update(view, this.controller);
+    this.panels.update(view, this.controller, this.pointer.hint);
     this.scenes.update(view, this.controller);
     this.outputs.update(view);
     this.tilt.update(this.controller, view);
+    this.motion.update(view, this.pointer.mode);
     this.strip.update(view.chips);
     this.controls(view);
     if (!view.paused) for (const event of view.events) if (['haptic', 'beep', 'gyro_tick'].includes(event.kind)) tick(event.at, view.scale, event.kind);
