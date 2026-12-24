@@ -88,13 +88,14 @@ function diamond([x, y], reach, r, print) {
   });
 }
 const dpad = compass.map((name, i) => [`dpad/dpad_${name}`, ways[i]]);
-/** One arm of a D-pad cross, from the hub outwards. */
+/** A D-pad in one piece. Each arm runs in to the dimple in the middle, and has a line only round its `outer` edge. */
 function cross([x, y], reach, half) {
+  const r = 9, dimple = 8 * Math.SQRT1_2, outer = round(2 * (reach - 2 * r + 1.623 * r));
   return dpad.map(([id, [dx, dy]]) => {
-    const [cx, cy] = [x + dx * (reach + half) / 2, y + dy * (reach + half) / 2];
-    const long = reach - half, wide = half * 2;
-    return {id, kind: 'arm', path: box(cx, cy, dx ? long : wide, dy ? long : wide, 8),
-      key: {at: [cx, cy], w: dx ? long - 6 : wide - 6}};
+    const turn = (u, v) => xy(x + dx * u - dy * v, y + dy * u + dx * v), far = (reach + half) / 2;
+    const path = `M${turn(half, -half)}L${turn(reach - r, -half)}Q${turn(reach, -half)} ${turn(reach, r - half)}L${turn(reach, half - r)}Q${turn(reach, half)} ${turn(reach - r, half)}`
+      + `L${turn(half, half)}L${turn(dimple, dimple)}Q${turn(dimple * 1.6, 0)} ${turn(dimple, -dimple)}Z`;
+    return {id, kind: 'arm', path, outer, key: {at: [x + dx * far, y + dy * far], w: 2 * half - 8}};
   });
 }
 /** The Edge's four separate arrow keys, each a house pointing at the middle. */

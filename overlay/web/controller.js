@@ -52,9 +52,10 @@ export class Controller {
     parent.append(node);
     return {node, timer, kind};
   }
-  button({id, kind, path, key, name, glyph, behind, under}) {
+  button({id, kind, path, outer, key, name, glyph, behind, under}) {
     const part = this.control(id, behind ? `${kind} behind` : kind, path, under ? this.behind : this.front);
     const {at: [x, y], w} = key, big = kind === 'plate' ? 16 : kind === 'arm' ? 21 : 23;
+    if (outer) mark(part.node.firstChild, 'stroke-dasharray', `${outer} 999`);
     part.at = [x, y];
     part.tap = legend(part.node, [x, y], w, this.size(big), 'tap', kind === 'plate' ? 600 : 650);
     const symbol = glyph && this.glyph(glyph);

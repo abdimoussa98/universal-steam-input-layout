@@ -28,7 +28,7 @@ button:disabled { opacity:.42; cursor:default }
   button:hover:not(:disabled),#downloads :is(button,a):hover { background:#242936 }
   button.main:hover:not(:disabled) { background:#fff }
   .key:hover path { fill:#282e3b }
-  .control:hover > .face { fill:#303745 }
+  .control:hover > .face,.control:hover > .face[stroke-dasharray] { fill:#303745 }
   .stick:hover > .well { fill:#181c24 }
   .surface:hover .face { fill:#161a21 }
   .chip:hover path { fill:#363d4c }
@@ -167,6 +167,7 @@ progress::-moz-progress-bar { background:currentColor }
 .control .face { fill:url(#key-shade); stroke:#3c4454; stroke-width:1.4; transition:fill 90ms }
 .control .tap,.stick .way,.surface .way { fill:var(--tone) }
 .control .hold { fill:var(--tone) }
+.face[stroke-dasharray] { fill:#242934; stroke-linecap:round }
 .control[data-empty] .face { fill:#171a21 }
 .control:not([data-tone=base],[data-tone=other]) > .face { stroke:var(--tone); stroke-opacity:.55 }
 .behind .face { stroke-dasharray:5 4; fill:#171a21 }
