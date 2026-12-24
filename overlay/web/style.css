@@ -216,6 +216,11 @@ progress::-moz-progress-bar { background:var(--tone) }
   .body { height:auto; max-height:none }
   .controller { height:auto; max-height:max(660px,calc(100vh - 230px)) }
 }
+/* The hints on the layer buttons change length with the layer. On a second row the last would push the drawing down. */
+@media (min-width:1100px) and (max-width:1399px) {
+  #chips { flex-wrap:nowrap; gap:4px; margin:-3px; padding:3px; overflow-x:auto; scrollbar-width:none }
+  #chips button { flex:none; padding:5px 8px 6px }
+}
 @media (max-width:1180px) {
   main { grid-template:auto / minmax(0,1fr) minmax(0,1fr) }
   .centre { grid-area:1 / 1 / 2 / 3; position:static }

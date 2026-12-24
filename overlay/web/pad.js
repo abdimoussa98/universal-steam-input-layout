@@ -24,7 +24,7 @@ export class Pad {
     this.node.append(this.ghost, this.thumb);
     this.words = this.places.map(place => place.word.node);
     this.press = {node: keys, title: this.title, chips: this.places.map(place => place.key)};
-    this.gap = size(11);
+    this.gap = size(10);
   }
   /** What touching and pressing do, up, right, down, left and in the middle. `round` is for scrolling in a circle. */
   write(touched, pressed, round) {

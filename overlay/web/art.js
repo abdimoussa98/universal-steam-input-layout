@@ -113,7 +113,7 @@ const ibex = {
     ...mirror([
       shoulder('left_trigger/edge', 'L2', 'M606 170V96Q606 82 592 82C536 82 494 88 464 106C436 124 420 146 414 176L440 190Z', [536, 110, 126], [452, 138]),
       shoulder('switch/left_bumper', 'L1', 'M606 206V150Q606 137 593 137C530 137 480 141 446 157C418 171 402 195 397 222Q395 238 410 240L450 236Z', [533, 162, 138], [430, 194]),
-      {id: 'switch/button_menu', kind: 'plate', path: box(598, 222, 112, 46, 20), key: {at: [610, 222], w: 62, middle: 598, wide: 96}, glyph: {kind: 'view', at: [567, 222]},
+      {id: 'switch/button_menu', kind: 'plate', path: box(598, 222, 116, 46, 20), key: {at: [610, 222], w: 62, middle: 598, wide: 99}, glyph: {kind: 'view', at: [567, 222]},
         name: {text: 'Select', hidden: true, at: [600, 222]}},
       {...plate('switch/button_back_left_upper', 'L4', 405, 590, 116, 42), behind: true},
       {...plate('switch/button_back_left', 'L5', 405, 642, 116, 42), behind: true},

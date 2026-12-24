@@ -237,3 +237,19 @@ def look(browser, sizes=SIZES, touch=False):
                     wrong.append(f'{font} {width}×{height} {controller}: the drawing moves between {sorted(places)} px down')
     assert not wrong, f'{len(wrong)} faults:\n  ' + '\n  '.join(dict.fromkeys(wrong))
     print(f'PASS: nothing overlaps, clips, shrinks or fades out in {count} views at {len(sizes)} {"touch screen" if touch else "window"} sizes, in this font and a wide one', flush=True)
+
+
+def steady(browser):
+    """At any width of the window, the drawing stays where it is from one layer to the next."""
+    states = next(l['states'] for l in TRUTH if l['controller'] == 'ibex' and l['variant'] == 'default')
+    gestures, places = {s['state']: s['gesture'] for s in states}, {}
+    choose(browser, 'ibex', 'default')
+    for state in ('Base', 'Base + mod2', 'Base + fn', 'Gamepad', 'Steering', 'Menu Keys'):
+        browser.run(STATE, gestures[state])
+        for width in range(320, 1500, 20):
+            browser.size(width, 800)
+            top = browser.js('scrollTo(0, 0); return Math.round(document.querySelector("#stage").getBoundingClientRect().y)')
+            places.setdefault(width, set()).add(top)
+    moves = {width: sorted(tops) for width, tops in places.items() if len(tops) > 1}
+    assert not moves, f'the drawing moves with the layer in windows this wide: {moves}'
+    print(f'PASS: the drawing stays where it is in every layer, at {len(places)} widths', flush=True)

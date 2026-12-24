@@ -57,7 +57,7 @@ PARTS = {
     'pads': page.pads,
     'truth': browser_labels.truth,
     'presses': browser_labels.presses,
-    'look': each(browser_look.anatomy, browser_look.look),
+    'look': each(browser_look.anatomy, browser_look.steady, browser_look.look, browser_look.steady),   # look leaves the wide font on
     'upright': lambda browser: browser_look.look(browser, browser_look.UPRIGHT, touch=True),
     'sideways': lambda browser: browser_look.look(browser, browser_look.SIDEWAYS, touch=True),
     'tablet': lambda browser: browser_look.look(browser, browser_look.TABLET, touch=True),
