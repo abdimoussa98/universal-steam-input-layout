@@ -288,9 +288,10 @@ progress::-moz-progress-bar { background:currentColor }
 .faces[data-open] > .orbit { opacity:.55 }
 .faces[data-circling] > .press,.faces:is([data-circling],[data-open]) > .says > :is(.name,.way:not(.scrolls)) { opacity:0 }
 .rest { opacity:0; visibility:hidden; pointer-events:none }
-.stick > :is(.rest,.cap,.way,.quarter,.band) { transition:opacity .14s,visibility .14s,fill 90ms,stroke 90ms }
+/* What comes back can be pressed at once, and what goes is there until it has faded. */
+.stick > :is(.rest,.cap,.way,.quarter,.band) { transition:opacity .14s,fill 90ms,stroke 90ms }
 .stick[data-face=touch] > .rest { opacity:1; visibility:visible }
-.stick[data-face=touch] > :is(.cap,.way,.quarter,.band) { opacity:0; visibility:hidden }
+.stick[data-face=touch] > :is(.cap,.way,.quarter,.band) { opacity:0; visibility:hidden; transition:opacity .14s,visibility .14s }
 .rest > .way:not([data-hint]) { fill:var(--text) }
 .disc ~ .way[data-hint],.disc ~ .name { fill:#a3acbd }
 .rest[data-on] > .disc { fill:var(--tone) }

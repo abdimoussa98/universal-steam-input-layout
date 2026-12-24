@@ -693,8 +693,12 @@ def resting(browser):
     mode(browser, 'touch')
     assert [browser.run(RESTING, 'base', source)['said'] for source in ('joystick', 'right_joystick')] == [['no touch']] * 2, 'the Edge'
     choose(browser, 'ibex', 'default')
-    mode(browser, 'click')
-    assert browser.run(RESTING, 'base', 'joystick')['said'] == ['W', 'D', 'S', 'A', 'L3', 'Q'] or sorted(browser.run(RESTING, 'base', 'joystick')['said']) == sorted(['W', 'D', 'S', 'A', 'L3', 'Q']), 'to click, its keys are back'
+    under = browser.run('''const {find, at, owner, frames} = demoPage, there = at('stick:joystick');
+      find('[data-pointer=click]').click();
+      await frames(1);
+      return owner(document.elementFromPoint(...there));''')
+    assert under == 'control:joystick/click', ('L3 can be pressed as soon as the pointer clicks again, not when it has faded in', under)
+    assert sorted(browser.run(RESTING, 'base', 'joystick')['said']) == sorted(['W', 'D', 'S', 'A', 'L3', 'Q']), 'to click, its keys are back'
     fresh(browser)
     print(f'PASS: to touch, a stick says how it has the gyro on instead of L3 and its keys, and does as it says: {({" ".join(k): len(v) for k, v in seen.items()})}', flush=True)
 

@@ -145,12 +145,15 @@ export class Controller {
   /** What a stick is to touch: one surface without keys, with a disc where the thumb rests. Returns how to say what that
    *  does, and in a small line over it how. */
   rest(parent, ring, before) {
-    const size = n => this.size(n), node = s('g', {class: 'rest'}, s('circle', {class: 'pane', r: ring - 3}), s('circle', {class: 'disc', r: Math.min(size(43), ring - 7)}));
+    const size = n => this.size(n), r = Math.min(size(43), ring - 7);
+    const node = s('g', {class: 'rest'}, s('circle', {class: 'pane', r: ring - 3}), s('circle', {class: 'disc', r}));
     before.before(node);
-    const room = 2 * Math.min(size(43), ring - 7), how = legend(node, [0, -size(12.5)], room * 0.86, size(12.5), 'name inside', 550), what = legend(node, [0, 0], room * 0.86, size(18), 'way');
+    // The disc is narrower the further a line stands from its middle.
+    const room = (y, tall) => 2 * Math.sqrt((r - size(tall) * 0.3) ** 2 - size(y + tall * 0.36) ** 2);
+    const how = legend(node, [0, -size(12.5)], room(12.5, 12.5), size(12.5), 'name inside', 550), what = legend(node, [0, 0], room(0, 13), size(18), 'way');
     return (over, word, state) => {
       how(over);
-      what(word, room * 0.86, size(over ? 18 : 13));
+      what(word, over ? room(7, 18) : room(0, 13), size(over ? 18 : 13));
       what.move(0, over ? size(7) : 0);
       mark(what.node, 'data-hint', !over);
       mark(node, 'data-tone', state === 'on' ? 'gyro' : 'base');
