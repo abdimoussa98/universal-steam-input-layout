@@ -117,7 +117,7 @@ any blocked request. Its parts run in parallel browsers (`--part`, `--jobs`):
 |---|---|
 | `truth` | Every word on the drawing, in every state of every layout. Faults planted on the page must be reported. |
 | `presses` | A click on each word in the main layers sends what the word says |
-| `look` | Controls stand where they do on the real controllers; nothing overlaps, clips, is too small or too faint, at five sizes |
+| `look` | Controls stand where they do on the real controllers; nothing overlaps, clips, is too small or too faint, at five sizes and in a wide font too |
 | `page`, `layers` | Mouse, fingers, keys, timing, pause and replay, lookup, downloads, every layer and gesture, tilting |
 | `policy`, `hid` | What the page may not do; a controller over WebHID with made-up reports |
 

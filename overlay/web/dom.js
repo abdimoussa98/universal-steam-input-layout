@@ -26,3 +26,26 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 export function animate(node, frames, ms, easing = 'ease-out') {
   return calm.matches ? null : node.animate(frames, {duration: ms, easing});
 }
+const pens = new Map();
+let pen;
+/** How wide a line of text is in the font this machine has. */
+export function width(text, size, weight) {
+  const key = weight + text;
+  if (!pens.has(key)) {
+    pen ??= document.createElement('canvas').getContext('2d');
+    pen.font = `${weight} 100px ${getComputedStyle(document.body).fontFamily}`;
+    pens.set(key, pen.measureText(text).width / 100);
+  }
+  return pens.get(key) * size;
+}
+// The drawings are made for letters this wide. A machine whose font is wider gets them narrower before it gets them smaller.
+const [sample, designed] = ['Middle Gamepad hold Menu Keys Enter', 17.3];
+/** Size a line of SVG text to the room it has. */
+export function fit(node, text, size, weight, room) {
+  const natural = width(text, 1, weight) || 1, narrowest = Math.min(1, Math.max(0.8, designed / width(sample, 1, weight)));
+  const squeeze = Math.min(1, Math.max(narrowest, room / (size * natural)));
+  const fitted = Math.min(size, Math.floor(10 * room / (natural * squeeze)) / 10);
+  mark(node, 'font-size', fitted);
+  mark(node, 'lengthAdjust', squeeze < 1 && 'spacingAndGlyphs');
+  mark(node, 'textLength', squeeze < 1 && (fitted * natural * squeeze).toFixed(1));
+}

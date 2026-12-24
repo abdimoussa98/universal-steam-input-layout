@@ -124,7 +124,7 @@ const neptune = {
   ],
   sticks: {joystick: {at: [286, 161], ring: 68, cap: 41, name: 'L3'}, right_joystick: {at: [876, 161], ring: 68, cap: 41, name: 'R3'}},
   pads: {left_trackpad: {at: [267, 355], size: [188, 188], angle: 0, corner: 24}, right_trackpad: {at: [895, 355], size: [188, 188], angle: 0, corner: 24}},
-  maps: {left_trackpad: {at: [487, 355], size: [176, 160], corner: 20}, right_trackpad: {at: [675, 355], size: [176, 160], corner: 20}},
+  maps: {left_trackpad: {at: [581, 231], size: [250, 212], corner: 24}, right_trackpad: {at: [581, 499], size: [250, 212], corner: 24}},
 };
 const dse = {
   title: 'DualSense Edge', view: [270, 18, 1043, 806], unit: 1.18, axis: 791.5,
@@ -134,7 +134,7 @@ const dse = {
   buttons: [
     ...mirror([
       shoulder('left_trigger/edge', 'L2', 'M594 130V46Q594 32 580 32C526 33 480 40 446 56C412 73 394 98 386 134L430 150Z', [514, 63, 130], [424, 94]),
-      shoulder('switch/left_bumper', 'L1', 'M594 170V104Q594 91 581 91C522 93 462 101 420 118C391 131 371 153 361 186Q358 204 374 206L430 196Z', [506, 121, 140], [398, 153]),
+      shoulder('switch/left_bumper', 'L1', 'M594 170V104Q594 91 581 91C522 93 462 101 420 118C391 131 371 153 361 186Q358 204 374 206L430 196Z', [506, 123, 140], [398, 153]),
       {id: 'switch/button_menu', kind: 'plate', path: box(484, 190, 128, 50, 22), key: {at: [497, 190], w: 82, middle: 484, wide: 110}, glyph: {kind: 'view', at: [447, 190]}, name: {text: 'Select', hidden: true, at: [492, 188]}},
       plate('switch/button_back_left_upper', 'L4', 631, 584, 118, 44),
       {...plate('switch/button_back_left', 'L5', 366, 610, 118, 46), behind: true},

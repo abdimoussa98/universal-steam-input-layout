@@ -1,5 +1,5 @@
 // What the game gets: a keyboard and a mouse that light up, the pointer's path, and an Xbox pad where a layout plays one.
-import {h, mark, put, s} from './dom.js';
+import {fit, h, mark, put, s} from './dom.js';
 import {box} from './art.js';
 
 const letters = text => [...text].map(c => [c, c]);
@@ -59,9 +59,10 @@ export class Outputs {
     this.pointer.append(s('svg', {viewBox: '-94 -43 188 86', role: 'img', 'aria-label': 'Where the pointer went'},
       this.trail, this.gate, this.built, s('circle', {class: 'pointer', r: 3.5})));
   }
-  key(id, text, path, at, size) {
-    const node = s('g', {class: 'key', 'data-key': id, role: 'button', tabindex: -1, 'aria-label': `Ways to press ${text}`},
-      s('path', {d: path}), s('text', {x: at[0], y: at[1], 'font-size': size}, text));
+  key(id, text, path, at, size, room) {
+    const label = s('text', {x: at[0], y: at[1]}, text);
+    const node = s('g', {class: 'key', 'data-key': id, role: 'button', tabindex: -1, 'aria-label': `Ways to press ${text}`}, s('path', {d: path}), label);
+    fit(label, text, size, 600, room);
     const pick = () => this.choose({output: {id, text}});
     node.addEventListener('click', pick);
     this.keys.set(id, node);
@@ -73,13 +74,13 @@ export class Outputs {
       return row.map(([id, text, units = 1]) => {
         const at = [(x + units / 2) * U, (y + 0.5) * U];
         x += units;
-        return this.key(id, text, box(...at, units * U - 3, U - 3, 5), at, text.length > 1 ? 11 : 13);
+        return this.key(id, text, box(...at, units * U - 3, U - 3, 5), at, text.length > 1 ? 11 : 13, units * U - 7);
       });
     });
     return s('svg', {viewBox: `0 0 ${16.5 * U} ${6 * U}`, class: 'keyboard', role: 'group', 'aria-label': 'Keyboard'}, nodes);
   }
   mouse() {
-    const part = (name, text, path, at) => this.key(name, text, path, at, 11);
+    const part = (name, text, path, at) => this.key(name, text, path, at, 11, 27);
     return s('svg', {viewBox: '0 0 108 122', class: 'mouse', role: 'group', 'aria-label': 'Mouse'},
       s('path', {class: 'body', d: 'M22 38Q22 3 63 3T104 38V80Q104 119 63 119T22 80Z'}),
       part('mouse_button LEFT', 'Left', 'M24 51V38Q25 7 53 5V51Z', [38, 34]),

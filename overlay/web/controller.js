@@ -1,31 +1,22 @@
 // The controller, drawn. Every word on it comes from the running layout, except a control's own name.
-import {animate, h, mark, put, s} from './dom.js';
+import {animate, fit, mark, put, s, width} from './dom.js';
 import {box, circle, controllers, padPath, whole} from './art.js';
 
 const ways = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const wayNames = ['up', 'right', 'down', 'left'];
-const pens = new Map();
-let pen;
-function width(text, size, weight) {
-  const key = weight + text;
-  if (!pens.has(key)) {
-    pen ??= document.createElement('canvas').getContext('2d');
-    pen.font = `${weight} 100px ${getComputedStyle(document.body).fontFamily}`;
-    pens.set(key, pen.measureText(text).width / 100);
-  }
-  return pens.get(key) * size;
-}
-/** One line of text that shrinks to the room it has. Returns how to change it. */
+/** One line of text that fits itself to the room it has. Returns how to change it. */
 function legend(parent, [x, y], room, size, name, weight = 600) {
   const node = s('text', {x, y, class: `legend ${name}`, 'font-weight': weight, 'font-size': size});
   parent.append(node);
+  let had;
   return Object.assign((text, space = room) => {
-    if (node.textContent === text) return false;
-    node.textContent = text;
+    const same = node.textContent === text;
+    if (same && had === space) return false;
+    had = space;
+    put(node, text);
     // A comma as tall as a letter is a speck.
-    const full = /^[.,;'`]$/.test(text) ? size * 1.25 : size;
-    node.setAttribute('font-size', Math.min(full, Math.round(10 * size * space / Math.max(width(text, size, weight), 1)) / 10));
-    if (text) animate(node, [{opacity: 0.1}, {opacity: 1}], 160);
+    fit(node, text, /^[.,;'`]$/.test(text) ? size * 1.25 : size, weight, space);
+    if (text && !same) animate(node, [{opacity: 0.1}, {opacity: 1}], 160);
     return true;
   }, {node, move: (nx, ny) => { mark(node, 'x', nx); mark(node, 'y', ny); }});
 }
@@ -109,7 +100,7 @@ export class Controller {
     const gap = (ring + cap) / 2;
     const labels = ways.map(([dx, dy]) => legend(lean, [dx * gap, dy * gap], (ring - cap) * 0.92, this.size(17), 'way', 650));
     const arrows = ways.map(([dx, dy], i) => s('path', {class: 'chevron', d: chevron(i, this.size(4.5)), transform: `translate(${dx * gap} ${dy * gap})`}));
-    const label = legend(lean, [0, gap], ring, this.size(13.2), 'way', 600);
+    const label = legend(lean, [0, gap], ring * 0.92, this.size(13.2), 'way', 600);
     const top = s('g', {class: 'cap'});
     top.append(s('circle', {class: 'cap-face', r: cap}));
     const thumb = s('circle', {class: 'thumb', r: this.size(5)});
@@ -150,7 +141,7 @@ export class Controller {
   }
   /** Two lines from the pad down to the drawing of its press, as in an exploded view. */
   links({at: [px, py], size: [pw, ph], angle, taper = 0}, {at: [mx, my], size: [mw, mh]}) {
-    const turn = angle * Math.PI / 180, beside = Math.abs(my - py) < ph / 2;
+    const turn = angle * Math.PI / 180, beside = Math.abs(mx - px) > (pw + mw) / 2;
     const corner = (dx, dy) => [px + dx * Math.cos(turn) - dy * Math.sin(turn), py + dx * Math.sin(turn) + dy * Math.cos(turn)];
     const inward = Math.sign(mx - px) || 1, low = pw / 2 * (1 - taper);
     const pairs = beside
@@ -172,11 +163,18 @@ export class Controller {
     part.labels = ways.map(([dx, dy]) => legend(part.node, [dx * (x - u(wide ? 46 : 36)), dy * (y - u(27))], u(wide ? 64 : 46), u(14.5), 'way'));
     part.label = legend(part.node, [0, 0], x, u(16), 'way');
     part.scroll = legend(part.node, [0, u(-y * 0.62 / this.art.unit)], x, u(13.2), 'way', 500);
-    part.hint = legend(part.node, [0, u(1)], x, u(12.7), 'hint', 500);
+    const hint = legend(part.node, [0, u(1)], x, u(12.7), 'hint', 500);
+    part.hint = value => {
+      // It stands between two labels, and gives way when they need the room.
+      const beside = Math.max(...[1, 3].map(way => part.labels[way].node.textContent).map(text => text && width(text, u(14.5), 600) / 2 + u(39)));
+      hint(width(value, u(12.7), 500) > 2 * (beside ? x - beside : x) ? '' : value);
+    };
     part.node.append(part.thumb);
   }
   press(part, {size: [w, hh], corner, taper}, title) {
-    const [x, y] = part.half, u = n => this.size(n), id = `cut-${title.replace(' ', '-')}`;
+    // Its text grows with it: sizes are chosen for the Steam Controller 2's.
+    const grown = Math.max(1, Math.min(w / 164, hh / 144) / this.art.unit);
+    const [x, y] = part.half, u = n => this.size(n) * grown, id = `cut-${title.replace(' ', '-')}`;
     part.node.prepend(s('clipPath', {id}, s('path', {d: padPath({size: [w, hh], corner, taper})})));
     part.zones = ways.map(([dx, dy]) => s('path', {class: 'zone', 'clip-path': `url(#${id})`,
       d: `M0 0L${(dx - dy) * x * 1.2} ${(dy - dx) * y * 1.2}L${(dx + dy) * x * 1.2} ${(dy + dx) * y * 1.2}Z`}));
@@ -185,7 +183,7 @@ export class Controller {
     part.chips = ways.map(([dx, dy], way) => {
       const node = s('g', {class: 'chip', 'data-way': way}), face = s('path');
       node.append(face);
-      const text = legend(node, [0, 0], w * 0.42, u(13.5), 'way');
+      const text = legend(node, [0, 0], w * 0.42 - u(8), u(13.5), 'way');
       return {node, width: 0, set(value) {
         const cw = this.width = value ? Math.min(w * 0.42, Math.max(u(28), width(value, u(13.5), 600) + u(12))) : 0;
         const at = [dx * (x - cw / 2 - u(4)), dy * (y - u(14.5))];

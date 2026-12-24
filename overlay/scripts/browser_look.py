@@ -1,10 +1,13 @@
 """How the page looks, checked where it can be measured: nothing covers, crosses, clips or crowds anything else.
 
-It runs on the real page at five sizes, on every controller, in the layers with the longest words.
+It runs on the real page at five sizes, on every controller, in the layers with the longest words. The page uses the
+visitor's own font, so it runs in this machine's and again in a much wider one.
 """
 from browser_labels import TRUTH, choose
 
 SIZES = ((1920, 1080), (1440, 800), (1280, 760), (820, 1180), (390, 844))
+# Fonts as wide as a visitor could have: macOS and Windows have the first, bare Linux the second.
+WIDE = "Verdana,'DejaVu Sans'"
 STATES = ('Base', 'Base + mod0', 'Base + mod2', 'Base + fn', 'Base + fn start', 'Gamepad', 'Menu Keys', 'Steering')
 # Where the middles of the controls are on the real controllers, measured from photographs (Steam Controller 2 and
 # DualSense Edge, in pixels of the photograph) and from Valve's published drawing (Steam Deck, left and right half
@@ -164,18 +167,34 @@ def anatomy(browser):
     print('PASS: controls stand where they do on the three real controllers, mirrored, with L3 and R3 on their sticks', flush=True)
 
 
+def wear(browser, font):
+    """Give the page a font before it starts, as another machine would. The page's own policy stays on."""
+    browser.cdp('Page.enable', {})
+    browser.cdp('Page.addScriptToEvaluateOnNewDocument', {'source': """const sheet = new CSSStyleSheet();
+      sheet.replaceSync(`body { font-family:%s !important }`); document.adoptedStyleSheets = [sheet];""" % font})
+    browser.request('POST', f'/session/{browser.session}/refresh', {})
+    browser.wait(lambda: browser.js('return document.body.classList.contains("ready")'), 'the page is back')
+
+
 def look(browser):
     default = {l['controller']: {s['state']: s['gesture'] for s in l['states']} for l in TRUTH if l['variant'] == 'default'}
     wrong, count = [], 0
     # They float over the drawing for a moment on a phone, and would be what is found under a point.
     browser.cdp('Emulation.setScrollbarsHidden', {'hidden': True})
-    for width, height in SIZES:
-        browser.size(width, height)
-        for controller, states in default.items():
-            choose(browser, controller, 'default')
-            for state in STATES:
-                browser.run(STATE, states[state])
-                wrong += [f'{width}×{height} {controller} {state}: {line}' for line in browser.run(LOOK)]
-                count += 1
+    measure = """const pen = document.createElement('canvas').getContext('2d');
+      pen.font = `600 100px ${getComputedStyle(document.body).fontFamily}`; return pen.measureText('Middle Gamepad').width"""
+    own = browser.js(measure)
+    for font in ('this font', 'a wide font'):
+        if font != 'this font':
+            wear(browser, WIDE)
+            assert browser.js(measure) >= own, 'the wide font is on'
+        for width, height in SIZES:
+            browser.size(width, height)
+            for controller, states in default.items():
+                choose(browser, controller, 'default')
+                for state in STATES:
+                    browser.run(STATE, states[state])
+                    wrong += [f'{font} {width}×{height} {controller} {state}: {line}' for line in browser.run(LOOK)]
+                    count += 1
     assert not wrong, f'{len(wrong)} faults:\n  ' + '\n  '.join(dict.fromkeys(wrong))
-    print(f'PASS: nothing overlaps, clips, shrinks or fades out in {count} views at {len(SIZES)} sizes', flush=True)
+    print(f'PASS: nothing overlaps, clips, shrinks or fades out in {count} views at {len(SIZES)} sizes, in this font and a wide one', flush=True)
