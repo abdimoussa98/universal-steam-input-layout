@@ -79,6 +79,11 @@
     point('pointerup', place, button);
     await frames(1);
   };
+  /** Say what the pointer is for: to `click` or to `touch`. */
+  const mode = async pointer => {
+    find(`[data-pointer=${pointer}]`).click();
+    await frames(1);
+  };
   /** Slide a finger over a pad, from a little before its middle outwards. `held` runs while it is still down. */
   const swipe = async (target, [dx, dy], held = () => {}) => {
     point('pointerdown', at(target, -dx * .3, -dy * .3));
@@ -115,5 +120,5 @@
     slider.dispatchEvent(new Event('input', {bubbles: true}));
   };
   const engine = () => JSON.parse(keybindApp.diagnostic_snapshot());
-  window.demoPage = {find, at, owner, face, words, frames, point, press, swipe, gesture, settle, speed, engine};
+  window.demoPage = {find, at, owner, face, words, frames, point, press, mode, swipe, gesture, settle, speed, engine};
 })();

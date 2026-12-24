@@ -212,19 +212,7 @@ pub(super) fn flick(engine: &Engine, hands: &Hands, source: &str, way: [f64; 2])
     plan.act(Move::Lift(source.into(), AUTO.into()));
     plan
 }
-/// A short press of a pad, for a finger that has already gone.
-pub(super) fn tap(engine: &Engine, hands: &Hands, source: &str, position: [f64; 2]) -> Plan {
-    let mut plan = Plan::new(engine, hands);
-    let thumb = Thumb {
-        position,
-        press: true,
-    };
-    plan.act(Move::Thumb(source.into(), AUTO.into(), thumb))
-        .wait(60)
-        .act(Move::Lift(source.into(), AUTO.into()));
-    plan
-}
-/// The same for a button.
+/// A short press of a button, for a finger that has already gone.
 pub(super) fn click(engine: &Engine, hands: &Hands, control: &str) -> Plan {
     let mut plan = Plan::new(engine, hands);
     plan.hold(control, AUTO).wait(60).let_go(control, AUTO);

@@ -1,6 +1,5 @@
 // Tilting the controller by dragging it, and the drawing that goes with it: with a drag, with a gesture that plays, and with
 // a real controller in the hand. It settles when it is let go, as a hand would bring it back.
-import {ownerOf} from './controller.js';
 import {follow, mark} from './dom.js';
 
 const turns = {ArrowUp: [3, 0, 0], ArrowDown: [-3, 0, 0], ArrowLeft: [0, 3, 0], ArrowRight: [0, -3, 0]};
@@ -12,9 +11,7 @@ const soft = (degrees, most) => most * Math.tanh(degrees / most);
 export class Tilt {
   constructor(find, app, pointer, wake) {
     Object.assign(this, {app, wake, rest: [0, 0, 0], at: 0});
-    // A second finger can tilt it while the first is on a stick.
-    this.drag(find('stage'), event => pointer.mode === 'tilt'
-      || (event.pointerType !== 'touch' || !event.isPrimary) && event.target.closest('.controller') && !ownerOf(event.target));
+    this.drag(find('stage'), pointer);
     const card = find('motion');
     card.addEventListener('keydown', event => {
       const turn = turns[event.code];
@@ -25,9 +22,9 @@ export class Tilt {
     });
     card.addEventListener('keyup', event => { if (turns[event.code]) this.level(); });
   }
-  drag(node, mine) {
+  drag(node, pointer) {
     follow(node, event => {
-      if (event.button || !mine(event)) return null;
+      if (event.button || !pointer.grips(event)) return null;
       event.preventDefault();
       return {last: event};
     }, (on, event) => {

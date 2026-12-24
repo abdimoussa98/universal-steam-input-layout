@@ -1,14 +1,17 @@
 // The controller, drawn. Every word on it comes from the running layout, except a control's own name.
 import {animate, countdown, h, legend, mark, nearest, put, s, width} from './dom.js';
 import {box, circle, compass, controllers, quarter, round, wayNames, ways, xy} from './art.js';
+import {FacePad} from './faces.js';
 import {Pad} from './pad.js';
 
-/** What on the drawing a node belongs to: a button, a stick, a pad, or the keys on a pad. `id` is its name in `parts`. */
+/** What on the drawing a node belongs to: a button, a stick, a pad, or the keys on a pad. `id` is its name in `parts`, and
+ *  `surface` the stick or pad that a thumb there is on. */
 export function ownerOf(node) {
   const own = node.closest?.('[data-control],[data-stick],[data-pad],[data-map]');
   if (!own) return null;
   const {control, stick, pad, map} = own.dataset;
-  return {node: own, control, stick, pad, map, source: stick ?? pad ?? map, id: control ?? stick ?? pad ?? `${map}/press`};
+  const source = stick ?? pad ?? map, surface = source ?? (control.endsWith('stick/click') ? control.split('/')[0] : undefined);
+  return {node: own, control, stick, pad: pad ?? map, source, surface, id: control ?? stick ?? pad ?? `${map}/press`};
 }
 
 const HOLD = 13.6; // the letters of a second line
@@ -21,10 +24,10 @@ const shapes = {
 };
 
 export class Controller {
-  /** `form` is how much is drawn, the `whole` of it or only its `controls`, and `words` how many times larger than usual
-   *  its words are, as far as there is room for that. */
-  constructor(name, {form, words}) {
-    Object.assign(this, {name, form, words, art: controllers[name]});
+  /** `form` is how much is drawn, the `whole` of it or only its `controls`, `words` how many times larger than usual its
+   *  words are, as far as there is room for that, and `faces` whether its pads are drawn as `FacePad` does. */
+  constructor(name, {form, words, faces}) {
+    Object.assign(this, {name, form, words, faces, art: controllers[name]});
     const [x, y, w, hh] = this.art[form === 'whole' ? 'view' : 'controls'];
     this.node = s('svg', {viewBox: `${x} ${y} ${w} ${hh}`, class: `controller ${name}`, role: 'group',
       'aria-label': `${this.art.title}, as the layout has it now`});
@@ -49,7 +52,7 @@ export class Controller {
       stops.map(([at, name]) => s('stop', {offset: at, class: name})));
     this.behind = s('g');
     this.front = s('g');
-    this.node.append(s('defs', {}, shade('shell-shade', [0, 'shell-top'], [1, 'shell-low']), shade('key-shade', [0, 'key-top'], [1, 'key-low']), shade('glass-shade', [0, 'glass-top'], [1, 'glass-low'])),
+    this.node.append(s('defs', {}, shade('shell-shade', [0, 'shell-top'], [1, 'shell-low']), shade('key-shade', [0, 'key-top'], [1, 'key-low'])),
       this.behind, s('path', {class: 'shell', d: shell}), s('path', {class: 'panel', d: deck}), ...glass.map(([name, d]) => s('path', {class: name, d})),
       ...dots.map(({at, r, pill}) => s('path', {class: 'plain', d: pill ? box(...pill, Math.min(pill[2], pill[3]) / 2) : circle(...at, r)})), this.front);
   }
@@ -146,7 +149,7 @@ export class Controller {
     };
   }
   pad(source, shape) {
-    const pad = new Pad(source, shape, n => this.size(n, 'pads'));
+    const pad = new (this.faces ? FacePad : Pad)(source, shape, n => this.size(n, 'pads'));
     this.front.append(pad.node);
     this.parts.set(source, pad);
     this.parts.set(`${source}/press`, pad.press);

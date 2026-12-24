@@ -54,7 +54,7 @@ def each(*checks):
 PARTS = {
     'policy': policy,
     'page': each(page.layouts, page.speed, page.timing, page.countdown, page.pace, page.sizing, page.clock, page.slow, page.hands, page.lookup, page.downloads),
-    'layers': each(page.layers, page.touching, page.tilt),
+    'layers': each(page.layers, page.touching, page.aiming, page.tilt),
     'scenes': each(scenes.sorted_out, scenes.put_away, scenes.stepping),
     **{f'scenes-{controller}': scenes.played(controller, variant) for controller, variant in scenes.LAYOUTS},
     'scenes-room': scenes.roomy((*scenes.SIZES, (1400, 800))),
@@ -63,6 +63,9 @@ PARTS = {
     'pads': each(page.pads, page.double_tap, page.rings),
     'truth': browser_labels.truth,
     'presses': browser_labels.presses,
+    'faces': each(page.faces, lambda browser: browser_labels.truth(browser, faces=True), lambda browser: browser_labels.presses(browser, faces=True)),
+    'faces-look': lambda browser: browser_look.look(browser, ((1440, 800), (1280, 760)), faces=True),
+    'faces-touch': lambda browser: browser_look.look(browser, (*browser_look.UPRIGHT, browser_look.SIDEWAYS[1]), touch=True, faces=True),
     'fit': browser_look.fits,
     'look': each(browser_look.anatomy, browser_look.shapes, browser_look.steady, browser_look.look, browser_look.steady),   # look leaves the wide font on
     'upright': lambda browser: browser_look.look(browser, browser_look.UPRIGHT, touch=True),

@@ -179,6 +179,10 @@ impl Engine {
             if down && half == side && !held {
                 self.button(&control, true, false);
             } else if !down && held {
+                // What the half pressed ends with it. Under that the pad swipes, and this thumb hasn't moved.
+                for name in DIRECTIONS {
+                    self.button(&format!("{source}/{name}"), false, false);
+                }
                 self.button(&control, false, false);
             }
         }

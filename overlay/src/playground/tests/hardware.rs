@@ -182,6 +182,18 @@ fn a_thumb_on_the_stick_brings_the_gyro_where_the_layout_has_one() {
         play.park(STICK, [0.; 2]);
         pass(&mut play, 960);
         assert_eq!(state(&play), asks, "{controller}");
+        for (gap, stays) in [(800, false), (96, true)] {
+            for _ in 0..2 {
+                play.thumb(STICK, "finger", [0.; 2], false);
+                pass(&mut play, 64);
+                play.untouch(STICK, "finger");
+                pass(&mut play, gap);
+            }
+            let parked = play.hands.parked().any(|source| source == STICK);
+            assert_eq!(parked, stays, "{controller}: taps {gap} ms apart");
+            assert_eq!(state(&play) == "on", stays, "{controller}");
+        }
+        play.reset();
         play.goto("gyro");
         pass(&mut play, 960);
         assert_eq!(state(&play), "touch", "{controller}");

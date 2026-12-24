@@ -24,6 +24,8 @@ use std::collections::{BTreeSet, VecDeque};
 /// The layouts' windows are over in a few hundred milliseconds, so the page starts slow enough to follow them.
 const SLOW: u8 = 8;
 const SLOWEST: u8 = 64;
+/// From the end of one tap to the end of the next, where the two are a double tap.
+const AGAIN_MS: u64 = 500;
 
 /// What the labels depend on. While it stays the same, so do they.
 #[derive(PartialEq)]
@@ -54,6 +56,8 @@ pub struct Playground {
     live: bool,
     /// How many times slower than life the drawn controller plays.
     slow: u8,
+    /// The stick that was tapped last, and when.
+    tapped: Option<(String, u64)>,
     labels: Labels,
     moment: Option<Moment>,
     revision: u64,
@@ -81,6 +85,7 @@ impl Playground {
             bias: [0; 3],
             live: false,
             slow: SLOW,
+            tapped: None,
             labels: Labels::default(),
             moment: None,
             revision: 0,
@@ -118,6 +123,7 @@ impl Playground {
         self.queue.clear();
         self.bound.clear();
         self.physical = None;
+        self.tapped = None;
         self.watched = None;
         self.moment = None;
         self.story = Default::default();
@@ -238,6 +244,18 @@ impl Playground {
             self.hold(control, LATCH);
         }
     }
+    /// A finger that only touched a stick leaves it. After a double tap that has the gyro on, its thumb stays, as with
+    /// `park`: whoever has one mouse can then take hold of the controller and aim.
+    pub fn untouch(&mut self, source: &str, hand: &str) {
+        let now = self.session.engine.now;
+        let again = |(last, at): (String, u64)| last == source && now - at <= AGAIN_MS;
+        if self.tapped.take().is_some_and(again) && self.session.engine.gyro_open() {
+            self.thumb(source, LATCH, [0.; 2], false);
+        } else {
+            self.tapped = Some((source.into(), now));
+        }
+        self.let_go(hand);
+    }
     /// Leave a thumb where it is on a stick or a pad until the next time.
     pub fn park(&mut self, source: &str, position: [f64; 2]) {
         let parked = self.hands.parked().any(|s| s == source);
@@ -257,13 +275,6 @@ impl Playground {
             let plan = gestures::reach(&self.session.engine, &self.hands, goal, lit);
             self.schedule(plan);
             self.bound = goal.into();
-        }
-    }
-    /// Press a pad at one place, for a moment.
-    pub fn tap(&mut self, source: &str, position: [f64; 2]) {
-        if self.start_plan() {
-            let plan = gestures::tap(&self.session.engine, &self.hands, source, position);
-            self.schedule(Some(plan));
         }
     }
     /// Press a button for a moment.

@@ -64,11 +64,21 @@ def thumbs(browser):
         assert still(browser) == before, f'the page moved from {before} to {still(browser)}'
     browser.drag(middle, out)
     browser.fingers('touchEnd')
+    browser.run('await demoPage.frames(3)')
+    assert 'RETURN' not in tapped(browser), 'to click, a finger that slides over a pad swipes nothing'
+    stays()
+    fresh(browser)
+    browser.tap('[data-pointer=touch]')
+    middle, out = browser.at(pad, -.5, .3), browser.js('return demoPage.at(arguments[0], .75, .3)', pad)
+    before = still(browser)
+    browser.drag(middle, out)
+    browser.fingers('touchEnd')
     browser.wait(lambda: tapped(browser) == ['RETURN'], f'a swipe right sends Enter, not {tapped(browser)}')
     stays()
+    browser.tap('[data-pointer=click]')
     middle, down = browser.at(CLICK), browser.js('return demoPage.at(arguments[0], 0, 1)', STICK)
     before = still(browser)
-    browser.drag(middle, down)
+    browser.drag(middle, down, steps=3)  # At once: one that waits clicks.
     browser.wait(lambda: engine(browser, 'output', 'down') == ['S'], 'a thumb pushes the stick from its middle')
     browser.fingers('touchEnd')
     browser.wait(lambda: engine(browser, 'output', 'down') == [], 'and lets it spring back')
@@ -103,36 +113,48 @@ def keeping(browser):
 
 
 def aiming(browser):
-    """One finger taps a stick and stays on it, which has the gyro on, and another tilts the controller by its body. To
-    tilt, a finger takes hold of it anywhere. The page never scrolls with that."""
+    """One finger taps a stick twice, which has the gyro on, and then drags the controller by its body. A finger that stays
+    on the stick leaves the body to another. To click, a finger on the body scrolls the page as anywhere."""
     browser.size(*UPRIGHT, touch=True)
     choose(browser, 'ibex', 'default')
     fresh(browser)
     browser.tap('[data-pointer=touch]')
     stick = browser.at('stick:right_joystick')
     before = still(browser)[:2]
+    body = browser.js('return demoPage.at(".controller", 0, .3)')
+
+    def moved():
+        return engine(browser, 'output', 'pointer')[0]
+    for _ in range(2):
+        browser.fingers('touchStart', stick)
+        browser.fingers('touchEnd')
+    browser.wait(lambda: browser.text('#gyro-state') == 'Gyro on', 'a double tap has the gyro on')
+    browser.drag(body, [body[0] + 50, body[1] - 30])
+    browser.wait(lambda: moved() > 0 and 'rotate' in browser.js('return demoPage.find(".body").style.transform'), 'and one finger on the body aims')
+    browser.fingers('touchEnd')
+    browser.wait(lambda: browser.js('return demoPage.find(".body").style.transform') == '', 'it settles')
+    assert still(browser)[:2] == before, 'the page stays'
+    fresh(browser)
     browser.fingers('touchStart', stick)
     browser.fingers('touchEnd')
     browser.fingers('touchStart', stick)
     browser.wait(lambda: browser.text('#gyro-state') == 'Gyro on', 'a finger that comes back to the stick has the gyro on')
-    body = browser.js('return demoPage.at(".controller", 0, .3)')
     browser.fingers('touchStart', None, body)
     for i in range(1, 7):
         browser.fingers('touchMove', None, [body[0] + 8 * i, body[1]])
         time.sleep(0.016)
-    browser.wait(lambda: engine(browser, 'output', 'pointer')[0] > 0, 'a second finger on the body aims')
+    browser.wait(lambda: moved() > 0, 'a second finger on the body aims')
+    time.sleep(.5)  # That was no tap.
     browser.fingers('touchEnd')
     browser.wait(lambda: engine(browser, 'held') == [], 'both are gone')
     assert still(browser)[:2] == before, 'the page stays'
-    browser.tap('[data-pointer=tilt]')
-    start, before = browser.at(A), still(browser)[:2]
-    browser.drag(start, [start[0] - 40, start[1] - 50])
-    browser.wait(lambda: 'rotate' in browser.js('return demoPage.find(".body").style.transform'), 'to tilt, one finger does it')
-    assert held(browser) == [] and still(browser)[:2] == before, 'and neither presses nor scrolls'
-    browser.fingers('touchEnd')
-    browser.wait(lambda: browser.js('return demoPage.find(".body").style.transform') == '', 'it settles')
     browser.tap('[data-pointer=click]')
-    print('PASS: a finger on a stick has the gyro on and another tilts, or one finger tilts it by any place', flush=True)
+    fresh(browser)
+    body = browser.js('return demoPage.at(".controller", 0, .3)')
+    browser.drag(body, [body[0], body[1] - 120])
+    browser.fingers('touchEnd')
+    browser.wait(lambda: browser.js('return scrollY') > before[1] + 40, 'to click, the page scrolls under a finger on the body')
+    print('PASS: a double tap on a stick has the gyro on, and a finger on the body then aims, or another beside one that stays', flush=True)
 
 
 def watching(browser):
@@ -189,6 +211,7 @@ def calm(browser):
             moved = browser.run('''const top = () => Math.round(demoPage.find('.controller').getBoundingClientRect().y), out = [];
               demoPage.find('#reset').click(); demoClock.begin(); await demoPage.frames(2);
               const at = top();
+              for (const pointer of ['touch', 'click']) { await demoPage.mode(pointer); await demoPage.frames(2); if (top() !== at) out.push([pointer, top() - at]); }
               try {
                 for (const control of ['switch/left_bumper', 'switch/button_menu', 'button_diamond/button_a', 'dpad/dpad_south']) {
                   for (const wait of [20, 200, 500]) { keybindApp.hold(control, 'test'); await demoPage.settle(wait); if (top() !== at) out.push([control, wait, top() - at]); }

@@ -56,9 +56,8 @@
         <div class="reach">
           <span class="caption" aria-hidden="true">Pointer</span>
           <div class="pick" id="pointer" role="group" aria-label="What the pointer does on the controller">
-            <button type="button" data-pointer="click" title="Press what you point at"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v6M5.2 5 8 7.8 10.8 5M2.5 10.5v1.2q0 2 2 2h7q2 0 2-2v-1.2"/></svg>Click</button>
-            <button type="button" data-pointer="touch" title="Touch sticks and pads without pressing them"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.4"/><circle cx="8" cy="8" r="5.9" stroke-dasharray="3.1 3.08"/></svg>Touch</button>
-            <button type="button" data-pointer="tilt" title="Take hold of the controller and tilt it"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.4 9.4A5.8 5.8 0 0 1 12.6 4.6M12.9 1.6v3.2H9.7M13.6 6.6A5.8 5.8 0 0 1 3.4 11.4M3.1 14.4v-3.2h3.2"/></svg>Tilt</button>
+            <button type="button" data-pointer="click" title="Press buttons and pads, and lean sticks"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v6M5.2 5 8 7.8 10.8 5M2.5 10.5v1.2q0 2 2 2h7q2 0 2-2v-1.2"/></svg>Click</button>
+            <button type="button" data-pointer="touch" title="Rest on sticks and pads and swipe, without pressing them"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.4"/><circle cx="8" cy="8" r="5.9" stroke-dasharray="3.1 3.08"/></svg>Touch</button>
           </div>
           <button type="button" id="keep" aria-pressed="false">Keep held</button>
         </div>
@@ -66,6 +65,7 @@
           <label class="slide" for="size" title="How large the controller is drawn">Size <input type="range" id="size" min="40" max="160" step="10" value="100"></label>
           <output id="size-now" for="size"></output>
         </div>
+        <button type="button" id="faces" aria-pressed="false" title="Another drawing of the trackpads, to try: each shows only what Click or Touch does">New trackpads</button>
       </div>
       <p id="trouble" role="alert"></p>
     </section>

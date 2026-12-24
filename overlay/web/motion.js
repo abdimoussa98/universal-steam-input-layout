@@ -7,11 +7,11 @@ const FAST = 200; // degrees a second that fill a bar
 /** How long a bar is, from -1 to 1. A slow turn, as for aiming, can be seen as well as a quick one. */
 const long = speed => Math.sign(speed) * Math.sqrt(Math.min(1, Math.abs(speed) / FAST));
 const number = (n, digits) => n.toFixed(digits).replace(/^-(0(\.0)?)$/, '$1').replace('-', '−');
-const none = 'Nothing on this layer turns it on', aims = touch.matches ? 'Choose Tilt and drag to aim' : 'Drag the body to aim, or choose Tilt';
+const none = 'Nothing on this layer turns it on';
 /** What the gyro waits for, in the words of what the pointer does now. */
 const waits = {
-  touch: {touch: 'Rest a thumb on a stick to aim', other: 'Choose Touch and rest on a stick to aim'},
-  tap: {touch: 'Tap a stick, then rest on it to aim', other: 'Choose Touch, tap a stick, then rest on it to aim'},
+  touch: {touch: 'Double tap a stick, or hold it, to aim', click: 'Choose Touch and double tap a stick to aim'},
+  tap: {touch: 'Double tap a stick to aim', click: 'Choose Touch and double tap a stick to aim'},
 };
 export class Motion {
   constructor(find) {
@@ -37,7 +37,7 @@ export class Motion {
     mark(this.badge, 'data-on', on);
     mark(this.next, 'hidden', !step);
     mark(this.text, 'hidden', Boolean(step));
-    put(this.text, on ? live || mode === 'tilt' ? 'The mouse follows every tilt' : aims : waits[state]?.[mode === 'touch' ? 'touch' : 'other'] ?? none);
+    put(this.text, on ? live ? 'The mouse follows every tilt' : touch.matches && mode === 'click' ? 'Choose Touch and drag the body to aim' : 'Drag the body to aim' : waits[state]?.[mode] ?? none);
     if (step) this.step(step);
   }
   /** Where the pointer goes in steps: how much of the next one the tilt has filled, and how many it took. */

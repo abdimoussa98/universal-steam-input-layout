@@ -29,25 +29,24 @@ runs your input, not by a table.
 Start it with `python3 overlay/scripts/serve_web.py --open` (see
 [Build and validate](#build-and-validate) for the first build).
 
+**Pointer** under the controller says what a press on a stick or pad does. *Click* presses
+and leans, and never swipes. *Touch* only feels a thumb there. Buttons press in both.
+
 | To | Mouse or finger | Keyboard, on the control in focus |
 |---|---|---|
 | Press | Click, or hold | Space or Enter |
 | Keep a button held | Right-click, or **Keep held** and then the button; again lets go | Shift + Space |
-| Lean a stick | Drag it; right-click leaves it there | Arrows |
-| Touch a pad, swipe it | Drag on it, or swipe over it with two fingers on a laptop. To scroll with the right pad, tap its top or bottom twice, hold, and go round | Arrows |
-| Press a pad | Click one of its keys, or right-click where the thumb would be | Arrows, Space |
-| Tilt the controller | Drag its body, or choose **Tilt** and drag anywhere | Arrows in the motion card, Shift rolls |
+| Lean a stick, press a pad | *Click*: drag the stick, click the pad; right-click leaves a stick there | Arrows; Space clicks |
+| Swipe a pad | *Touch*: drag on it, or use two fingers on a laptop. To scroll with the right pad, tap its top or bottom twice, hold, and go round | Arrows |
+| Aim with the gyro | *Touch*: double tap a stick, and the thumb stays until the next tap. Then drag the body | Space twice |
+| Tilt the controller | Drag its body; on a phone in *Touch*, or with a second finger | Arrows in the motion card, Shift rolls |
 
-- **On a phone** the whole controller fits the screen, and a finger beside a small key
-  means that key. Keep held lets one hand hold a button and press another. Turned
-  sideways, it stays in view beside the page, and several fingers play at once.
-- **Tap a modifier** and watch the bar: the window for a double tap runs down
-  while you can still use it. The page starts at an eighth of full speed, which
-  slows the layout and its timers together; the slider's right end is full speed.
-  Times are the layout's own at any speed. Pause, Step and Replay go through it
-  moment by moment.
-- **Pointer** is what a press does. *Touch* rests a thumb on a stick or pad without
-  pressing it: tap twice, hold, drag, or right-click to leave it there. The rest still presses.
+- **On a phone** a finger beside a small key means that key, and Keep held lets one hand hold
+  a button and press another. Turned sideways, several fingers play at once.
+- **Tap a modifier** and watch the bar: the window for a double tap runs down while you can
+  still use it. The page starts at an eighth of full speed, which slows the layout and its
+  timers together. Pause, Step and Replay go through it moment by moment.
+- **New trackpads** is another drawing of the pads, to try: one face for *Click*, one for *Touch*.
 - **Watch a gesture** plays a layer from start to end and lets go, with every way out in red.
   *Temporary cursor gyro* does one tilt twice: freely, and then in steps.
 - **Gyro**: the drawing turns with every tilt. The motion card says how far, how fast, and how to aim.
@@ -125,12 +124,13 @@ any blocked request. Its parts run in parallel browsers (`--part`, `--jobs`):
 | Part | Checks |
 |---|---|
 | `truth` | Every word on the drawing, in every state of every layout. Faults planted on the page must be reported. |
-| `presses`, `pads` | A click on each word in the main layers, or a swipe for those on a pad, sends what the word says; a tap is no swipe, and a double tap and a circle scroll |
+| `presses`, `pads` | A click on each word in the main layers, or a swipe for those on a pad, sends what the word says; a tap or a click is no swipe, and a double tap and a circle scroll |
 | `fit` | All of each controller is in view in windows of any size, and again when the window changes |
 | `look` | Controls stand where they do on the real controllers; nothing overlaps, clips, is too small or too faint, and names keep clear of every key and edge, at four window sizes and in a wide font too |
+| `faces`, `faces-…` | The new trackpads: every word on both faces, every press and swipe, their looks |
 | `upright`, `sideways`, `tablet` | The same on small and large phones and tablets, where every control is also big enough for a finger |
 | `touch` | Real touches: beside a key, thumbs, a kept button, two at once, turning the phone; the drawing never moves under a finger |
-| `page`, `layers` | Mouse, keys, speed, size, timing, pause and replay, lookup, downloads, every layer and gesture, touching, tilting |
+| `page`, `layers` | Mouse, keys, speed, size, timing, pause and replay, lookup, downloads, every layer and gesture, touching, aiming, tilting |
 | `scenes` and `scenes-…` | Every gesture line by line, its outlines against the simulator's ways out, and its room at every size |
 | `policy`, `hid` | What the page may not do; a controller over WebHID with made-up reports, its sticks a hair off their middle |
 

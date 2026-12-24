@@ -27,6 +27,13 @@ export function mark(node, name, value) {
 }
 /** Whether a button that stays in is in. */
 export const press = (node, on) => mark(node, 'aria-pressed', on ? 'true' : 'false');
+/** What the visitor chose on another visit, and how to keep that. A browser can refuse to: then it is for this visit. */
+export function remembered(name) {
+  try { return localStorage.getItem(name); } catch { return null; }
+}
+export function remember(name, value) {
+  try { localStorage.setItem(name, value); } catch { /* As above. */ }
+}
 /** Follow each finger from where it lands until it leaves. `start` gives what to remember of it, or nothing to let it be. */
 export function follow(node, start, move, end) {
   const down = new Map();

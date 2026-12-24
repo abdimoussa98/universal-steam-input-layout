@@ -1,12 +1,16 @@
-// What the mouse or a finger does on the drawing: press what is under it, only touch it as a thumb would, or take hold of
-// the controller and tilt it.
+// What the mouse or a finger does on the drawing: press what is under it with force, or only touch it as a thumb would.
+// Either way the body in between is there to take hold of the controller and tilt it.
+import {ownerOf} from './controller.js';
 import {mark, press, touch} from './dom.js';
 
 const finger = touch.matches;
+// On a phone each is one line, so that the drawing stays where it is.
 const told = {
-  click: () => finger ? 'Tap or hold a control. Drag a stick. Swipe or tap a pad.' : 'Click a control; right-click keeps it held. Drag a stick or the body. Swipe a pad, or click its keys.',
-  touch: feel => `${feel} the pointer without being pressed: tap twice, hold or drag. ${finger ? 'Buttons still press.' : 'Right-click leaves the thumb there.'}`,
-  tilt: () => `Drag to tilt the controller${finger ? '' : ', and hold Shift to roll it'}.`,
+  click: () => finger ? 'Tap or hold a control. Drag a stick.' : 'Click a control; right-click keeps it held. Drag a stick, or drag the body to tilt. Choose Touch to swipe a pad.',
+  touch: sticks => {
+    if (!sticks) return finger ? 'Swipe the touchpad. Sticks feel no touch.' : 'Swipe the touchpad, or rest on it. The sticks of an Edge feel no touch.';
+    return finger ? 'Swipe a pad. Double tap a stick to aim.' : 'Swipe a pad, or tap twice and circle. Double tap a stick for the gyro, then drag the body to aim.';
+  },
 };
 export class Pointer {
   constructor(find, changed) {
@@ -27,7 +31,14 @@ export class Pointer {
     for (const [id, {node}] of controller.parts) if (node.matches('.stick,.surface')) mark(node, 'data-feels', this.feels.has(id));
   }
   /** Whether a press on this only touches it now. */
-  touches(source) { return this.mode === 'touch' && this.feels.has(source); }
+  touches(surface) { return this.mode === 'touch' && this.feels.has(surface); }
+  /** Whether a press here takes hold of the controller. A mouse can do that by the body, and by a stick that it only
+   *  touches. A finger on the body scrolls the page instead, unless another is on the controller or it is to touch. */
+  grips(event) {
+    const on = ownerOf(event.target), first = event.pointerType === 'touch' ? event.isPrimary : event.touches?.length === 1;
+    if (on) return /stick$/.test(on.surface) && this.touches(on.surface);
+    return Boolean(event.target.closest('.controller')) && (!first || this.mode === 'touch' && !event.target.matches('.controller'));
+  }
   /** What to do with it, in a line. */
-  get hint() { return told[this.mode](this.feels.has('joystick') ? 'Sticks and pads feel' : 'The touchpad feels'); }
+  get hint() { return told[this.mode](this.feels.has('joystick')); }
 }

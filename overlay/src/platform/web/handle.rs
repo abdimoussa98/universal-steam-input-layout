@@ -123,15 +123,14 @@ impl WebHandle {
     pub fn latch(&self, control: &str) {
         self.now().latch(control);
     }
+    pub fn untouch(&self, source: &str, hand: &str) {
+        self.now().untouch(source, hand);
+    }
     pub fn park(&self, source: &str, x: f64, y: f64) {
         self.now().park(source, [x, y]);
     }
     pub fn goto(&self, layer: &str) {
         self.now().goto(layer);
-    }
-    /// Press a pad at one place, for a moment.
-    pub fn tap(&self, source: &str, x: f64, y: f64) {
-        self.now().tap(source, [x, y]);
     }
     pub fn click(&self, control: &str) {
         self.now().click(control);

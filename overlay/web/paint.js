@@ -45,28 +45,20 @@ function paintStick(part, {ways, whole, rings, layer}, base) {
 }
 /** What touching or swiping a pad does, in plain words, and what pressing it does, on keys. */
 function paintPad(part, {touch, swipe, circle, centre, ring, inner, outer, touch_layer, press_layer}, base) {
-  const swipes = swipe.some(Boolean), all = [...ring, centre], one = same(all);
-  const words = [...swipe.map(does => does?.cap ?? ''), ''], keys = all.map(does => does && !(one && does !== centre) ? does.cap : '');
-  const keyed = keys.some(Boolean), hint = keyed || touch ? '' : swipes ? 'swipe' : 'nothing';
-  // The middle is where the keys are. What a touch does goes over them.
-  words[keyed ? 0 : 4] ||= touch?.cap ?? hint;
-  if (circle) words[2] = 'Scroll';
-  part.write(words, keys, swipes, circle);
+  const swipes = swipe.some(Boolean), all = [...ring, centre], one = same(all), cap = does => does?.cap ?? '';
+  part.write({touch: cap(touch), swipe: swipe.map(cap), circle, keys: all.map(does => one && does !== centre ? '' : cap(does))});
   // How far out the middle ends and the four ways begin, from 0 to 1. Past that it is all middle.
   part.reach = one || !ring.some(Boolean) ? 2 : inner || outer;
   part.swipes = swipes;
-  part.slides = Boolean(swipes || touch || circle);
-  mark(part.words[4], 'data-hint', Boolean(hint));
   mark(part.node, 'data-tone', tone([touch, swipe, circle], [base.touch, base.swipe, base.circle], touch_layer));
   mark(part.press.node, 'data-tone', tone([centre, ring], [base.centre, base.ring], press_layer));
   part.circle = circle;
-  mark(part.press.node, 'hidden', !keyed);
   mark(part.node, 'aria-label', `${part.title}, touched: ${list([touch?.text, circle && 'after a tap, touched again at the top or bottom, scroll in a circle', swipes && `swipe ${each(swipe)}`]) || 'nothing'}`);
   mark(part.press.node, 'aria-label', `${part.title}, pressed: ${one ? say(centre) : list([`middle ${say(centre)}`, ring.some(Boolean) && each(ring)])}`);
 }
 
-/** What is held, where the thumbs are, and how far each timer has run. */
-export function paintState(controller, view) {
+/** What is held, where the thumbs are, and how far each timer has run. `mode` is what the pointer does. */
+export function paintState(controller, view, mode) {
   const held = new Set(view.held), kept = new Set(view.latched), parked = new Set(view.parked);
   const due = new Map();
   for (const timer of view.timers) for (const control of timer.controls) {
@@ -94,6 +86,7 @@ export function paintState(controller, view) {
     const open = part.circle && timer?.kind === 'window';
     mark(part.node, 'data-open', open);
     for (const i of [0, 2]) mark(part.zones[i], 'data-open', open);
+    part.turn(view.surfaces[source] ?? {}, mode, open);
   }
 }
 /** Give what shows a timer away from its control the colour it has there: the control's own while that is held, and after

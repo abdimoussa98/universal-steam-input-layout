@@ -187,10 +187,23 @@ fn pressing_and_swiping_a_pad_does_what_its_labels_say() {
                 let says = sends(does.as_ref()).unwrap_or_default();
                 assert_eq!(typed, says, "{source}: {}", table.place());
             }
+            // A thumb that lets go of a click where it pressed has swiped nothing.
+            if label.swipe.iter().any(Option::is_some) {
+                let mark = table.mark();
+                table.play.thumb(source, "mouse", [0., 0.86], true);
+                table.wait(64);
+                table.play.let_go("mouse");
+                let typed = table.wait(900).typed(mark);
+                let swiped = label.swipe.iter().filter_map(|does| sends(does.as_ref()));
+                let slipped = swiped.filter(|says| typed.contains(says)).count();
+                assert_eq!(slipped, 0, "{source} {typed:?}: {}", table.place());
+            }
             if let Some(says) = sends(label.ring[2].as_ref()) {
                 let mark = table.mark();
-                table.play.tap(source, [0., 0.86]);
-                let typed = table.finish().typed(mark);
+                table.play.thumb(source, "mouse", [0., 0.86], true);
+                table.wait(64);
+                table.play.let_go("mouse");
+                let typed = table.wait(900).typed(mark);
                 assert!(typed.contains(&says), "{source}: {}", table.place());
             }
             for (way, does) in label.swipe.iter().enumerate() {

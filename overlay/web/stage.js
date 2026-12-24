@@ -1,5 +1,5 @@
 // How the drawing sits on the screen: all of it, as large as there is room for, with words large enough to read.
-import {glide, mark, press, put} from './dom.js';
+import {glide, mark, press, put, remember, remembered} from './dom.js';
 
 // The smallest letters on a control, in units of the drawing, and how large they should come out, in pixels.
 const [SMALLEST, READABLE] = [11.6, 9.4];
@@ -38,9 +38,7 @@ export class Size {
   constructor(find, stage, changed) {
     Object.assign(this, {slider: find('size'), shown: find('size-now'), stage: stage.node, changed});
     this.slider.addEventListener('input', () => this.set(this.slider.value));
-    let last;
-    try { last = localStorage.getItem('controller-size'); } catch { /* A browser can refuse to keep things. */ }
-    this.set(last ?? 100);
+    this.set(remembered('controller-size') ?? 100);
   }
   set(percent) {
     const {stage} = this;
@@ -50,11 +48,24 @@ export class Size {
     stage.style.setProperty('--size', value / 100);
     mark(stage, 'data-large', value > 100);
     put(this.shown, `${value}%`);
-    try { localStorage.setItem('controller-size', value); } catch { /* Then it is for this visit. */ }
+    remember('controller-size', value);
     // What was in the middle stays there.
     const [left, top] = [middle[0] * stage.scrollWidth - stage.clientWidth / 2, middle[1] * stage.scrollHeight - stage.clientHeight / 2];
     stage.scrollTo({left, top, behavior: 'instant'});
     this.changed();
+  }
+}
+/** The button for the other drawing of the trackpads, see `FacePad`, which is there to be tried. */
+export class Faces {
+  constructor(find, changed) {
+    this.button = find('faces');
+    this.set(remembered('new-trackpads') === 'yes');
+    this.button.addEventListener('click', () => { this.set(!this.on); changed(); });
+  }
+  set(on) {
+    this.on = on;
+    press(this.button, on);
+    remember('new-trackpads', on ? 'yes' : 'no');
   }
 }
 /** The button that keeps the next control held, for a hand with no right mouse button. */

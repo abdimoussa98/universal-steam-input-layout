@@ -39,21 +39,30 @@ export class Pad {
     this.node.append(...this.lines, this.ghost, this.thumb);
     this.press = {node: keys, title: this.title, chips: this.keys.map(key => key.node)};
   }
-  /** What touching and pressing do, up, right, down, left and in the middle. A `round` pad scrolls in a circle after a tap. */
-  write(touched, pressed, swipes, round) {
-    touched.forEach((word, i) => this.frame(i, word, swipes, round && i === 2));
-    if (pressed.slice(0, 4).some(Boolean)) this.cross(pressed, !this.flat && (touched[1] || touched[3]));
-    else this.single(pressed[4]);
+  /** What a thumb does that rests there, or swipes up, right, down and left, or after a tap goes round in a circle, and
+   *  what the keys do, up, right, down, left and in the middle. */
+  write({touch, swipe, circle, keys}) {
+    const swipes = swipe.some(Boolean), keyed = keys.some(Boolean), words = [...swipe, ''], hint = keyed || touch ? '' : swipes ? 'swipe' : 'nothing';
+    // The middle is where the keys are. What a touch does goes over them.
+    words[keyed ? 0 : 4] ||= touch || hint;
+    if (circle) words[2] = 'Scroll';
+    words.forEach((word, i) => this.frame(i, word, swipes, circle && i === 2));
+    mark(this.words[4], 'data-hint', Boolean(hint));
+    mark(this.press.node, 'hidden', !keyed);
+    if (keys.slice(0, 4).some(Boolean)) this.cross(keys, !this.flat && (words[1] || words[3]));
+    else this.single(keys[4]);
   }
+  /** Both what touching and what pressing does is always up. */
+  turn() {}
   /** Whether a word fits beside the keys as it is. Else it is turned, to stand along its side. */
   get flat() { return this.wide > this.half[1] * 1.4; }
-  /** A word on its side of the frame, with a sign for how the thumb goes, and for `round` that a tap comes first. */
-  frame(i, word, swipes, round) {
+  /** A word on its side of the frame, `air` from the edge, with a sign for how the thumb goes, and for `round` that a tap comes first. */
+  frame(i, word, swipes, round, air = 14) {
     const {size, wide: x, half: [, y]} = this, [dx, dy] = ways[i] ?? [0, 0], turned = dx && !this.flat;
     const sign = word && i < 4 && (swipes || round) ? size(round ? 17 : 14.5) : 0, before = round ? width(AGAIN, size(NOTE), 550) : 0, space = round ? size(8) : 0;
     const room = (dx ? (turned ? y : x / 3) * 1.6 : x * 1.82) - sign - space, wants = width(word, size(WORD), 600), share = Math.min(1, room / (wants + before));
     const long = wants * share, note = before * share + space, all = note + sign + long;
-    const middle = dx && !turned ? [dx * (x - size(9) - all / 2), 0] : [dx * (x - size(14)), dy * (y - size(14))];
+    const middle = dx && !turned ? [dx * (x - size(9) - all / 2), 0] : [dx * (x - size(air)), dy * (y - size(air))];
     // Along the side, from the left or, turned, from the bottom on the left and from the top on the right.
     const put = (node, along) => mark(node, 'transform', turned ? `translate(${xy(middle[0], middle[1] + dx * along)}) rotate(${90 * dx})` : `translate(${xy(middle[0] + along, middle[1])})`);
     const back = i === 1 ? -1 : 1; // on the right the sign comes last

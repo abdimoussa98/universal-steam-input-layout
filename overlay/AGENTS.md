@@ -27,8 +27,10 @@ visible behavior when reorganizing code. Keep unrelated layout files untouched.
   drawn (`whole`, or only the `controls` without the grips). `stage.js` measures how
   large that came out, never the window, and makes the words larger on a small drawing,
   up to `most` in `art.js`. Hover rules stay inside `@media (hover:hover)`.
-- `pointer.js` says what a press on the drawing does: click, touch or tilt. Which sticks
-  and pads feel a touch comes with the layout. Anything new to press has to answer to all three.
+- `pointer.js` says what a press on a stick or pad is for: to click or to touch, never both.
+  What feels a touch comes with the layout. Anything new to press has to answer to each.
+- `FacePad` in `faces.js` is on trial beside `Pad`. Whichever is dropped, its file, the button
+  `#faces` and the `faces` parts of the suite go with it.
 - Preserve the existing public API during refactors. Do not add blanket lint
   allowances or raise thresholds to pass. A necessary compatibility exception
   must use a narrowly scoped `#[expect(..., reason = "...")]`. The existing
