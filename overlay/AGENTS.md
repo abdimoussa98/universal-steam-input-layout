@@ -44,6 +44,8 @@ On Windows or macOS, also run strict Clippy and tests with `--features desktop`.
 For viewer/input/rendering changes, build with `python3 overlay/scripts/build_web.py`,
 run `wasm-pack test --headless --chrome overlay --no-default-features`, then
 `python3 overlay/scripts/browser_smoke.py --bundle overlay/dist --webhid`.
+The library's tests share 20 seconds in the browser, on a machine half as fast as
+yours: keep a broad search native only, with a plain `#[test]`.
 Companion tests and browser checks need loopback networking. Browser checks need
 matching Chrome/ChromeDriver; the smoke script accepts explicit executable paths.
 

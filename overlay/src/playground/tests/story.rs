@@ -117,7 +117,7 @@ const TOLD: [(&str, &[&str]); 11] = [
         &["{pad} | held | Enter", "{pad} | held | Tab"],
     ),
 ];
-#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+// Native only: all of these tests together have 20 seconds in a browser. The browser suite plays each gesture too.
 #[test]
 fn each_gesture_is_told_in_a_few_rows_on_every_layout() {
     for layout in 0..Playground::new().catalog.len() {
@@ -210,7 +210,7 @@ fn one_menu_button_is_not_taken_for_the_other() {
 }
 /// Presses, touches and presses of the pads in no order at all: every output is told once, by the act of a control that
 /// caused it, and what is said to be on or down is.
-#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+// Native only, as above.
 #[test]
 fn random_play_is_told_in_full() {
     let mut seed = 7_u64;
@@ -218,9 +218,7 @@ fn random_play_is_told_in_full() {
         seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
         (seed >> 33) as usize % most
     };
-    // A browser gives a test less time.
-    let rounds = if cfg!(target_arch = "wasm32") { 6 } else { 18 };
-    for round in 0..rounds {
+    for round in 0..18 {
         let mut play = Playground::new();
         play.scale(1);
         play.choose(round % 6);
