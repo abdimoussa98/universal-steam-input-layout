@@ -296,9 +296,9 @@ def pads(browser):
             browser.run('await demoPage.frames(3)')
             assert tapped(browser) == [], f'a tap on {pad} typed {tapped(browser)}'
             before = browser.js('return [scrollX, scrollY]')
-            for _ in range(3):  # Two fingers go on for a while: that is one swipe.
-                wheel(browser, pad, toward)
-            browser.wait(lambda: tapped(browser) == [want], f'two fingers over {pad} going {way} send {want}, not {tapped(browser)}')
+            # Two fingers go on for a while: that is one swipe, and another only where a slow machine let them rest on the way.
+            swipes = wheel(browser, pad, toward, times=3)
+            browser.wait(lambda: tapped(browser) == [want] * swipes, f'two fingers over {pad} going {way} send {want} {swipes} times, not {tapped(browser)}')
             assert browser.js('return [scrollX, scrollY]') == before, 'the page stays where it is'
             fresh(browser)
             browser.js('demoPage.find(arguments[0]).focus()', pad)
@@ -330,11 +330,21 @@ def tapped(browser):
     return [e['detail'] for e in engine(browser, 'output', 'events') if e['kind'] in ('down', 'tap')]
 
 
-def wheel(browser, target, way):
-    """Two fingers moving that way. A Mac's page follows them, so it is told to scroll the other way."""
-    (x, y), mac = browser.js('return [demoPage.at(arguments[0], .15, .3), navigator.platform.startsWith("Mac")]', target)
+REST = 160  # `pause` in hands.js: two fingers that lie still for longer, in milliseconds, begin another swipe.
+
+
+def wheel(browser, target, way, times=1):
+    """Two fingers moving that way, a few times on end. Returns how many swipes that was, by the browser's own clock.
+    A Mac's page follows the fingers, so it is told to scroll the other way."""
+    (x, y), mac = browser.js("""window.wheeled = [];
+      window.wheeling ??= addEventListener('wheel', event => wheeled.push(event.timeStamp), {capture: true, passive: true}) ?? true;
+      return [demoPage.at(arguments[0], .15, .3), navigator.platform.startsWith("Mac")]""", target)
     dx, dy = [n * (-60 if mac else 60) for n in way]
-    browser.cdp('Input.dispatchMouseEvent', {'type': 'mouseWheel', 'x': x, 'y': y, 'deltaX': dx, 'deltaY': dy})
+    for _ in range(times):
+        browser.cdp('Input.dispatchMouseEvent', {'type': 'mouseWheel', 'x': x, 'y': y, 'deltaX': dx, 'deltaY': dy})
+    browser.wait(lambda: browser.js('return wheeled.length') == times, 'the page is told of every movement')
+    at = browser.js('return wheeled')
+    return 1 + sum(after - before > REST for before, after in zip(at, at[1:]))
 
 
 # Looks at the words that rise from the controls, at every frame. One from a bumper, a trigger or a pad covers nothing written.
