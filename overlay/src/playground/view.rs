@@ -88,7 +88,8 @@ impl Playground {
 fn surfaces(engine: &Engine) -> Value {
     let surface = |(source, s): (&String, &crate::demo::Surface)| {
         let value = json!({"x": s.position[0], "y": s.position[1], "touching": s.touching, "click": s.click,
-            "from": s.origin, "swiped": s.swiped, "rolling": s.glide.rolling});
+            "from": s.origin, "swiped": s.swiped, "rolling": s.glide.rolling,
+            "circling": s.touching && engine.effective(source).0 == "scrollwheel"});
         (source.clone(), value)
     };
     engine

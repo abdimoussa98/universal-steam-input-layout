@@ -218,3 +218,31 @@ fn a_layer_that_takes_itself_off_flickers_and_stops_nothing() {
         assert_eq!(t.0.stack_titles(), ["Base"]);
     }
 }
+/// The window after a tap asks for the top or bottom of the pad, so the tap before it is often there as well. Lifting it is
+/// no move to the middle, which would close the window (the reviewed scenarios' `lift` lets go of the edge first).
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[test]
+fn a_double_tap_near_the_edge_of_the_right_pad_scrolls_in_a_circle() {
+    let pad = "right_trackpad";
+    for mut t in Thumbs::every().filter(|t| t.0.layout.controller != "dse") {
+        for (first, second, scrolls) in [
+            (0., -0.85, true),
+            (-0.85, -0.85, true),
+            (0.95, 0.95, true),
+            (0.95, -0.7, true),
+            (-0.85, 0., false),
+        ] {
+            t.put(pad, [0., first]).wait(60);
+            t.surface(pad, [0., first], false, false).wait(60);
+            assert!(t.has("RTP: Double Tap"), "a tap at {first}");
+            t.put(pad, [0., second]).wait(20);
+            assert_eq!(
+                t.has("RTP: Circular Scroll"),
+                scrolls,
+                "{first} then {second}"
+            );
+            t.surface(pad, [0., second], false, false).wait(600);
+            assert_eq!(t.0.stack.len(), 1);
+        }
+    }
+}

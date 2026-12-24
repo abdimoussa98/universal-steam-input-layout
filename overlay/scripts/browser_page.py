@@ -242,7 +242,7 @@ def slow(browser):
           demoClock.begin(delay);
           try {
             const go = async (wait, type, x, y) => { demoClock.advance(wait * scale); page.point(type, page.at('pad:right_trackpad', x, y)); await page.frames(2); };
-            await go(30, 'pointerdown', 0, -.15); await go(60, 'pointerup', 0, -.15); await go(50, 'pointerdown', 0, -.8);
+            await go(30, 'pointerdown', 0, -.8); await go(60, 'pointerup', 0, -.8); await go(50, 'pointerdown', 0, -.8);
             for (let i = 1; i < 10; i++) await go(30, 'pointermove', .8 * Math.sin(i * Math.PI / 6), -.8 * Math.cos(i * Math.PI / 6));
             await go(30, 'pointerup', -.8, 0); await page.settle(500 * scale);
             return page.engine();
@@ -352,6 +352,59 @@ def pads(browser):
     choose(browser, 'ibex', 'default')
     fresh(browser)
     print(f'PASS: {count} swipes send their word once by finger, trackpad and arrow key and light their way, and a tap types nothing', flush=True)
+
+
+def double_tap(browser):
+    """Two taps on the words that say so, or anywhere at the pad's top or bottom, and then a circle: that scrolls. The pad
+    shows where the second touch counts, for as long as it does, and what to go round. In the middle it does nothing."""
+    count = 0
+    for controller in ('ibex', 'neptune'):
+        choose(browser, controller, 'default')
+        for scale, pointer in ((1, 'mouse'), (8, 'touch'), (64, 'mouse')):
+            for y in (.84, -.84, .95, -.72, 0):
+                seen = browser.run(CLOCKED % """
+                  const [scale, pointerType, far] = args, name = 'pad:right_trackpad', pad = demoPage.find(name);
+                  const shown = () => (document.getAnimations().forEach(motion => motion.finish()), {open: [...pad.querySelectorAll('.zone')].map(zone => zone.hasAttribute('data-open')), timed: getComputedStyle(pad.querySelector(':scope > .timer')).visibility === 'visible',
+                    track: getComputedStyle(pad.querySelector('.orbit')).opacity > 0, wheel: demoPage.engine().output.wheel, stack: demoPage.engine().stack.length});
+                  const go = async (type, x, y, wait) => { demoPage.point(type, demoPage.at(name, x, y), 0, {pointerType, ...(type === 'pointerdown' ? {} : {target: pad})}); await demoPage.settle(wait * scale); };
+                  demoPage.find('#reset').click(); demoPage.speed(scale); await demoPage.settle(50 * scale);
+                  await go('pointerdown', -.3, far || -.7, 60); await go('pointerup', -.3, far || -.7, 60);
+                  const between = shown();
+                  // In the middle are keys, for a click. What is touched there is the pad beside them.
+                  await go('pointerdown', far ? -.3 : .3, far || .4, 20);
+                  const after = shown(), start = Math.atan2(far, -.3);
+                  for (let i = 1; far && i < 12; i++) await go('pointermove', .85 * Math.cos(start + i * Math.PI / 8), .85 * Math.sin(start + i * Math.PI / 8), 16);
+                  const turned = shown();
+                  await go('pointerup', 0, 0, 600);
+                  return [between, after, turned, shown()];""", scale, pointer, y)
+                between, after, turned, end = seen
+                assert between['open'] == [True, False, True, False, False] and between['timed'] and not between['track'], (controller, scale, y, 'after one tap', between)
+                assert after['track'] == bool(y) and not (y and any(after['open'])), (controller, scale, y, 'at the second', after)
+                assert (turned['wheel'] > 5) == bool(y) and end['stack'] == 1 and not end['track'], (controller, scale, y, turned, end)
+                count += 1
+    choose(browser, 'ibex', 'default')
+    fresh(browser)
+    print(f'PASS: a double tap at the top or bottom of the right pad and a circle scroll, {count} times by mouse and finger at three speeds, and the pad shows where', flush=True)
+
+
+def rings(browser):
+    """What parts a stick's four keys is as wide all the way, and stays when the mouse is over the stick."""
+    choose(browser, 'ibex', 'default')
+    for controller in ('ibex', 'neptune', 'dse'):
+        choose(browser, controller, 'default')
+        for away in (True, False):
+            x, y = (2, 2) if away else browser.js("return demoPage.at('stick:joystick', .6, -.6)")
+            browser.cdp('Input.dispatchMouseEvent', {'type': 'mouseMoved', 'x': x, 'y': y})
+            browser.run('await new Promise(done => setTimeout(done, 200))')
+            seen = browser.js("""const stick = demoPage.find('stick:joystick'), light = node => Math.max(...getComputedStyle(node).fill.match(/[\\d.]+/g).slice(0, 3).map(Number));
+              const quarters = [...stick.querySelectorAll('.quarter')], corners = quarters.map(node => node.getAttribute('d').match(/-?[\\d.]+/g).map(Number)).map(n => [[n[0], n[1]], [n[7], n[8]], [n[9], n[10]], [n[16], n[17]]]);
+              const apart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+              return {gaps: corners.flatMap(([, farEnd, nearEnd], i) => { const [farStart,,, nearStart] = corners[(i + 1) % 4]; return [apart(farEnd, farStart), apart(nearEnd, nearStart)]; }),
+                over: stick.matches(':hover'), lights: quarters.map(node => light(node) - light(stick.querySelector('.well')))}""")
+            assert seen['over'] != away and min(seen['lights']) >= 14, (controller, away, seen)
+            assert max(seen['gaps']) - min(seen['gaps']) < .3 and min(seen['gaps']) > 2.5, (controller, seen)
+    choose(browser, 'ibex', 'default')
+    print("PASS: the lines between a stick's four keys are even, and stay when the mouse is over them", flush=True)
 
 
 def slide(browser, target, way, stay, y=0):

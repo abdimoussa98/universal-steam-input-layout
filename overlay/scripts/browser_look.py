@@ -139,15 +139,21 @@ LOOK = '''
     else if (stick) {
       const [ring, cap] = ['.well', '.click > .face'].map(part => stick.querySelector(part).getBBox().width / 2);
       gap = Math.min(ring - Math.hypot(Math.max(-left, right), Math.max(-top, bottom)), from(0, 0) - cap);
+      // A word that goes round with the ring is measured letter by letter, at its foot and at its top.
+      if (node.matches('.bow')) {
+        const feet = Array.from({length: node.getNumberOfChars()}, (_, i) => [node.getStartPositionOfChar(i), node.getEndPositionOfChar(i)]).flat().map(({x, y}) => Math.hypot(x, y));
+        gap = Math.min(ring - Math.max(...feet) - size * .74, Math.min(...feet) - cap);
+      }
     }
     if (gap < size * (wide ? .18 : .25)) wrong.push(`"${node.textContent}" is ${gap.toFixed(1)} from the edge of its key, and ${size} high`);
   }
   // On a pad: words, keys and arrows, each clear of the others and inside its edge.
   for (const pad of svg.querySelectorAll('[data-pad]')) {
-    const edge = pad.querySelector('.face').getBBox(), things = [...pad.querySelectorAll(':scope > .way, :scope > .chevron, .chip > path')].filter(node => node.checkVisibility() && node.getBBox().width);
+    const edge = pad.querySelector('.face').getBBox(), things = [...pad.querySelectorAll(':scope > :is(.way, .name, .chevron), .chip > path')].filter(node => node.getBoundingClientRect().width);
     const boxes = things.map(node => {
-      const {x, y, width, height} = node.getBBox(), {e = 0, f = 0} = node.transform.baseVal.consolidate()?.matrix ?? {}, trim = node.matches('text') ? height * .22 : 0;
-      return {what: node.textContent || node.parentNode.textContent || 'an arrow', x: x + e, y: y + f + trim, right: x + e + width, bottom: y + f + height - trim};
+      const {x, y, width, height} = node.getBBox(), trim = node.matches('text') ? height * .22 : 0, turn = new DOMMatrix(getComputedStyle(node).transform);
+      const [one, other] = [[x, y + trim], [x + width, y + height - trim]].map(at => new DOMPoint(...at).matrixTransform(turn));
+      return {what: node.textContent || node.parentNode.textContent || 'an arrow', x: Math.min(one.x, other.x), y: Math.min(one.y, other.y), right: Math.max(one.x, other.x), bottom: Math.max(one.y, other.y)};
     });
     boxes.forEach((a, i) => {
       if (a.x < edge.x + 3 || a.y < edge.y + 3 || a.right > edge.x + edge.width - 3 || a.bottom > edge.y + edge.height - 3) wrong.push(`${a.what} leaves its pad`);

@@ -106,6 +106,11 @@ impl Engine {
         if pad && (old.touching && !touching || old.click && !click) {
             self.leave_directions(source);
         }
+        // A thumb that lifts is gone from the edge before its touch ends, as the reviewed scenarios' `lift` has it. It didn't
+        // come to the middle, which is what leaving the edge says to a window that the lift opens.
+        if pad && !touching {
+            self.clear_surface_edges(source);
+        }
         // Position is available before touch/click changes expose new bindings.
         if touching || !pad {
             self.surface_edge(source);
@@ -139,9 +144,6 @@ impl Engine {
         self.glide_contact(source, &mode, &old);
         if let Some(surface) = self.surfaces.get_mut(source) {
             surface.mode = mode;
-        }
-        if !touching && pad {
-            self.clear_surface_edges(source);
         }
     }
     /// A pad's touch is also a switch input, which Base uses to mode-shift the D-pad and face buttons. The

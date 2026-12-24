@@ -31,11 +31,19 @@ export function chevron(way, size) {
   const [dx, dy] = ways[way], [a, b] = [size, size / 2];
   return `M${-dy * a - dx * b} ${-dx * a - dy * b}L${dx * b} ${dy * b}L${dy * a - dx * b} ${dx * a - dy * b}`;
 }
-/** The quarter of a ring that lies one way, from `near` to `far` out, with a gap to the next one. */
-export function quarter(way, near, far) {
-  const middle = way * Math.PI / 2 - Math.PI / 2, wide = Math.PI / 4 - 0.05;
-  const at = (r, side) => xy(r * Math.cos(middle + side * wide), r * Math.sin(middle + side * wide));
+/** The quarter of a ring that lies one way, from `near` to `far` out. The `gap` to the next one is as wide all the way. */
+export function quarter(way, near, far, gap) {
+  const middle = way * Math.PI / 2 - Math.PI / 2;
+  const at = (r, side) => {
+    const angle = middle + side * (Math.PI / 4 - Math.asin(gap / 2 / r));
+    return xy(r * Math.cos(angle), r * Math.sin(angle));
+  };
   return `M${at(far, -1)}A${far} ${far} 0 0 1 ${at(far, 1)}L${at(near, 1)}A${near} ${near} 0 0 0 ${at(near, -1)}Z`;
+}
+/** One arm of a cross around a point, from `near` to `far` out and `half` wide to each side. It is open where it meets the middle. */
+export function arm([x, y], way, near, far, half, r) {
+  const [dx, dy] = ways[way], turn = (out, side) => xy(x + dx * out - dy * side, y + dy * out + dx * side);
+  return `M${turn(near, -half)}L${turn(far - r, -half)}Q${turn(far, -half)} ${turn(far, r - half)}L${turn(far, half - r)}Q${turn(far, half)} ${turn(far - r, half)}L${turn(near, half)}`;
 }
 /** An arrow that goes round. */
 export const spin = r => `M${r * 0.7} ${-r * 0.7}A${r} ${r} 0 1 0 ${r} ${r * 0.2}M${r * 0.75} ${-r * 1.5}V${-r * 0.65}H${-r * 0.1}`;
@@ -91,10 +99,9 @@ const dpad = compass.map((name, i) => [`dpad/dpad_${name}`, ways[i]]);
 /** A D-pad in one piece. Each arm runs in to the dimple in the middle, and has a line only round its `outer` edge. */
 function cross([x, y], reach, half) {
   const r = 9, dimple = 8 * Math.SQRT1_2, outer = round(2 * (reach - 2 * r + 1.623 * r));
-  return dpad.map(([id, [dx, dy]]) => {
+  return dpad.map(([id, [dx, dy]], way) => {
     const turn = (u, v) => xy(x + dx * u - dy * v, y + dy * u + dx * v), far = (reach + half) / 2;
-    const path = `M${turn(half, -half)}L${turn(reach - r, -half)}Q${turn(reach, -half)} ${turn(reach, r - half)}L${turn(reach, half - r)}Q${turn(reach, half)} ${turn(reach - r, half)}`
-      + `L${turn(half, half)}L${turn(dimple, dimple)}Q${turn(dimple * 1.6, 0)} ${turn(dimple, -dimple)}Z`;
+    const path = `${arm([x, y], way, half, reach, half, r)}L${turn(dimple, dimple)}Q${turn(dimple * 1.6, 0)} ${turn(dimple, -dimple)}Z`;
     return {id, kind: 'arm', path, outer, key: {at: [x + dx * far, y + dy * far], w: 2 * half - 8}};
   });
 }

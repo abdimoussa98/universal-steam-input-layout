@@ -34,7 +34,7 @@ Start it with `python3 overlay/scripts/serve_web.py --open` (see
 | Press | Click, or hold | Space or Enter |
 | Keep a button held | Right-click, or **Keep held** and then the button; again lets go | Shift + Space |
 | Lean a stick | Drag it; right-click leaves it there | Arrows |
-| Touch a pad, swipe it | Drag on it, or swipe over it with two fingers on a laptop | Arrows |
+| Touch a pad, swipe it | Drag on it, or swipe over it with two fingers on a laptop. To scroll with the right pad, tap its top or bottom twice, hold, and go round | Arrows |
 | Press a pad | Click one of its keys, or right-click where the thumb would be | Arrows, Space |
 | Tilt the controller | Drag its body, or the pointer's box | Arrows in the pointer's box |
 
@@ -123,7 +123,7 @@ any blocked request. Its parts run in parallel browsers (`--part`, `--jobs`):
 | Part | Checks |
 |---|---|
 | `truth` | Every word on the drawing, in every state of every layout. Faults planted on the page must be reported. |
-| `presses`, `pads` | A click on each word in the main layers, or a swipe for those on a pad, sends what the word says; a tap is no swipe |
+| `presses`, `pads` | A click on each word in the main layers, or a swipe for those on a pad, sends what the word says; a tap is no swipe, and a double tap and a circle scroll |
 | `look` | Controls stand where they do on the real controllers; nothing overlaps, clips, is too small or too faint, at four window sizes and in a wide font too |
 | `upright`, `sideways`, `tablet` | The same on small and large phones and tablets, where every control is also big enough for a finger |
 | `touch` | Real touches: both sides, thumbs, a kept button, two at once, turning the phone; the drawing never moves under a finger |

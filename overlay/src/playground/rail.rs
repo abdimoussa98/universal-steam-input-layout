@@ -93,7 +93,7 @@ fn ways_from(phase: LifecyclePhase, owner: &str) -> &'static [(&'static str, Ges
         None => &[("Let go", Gesture::Release)],
         Some(pad) if window && pad.ends_with("trackpad") => &[
             ("Touch the middle", Gesture::Hold),
-            ("Touch the edge", Gesture::Edge),
+            ("Touch top or bottom", Gesture::Edge),
             ("Wait", Gesture::Wait),
         ],
         Some(_) if window => &[("Touch and stay", Gesture::Hold), ("Wait", Gesture::Wait)],

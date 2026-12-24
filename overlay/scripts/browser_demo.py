@@ -54,7 +54,7 @@ PARTS = {
     'policy': policy,
     'page': each(page.layouts, page.speed, page.timing, page.countdown, page.pace, page.sizing, page.clock, page.slow, page.hands, page.lookup, page.downloads),
     'layers': each(page.layers, page.tilt),
-    'pads': page.pads,
+    'pads': each(page.pads, page.double_tap, page.rings),
     'truth': browser_labels.truth,
     'presses': browser_labels.presses,
     'look': each(browser_look.anatomy, browser_look.steady, browser_look.look, browser_look.steady),   # look leaves the wide font on

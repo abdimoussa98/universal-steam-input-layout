@@ -38,6 +38,11 @@
     const box = node.getBoundingClientRect();
     return [near(box.x + box.width / 2 * (1 + x)), near(box.y + box.height / 2 * (1 + y))];
   };
+  /** Where the letters of a word that goes round a ring stand. */
+  const round = node => Array.from({length: node.getNumberOfChars()}, (_, i) => node.getEndPositionOfChar(i)).map(({x, y}) => {
+    const middle = 1 + .36 * parseFloat(node.getAttribute('font-size')) / Math.hypot(x, y);
+    return onScreen(node, x * middle, y * middle);
+  });
   const shown = node => node.textContent.trim() && node.checkVisibility({opacityProperty: true, visibilityProperty: true});
   /** Every word on the drawing, whose it is, and where it stands on it, from -1 to 1. */
   const words = () => {
@@ -46,7 +51,7 @@
       const box = node.getBoundingClientRect(), {x, y, width, height} = node.getBBox(), [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
       const word = {text: node.textContent, box: [box.x, box.y, box.width, box.height].map(near), owner: owner(node), at: null,
         // Its corners as it stands, tilted with its pad, by the height of its letters rather than its line.
-        corners: [[1, .22], [width - 1, .22], [1, .78], [width - 1, .78], [width / 2, .5]].map(([dx, share]) => onScreen(node, x + dx, y + share * height)),
+        corners: node.matches('.bow') ? round(node) : [[1, .22], [width - 1, .22], [1, .78], [width - 1, .78], [width / 2, .5]].map(([dx, share]) => onScreen(node, x + dx, y + share * height)),
         size: near(parseFloat(getComputedStyle(node).fontSize) * svg.getScreenCTM().a), kind: node.getAttribute('class')};
       if (!word.owner) return word;
       const own = face(node), shape = own.getBBox(), point = new DOMPoint(cx, cy).matrixTransform(own.getScreenCTM().inverse());

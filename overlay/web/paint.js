@@ -39,7 +39,7 @@ function paintStick(part, {ways, whole, rings, layer}, base) {
     // The ring curves in on a long word, which has more room beside the cap.
     label.move(dx * part.gap, dy * (part.gap - (word.length > 2 ? 3 : 0)));
   });
-  part.arrows.forEach((arrow, i) => mark(arrow, 'hidden', !all || i === 2));
+  mark(part.node, 'data-whole', !four);
   part.label(all?.cap ?? '');
   [part.start, part.edge].forEach((circle, i) => mark(circle, 'r', rings[i] * part.ring));
   mark(part.node, 'data-tone', tone([ways, whole], [base.ways, base.whole], layer));
@@ -48,18 +48,22 @@ function paintStick(part, {ways, whole, rings, layer}, base) {
 /** What touching or swiping a pad does, in plain words, and what pressing it does, on keys. */
 function paintPad(part, {touch, swipe, circle, centre, ring, inner, outer, touch_layer, press_layer}, base) {
   const swipes = swipe.some(Boolean), all = [...ring, centre], one = same(all);
-  const words = [...swipe, touch].map(does => does?.cap ?? ''), keys = all.map(does => does && !(one && does !== centre) ? does.cap : '');
-  if (circle) words[0] = 'Scroll';
-  const idle = !words.some(Boolean) && !keys.some(Boolean), hint = idle ? 'nothing' : swipes && !touch ? 'swipe' : '';
-  part.write([...words.slice(0, 4), words[4] || hint], keys, circle);
-  part.split(one || !ring.some(Boolean) ? 2 : inner || outer);
+  const words = [...swipe.map(does => does?.cap ?? ''), ''], keys = all.map(does => does && !(one && does !== centre) ? does.cap : '');
+  const keyed = keys.some(Boolean), hint = keyed || touch ? '' : swipes ? 'swipe' : 'nothing';
+  // The middle is where the keys are. What a touch does goes over them.
+  words[keyed ? 0 : 4] ||= touch?.cap ?? hint;
+  if (circle) words[2] = 'Scroll';
+  part.write(words, keys, swipes, circle);
+  // How far out the middle ends and the four ways begin, from 0 to 1. Past that it is all middle.
+  part.reach = one || !ring.some(Boolean) ? 2 : inner || outer;
   part.swipes = swipes;
   part.slides = Boolean(swipes || touch || circle);
   mark(part.words[4], 'data-hint', Boolean(hint));
   mark(part.node, 'data-tone', tone([touch, swipe, circle], [base.touch, base.swipe, base.circle], touch_layer));
   mark(part.press.node, 'data-tone', tone([centre, ring], [base.centre, base.ring], press_layer));
-  mark(part.press.node, 'hidden', !keys.some(Boolean));
-  mark(part.node, 'aria-label', `${part.title}, touched: ${list([touch?.text, circle && 'scroll in a circle', swipes && `swipe ${each(swipe)}`]) || 'nothing'}`);
+  part.circle = circle;
+  mark(part.press.node, 'hidden', !keyed);
+  mark(part.node, 'aria-label', `${part.title}, touched: ${list([touch?.text, circle && 'after a tap, touched again at the top or bottom, scroll in a circle', swipes && `swipe ${each(swipe)}`]) || 'nothing'}`);
   mark(part.press.node, 'aria-label', `${part.title}, pressed: ${one ? say(centre) : list([`middle ${say(centre)}`, ring.some(Boolean) && each(ring)])}`);
 }
 
@@ -70,6 +74,10 @@ export function paintState(controller, view) {
   for (const timer of view.timers) for (const control of timer.controls) {
     if (!due.has(control) || due.get(control).due > timer.due) due.set(control, timer);
   }
+  const run = (lines, timer) => {
+    for (const line of lines) mark(line, 'stroke-dasharray', timer ? `${Math.max(0, 1 - timer.progress).toFixed(5)} 1` : '0 1');
+    mark(lines[1], 'data-tone', timer?.family);
+  };
   for (const [id, part] of controller.parts) {
     if (!part.timer) continue;
     mark(part.node, 'data-held', held.has(id));
@@ -77,11 +85,18 @@ export function paintState(controller, view) {
     press(part.node, held.has(id));
     const timer = due.get(id);
     mark(part.node, 'data-timed', Boolean(timer));
-    mark(part.timer, 'data-tone', timer?.family);
-    for (const line of part.lines) mark(line, 'stroke-dasharray', timer ? `${Math.max(0, 1 - timer.progress).toFixed(5)} 1` : '0 1');
+    run(part.lines, timer);
   }
   for (const source of Object.keys(controller.art.sticks)) paintLean(controller.parts.get(source), view.surfaces[source], parked.has(source), way => held.has(`${source}/${way}`));
-  for (const source of Object.keys(controller.art.pads)) paintThumb(controller.parts.get(source), view.surfaces[source]);
+  for (const source of Object.keys(controller.art.pads)) {
+    const part = controller.parts.get(source), timer = due.get(`${source}/touch`);
+    paintThumb(part, view.surfaces[source]);
+    run(part.lines, timer);
+    // Where the second touch of a double tap counts, for as long as it does.
+    const open = part.circle && timer?.kind === 'window';
+    mark(part.node, 'data-open', open);
+    for (const i of [0, 2]) mark(part.zones[i], 'data-open', open);
+  }
 }
 /** Give what shows a timer away from its control the colour it has there: the control's own while that is held, and after
  *  that its layer's. */
@@ -106,17 +121,18 @@ function paintLean(part, surface, parked, held) {
 }
 /** The thumb on a pad: how far a swipe has come and which way it went, or which key a press is on. */
 function paintThumb(part, surface) {
-  const {x = 0, y = 0, from = [0, 0], touching, click, swiped} = surface ?? {}, pressed = Boolean(touching && click);
+  const {x = 0, y = 0, from = [0, 0], touching, click, swiped, circling} = surface ?? {}, pressed = Boolean(touching && click);
   const [px, py] = [x * part.half[0], y * part.half[1]], start = from.map((n, i) => n * part.half[i]);
   const way = Math.hypot(x, y) < part.reach ? 4 : wayOf(x, y), swiping = Boolean(touching && part.swipes && !click);
   mark(part.node, 'data-held', Boolean(touching));
+  mark(part.node, 'data-circling', Boolean(circling));
   mark(part.press.node, 'data-held', pressed);
   mark(part.thumb, 'cx', px);
   mark(part.thumb, 'cy', py);
   mark(part.track, 'd', swiping && `M${xy(...start)}L${xy(px, py)}`);
   mark(part.track, 'data-on', swiping && swiped !== null);
   part.words.forEach((word, i) => mark(word, 'data-on', swiping && swiped === i));
-  part.zones.forEach((zone, i) => mark(zone, 'data-on', pressed ? way === i : swiping && swiped === i));
+  part.zones.forEach((zone, i) => mark(zone, 'data-on', pressed ? i === 4 && part.reach > 1 : swiping && swiped === i));
   part.press.chips.forEach((chip, i) => mark(chip, 'data-on', pressed && way === i));
 }
 

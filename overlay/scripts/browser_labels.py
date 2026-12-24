@@ -53,18 +53,19 @@ def expected(controller, state):
         lines += [f"hold {name(does['hold'])}"] if 'hold' in does else ['full pull'] if does.get('full') else []
         words[f'control:{control}'] = lines
     for source, does in state['sticks'].items():
-        words[f'stick:{source}'] = {'down': name(does['whole'])} if 'whole' in does else {way: name(v) for way, v in does.items()}
+        words[f'stick:{source}'] = {'up': name(does['whole'])} if 'whole' in does else {way: name(v) for way, v in does.items()}
     for source, does in state['pads'].items():
         touch = {way: name(does[f'swipe {way}']) for way in WAYS if f'swipe {way}' in does}
-        if 'touch' in does:
-            touch['centre'] = name(does['touch'])
-        elif touch:
-            touch['centre'] = 'swipe'
-        if 'circle' in does:
-            touch['up'] = name(does['circle'])
         press = {way: name(does[f'press {way}']) for way in (*WAYS, 'centre') if f'press {way}' in does}
         if len(press) == 5 and len(set(press.values())) == 1:
             press = {'centre': press['centre']}
+        # The keys stand in the middle, and then the word for a touch over them.
+        if 'touch' in does:
+            touch['up' if press else 'centre'] = name(does['touch'])
+        elif touch and not press:
+            touch['centre'] = 'swipe'
+        if 'circle' in does:
+            touch['down'] = f"double tap and {name(does['circle'])}"
         # Touching and swiping are plain words on the pad, pressing is on keys.
         words[f'pad:{source}'] = touch if touch or press else {'centre': 'nothing'}
         words[f'map:{source}'] = press
@@ -73,7 +74,7 @@ def expected(controller, state):
 
 def place(at):
     x, y = at
-    if max(abs(x), abs(y)) < 0.3:
+    if max(abs(x), abs(y)) < 0.15:
         return 'centre'
     return ('right' if x > 0 else 'left') if abs(x) > abs(y) else ('down' if y > 0 else 'up')
 

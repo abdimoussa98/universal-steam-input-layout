@@ -1,6 +1,6 @@
 // The controller, drawn. Every word on it comes from the running layout, except a control's own name.
-import {h, legend, mark, s} from './dom.js';
-import {box, chevron, circle, compass, controllers, quarter, wayNames, ways} from './art.js';
+import {animate, countdown, h, legend, mark, put, s} from './dom.js';
+import {box, circle, compass, controllers, quarter, wayNames, ways} from './art.js';
 import {Pad} from './pad.js';
 
 /** What on the drawing a node belongs to: a button, a stick, a pad, or the keys on a pad. `id` is its name in `parts`. */
@@ -46,8 +46,7 @@ export class Controller {
   /** A thing a hand can press: its shape, a countdown round its `rim`, and what it says it does. */
   control(id, kind, path, parent, rim = path) {
     const node = s('g', {class: `control ${kind}`, 'data-control': id, tabindex: 0, role: 'button'});
-    const line = kind => s('path', {class: kind, d: rim, pathLength: 1}), lines = [line('rim'), line('timer')];
-    // Under the timer runs a dark rim, which sets it off from the colour of the shape while that is held.
+    const lines = countdown(rim);
     node.append(s('path', {class: 'face', d: path}), ...lines);
     parent.append(node);
     return {node, lines, timer: lines[1], kind};
@@ -78,27 +77,36 @@ export class Controller {
       : `M${x - w} ${y - t - 1}h${1.3 * w}v${1.4 * t}h${-1.3 * w}ZM${x + w} ${y - 1}v${1.4 * t}h${-1.3 * w}`;
     return s('path', {class: 'glyph', d: lines});
   }
-  /** A stick in its well: a quarter of the ring for each way it leans, and a cap to click. */
+  /** A stick in its well, and a cap to click. Its ring has a quarter for each way that is a key, or is all one. */
   stick(source, {at: [x, y], ring, cap, name}) {
     const lean = s('g', {class: 'stick', 'data-stick': source, tabindex: 0, role: 'button', transform: `translate(${x} ${y})`});
     const [start, edge] = [s('circle', {class: 'threshold'}), s('circle', {class: 'threshold'})];
-    const quarters = ways.map((_, i) => s('path', {class: 'quarter', d: quarter(i, cap + 3, ring - 3)}));
+    const gap = (ring + cap) / 2, wide = ring * 0.75;
+    const quarters = ways.map((_, i) => s('path', {class: 'quarter', d: quarter(i, cap + 3, ring - 3, this.size(3.2))}));
+    const band = s('circle', {class: 'band', r: gap, 'stroke-width': ring - cap - 6});
     const top = s('g', {class: 'cap'}), thumb = s('circle', {class: 'thumb', r: this.size(5.5)});
     // The words come last: the thumb goes out under the one it presses.
-    lean.append(s('circle', {class: 'well', r: ring}), ...quarters, start, edge, top, thumb);
-    const gap = (ring + cap) / 2, wide = ring * 0.75;
+    lean.append(s('circle', {class: 'well', r: ring}), ...quarters, band, start, edge, top, thumb);
     const labels = ways.map(([dx, dy]) => legend(lean, [dx * gap, dy * gap], dx ? (ring - cap) * 0.92 : wide, Math.min(this.size(17), (ring - cap) * 0.78), 'way', 650));
-    const arrows = ways.map(([dx, dy], i) => s('path', {class: 'chevron', d: chevron(i, this.size(4.5)), transform: `translate(${dx * gap} ${dy * gap})`}));
-    const label = legend(lean, [0, gap - 1.5], ring * 0.8, Math.min(this.size(13.5), (ring - cap) * 0.58), 'way', 600);
-    lean.append(...arrows);
+    const label = this.bow(lean, `bow-${source}`, gap, Math.min(this.size(14.5), (ring - cap) * 0.56));
     const click = this.control(`${source}/click`, 'click', circle(0, 0, cap), top);
     click.tap = legend(click.node, [0, cap * 0.14], cap * (this.form === 'sideways' ? 1.68 : 1.52), this.size(17), 'tap', 650);
     click.node.append(s('text', {y: -cap * 0.5, class: 'name', 'font-size': this.size(12.8)}, name));
     this.front.append(lean);
     Object.assign(click, {at: [x, y], title: name});
     this.parts.set(`${source}/click`, click);
-    this.parts.set(source, {node: lean, at: [x, y], labels, quarters, arrows, label, gap, start, edge, top, thumb, ring, cap, stick: true, half: [ring, ring], angle: 0,
+    this.parts.set(source, {node: lean, at: [x, y], labels, quarters, label, gap, start, edge, top, thumb, ring, cap, stick: true, half: [ring, ring], angle: 0,
       title: source === 'joystick' ? 'Left stick' : 'Right stick'});
+  }
+  /** A word along the top of a ring, as on a dial. Returns how to change it. */
+  bow(parent, id, middle, size) {
+    const r = middle - size * 0.36, run = s('textPath', {href: `#${id}`, startOffset: '50%'}), node = s('text', {class: 'legend way bow', 'font-size': size, 'font-weight': 600}, run);
+    parent.append(s('path', {id, class: 'guide', d: `M${-r} 0A${r} ${r} 0 0 1 ${r} 0`}), node);
+    return word => {
+      if (run.textContent === word) return;
+      put(run, word);
+      animate(node, [{opacity: 0.1}, {opacity: 1}], 160);
+    };
   }
   pad(source, shape) {
     const pad = new Pad(source, shape, n => this.size(n, 'pads'));

@@ -1,98 +1,120 @@
-// A trackpad, drawn once for all it does. It has five places: the four ways out, and the middle. Each has a plain word
-// for touching or swiping the pad there, and a key for pressing it there.
-import {animate, legend, mark, s, width} from './dom.js';
-import {box, chevron, padPath, spin, ways, xy} from './art.js';
+// A trackpad, drawn once for all it does. What pressing it does stands on a cross of keys in its middle. What touching or
+// swiping it does stands in plain words in the frame around them, on the side it goes to.
+import {animate, countdown, legend, mark, s, width} from './dom.js';
+import {arm, box, chevron, padPath, spin, ways, xy} from './art.js';
 
 const titles = {left_trackpad: 'Left pad', right_trackpad: 'Right pad', center_trackpad: 'Touchpad'};
 const FINGER = 12; // how far beside a key a fingertip can land and still mean it, in pixels
-const EDGE = 1.2; // past the corners, where the pad's own outline cuts it off
+const FRAME = 30; // how much the frame takes on each side, and from here on sizes of the drawing
+const GAP = 1.1; // half of what is left between two keys
+const [WORD, KEY, SIGN, NOTE] = [14.5, 13.5, 17, 13.4]; // letters, where SIGN is a key's that has only one
+const AGAIN = 'double tap';
 
 export class Pad {
   constructor(source, {at, angle, ...shape}, size) {
     const [x, y] = shape.size.map(n => n / 2), outline = padPath(shape), cut = `cut-${source}`;
-    Object.assign(this, {at, half: [x, y], angle, title: titles[source]});
-    this.zones = [...ways, 'middle'].map(() => s('path', {class: 'zone', 'clip-path': `url(#${cut})`}));
+    // Half way down, a pad that narrows is this much less wide.
+    Object.assign(this, {at, size, angle, half: [x, y], wide: x * (1 - (shape.taper ?? 0) * 0.6), title: titles[source]});
+    // What lights up: one side of the frame, as of a picture's and as wide as its word, or the whole pad.
+    const inner = [x - size(this.flat ? 76 : FRAME - 3), y - size(FRAME - 3)], corner = ([dx, dy], side, [w, h]) => xy((dx + side * Math.abs(dy)) * w, (dy + side * Math.abs(dx)) * h);
+    const sides = ways.map(way => `M${corner(way, -1, [x, y])}L${corner(way, 1, [x, y])}L${corner(way, 1, inner)}L${corner(way, -1, inner)}Z`);
+    this.zones = [...sides, outline].map(d => s('path', {class: 'zone', d, 'clip-path': `url(#${cut})`}));
     this.track = s('path', {class: 'swipe'});
+    this.orbit = s('circle', {class: 'orbit', r: y * 0.68});
     this.thumb = s('circle', {class: 'thumb', r: size(7)});
     this.ghost = s('circle', {class: 'ghost', r: size(7)});
+    this.lines = countdown(outline);
     const keys = s('g', {class: 'press', 'data-map': source, tabindex: 0, role: 'button'});
     this.node = s('g', {class: 'surface', 'data-pad': source, tabindex: 0, role: 'button', transform: `translate(${xy(...at)}) rotate(${angle})`},
-      s('clipPath', {id: cut}, s('path', {d: outline})), s('path', {class: 'face', d: outline}), this.zones, this.track, keys);
-    // Half way down, a pad that narrows is this much less wide.
-    const half = [x * (1 - (shape.taper ?? 0) * 0.6), y];
-    this.places = [...ways, [0, 0]].map((way, i) => new Place(this.node, keys, way, i, half, size));
-    this.node.append(this.ghost, this.thumb);
-    this.words = this.places.map(place => place.word.node);
-    this.press = {node: keys, title: this.title, chips: this.places.map(place => place.key)};
-    this.gap = size(8);
-  }
-  /** What touching and pressing do, up, right, down, left and in the middle. `round` is for scrolling in a circle. */
-  write(touched, pressed, round) {
-    const [x] = this.half, set = (i, room) => this.places[i].write(touched[i], pressed[i], room, round && i === 0);
-    const beside = Math.max(set(1, x * 0.6), set(3, x * 0.6));
-    for (const i of [0, 2]) set(i, x * 1.5);
-    set(4, 2 * (x - beside - this.gap));
-  }
-  /** The middle ends this far out, from 0 to 1, and the four ways begin. Past 1 it is all middle. */
-  split(reach) {
-    this.reach = reach;
-    const [x, y] = this.half, inner = reach < 1 ? reach : 0, near = inner * Math.SQRT1_2;
-    const spot = ([dx, dy], far) => xy(dx * far * x, dy * far * y);
-    ways.forEach(([dx, dy], i) => {
-      const [from, to] = [[dx - dy, dy - dx], [dx + dy, dy + dx]], back = `A${xy(inner * x, inner * y)} 0 0 ${dy ? 1 : 0} ${spot(from, near)}Z`;
-      mark(this.zones[i], 'd', `M${spot(from, near)}L${spot(from, EDGE)}L${spot(to, EDGE)}L${spot(to, near)}${back}`);
+      s('clipPath', {id: cut}, s('path', {d: outline})), s('path', {class: 'face', d: outline}), this.zones, keys, this.track, this.orbit);
+    this.keys = this.zones.map((_, i) => {
+      const cap = s('path'), node = s('g', {class: 'chip', 'data-way': i}, cap);
+      keys.append(node);
+      return {node, cap, word: legend(node, [0, 0], 0, size(KEY), 'way')};
     });
-    const [rx, ry] = [reach * x, reach * y], turn = `A${xy(rx, ry)} 0 1 1 `;
-    mark(this.zones[4], 'd', `M${xy(-rx, 0)}${turn}${xy(rx, 0)}${turn}${xy(-rx, 0)}Z`);
+    this.signs = ways.map(() => s('path', {class: 'chevron'}));
+    this.node.append(...this.signs);
+    this.note = legend(this.node, [0, 0], 0, size(NOTE), 'name inside', 550);
+    this.says = this.zones.map(() => legend(this.node, [0, 0], 0, size(WORD), 'way'));
+    this.words = this.says.map(word => word.node);
+    this.node.append(...this.lines, this.ghost, this.thumb);
+    this.press = {node: keys, title: this.title, chips: this.keys.map(key => key.node)};
   }
-  /** The key a fingertip meant that came down here, in pixels of the screen: the nearest, unless it is on a word. */
+  /** What touching and pressing do, up, right, down, left and in the middle. A `round` pad scrolls in a circle after a tap. */
+  write(touched, pressed, swipes, round) {
+    touched.forEach((word, i) => this.frame(i, word, swipes, round && i === 2));
+    if (pressed.slice(0, 4).some(Boolean)) this.cross(pressed, !this.flat && (touched[1] || touched[3]));
+    else this.single(pressed[4]);
+  }
+  /** Whether a word fits beside the keys as it is. Else it is turned, to stand along its side. */
+  get flat() { return this.wide > this.half[1] * 1.4; }
+  /** A word on its side of the frame, with a sign for how the thumb goes, and for `round` that a tap comes first. */
+  frame(i, word, swipes, round) {
+    const {size, wide: x, half: [, y]} = this, [dx, dy] = ways[i] ?? [0, 0], turned = dx && !this.flat;
+    const sign = word && i < 4 && (swipes || round) ? size(round ? 17 : 14.5) : 0, before = round ? width(AGAIN, size(NOTE), 550) : 0, space = round ? size(8) : 0;
+    const room = (dx ? (turned ? y : x / 3) * 1.6 : x * 1.82) - sign - space, wants = width(word, size(WORD), 600), share = Math.min(1, room / (wants + before));
+    const long = wants * share, note = before * share + space, all = note + sign + long;
+    const middle = dx && !turned ? [dx * (x - size(9) - all / 2), 0] : [dx * (x - size(14)), dy * (y - size(14))];
+    // Along the side, from the left or, turned, from the bottom on the left and from the top on the right.
+    const put = (node, along) => mark(node, 'transform', turned ? `translate(${xy(middle[0], middle[1] + dx * along)}) rotate(${90 * dx})` : `translate(${xy(middle[0] + along, middle[1])})`);
+    const back = i === 1 ? -1 : 1; // on the right the sign comes last
+    this.says[i](word, round ? long : room);
+    put(this.words[i], back * (all - long) / 2);
+    if (i > 3) return;
+    mark(this.signs[i], 'hidden', !sign);
+    mark(this.signs[i], 'd', sign ? (round ? spin(size(4.8)) : chevron(i, size(4.8))) : null);
+    const at = back * (note + size(4.8) - all / 2);
+    mark(this.signs[i], 'transform', `translate(${xy(...turned ? [middle[0], dx * at] : [middle[0] + at, middle[1]])})`);
+    if (i !== 2) return;
+    this.words[i].classList.toggle('scrolls', round);
+    this.note(round ? AGAIN : '', before * share);
+    put(this.note.node, (before * share - all) / 2);
+  }
+  /** The keys, as one cross with a key in its middle. `narrow` leaves room for words beside it. */
+  cross(pressed, narrow) {
+    const {size, wide: x, half: [, y]} = this, air = size(14.5), long = i => pressed[i] ? width(pressed[i], size(KEY), 600) + air : 0;
+    const tall = y - size(FRAME), thin = tall * 0.415, half = Math.max(thin, long(0) / 2, long(2) / 2, long(4) / 2);
+    const reach = Math.min(half + Math.max(tall - thin, long(1), long(3)), x - size(narrow ? FRAME : 7));
+    this.keys.forEach(({node, cap, word}, i) => {
+      const [dx, dy] = ways[i] ?? [0, 0], [near, far, side] = dx ? [half, reach, thin] : [thin, tall, half];
+      mark(cap, 'd', i > 3 ? box(0, 0, 2 * (half - GAP), 2 * (thin - GAP), size(3)) : arm([0, 0], i, near + GAP, far, side - GAP, size(8)));
+      word(pressed[i], (dx ? reach - half : 2 * half) - size(9), size(pressed[i].length > 1 ? KEY : SIGN));
+      word.move(dx * (near + far) / 2, dy * (near + far) / 2);
+      mark(node, 'hidden', false);
+      mark(node, 'data-empty', !pressed[i]);
+    });
+    mark(this.keys[4].node, 'data-hub', true);
+    this.bounds = [reach, tall];
+  }
+  /** One key, where pressing does the same everywhere. */
+  single(key) {
+    const {size} = this;
+    this.keys.forEach(({node, word}, i) => {
+      mark(node, 'hidden', i < 4 || !key);
+      if (i < 4) word('');
+    });
+    const {node, cap, word} = this.keys[4], wide = Math.max(size(44), width(key, size(KEY), 600) + size(22));
+    mark(cap, 'd', box(0, 0, wide, size(32), size(9)));
+    word(key, wide - size(8));
+    word.move(0, 0);
+    mark(node, 'data-empty', false);
+    mark(node, 'data-hub', false);
+    this.bounds = null;
+  }
+  /** The key a fingertip meant that came down here, in pixels of the screen: the nearest. In the frame it meant the pad. */
   near(x, y) {
+    const at = new DOMPoint(x, y).matrixTransform(this.node.getScreenCTM().inverse());
+    if (this.bounds && (Math.abs(at.x) > this.bounds[0] || Math.abs(at.y) > this.bounds[1])) return null;
     const far = node => {
-      const box = node.checkVisibility() && node.getBoundingClientRect();
-      return box?.width ? Math.hypot(Math.max(box.x - x, 0, x - box.right), Math.max(box.y - y, 0, y - box.bottom)) : Infinity;
+      const box = node.getBoundingClientRect();
+      return box.width && !node.hasAttribute('data-empty') ? Math.hypot(Math.max(box.x - x, 0, x - box.right), Math.max(box.y - y, 0, y - box.bottom)) : Infinity;
     };
-    const nearest = nodes => Math.min(...nodes.map(far)), keys = this.press.chips, best = nearest(keys);
-    return best <= FINGER && nearest(this.words) > 1 ? keys.find(key => far(key) === best) : null;
+    const keys = this.press.chips, best = Math.min(...keys.map(far));
+    return best <= FINGER ? keys.find(key => far(key) === best) : null;
   }
   /** A finger that slides one way, to show what a swipe is. */
   show(way) {
     const [dx, dy] = ways[way].map((n, i) => n * this.half[i] * 0.75);
     animate(this.ghost, [{opacity: 0}, {opacity: 0.9, offset: 0.2}, {opacity: 0.9, offset: 0.7}, {transform: `translate(${dx}px,${dy}px)`, opacity: 0}], 620);
-  }
-}
-class Place {
-  constructor(node, keys, way, index, half, size) {
-    Object.assign(this, {way, index, half, size, sizes: [size(14.5), size(13.5)]});
-    this.cap = s('path');
-    this.key = s('g', {class: 'chip', 'data-way': index}, this.cap);
-    this.arrow = s('path', {class: 'chevron'});
-    node.append(this.arrow);
-    keys.append(this.key);
-    this.word = legend(node, [0, 0], 0, this.sizes[0], 'way');
-    this.press = legend(this.key, [0, 0], 0, this.sizes[1], 'way');
-  }
-  /** Returns how wide it came out. The word stands over its key, but under it at the bottom: a swipe goes out past the keys. */
-  write(touched, pressed, room, round) {
-    const {way: [dx, dy], half: [x, y], size} = this, both = touched && pressed;
-    const arrow = dx && touched ? size(12) : 0; // the room an arrow takes beside a word
-    const long = touched ? Math.min(room - arrow, width(touched, this.sizes[0], 600)) : 0;
-    // Where the words are large, the keys keep less room beside theirs.
-    const air = Math.min(size(14), x * 0.16);
-    const wide = pressed ? Math.min(room, Math.max(size(30), width(pressed, this.sizes[1], 600) + air)) : 0;
-    // Three keys stand over each other, each with its word. Large words must leave them apart.
-    const tall = Math.min(size(22.5), y / 4), step = Math.min(size(11.5), y * 0.13);
-    const all = Math.max(wide, long + arrow), apart = both ? dy > 0 ? -step : step : 0;
-    const [cx, cy] = [dx * (x - all / 2 - size(7)), dy * (y - size(34))];
-    this.word(touched, room - arrow);
-    this.word.move(cx - dx * arrow / 2, cy - apart);
-    this.press(pressed, wide - air * 0.85);
-    this.press.move(cx, cy + apart);
-    mark(this.key, 'hidden', !pressed);
-    mark(this.cap, 'd', pressed && box(cx, cy + apart, wide, tall, size(7)));
-    const spot = round ? [-long / 2 - size(12), cy - apart] : [cx + dx * (long / 2 + size(3)), cy - apart + dy * size(12.5)];
-    mark(this.arrow, 'hidden', !touched || !(dx || dy));
-    mark(this.arrow, 'd', round ? spin(size(5)) : dx || dy ? chevron(this.index, size(5)) : null);
-    mark(this.arrow, 'transform', `translate(${xy(...spot)})`);
-    return all;
   }
 }

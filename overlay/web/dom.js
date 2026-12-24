@@ -78,18 +78,20 @@ export function fit(node, text, size, weight, room) {
   mark(node, 'lengthAdjust', squeeze < 1 && 'spacingAndGlyphs');
   mark(node, 'textLength', squeeze < 1 && (fitted * natural * squeeze).toFixed(1));
 }
+/** The line that runs down round a shape while it is timed. Under it goes a dark one, which sets it off from the shape's colour. */
+export const countdown = d => ['rim', 'timer'].map(kind => s('path', {class: kind, d, pathLength: 1}));
 /** One line of SVG text that fits itself to the room it has. Returns how to change it. */
 export function legend(parent, [x, y], room, size, name, weight = 600) {
   const node = s('text', {x, y, class: `legend ${name}`, 'font-weight': weight, 'font-size': size});
   parent.append(node);
   let had;
-  return Object.assign((text, space = room) => {
+  return Object.assign((text, space = room, tall = size) => {
     const same = node.textContent === text;
     if (same && had === space) return false;
     had = space;
     put(node, text);
     // A comma as tall as a letter is a speck.
-    fit(node, text, /^[.,'`]$/.test(text) ? Math.min(size * 1.35, Math.max(size, room)) : size, weight, space);
+    fit(node, text, /^[.,'`]$/.test(text) ? Math.min(tall * 1.35, Math.max(tall, room)) : tall, weight, space);
     if (text && !same) animate(node, [{opacity: 0.1}, {opacity: 1}], 160);
     return true;
   }, {node, move: (nx, ny) => { mark(node, 'x', nx); mark(node, 'y', ny); }});
