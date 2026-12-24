@@ -16,6 +16,11 @@ visible behavior when reorganizing code. Keep unrelated layout files untouched.
   implementation may use focused child modules in that domain.
 - Keep `main.rs` and `lib.rs` focused on wiring. Keep implementation modules private;
   use `pub(super)` or `pub(crate)` internally and explicit public re-exports.
+- The page's scripts in `web/` only draw and pass on what a hand did; what a press
+  means and when is Rust's. One file per part of the page: shapes in `art.js`, element
+  and pointer helpers in `dom.js`, one class for each thing drawn. A new file goes in
+  `SCRIPTS` in both `release_manifest.py` and `platform/server/request.rs`.
+- All three controllers share one page and one drawing code; only `art.js` differs.
 - Preserve the existing public API during refactors. Do not add blanket lint
   allowances or raise thresholds to pass. A necessary compatibility exception
   must use a narrowly scoped `#[expect(..., reason = "...")]`. The existing

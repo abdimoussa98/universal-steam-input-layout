@@ -38,7 +38,7 @@ PRINTED = {
 }
 SHAPES = {'button_diamond/button_a': '✕', 'button_diamond/button_b': '○', 'button_diamond/button_x': '□', 'button_diamond/button_y': '△'}
 STICK_NAMES = {'joystick': 'L3', 'right_joystick': 'R3'}
-PAD_TITLES = {'left_trackpad': 'Left pad pressed', 'right_trackpad': 'Right pad pressed', 'center_trackpad': 'Touchpad pressed'}
+WAYS = {'up': (0, -1), 'right': (1, 0), 'down': (0, 1), 'left': (-1, 0)}
 
 
 def name(output):
@@ -55,18 +55,19 @@ def expected(controller, state):
     for source, does in state['sticks'].items():
         words[f'stick:{source}'] = {'down': name(does['whole'])} if 'whole' in does else {way: name(v) for way, v in does.items()}
     for source, does in state['pads'].items():
-        touch = {way: name(does[f'swipe {way}']) for way in ('up', 'right', 'down', 'left') if f'swipe {way}' in does}
+        touch = {way: name(does[f'swipe {way}']) for way in WAYS if f'swipe {way}' in does}
         if 'touch' in does:
             touch['centre'] = name(does['touch'])
         elif touch:
             touch['centre'] = 'swipe'
         if 'circle' in does:
             touch['up'] = name(does['circle'])
-        words[f'pad:{source}'] = touch or {'centre': 'nothing'}
-        press = {way: name(does[f'press {way}']) for way in ('up', 'right', 'down', 'left', 'centre') if f'press {way}' in does}
+        press = {way: name(does[f'press {way}']) for way in (*WAYS, 'centre') if f'press {way}' in does}
         if len(press) == 5 and len(set(press.values())) == 1:
             press = {'centre': press['centre']}
-        words[f'map:{source}'] = press or {'centre': 'nothing'}
+        # Touching and swiping are plain words on the pad, pressing is on keys.
+        words[f'pad:{source}'] = touch if touch or press else {'centre': 'nothing'}
+        words[f'map:{source}'] = press
     return words
 
 
@@ -96,12 +97,9 @@ def read(controller, words):
             if kind == 'stick' and text == STICK_NAMES[source] and 'name' in word['kind']:
                 printed.append(source)
                 continue
-            if kind == 'map' and text == PAD_TITLES[source] and word['at'][1] < -1:
-                continue
             spots = found.setdefault(owner, {})
             spot = place(word['at'])
-            assert spot not in spots, f'{owner} says both {spots[spot]} and {text} at its {spot}'
-            spots[spot] = text
+            spots[spot] = f'{spots[spot]} and {text}' if spot in spots else text
     for owner, lines in found.items():
         if isinstance(lines, list):
             found[owner] = [text for _, text in sorted(lines)]
@@ -122,9 +120,7 @@ def compare(controller, state, words, held):
             if control in state['sending'] and name(state['sending'][control]) not in got.get(owner, []):
                 wrong.append(f"{owner}: says {got.get(owner)}, keeps {state['sending'][control]} down")
             continue
-        if owner.startswith('pad:') and want.get(owner, {}).get('centre') == 'swipe' and 'centre' not in got.get(owner, {}):
-            want[owner].pop('centre')  # A hint and no binding: it gives way where a wide font needs the room.
-        if want.get(owner, []) != got.get(owner, []):
+        if (want.get(owner) or None) != got.get(owner):
             wrong.append(f'{owner}: says {got.get(owner)}, does {want.get(owner)}')
     return wrong
 
@@ -159,6 +155,8 @@ PLANTED = {
     'two directions swapped': """const ways = [...demoPage.find('stick:joystick').querySelectorAll('.way')].filter(n => n.textContent), [a, b] = ways;
         [a.textContent, b.textContent] = [b.textContent, a.textContent];""",
     'a word on nothing': "const word = document.querySelector('.name').cloneNode(); word.textContent = 'H'; document.querySelector('.controller').append(word);",
+    'a swipe written as a press': "demoPage.find('map:left_trackpad').append([...demoPage.find('pad:left_trackpad').querySelectorAll(':scope > .way')].find(n => n.textContent));",
+    'a missing key on a pad': "demoPage.find('map:right_trackpad').querySelector('[data-way]').remove();",
     'a stick click off its stick': "demoPage.find('control:right_joystick/click').querySelector('.tap').remove();",
 }
 
@@ -205,11 +203,15 @@ PRESS = '''
       await demoPage.gesture(moves);
       await demoPage.settle(500);
       const before = demoPage.engine().output.sequence;
-      demoPage.point('pointerdown', place);
-      await demoPage.settle(60);
       const since = () => demoPage.engine().output.events.filter(e => e.sequence > before && ['down', 'tap'].includes(e.kind)).map(e => e.detail);
-      const held = since();
-      demoPage.point('pointerup', place);
+      let held;
+      if (place.swipe) held = await demoPage.swipe(...place.swipe, since);
+      else {
+        demoPage.point('pointerdown', place);
+        await demoPage.settle(60);
+        held = since();
+        demoPage.point('pointerup', place);
+      }
       await demoPage.settle(900);
       sent.push([held, since()]);
     }
@@ -220,7 +222,7 @@ PRESSED = ('Base', 'Base + mod0', 'Base + mod2', 'Base + fn', 'Gamepad', 'Menu K
 
 
 def outputs(state, words, held):
-    """Each word on the drawing with the output a press on that word must send, where a press sends one by itself."""
+    """Each word on the drawing with the output a press on it must send, or a swipe its way, where that sends one by itself."""
     for word in words:
         kind, _, source = (word['owner'] or '').partition(':')
         if source in held or not kind or 'name' in word['kind']:
@@ -235,8 +237,17 @@ def outputs(state, words, held):
             yield word, output
 
 
+def deed(word):
+    """What a person does with a word: a swipe for one on a pad, a click for any other."""
+    way = WAYS.get(place(word['at']))
+    if word['owner'].startswith('pad:') and way:
+        return {'swipe': [word['owner'], way]}
+    x, y, wide, high = word['box']
+    return [x + wide / 2, y + high / 2]
+
+
 def presses(browser):
-    """A click on a word sends what the word says."""
+    """A click on a word, or a swipe its way, sends what the word says."""
     count = 0
     for layout in TRUTH:
         controller, variant = layout['controller'], layout['variant']
@@ -246,11 +257,11 @@ def presses(browser):
                 continue
             view = browser.run(VISIT, [state['gesture']])[0]
             wanted = list(outputs(state, view['words'], view['held']))
-            places = [[w['box'][0] + w['box'][2] / 2, w['box'][1] + w['box'][3] / 2] for w, _ in wanted]
+            places = [deed(word) for word, _ in wanted]
             for (word, output), (held, sent) in zip(wanted, browser.run(PRESS, state['gesture'], places)):
-                said = f"{controller} {variant}, {state['state']}: a click on {word['owner']} \"{word['text']}\""
+                said = f"{controller} {variant}, {state['state']}: {word['owner']} \"{word['text']}\""
                 assert output in sent, f'{said} sent {sent}, not {output}'
                 # Letting go can send more: a pad pressed while L1 is held scrolls once, in the layout as here.
                 assert set(held) <= {output}, f'{said} also sent {held}'
             count += len(wanted)
-    print(f'PASS: a click on each of {count} words sent what the word says', flush=True)
+    print(f'PASS: a click on each of {count} words, or a swipe for those on a pad, sent what the word says', flush=True)

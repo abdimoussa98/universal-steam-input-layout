@@ -41,12 +41,6 @@ STATE = '''
 '''
 LOOK = '''
   const wrong = [], words = demoPage.words();
-  const owner = (x, y) => {
-    const node = document.elementFromPoint(x, y)?.closest('[data-control],[data-stick],[data-pad],[data-map]');
-    if (!node) return null;
-    const {control, stick, pad, map} = node.dataset;
-    return control ? `control:${control}` : stick ? `stick:${stick}` : pad ? `pad:${pad}` : `map:${map}`;
-  };
   const svg = document.querySelector('.controller');
   svg.scrollIntoView({block: 'nearest'});
   const stage = document.querySelector('#stage'), inStage = ([x, y, w, h]) => {
@@ -54,18 +48,19 @@ LOOK = '''
     return x >= box.x + 1 && x + w <= box.right - 1;
   };
   const judge = words => {
-    for (const {text, box: [x, y, w, h], owner: mine, size, kind} of words) {
-      const what = `"${text}" on ${mine ?? 'nothing'}`, outside = kind === 'name' || kind.includes('title');
-      if (size < (kind.includes('name') || kind.includes('hint') || kind.includes('title') ? 9.4 : 10)) wrong.push(`${what} is ${size} px`);
+    for (const {text, box: [, y, , h], corners, owner: mine, size, kind} of words) {
+      const what = `"${text}" on ${mine ?? 'nothing'}`, outside = kind === 'name';
+      if (size < (kind.includes('name') ? 9.4 : 10)) wrong.push(`${what} is ${size} px`);
       if (y < 1 || y + h > innerHeight - 1) continue;
-      const inset = Math.min(3, h / 4), points = [[x + 1, y + inset], [x + w - 1, y + inset], [x + 1, y + h - inset], [x + w - 1, y + h - inset], [x + w / 2, y + h / 2]];
-      for (const [px, py] of points) {
-        const there = owner(px, py);
+      for (const [px, py] of corners) {
+        const there = demoPage.owner(document.elementFromPoint(px, py));
         // A stick's ring lies under its cap, and L3 is printed on the cap.
         if (outside ? there && there !== mine : there !== mine) { wrong.push(`${what} is over ${there ?? 'the shell'}`); break; }
       }
     }
+    const pad = ({owner}) => /^(?:pad|map):(.+)/.exec(owner)?.[1] ?? NaN;
     for (let i = 0; i < words.length; i++) for (let j = 0; j < i; j++) {
+      if (pad(words[i]) === pad(words[j])) continue; // Those are measured below, tilted as they are.
       const [a, b] = [words[i].box, words[j].box];
       const across = Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]), down = Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]);
       if (across > 1 && down > 3) wrong.push(`"${words[i].text}" touches "${words[j].text}"`);
@@ -88,9 +83,8 @@ LOOK = '''
     return .2126 * r + .7152 * g + .0722 * b;
   };
   const under = node => {
-    const owner = node.closest('[data-control],[data-stick],[data-pad],[data-map]');
     const inside = !node.classList.contains('name') || node.classList.contains('inside') || node.closest('.cap');
-    const chip = node.closest('.chip'), face = chip ? chip.querySelector('path') : inside && !node.classList.contains('title') ? owner?.querySelector(':scope > .face, :scope > .well') : null;
+    const face = node.closest('.chip')?.querySelector('path') ?? (inside ? demoPage.face(node) : null);
     const fill = getComputedStyle(face ?? document.querySelector('.shell')).fill, gradient = /url\\("?#([\\w-]+)/.exec(fill);
     return gradient ? getComputedStyle(document.getElementById(gradient[1]).firstElementChild).stopColor : fill;
   };
@@ -108,18 +102,17 @@ LOOK = '''
     if (side.scrollHeight > side.clientHeight + 1) wrong.push(`the right side needs ${side.scrollHeight} px and has ${side.clientHeight}`);
     if (document.documentElement.scrollHeight > innerHeight + 1) wrong.push('the page scrolls');
   }
-  // The Deck's screen holds the cards, all of each.
-  const glass = document.querySelector('.glass')?.getBoundingClientRect();
-  if (Boolean(glass) !== svg.classList.contains('neptune')) wrong.push('the outputs are on the wrong side of a screen');
-  for (const card of glass ? document.querySelectorAll('.glass .card') : []) {
-    if (!card.checkVisibility()) continue;
-    const box = card.getBoundingClientRect(), what = card.getAttribute('aria-labelledby');
-    if (box.x < glass.x || box.y < glass.y || box.right > glass.right || box.bottom > glass.bottom) wrong.push(`${what} leaves the screen`);
-    if (card.scrollHeight > card.clientHeight + 1) wrong.push(`${what} needs ${card.scrollHeight} px and has ${card.clientHeight}`);
-  }
-  for (const node of glass ? document.querySelectorAll('.glass .key text') : []) {
-    const size = parseFloat(getComputedStyle(node).fontSize) * node.getScreenCTM().a;
-    if (size < 7.6) wrong.push(`the key ${node.textContent} is ${size.toFixed(1)} px`);
+  // On a pad: words, keys and arrows, each clear of the others and inside its edge.
+  for (const pad of svg.querySelectorAll('[data-pad]')) {
+    const edge = pad.querySelector('.face').getBBox(), things = [...pad.querySelectorAll(':scope > .way, :scope > .chevron, .chip > path')].filter(node => node.checkVisibility() && node.getBBox().width);
+    const boxes = things.map(node => {
+      const {x, y, width, height} = node.getBBox(), {e = 0, f = 0} = node.transform.baseVal.consolidate()?.matrix ?? {}, trim = node.matches('text') ? height * .22 : 0;
+      return {what: node.textContent || node.parentNode.textContent || 'an arrow', x: x + e, y: y + f + trim, right: x + e + width, bottom: y + f + height - trim};
+    });
+    boxes.forEach((a, i) => {
+      if (a.x < edge.x + 3 || a.y < edge.y + 3 || a.right > edge.x + edge.width - 3 || a.bottom > edge.y + edge.height - 3) wrong.push(`${a.what} leaves its pad`);
+      for (const b of boxes.slice(0, i)) if (Math.min(a.right, b.right) - Math.max(a.x, b.x) > .5 && Math.min(a.bottom, b.bottom) - Math.max(a.y, b.y) > .5) wrong.push(`on a pad, ${a.what} touches ${b.what}`);
+    });
   }
   scrollTo(0, 0);
   await demoPage.frames(1);
@@ -159,12 +152,20 @@ def fit(real, drawn):
     return {n: ((p[0] * scale - q[0]) ** 2 + (p[1] * scale - q[1]) ** 2) ** 0.5 / spread for n, p, q in zip(names, a, b)}
 
 
+def halves(controller, real):
+    """What was measured, in one piece, or as the Deck is drawn: its two sides, taken off the screen."""
+    if controller != 'neptune':
+        return [real]
+    left = {n: at for n, at in real.items() if at[0] < 500}
+    return [left, {n: at for n, at in real.items() if n not in left}]
+
+
 def anatomy(browser):
     """The controls stand where they do on the real thing, and the halves mirror each other."""
     for controller, real in MEASURED.items():
         choose(browser, controller, 'default')
         drawn = browser.run(PLACES)
-        off = {n: round(v, 3) for n, v in fit(real, drawn).items() if v > 0.04}
+        off = {n: round(v, 3) for part in halves(controller, real) for n, v in fit(part, drawn).items() if v > 0.04}
         assert not off, f'{controller}: off by this share of its width: {off}'
         middle = (drawn['joystick'][0] + drawn['right_joystick'][0]) / 2
         for left in drawn:

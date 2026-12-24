@@ -8,18 +8,18 @@ sends keys or mouse events to other applications.
 
 - **The controller** in the middle says on each control what it does right now: a
   tap on the control's face, a hold under it. A label wears the colour of the
-  layer it comes from. A pad has two drawings, because it has two layers of its
-  own: what a touch does, and below it what a press does, by where the thumb is.
-  L3 and R3 are on their sticks. What a held button shows is what it sends now.
+  layer it comes from. On a pad, the plain words are for touching it or swiping
+  their way, and the keys are for pressing it there. L3 and R3 are on their
+  sticks. What a held button shows is what it sends now. The Deck is drawn as its
+  two halves, taken off the screen.
 - **The strip above** has one button per layer, with the gesture that brings it.
   A click performs that gesture.
 - **The bar over the controller** shows a press as it runs: how long until a tap
   becomes a hold, the window for a second tap, and what each way on would do.
 - **Left**: the layers on now, top first; the timers that are running; gestures to
   watch; and what happened, one row for each press with all it brought about.
-- **Right**, or in the Steam Deck's own screen: the control you point at, on every
-  layer; the keyboard, mouse, pointer and Xbox pad that the game sees. Click a key
-  for the ways to press it.
+- **Right**: the control you point at, on every layer; the keyboard, mouse, pointer
+  and Xbox pad that the game sees. Click a key for the ways to press it.
 
 Every label and forecast is made by doing that press on a copy of the engine that
 runs your input, not by a table.
@@ -34,8 +34,8 @@ Start it with `python3 overlay/scripts/serve_web.py --open` (see
 | Press | Click, or hold | Space or Enter |
 | Keep a button held | Right-click; again lets go | Shift + Space |
 | Lean a stick | Drag it; right-click leaves it there | Arrows |
-| Touch a pad, swipe it | Drag it, or tap a swipe's label | Arrows |
-| Press a pad | Click its **pressed** drawing where the thumb would be | Arrows, Space |
+| Touch a pad, swipe it | Drag on it, or swipe over it with two fingers on a laptop | Arrows |
+| Press a pad | Click one of its keys, or right-click where the thumb would be | Arrows, Space |
 | Tilt the controller | Drag its body, or the pointer's box | Arrows in the pointer's box |
 
 - On a touch screen several fingers play at once, so chords need no latching.
@@ -121,7 +121,7 @@ any blocked request. Its parts run in parallel browsers (`--part`, `--jobs`):
 | Part | Checks |
 |---|---|
 | `truth` | Every word on the drawing, in every state of every layout. Faults planted on the page must be reported. |
-| `presses` | A click on each word in the main layers sends what the word says |
+| `presses`, `pads` | A click on each word in the main layers, or a swipe for those on a pad, sends what the word says; a tap is no swipe |
 | `look` | Controls stand where they do on the real controllers; nothing overlaps, clips, is too small or too faint, at five sizes and in a wide font too |
 | `page`, `layers` | Mouse, fingers, keys, speed, timing, pause and replay, lookup, downloads, every layer and gesture, tilting |
 | `policy`, `hid` | What the page may not do; a controller over WebHID with made-up reports |

@@ -1,6 +1,6 @@
 // What the game gets: a keyboard and a mouse that light up, the pointer's path, and an Xbox pad where a layout plays one.
-import {fit, h, mark, put, s} from './dom.js';
-import {box} from './art.js';
+import {fit, mark, put, s} from './dom.js';
+import {box, xy} from './art.js';
 
 const letters = text => [...text].map(c => [c, c]);
 const keyRows = [
@@ -38,8 +38,8 @@ class XboxPad {
     }
     this.sticks.forEach(({at, dot}, i) => {
       const [x, y] = axes[`stick:${i}`] ?? [0, 0];
-      mark(dot, 'cx', (at[0] + x * 8).toFixed(1));
-      mark(dot, 'cy', (at[1] + y * 8).toFixed(1));
+      mark(dot, 'cx', at[0] + x * 8);
+      mark(dot, 'cy', at[1] + y * 8);
     });
   }
 }
@@ -118,7 +118,7 @@ export class Outputs {
     mark(this.built, 'hidden', !on);
     if (!on) return;
     const share = Math.min(1, Math.hypot(x, y) / threshold) * reach, turn = Math.atan2(y, x);
-    mark(this.built, 'd', `M0 0L${(Math.cos(turn) * share).toFixed(1)} ${(Math.sin(turn) * share).toFixed(1)}`);
+    mark(this.built, 'd', `M0 0L${xy(Math.cos(turn) * share, Math.sin(turn) * share)}`);
     mark(this.gate, 'data-on', moving);
   }
   flash(id) {
@@ -136,7 +136,7 @@ export class Outputs {
     this.path.push([x, y]);
     if (this.path.length > 160) this.path.shift();
     // The view follows the pointer, so the path never runs off the edge.
-    const shown = this.path.map(([px, py]) => `${((px - x) / 9).toFixed(1)},${((py - y) / 9).toFixed(1)}`);
+    const shown = this.path.map(([px, py]) => xy((px - x) / 9, (py - y) / 9));
     mark(this.trail, 'points', shown.join(' '));
   }
 }

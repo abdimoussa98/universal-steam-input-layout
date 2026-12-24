@@ -3,7 +3,7 @@ import {animate, h, mark, put} from './dom.js';
 
 const seconds = ms => ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.ceil(ms)} ms`;
 /** One row per item, reused by its key so that a layer that stays doesn't flicker. */
-export function rows(list, items, key, make, update) {
+function rows(list, items, key, make, update) {
   const old = new Map([...list.children].map(node => [node.dataset.key, node]));
   items.forEach((item, i) => {
     const id = String(key(item, i));
@@ -34,7 +34,7 @@ export class Panels {
     this.rail = find('rail');
     this.headline = find('rail-title');
     this.log = find('log');
-    this.idle = 'Click or touch a control. Drag a stick, a pad, or the body to tilt it. Right-click keeps a button held.';
+    this.idle = 'Click a control, or right-click to keep it held. Drag a stick, or the body to tilt it. Swipe a pad for its words; its keys are for pressing it.';
   }
   update(view) {
     rows(this.stack, view.stack, layer => layer.title,

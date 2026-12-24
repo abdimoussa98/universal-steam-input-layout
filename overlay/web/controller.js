@@ -1,31 +1,16 @@
 // The controller, drawn. Every word on it comes from the running layout, except a control's own name.
-import {animate, fit, h, mark, put, s, width} from './dom.js';
-import {box, circle, controllers, padPath, whole} from './art.js';
+import {h, legend, mark, s, width} from './dom.js';
+import {box, chevron, circle, controllers, wayNames, ways} from './art.js';
+import {Pad} from './pad.js';
 
-const ways = [[0, -1], [1, 0], [0, 1], [-1, 0]];
-const wayNames = ['up', 'right', 'down', 'left'];
-/** One line of text that fits itself to the room it has. Returns how to change it. */
-function legend(parent, [x, y], room, size, name, weight = 600) {
-  const node = s('text', {x, y, class: `legend ${name}`, 'font-weight': weight, 'font-size': size});
-  parent.append(node);
-  let had;
-  return Object.assign((text, space = room) => {
-    const same = node.textContent === text;
-    if (same && had === space) return false;
-    had = space;
-    put(node, text);
-    // A comma as tall as a letter is a speck.
-    fit(node, text, /^[.,;'`]$/.test(text) ? Math.min(size * 1.25, Math.max(size, room)) : size, weight, space);
-    if (text && !same) animate(node, [{opacity: 0.1}, {opacity: 1}], 160);
-    return true;
-  }, {node, move: (nx, ny) => { mark(node, 'x', nx); mark(node, 'y', ny); }});
-}
-const chevron = (way, size) => {
-  const [dx, dy] = ways[way], [a, b] = [size, size / 2];
-  return `M${-dy * a - dx * b} ${-dx * a - dy * b}L${dx * b} ${dy * b}L${dy * a - dx * b} ${dx * a - dy * b}`;
-};
 export const say = does => does ? does.text : 'nothing';
-const same = does => does.every(d => d && d.id === does[0]?.id);
+/** What on the drawing a node belongs to: a button, a stick, a pad, or the keys on a pad. `id` is its name in `parts`. */
+export function ownerOf(node) {
+  const own = node.closest?.('[data-control],[data-stick],[data-pad],[data-map]');
+  if (!own) return null;
+  const {control, stick, pad, map} = own.dataset;
+  return {node: own, control, stick, pad, map, source: stick ?? pad ?? map, id: control ?? stick ?? pad ?? `${map}/press`};
+}
 
 export class Controller {
   constructor(name) {
@@ -39,36 +24,21 @@ export class Controller {
     this.shell();
     for (const part of this.art.buttons) this.button(part);
     for (const [source, stick] of Object.entries(this.art.sticks)) this.stick(source, stick);
-    for (const [source, pad] of Object.entries(this.art.pads)) this.pad(source, pad, this.art.maps[source]);
+    for (const [source, pad] of Object.entries(this.art.pads)) this.pad(source, pad);
     this.node.append(this.flights);
     this.body = h('div', {class: 'body'}, this.node);
-    if (this.art.screen) this.glass();
-  }
-  /** Room in the drawn screen for the page's own cards, over the drawing. */
-  glass() {
-    const [x, y, w, hh] = this.art.view, [sx, sy, sw, sh] = this.art.screen;
-    this.screen = h('div', {class: 'glass'});
-    const share = {left: (sx - sw / 2 - x) / w, top: (sy - sh / 2 - y) / hh, width: sw / w, height: sh / hh};
-    for (const [name, part] of Object.entries(share)) this.screen.style[name] = `${(part * 100).toFixed(3)}%`;
-    this.body.append(this.screen);
   }
   /** A size chosen for the Steam Controller 2, on this controller. */
   size(n) { return n * this.art.unit; }
   shell() {
-    const {axis, shell, deck, screen, dots} = this.art;
+    const {shell, deck, dots} = this.art;
     const shade = (id, ...stops) => s('linearGradient', {id, x1: 0, y1: 0, x2: 0, y2: 1},
       stops.map(([at, name]) => s('stop', {offset: at, class: name})));
-    this.node.append(s('defs', {}, shade('shell-shade', [0, 'shell-top'], [1, 'shell-low']), shade('key-shade', [0, 'key-top'], [1, 'key-low'])));
     this.behind = s('g');
-    this.lines = s('g');
-    this.node.append(this.behind, s('path', {class: 'shell', d: whole(shell, axis)}));
-    if (deck) this.node.append(s('path', {class: 'panel', d: whole(deck, axis)}));
-    if (screen) this.node.append(s('path', {class: 'screen', d: box(...screen, 14)}));
-    for (const {at, r, pill} of dots) {
-      this.node.append(s('path', {class: 'plain', d: pill ? box(...pill, Math.min(pill[2], pill[3]) / 2) : circle(...at, r)}));
-    }
     this.front = s('g');
-    this.node.append(this.lines, this.front);
+    this.node.append(s('defs', {}, shade('shell-shade', [0, 'shell-top'], [1, 'shell-low']), shade('key-shade', [0, 'key-top'], [1, 'key-low'])),
+      this.behind, s('path', {class: 'shell', d: shell}), s('path', {class: 'panel', d: deck}),
+      ...dots.map(({at, r, pill}) => s('path', {class: 'plain', d: pill ? box(...pill, Math.min(pill[2], pill[3]) / 2) : circle(...at, r)})), this.front);
   }
   /** A thing a hand can press: its shape, a countdown round its edge, and what it says it does. */
   control(id, kind, path, parent, extra = {}) {
@@ -131,81 +101,10 @@ export class Controller {
     this.parts.set(source, {node: lean, at: [x, y], labels, arrows, label, start, edge, top, thumb, ring, cap, stick: true, half: [ring, ring], angle: 0,
       title: source === 'joystick' ? 'Left stick' : 'Right stick'});
   }
-  pad(source, pad, map) {
-    const title = {left_trackpad: 'Left pad', right_trackpad: 'Right pad', center_trackpad: 'Touchpad'}[source];
-    const surface = (at, {size: [w, hh], ...shape}, angle, name) => {
-      const node = s('g', {class: `surface ${name}`, tabindex: 0, role: 'button', transform: `translate(${at.join(' ')}) rotate(${angle})`});
-      node.append(s('path', {class: 'face', d: padPath({size: [w, hh], ...shape})}));
-      return {node, at, half: [w / 2, hh / 2], angle, title, thumb: s('circle', {class: 'thumb', r: this.size(7)})};
-    };
-    const touch = surface(pad.at, pad, pad.angle, 'touch'), press = surface(map.at, map, 0, 'press');
-    mark(touch.node, 'data-pad', source);
-    mark(press.node, 'data-map', source);
-    this.links(pad, map);
-    this.touch(touch, pad);
-    this.press(press, map, title);
-    press.map = true;
-    this.front.append(touch.node, press.node);
-    this.parts.set(source, touch);
-    this.parts.set(`${source}/press`, press);
-  }
-  /** Two lines from the pad down to the drawing of its press, as in an exploded view. */
-  links({at: [px, py], size: [pw, ph], angle, taper = 0}, {at: [mx, my], size: [mw, mh]}) {
-    const turn = angle * Math.PI / 180, beside = Math.abs(mx - px) > (pw + mw) / 2;
-    const corner = (dx, dy) => [px + dx * Math.cos(turn) - dy * Math.sin(turn), py + dx * Math.sin(turn) + dy * Math.cos(turn)];
-    const inward = Math.sign(mx - px) || 1, low = pw / 2 * (1 - taper);
-    const pairs = beside
-      ? [[corner(inward * (pw / 2), -ph / 2 + 20), [mx - inward * mw / 2, my - mh / 2 + 16]], [corner(inward * (pw / 2), ph / 2 - 20), [mx - inward * mw / 2, my + mh / 2 - 16]]]
-      : [[corner(-low + 22, ph / 2), [mx - mw / 2 + 16, my - mh / 2]], [corner(low - 22, ph / 2), [mx + mw / 2 - 16, my - mh / 2]]];
-    for (const [a, b] of pairs) this.lines.append(s('path', {class: 'link', d: `M${a.map(Math.round).join(' ')}L${b.map(Math.round).join(' ')}`}));
-  }
-  touch(part, {size: [w, hh]}) {
-    const [x, y] = part.half, wide = w > hh * 1.3, u = n => this.size(n);
-    part.arrows = ways.map(([dx, dy], i) => s('path', {class: 'chevron', d: chevron(i, u(5)), transform: `translate(${dx * (x - u(10))} ${dy * (y - u(10))})`}));
-    part.circle = s('g', {class: 'circle'}, [-1, 1].map(side => {
-      // An arc down each side with an arrowhead at its foot: scrolling goes round either way.
-      const r = y * 0.8, turn = 1.02, foot = [side * r * Math.cos(turn), r * Math.sin(turn)];
-      const along = [-side * Math.sin(turn), Math.cos(turn)], back = (aside, n) => foot.map((v, i) => v - along[i] * u(n) + [along[1], -along[0]][i] * u(aside));
-      const top = [side * r * Math.cos(turn), -r * Math.sin(turn)], points = [back(-4, 6), foot, back(4, 6)].map(p => p.map(Math.round).join(' '));
-      return [s('path', {class: 'arc', d: `M${top.map(Math.round).join(' ')}A${r} ${r} 0 0 ${side > 0 ? 1 : 0} ${foot.map(Math.round).join(' ')}`}), s('path', {d: `M${points.join('L')}`})];
-    }));
-    part.node.append(part.circle, ...part.arrows);
-    part.labels = ways.map(([dx, dy]) => legend(part.node, [dx * (x - u(wide ? 46 : 36)), dy * (y - u(27))], u(wide ? 64 : 46), u(14.5), 'way'));
-    part.label = legend(part.node, [0, 0], x, u(16), 'way');
-    part.scroll = legend(part.node, [0, u(-y * 0.62 / this.art.unit)], x, u(13.2), 'way', 500);
-    const hint = legend(part.node, [0, u(1)], x, u(12.7), 'hint', 500);
-    part.hint = value => {
-      // It stands between two labels, and gives way when they need the room.
-      const beside = Math.max(...[1, 3].map(way => part.labels[way].node.textContent).map(text => text && width(text, u(14.5), 600) / 2 + u(39)));
-      hint(width(value, u(12.7), 500) > 2 * (beside ? x - beside : x) ? '' : value);
-    };
-    part.node.append(part.thumb);
-  }
-  press(part, {size: [w, hh], corner, taper}, title) {
-    // Its text grows with it: sizes are chosen for the Steam Controller 2's.
-    const grown = Math.max(1, Math.min(w / 164, hh / 144) / this.art.unit);
-    const [x, y] = part.half, u = n => this.size(n) * grown, id = `cut-${title.replace(' ', '-')}`;
-    part.node.prepend(s('clipPath', {id}, s('path', {d: padPath({size: [w, hh], corner, taper})})));
-    part.zones = ways.map(([dx, dy]) => s('path', {class: 'zone', 'clip-path': `url(#${id})`,
-      d: `M0 0L${(dx - dy) * x * 1.2} ${(dy - dx) * y * 1.2}L${(dx + dy) * x * 1.2} ${(dy + dx) * y * 1.2}Z`}));
-    part.disc = s('ellipse', {class: 'disc'});
-    part.node.append(...part.zones, part.disc, s('text', {class: 'title', y: -y - u(9), 'font-size': u(12.2)}, `${title} pressed`));
-    part.chips = ways.map(([dx, dy], way) => {
-      const node = s('g', {class: 'chip', 'data-way': way}), face = s('path');
-      node.append(face);
-      const text = legend(node, [0, 0], w * 0.42 - u(8), u(13.5), 'way');
-      return {node, width: 0, set(value) {
-        const cw = this.width = value ? Math.min(w * 0.42, Math.max(u(28), width(value, u(13.5), 600) + u(12))) : 0;
-        const at = [dx * (x - cw / 2 - u(4)), dy * (y - u(14.5))];
-        text(value);
-        text.move(...at);
-        if (value) mark(face, 'd', box(...at, cw, u(21), 6));
-      }};
-    });
-    part.middle = legend(part.node, [0, 0], w, u(15), 'way');
-    part.none = legend(part.node, [0, 0], w, u(12.7), 'hint', 500);
-    part.label = value => part.middle(value, w - 2 * Math.max(part.chips[1].width, part.chips[3].width) - u(11));
-    part.node.append(...part.chips.map(chip => chip.node));
-    part.node.append(part.thumb);
+  pad(source, shape) {
+    const pad = new Pad(source, shape, n => this.size(n));
+    this.front.append(pad.node);
+    this.parts.set(source, pad);
+    this.parts.set(`${source}/press`, pad.press);
   }
 }

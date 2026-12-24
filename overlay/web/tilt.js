@@ -1,6 +1,7 @@
 // Tilting the controller, by dragging its body or the pointer's box. The drawing leans the way the layout was told it
 // did and settles when it is let go, as a hand would bring it back.
-import {mark, put} from './dom.js';
+import {ownerOf} from './controller.js';
+import {follow, mark, put} from './dom.js';
 
 const turns = {ArrowUp: [3, 0, 0], ArrowDown: [-3, 0, 0], ArrowLeft: [0, 3, 0], ArrowRight: [0, -3, 0]};
 // How far the drawing goes with it, and at most, in degrees. It is seen from above, as when you look down at your hands.
@@ -15,7 +16,7 @@ export class Tilt {
     this.badge = find('gyro-state');
     this.text = find('gyro-text');
     this.thumb = find('gyro-thumb');
-    this.drag(find('stage'), event => event.pointerType !== 'touch' && event.target.closest('.controller') && !event.target.closest('[data-control],[data-stick],[data-pad],[data-map]'));
+    this.drag(find('stage'), event => event.pointerType !== 'touch' && event.target.closest('.controller') && !ownerOf(event.target));
     this.drag(this.box, () => true);
     this.box.addEventListener('keydown', event => {
       const turn = turns[event.code];
@@ -27,28 +28,17 @@ export class Tilt {
     this.box.addEventListener('keyup', event => { if (turns[event.code]) this.level(); });
   }
   drag(node, mine) {
-    let last;
-    node.addEventListener('pointerdown', event => {
-      if (event.button || !mine(event)) return;
+    follow(node, event => {
+      if (event.button || !mine(event)) return null;
       event.preventDefault();
-      try { node.setPointerCapture(event.pointerId); } catch { /* A finger can be gone before its touch is handled. */ }
-      last = event;
-    });
-    node.addEventListener('pointermove', event => {
-      if (last?.pointerId !== event.pointerId) return;
-      const [dx, dy] = [event.clientX - last.clientX, event.clientY - last.clientY].map(n => n * 0.15);
+      return {last: event};
+    }, (on, event) => {
+      const [dx, dy] = [event.clientX - on.last.clientX, event.clientY - on.last.clientY].map(n => n * 0.15);
       if (!dx && !dy) return;
-      this.app.motion(...event.shiftKey ? [0, 0, -dx] : [-dy, -dx, 0], Math.max(1, event.timeStamp - last.timeStamp));
-      last = event;
+      this.app.motion(...event.shiftKey ? [0, 0, -dx] : [-dy, -dx, 0], Math.max(1, event.timeStamp - on.last.timeStamp));
+      on.last = event;
       this.wake();
-    });
-    for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-      node.addEventListener(name, event => {
-        if (last?.pointerId !== event.pointerId) return;
-        last = undefined;
-        this.level();
-      });
-    }
+    }, () => this.level());
   }
   level() {
     this.app.recenter();

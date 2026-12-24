@@ -1,5 +1,5 @@
 """What a person can do on the page, done with a real mouse, fingers and keys, against the layout's own state."""
-from browser_labels import TRUTH, choose, name
+from browser_labels import TRUTH, WAYS, choose, name
 
 L1, SELECT, A, Y = 'control:switch/left_bumper', 'control:switch/button_menu', 'control:button_diamond/button_a', 'control:button_diamond/button_y'
 # Everything that waits for the layout does so on a clock this suite moves, so a slow machine can't turn a tap to a hold.
@@ -138,7 +138,7 @@ def slow(browser):
           demoClock.begin(delay);
           try {
             const go = async (wait, type, x, y) => { demoClock.advance(wait * scale); page.point(type, page.at('pad:right_trackpad', x, y)); await page.frames(2); };
-            await go(30, 'pointerdown', 0, 0); await go(60, 'pointerup', 0, 0); await go(50, 'pointerdown', 0, -.8);
+            await go(30, 'pointerdown', 0, -.15); await go(60, 'pointerup', 0, -.15); await go(50, 'pointerdown', 0, -.8);
             for (let i = 1; i < 10; i++) await go(30, 'pointermove', .8 * Math.sin(i * Math.PI / 6), -.8 * Math.cos(i * Math.PI / 6));
             await go(30, 'pointerup', -.8, 0); await page.settle(500 * scale);
             return page.engine();
@@ -220,15 +220,80 @@ def hands(browser):
     print('PASS: mouse, two fingers and keys hold, chord, lean and let go, and nothing stays held when the page is left', flush=True)
 
 
-# Looks at the words that rise from the controls, at every frame. One from a bumper or a trigger covers nothing written.
+def pads(browser):
+    """A pad answers to swipes, by finger, by two fingers on a laptop and by the arrow keys, and shows them. A tap on it types nothing."""
+    browser.size(1440, 900)
+    count = 0
+    for layout in TRUTH[::2]:
+        choose(browser, layout['controller'], 'default')
+        base = next(s for s in layout['states'] if s['state'] == 'Base')['pads']
+        source, does = next((source, does) for source, does in base.items() if 'swipe up' in does)
+        pad = f'pad:{source}'
+        for index, (way, toward) in enumerate(WAYS.items()):
+            want = does[f'swipe {way}']
+            fresh(browser)
+            shown = browser.run(CLOCKED % """
+              const [pad, way] = args, node = demoPage.find(pad);
+              return await demoPage.swipe(pad, way, () => ({track: node.querySelector('.swipe').hasAttribute('data-on'), lit: node.querySelectorAll('.zone[data-on]').length,
+                words: [...node.querySelectorAll('.way[data-on]')].map(word => word.textContent)}));""", pad, toward)
+            assert shown == {'track': True, 'lit': 1, 'words': [name(want)]}, f'{pad} swiped {way} shows {shown}'
+            browser.wait(lambda: tapped(browser) == [want], f'{pad} swiped {way} sends {want}')
+            fresh(browser)
+            browser.click(pad, x=toward[0] * .9, y=toward[1] * .9 or -.12)
+            browser.wait(lambda: not engine(browser, 'surfaces', source, 'touching'), 'the finger is off')
+            browser.run('await demoPage.frames(3)')
+            assert tapped(browser) == [], f'a tap on {pad} typed {tapped(browser)}'
+            before = browser.js('return [scrollX, scrollY]')
+            for _ in range(3):  # Two fingers go on for a while: that is one swipe.
+                wheel(browser, pad, toward)
+            browser.wait(lambda: tapped(browser) == [want], f'two fingers over {pad} going {way} send {want}, not {tapped(browser)}')
+            assert browser.js('return [scrollX, scrollY]') == before, 'the page stays where it is'
+            fresh(browser)
+            browser.js('demoPage.find(arguments[0]).focus()', pad)
+            browser.keys('\ue013\ue014\ue015\ue012'[index])
+            browser.wait(lambda: tapped(browser) == [want], f'an arrow key swipes {pad} {way}')
+            count += 1
+        # A swipe can start on a key without pressing it. A finger that stays there holds it.
+        fresh(browser)
+        slide(browser, f'map:{source}', (1, 0) if 'press centre' in does else (0, 1), stay=0)
+        way = 'right' if 'press centre' in does else 'down'
+        browser.wait(lambda: tapped(browser) == [does[f'swipe {way}']], f'a swipe that starts on a key of {pad} is only a swipe')
+        fresh(browser)
+        slide(browser, f'map:{source}', (0, 1), stay=400, y=1)
+        # On the Edge the layout answers to letting go as well.
+        browser.wait(lambda: tapped(browser)[:1] == [does['press down']], f'a finger that stays on a key of {pad} presses it')
+    choose(browser, 'ibex', 'default')
+    fresh(browser)
+    print(f'PASS: {count} swipes send their word once by finger, trackpad and arrow key and light their way, and a tap types nothing', flush=True)
+
+
+def slide(browser, target, way, stay, y=0):
+    """A real mouse put down on a key of a pad, or left there before it goes on."""
+    x, y = browser.js('return demoPage.at(arguments[0], 0, arguments[1])', target, y or (0 if way[0] else -1))
+    browser.actions([{'type': 'pointerMove', 'x': round(x), 'y': round(y), 'duration': 0}, {'type': 'pointerDown', 'button': 0}, {'type': 'pause', 'duration': stay},
+                     {'type': 'pointerMove', 'x': round(x + way[0] * 50), 'y': round(y + way[1] * (0 if stay else 50)), 'duration': 60}, {'type': 'pointerUp', 'button': 0}])
+
+
+def tapped(browser):
+    return [e['detail'] for e in engine(browser, 'output', 'events') if e['kind'] in ('down', 'tap')]
+
+
+def wheel(browser, target, way):
+    """Two fingers moving that way. A Mac's page follows them, so it is told to scroll the other way."""
+    (x, y), mac = browser.js('return [demoPage.at(arguments[0], .15, .3), navigator.platform.startsWith("Mac")]', target)
+    dx, dy = [n * (-60 if mac else 60) for n in way]
+    browser.cdp('Input.dispatchMouseEvent', {'type': 'mouseWheel', 'x': x, 'y': y, 'deltaX': dx, 'deltaY': dy})
+
+
+# Looks at the words that rise from the controls, at every frame. One from a bumper, a trigger or a pad covers nothing written.
 RISING = """window.rising = {seen: 0, most: 0, wrong: new Set()};
   const look = () => {
-    const svg = document.querySelector('.controller'), up = [...svg.querySelectorAll('.flights .sent')], said = up.map(node => node.sentBy.node.dataset.control + node.says);
+    const svg = document.querySelector('.controller'), up = [...svg.querySelectorAll('.flights .sent')], said = up.map(node => demoPage.owner(node.sentBy.node) + node.says);
     rising.seen += up.length;
     if (new Set(said).size < said.length) rising.wrong.add(`twice at once: ${said}`);
     for (const node of up) {
       rising.most = Math.max(rising.most, node.times);
-      if (!/bumper|trigger/.test(node.sentBy.node.dataset.control)) continue;
+      if (!/bumper|trigger/.test(node.sentBy.node.dataset.control) && !node.sentBy.node.dataset.pad) continue;
       const a = node.getBoundingClientRect();
       for (const text of svg.querySelectorAll('text')) {
         const b = text.getBoundingClientRect();

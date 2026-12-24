@@ -1,6 +1,6 @@
 // The page: one loop that asks the layout how things stand and shows it. Nothing here decides what a press means.
-import {h, mark, put} from './dom.js';
-import {Controller} from './controller.js';
+import {h, mark, press, put} from './dom.js';
+import {Controller, ownerOf} from './controller.js';
 import {paintEvents, paintLabels, paintState} from './paint.js';
 import {installHands} from './hands.js';
 import {Panels} from './panels.js';
@@ -23,9 +23,8 @@ export class Page {
     this.lookup = new Lookup(find, app);
     this.outputs = new Outputs(find, subject => this.lookup.show(subject));
     this.stage = find('stage');
-    this.outputSide = document.querySelector('.side.right');
     this.tilt = new Tilt(find, app, () => this.wake());
-    this.release = installHands(this.stage, {app, controller: () => this.controller, labels: () => this.labels, wake: () => this.wake()});
+    this.release = installHands(this.stage, {app, controller: () => this.controller, wake: () => this.wake()});
     this.pickers();
     this.buttons();
     this.looking();
@@ -47,28 +46,15 @@ export class Page {
       this.controller = new Controller(layout.controller);
       this.stage.replaceChildren(this.controller.body);
       mark(this.stage, 'data-controller', layout.controller);
-      this.settle();
     }
     this.seen = {labels: -1, event: 0, epoch: -1};
     this.base = JSON.parse(this.app.layer_labels('base'));
     this.lookup.forget(this.controller);
     this.coloured = 0;
-    for (const node of find('controllers').children) mark(node, 'aria-pressed', node.dataset.controller === layout.controller ? 'true' : 'false');
-    for (const node of find('variants').children) mark(node, 'aria-pressed', node.dataset.variant === layout.variant ? 'true' : 'false');
+    for (const node of find('controllers').children) press(node, node.dataset.controller === layout.controller);
+    for (const node of find('variants').children) press(node, node.dataset.variant === layout.variant);
     put(find('version'), layout.tag);
     find('recipes').replaceChildren(...recipes.map(({name, how}, i) => h('li', {}, h('button', {type: 'button', 'data-recipe': i, title: how, onclick: () => this.act('play', i)}, name))));
-  }
-  /** What the game gets stands beside the controller, or in its screen where it has one. */
-  settle() {
-    const {screen, body} = this.controller, room = document.querySelector('main');
-    mark(room, 'data-screen', Boolean(screen));
-    mark(body, 'data-screen', Boolean(screen));
-    this.sizing?.disconnect();
-    this.outputSide.style.transform = '';
-    (screen ?? room).append(this.outputSide);
-    if (!screen) return;
-    this.sizing = new ResizeObserver(() => { this.outputSide.style.transform = `scale(${screen.clientWidth / this.outputSide.offsetWidth})`; });
-    this.sizing.observe(screen);
   }
   choose(change) {
     const {layouts, selection} = this.catalog, wanted = {...layouts[selection], ...change};
@@ -98,7 +84,7 @@ export class Page {
     on('reset', () => { cancelSound(); this.release(); this.act('reset'); });
     on('sound', () => {
       const next = find('sound').getAttribute('aria-pressed') !== 'true';
-      mark(find('sound'), 'aria-pressed', next ? 'true' : 'false');
+      press(find('sound'), next);
       enableSound(next);
     });
     on('connect', () => this.act(this.view.input.source ? 'disconnect' : 'connect'));
@@ -113,10 +99,8 @@ export class Page {
   /** Point at a control to read it on every layer. */
   looking() {
     const look = event => {
-      const node = event.target.closest('[data-control],[data-stick],[data-pad],[data-map]');
-      if (!node) return;
-      const {control, stick, pad, map} = node.dataset;
-      this.lookup.show({control: control ?? stick ?? pad ?? `${map}/press`});
+      const on = ownerOf(event.target);
+      if (on) this.lookup.show({control: on.id});
     };
     this.stage.addEventListener('pointerover', event => { if (event.buttons === 0) look(event); });
     this.stage.addEventListener('pointerdown', look);
@@ -146,10 +130,7 @@ export class Page {
     else this.wake();
   }
   show(view) {
-    if (view.labels) {
-      this.labels = view.labels;
-      paintLabels(this.controller, view.labels, this.base);
-    }
+    if (view.labels) paintLabels(this.controller, view.labels, this.base);
     paintState(this.controller, view);
     paintEvents(this.controller, view.events);
     this.panels.update(view);
@@ -169,17 +150,17 @@ export class Page {
       put(node.children[0], name);
       put(node.children[1], how);
       node.disabled = !possible;
-      mark(node, 'aria-pressed', active ? 'true' : 'false');
+      press(node, active);
     });
   }
   controls(view) {
     find('speed').value = FULL - Math.log2(view.scale);
     mark(find('speed'), 'aria-valuetext', view.scale === 1 ? 'Full speed' : `${view.scale} times slower`);
     put(find('speed-now'), fraction(view.scale));
-    mark(find('pause'), 'aria-pressed', view.paused ? 'true' : 'false');
+    press(find('pause'), view.paused);
     put(find('pause'), view.paused ? 'Resume' : 'Pause');
     find('replay').disabled = !view.recorded || view.live;
-    for (const node of find('recipes').children) mark(node.firstChild, 'aria-pressed', view.recipe === Number(node.firstChild.dataset.recipe) ? 'true' : 'false');
+    for (const node of find('recipes').children) press(node.firstChild, view.recipe === Number(node.firstChild.dataset.recipe));
     const {source, devices, remote, status, reporting, error} = view.input, device = find('device');
     put(find('connect'), source ? 'Disconnect' : 'Connect a controller');
     find('connect').hidden = remote;

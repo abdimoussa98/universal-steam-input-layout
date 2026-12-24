@@ -11,17 +11,25 @@
     if (!node) throw new Error(`Nothing on the page is ${target}`);
     return node;
   };
-  const face = node => node.querySelector(':scope > .face, :scope > .well');
+  const parts = '[data-control],[data-stick],[data-pad],[data-map]';
+  /** Whose a node is, as `find` would be asked for it: `map` is the keys on a pad. */
+  const owner = node => {
+    const [[kind, name]] = Object.entries(node?.closest(parts)?.dataset ?? {}).filter(([kind]) => kind in selectors).concat([[]]);
+    return kind ? `${kind}:${name}` : null;
+  };
+  /** The shape a node's words stand on. The keys on a pad stand on the pad. */
+  const face = node => node.closest('[data-control],[data-stick],[data-pad]')?.querySelector(':scope > .face, :scope > .well');
   const near = n => Math.round(n * 100) / 100;
   const onScreen = (node, x, y) => {
     const point = new DOMPoint(x, y).matrixTransform(node.getScreenCTM());
     return [near(point.x), near(point.y)];
   };
-  /** The point of a target at x and y, from -1 to 1 of its half size. Sticks and pads are turned with the drawing, and
-   *  a button is pressed on its word: part of a shoulder is behind the shell. */
+  /** The point of a target at x and y, from -1 to 1 of its half size. Sticks and pads are turned with the drawing, a
+   *  button is pressed on its word, since part of a shoulder is behind the shell, and of a pad's keys it is the one there. */
   const at = (target, x = 0, y = 0) => {
     const node = find(target);
-    if (node.matches('[data-stick],[data-pad],[data-map]')) {
+    if (node.matches('[data-map]')) return at(`[data-map="${node.dataset.map}"] [data-way="${y < 0 ? 0 : x > 0 ? 1 : y > 0 ? 2 : x < 0 ? 3 : 4}"]`);
+    if (node.matches('[data-stick],[data-pad]')) {
       const box = face(node).getBBox();
       return onScreen(node, x * box.width / 2, y * box.height / 2);
     }
@@ -35,14 +43,13 @@
   const words = () => {
     const svg = document.querySelector('.controller');
     return [...svg.querySelectorAll('text')].filter(node => !node.closest('.flights') && shown(node)).map(node => {
-      const owner = node.closest('[data-control],[data-stick],[data-pad],[data-map]');
-      const box = node.getBoundingClientRect(), [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
-      const word = {text: node.textContent, box: [box.x, box.y, box.width, box.height].map(near), owner: null, at: null,
+      const box = node.getBoundingClientRect(), {x, y, width, height} = node.getBBox(), [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
+      const word = {text: node.textContent, box: [box.x, box.y, box.width, box.height].map(near), owner: owner(node), at: null,
+        // Its corners as it stands, tilted with its pad, by the height of its letters rather than its line.
+        corners: [[1, .22], [width - 1, .22], [1, .78], [width - 1, .78], [width / 2, .5]].map(([dx, share]) => onScreen(node, x + dx, y + share * height)),
         size: near(parseFloat(getComputedStyle(node).fontSize) * svg.getScreenCTM().a), kind: node.getAttribute('class')};
-      if (!owner) return word;
-      const {control, stick, pad, map} = owner.dataset;
-      word.owner = control ? `control:${control}` : stick ? `stick:${stick}` : pad ? `pad:${pad}` : `map:${map}`;
-      const shape = face(owner).getBBox(), point = new DOMPoint(cx, cy).matrixTransform(owner.getScreenCTM().inverse());
+      if (!word.owner) return word;
+      const own = face(node), shape = own.getBBox(), point = new DOMPoint(cx, cy).matrixTransform(own.getScreenCTM().inverse());
       word.at = [(point.x - shape.x - shape.width / 2) / shape.width * 2, (point.y - shape.y - shape.height / 2) / shape.height * 2].map(near);
       return word;
     });
@@ -67,6 +74,19 @@
     point('pointerup', place, button);
     await frames(1);
   };
+  /** Slide a finger over a pad, from a little before its middle outwards. `held` runs while it is still down. */
+  const swipe = async (target, [dx, dy], held = () => {}) => {
+    point('pointerdown', at(target, -dx * .3, -dy * .3));
+    for (const far of [0, .3, .6]) {
+      await settle(20);
+      point('pointermove', at(target, dx * far, dy * far), 0, {target: find(target)});
+    }
+    await frames(2);
+    const seen = held();
+    point('pointerup', at(target, dx * .6, dy * .6), 0, {target: find(target)});
+    await frames(2);
+    return seen;
+  };
   /** Do a gesture on the drawn controller by the layout's clock: a right-click takes hold and another lets go. */
   const gesture = async moves => {
     for (const [wait, control, down] of moves) {
@@ -90,5 +110,5 @@
     slider.dispatchEvent(new Event('input', {bubbles: true}));
   };
   const engine = () => JSON.parse(keybindApp.diagnostic_snapshot());
-  window.demoPage = {find, at, words, frames, point, press, gesture, settle, speed, engine};
+  window.demoPage = {find, at, owner, face, words, frames, point, press, swipe, gesture, settle, speed, engine};
 })();

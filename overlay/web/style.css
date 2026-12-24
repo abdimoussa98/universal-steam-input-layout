@@ -95,22 +95,11 @@ progress::-moz-progress-bar { background:var(--tone) }
 .rail ul { display:flex; flex-wrap:wrap; gap:4px 18px }
 .rail li b { font-weight:600; margin-right:6px }
 .rail li span { color:#bcc4d2 }
+#input-status[data-error] { color:#ff9a9a }
 #trouble:not(:empty) { color:#ff9a9a; text-align:center }
 #stage { flex:1; min-height:0; display:grid; grid-template:minmax(0,1fr) / minmax(0,1fr); place-items:center }
 .body { position:relative; width:100%; height:100%; max-height:860px }
 .controller { width:100%; height:100%; display:block; user-select:none; -webkit-user-select:none }
-/* A controller with a screen has the width to itself, and what the game gets is on the screen. */
-main[data-screen] .centre { grid-column:2 / 4 }
-main[data-screen] #stage { container-type:size }
-.body[data-screen] { width:min(100cqw,100cqh * 1812 / 830); height:auto; max-height:none; aspect-ratio:1812 / 830 }
-.glass { position:absolute }
-.glass .side { width:648px; height:386px; padding:10px; transform-origin:0 0; display:grid; grid-template:auto minmax(0,1fr) / minmax(0,1fr) 384px; gap:8px; overflow:hidden }
-.glass .card { background:#101218; border-color:#1d212b; padding:8px 11px 9px }
-.glass h2 { margin-bottom:6px }
-.glass .lookup { grid-area:1 / 1 / 3 / 2; height:auto; font-size:12px }
-.glass .lookup table { line-height:1.22 }
-.glass .pair { grid-template-columns:128px 1fr; gap:8px }
-.glass .xbox { height:140px }
 .slide { display:none; justify-content:space-between; padding:8px 0 }
 .lookup { height:262px; flex:none; overflow:auto }
 .lookup table { width:100%; border-collapse:collapse; line-height:1.32 }
@@ -152,11 +141,9 @@ main[data-screen] #stage { container-type:size }
 .key-top { stop-color:#262b36 } .key-low { stop-color:#1c2029 }
 .shell { fill:url(#shell-shade); stroke:#444c5c; stroke-width:1.6 }
 .panel { fill:#0f1116; opacity:.55 }
-.screen { fill:#0b0c10; stroke:#2c323f }
 .plain { fill:#171a21; stroke:#343b49 }
-.legend,.name,.title,.sent text { text-anchor:middle; dominant-baseline:central; pointer-events:none }
+.legend,.name,.sent text { text-anchor:middle; dominant-baseline:central; pointer-events:none }
 .name { fill:#8f98ab; font-weight:550 }
-.title { fill:#98a1b3; font-weight:550 }
 .control,.stick,.surface { cursor:pointer; touch-action:none; outline:none }
 .control .face { fill:url(#key-shade); stroke:#3c4454; stroke-width:1.4; transition:fill 90ms }
 .control .tap,.stick .way,.surface .way { fill:var(--tone) }
@@ -186,15 +173,21 @@ main[data-screen] #stage { container-type:size }
 .surface .face { fill:#11141a; stroke:#3c4454; stroke-width:1.4 }
 .surface:hover .face { fill:#161a21 }
 .surface[data-held] > .face { stroke:#e9ecf2; stroke-width:2.2 }
-.circle { fill:none; stroke:#4a5468; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; pointer-events:none }
-.circle .arc { stroke-dasharray:1 6 }
-.hint { fill:#8089a0 }
-.link { stroke:#343b49; stroke-dasharray:3 4; fill:none }
-.press .zone { fill:#171b23; stroke:#2c323f; stroke-width:1 }
-.press .disc { fill:#1f242f; stroke:#3c4454 }
-.press .zone[data-on],.press .disc[data-on] { fill:#5d687e }
-.chip path { fill:#2a303d; stroke:#434c5e }
-.zone,.disc { transition:fill 90ms }
+.surface[data-held] .chevron { stroke:#c4cbd8 }
+.way[data-hint] { fill:#8089a0 }
+.zone { fill:var(--tone); opacity:0; transition:opacity 90ms; pointer-events:none }
+.zone[data-on] { opacity:.16 }
+.swipe { fill:none; stroke:var(--tone); stroke-width:6; stroke-linecap:round; opacity:.4; pointer-events:none }
+.swipe[data-on] { opacity:.95 }
+.ghost { fill:#fff; opacity:0; pointer-events:none }
+.press { outline:none }
+.chip path { fill:#262b36; stroke:#4b5468; stroke-width:1.3 }
+.press:not([data-tone=base]) .chip path { stroke:var(--tone); stroke-opacity:.55 }
+.chip:hover path { fill:#363d4c }
+.chip:active path { fill:#4b5468 }
+.chip[data-on] path { fill:var(--tone); stroke:var(--tone); stroke-opacity:1 }
+.chip[data-on] .way { fill:#0d0f13 }
+.press:focus-visible .chip path { stroke:#8fc1ff; stroke-width:2.5; stroke-opacity:1 }
 [tabindex]:focus-visible > :is(.face,.well) { stroke:#8fc1ff; stroke-width:3.5 }
 .stick:focus-visible,.surface:focus-visible,.control:focus-visible { outline:none }
 .ripple { fill:none; stroke:#fff; stroke-width:2; transform-box:fill-box; transform-origin:center; pointer-events:none }
@@ -215,9 +208,6 @@ main[data-screen] #stage { container-type:size }
   #stage { flex:none; grid-template-rows:auto }
   .body { height:auto; max-height:none }
   .controller { height:auto; max-height:max(660px,calc(100vh - 230px)) }
-  main[data-screen] .centre { grid-column:1 / 3; position:static }
-  main[data-screen] #stage { container-type:inline-size }
-  .body[data-screen] { width:max(1150px,min(100cqw,(100vh - 230px) * 1812 / 830)) }
 }
 @media (max-width:1180px) {
   main { grid-template:auto / minmax(0,1fr) minmax(0,1fr) }
@@ -225,11 +215,8 @@ main[data-screen] #stage { container-type:size }
   .left { grid-area:auto; display:flex; align-items:stretch }
   .right { grid-area:auto }
   .top { flex-wrap:wrap }
-  .body:not([data-screen]) { max-width:900px }
+  .body { max-width:900px }
   .controller { max-height:none }
-  main[data-screen] #stage { display:block; justify-items:start; overflow-x:auto; overscroll-behavior-x:contain }
-  main[data-screen] .left { grid-column:1 / 3; display:grid; grid-template-columns:1fr 1fr }
-  main[data-screen] .slide { display:flex }
 }
 @media (max-width:760px) {
   .top,.strip,main { padding-left:14px; padding-right:14px }
@@ -240,9 +227,7 @@ main[data-screen] #stage { container-type:size }
   #chips { flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; margin-right:-14px }
   #chips button { flex:none }
   #stage { display:block; justify-items:start; overflow-x:auto; margin:0 -14px; overscroll-behavior-x:contain }
-  .body:not([data-screen]) { width:860px; max-width:none }
-  main[data-screen] :is(.centre,.left) { grid-column:auto }
-  main[data-screen] .left { display:flex }
+  .body { width:860px; max-width:none }
   .slide { display:flex }
   .moment,.time { flex-wrap:wrap }
   button { min-height:34px }

@@ -1,8 +1,10 @@
 // What the layout says, put on the drawing: the labels, what is held, how long is left, and what was just sent.
-import {animate, mark, put, s, width} from './dom.js';
+import {animate, mark, press, put, s, width} from './dom.js';
+import {wayNames, wayOf, xy} from './art.js';
 import {say} from './controller.js';
 
-const words = parts => parts.filter(Boolean).join(', ');
+const list = parts => parts.filter(Boolean).join(', ');
+const each = ways => ways.map((does, i) => `${wayNames[i]} ${say(does)}`).join(', ');
 const layers = {'Modifier 0': 'mod0', 'Modifier 1': 'mod1', 'Modifier 2': 'mod2', 'Fn Layer': 'fn', 'Menu Keys': 'menu', 'mode Gyro': 'gyro',
   'mode Cursor Gyro': 'cursor', 'mode Steering': 'steering', 'mode Gamepad': 'gamepad'};
 /** A label wears the colour of the layer that put it there, unless it says the same as on Base. */
@@ -12,10 +14,7 @@ const tone = (now, base, layer) => ids(now) === ids(base) ? 'base' : layer;
 export function paintLabels(controller, labels, base) {
   for (const [control, does] of Object.entries(labels.buttons)) paintButton(controller.parts.get(control), does, base.buttons[control]);
   for (const [source, stick] of Object.entries(labels.sticks)) paintStick(controller.parts.get(source), stick, base.sticks[source]);
-  for (const [source, pad] of Object.entries(labels.pads)) {
-    paintTouch(controller.parts.get(source), pad, base.pads[source]);
-    paintPress(controller.parts.get(`${source}/press`), pad, base.pads[source]);
-  }
+  for (const [source, pad] of Object.entries(labels.pads)) paintPad(controller.parts.get(source), pad, base.pads[source]);
 }
 function paintButton(part, {tap, hold, full, layer}, base) {
   if (!part) return;
@@ -28,48 +27,33 @@ function paintButton(part, {tap, hold, full, layer}, base) {
   // While it is held, it wears the colour of what it brings.
   mark(part.node, 'data-brings', layers[hold?.id]);
   mark(part.node, 'data-empty', !tap && !hold);
-  mark(part.node, 'aria-label', `${part.title}: ${words([say(tap), hold && `hold for ${hold.text}`])}`);
+  mark(part.node, 'aria-label', `${part.title}: ${list([say(tap), hold && `hold for ${hold.text}`])}`);
 }
-function paintStick(part, {ways, whole, gyro, rings, layer}, base) {
+function paintStick(part, {ways, whole, rings, layer}, base) {
   const four = ways.some(Boolean);
   part.labels.forEach((label, i) => label(ways[i]?.cap ?? ''));
   part.arrows.forEach((arrow, i) => mark(arrow, 'hidden', four || !whole || i === 2));
   part.label(four ? '' : whole?.cap ?? '');
-  [part.start, part.edge].forEach((circle, i) => mark(circle, 'r', rings[i] ? Math.round(rings[i] * part.ring * 10) / 10 : 0));
+  [part.start, part.edge].forEach((circle, i) => mark(circle, 'r', rings[i] * part.ring));
   mark(part.node, 'data-tone', tone([ways, whole], [base.ways, base.whole], layer));
-  mark(part.node, 'data-gyro', gyro);
-  mark(part.node, 'aria-label', `${part.title}: ${four ? ways.map(say).join(', ') : say(whole)}`);
+  mark(part.node, 'aria-label', `${part.title}: ${four ? each(ways) : say(whole)}`);
 }
-function paintTouch(part, {touch, swipe, circle, touch_layer: layer}, base) {
-  const any = swipe.some(Boolean);
-  part.labels.forEach((label, i) => label(swipe[i]?.cap ?? ''));
-  part.arrows.forEach((arrow, i) => mark(arrow, 'hidden', !swipe[i]));
-  part.label(touch?.cap ?? '');
-  part.scroll(circle ? 'Scroll' : '');
-  mark(part.circle, 'hidden', !circle);
-  part.hint(any && !touch ? 'swipe' : any || touch || circle ? '' : 'nothing');
-  mark(part.node, 'data-tone', tone([touch, swipe, circle], [base.touch, base.swipe, base.circle], layer));
-  mark(part.node, 'data-empty', !any && !touch && !circle);
-  const swipes = any && `swipe up ${say(swipe[0])}, right ${say(swipe[1])}, down ${say(swipe[2])}, left ${say(swipe[3])}`;
-  mark(part.node, 'aria-label', `${part.title}, touched: ${words([touch?.text, circle && 'scroll in a circle', swipes]) || 'nothing'}`);
-}
-function paintPress(part, {centre, ring, inner, outer, press_layer: layer}, base) {
-  const all = [centre, ...ring], one = all.every(d => d && d.id === all[0]?.id), split = ring.some(Boolean) && !one;
-  part.chips.forEach((chip, i) => {
-    chip.set(split ? ring[i]?.cap ?? '' : '');
-    mark(chip.node, 'hidden', !split || !ring[i]);
-    mark(part.zones[i], 'hidden', !split || !ring[i]);
-  });
-  part.label((one ? all[0] : centre)?.cap ?? '');
-  mark(part.disc, 'hidden', !split);
-  mark(part.disc, 'rx', Math.round(part.half[0] * (inner || outer)));
-  mark(part.disc, 'ry', Math.round(part.half[1] * (inner || outer)));
-  part.reach = split ? inner || outer : 2;
-  part.none(all.some(Boolean) ? '' : 'nothing');
-  mark(part.node, 'data-tone', tone([centre, ring], [base.centre, base.ring], layer));
-  mark(part.node, 'data-empty', all.every(d => !d));
-  mark(part.node, 'aria-label', `${part.title}, pressed: ${one ? say(centre) : words([`centre ${say(centre)}`,
-    ring.some(Boolean) && `up ${say(ring[0])}, right ${say(ring[1])}, down ${say(ring[2])}, left ${say(ring[3])}`])}`);
+/** What touching or swiping a pad does, in plain words, and what pressing it does, on keys. */
+function paintPad(part, {touch, swipe, circle, centre, ring, inner, outer, touch_layer, press_layer}, base) {
+  const swipes = swipe.some(Boolean), all = [...ring, centre], one = all.every(does => does && does.id === centre?.id);
+  const words = [...swipe, touch].map(does => does?.cap ?? ''), keys = all.map(does => does && !(one && does !== centre) ? does.cap : '');
+  if (circle) words[0] = 'Scroll';
+  const idle = !words.some(Boolean) && !keys.some(Boolean), hint = idle ? 'nothing' : swipes && !touch ? 'swipe' : '';
+  part.write([...words.slice(0, 4), words[4] || hint], keys, circle);
+  part.split(one || !ring.some(Boolean) ? 2 : inner || outer);
+  part.swipes = swipes;
+  part.slides = Boolean(swipes || touch || circle);
+  mark(part.words[4], 'data-hint', Boolean(hint));
+  mark(part.node, 'data-tone', tone([touch, swipe, circle], [base.touch, base.swipe, base.circle], touch_layer));
+  mark(part.press.node, 'data-tone', tone([centre, ring], [base.centre, base.ring], press_layer));
+  mark(part.press.node, 'hidden', !keys.some(Boolean));
+  mark(part.node, 'aria-label', `${part.title}, touched: ${list([touch?.text, circle && 'scroll in a circle', swipes && `swipe ${each(swipe)}`]) || 'nothing'}`);
+  mark(part.press.node, 'aria-label', `${part.title}, pressed: ${one ? say(centre) : list([`middle ${say(centre)}`, ring.some(Boolean) && each(ring)])}`);
 }
 
 /** What is held, where the thumbs are, and how far each timer has run. */
@@ -83,37 +67,39 @@ export function paintState(controller, view) {
     if (!part.timer) continue;
     mark(part.node, 'data-held', held.has(id));
     mark(part.node, 'data-kept', kept.has(id));
-    mark(part.node, 'aria-pressed', held.has(id) ? 'true' : 'false');
+    press(part.node, held.has(id));
     const timer = due.get(id);
     mark(part.timer, 'data-tone', timer?.family);
     mark(part.timer, 'stroke-dasharray', timer ? `${Math.max(0, 1 - timer.progress).toFixed(3)} 1` : '0 1');
   }
   for (const source of Object.keys(controller.art.sticks)) paintLean(controller.parts.get(source), view.surfaces[source], parked.has(source), held.has(`${source}/touch`));
-  for (const source of Object.keys(controller.art.pads)) {
-    paintThumb(controller.parts.get(source), view.surfaces[source], false);
-    paintThumb(controller.parts.get(`${source}/press`), view.surfaces[source], true);
-  }
+  for (const source of Object.keys(controller.art.pads)) paintThumb(controller.parts.get(source), view.surfaces[source]);
 }
 function paintLean(part, surface, parked, touched) {
   const {x = 0, y = 0} = surface ?? {}, far = (part.ring - part.cap) * 0.45, leaning = Boolean(x || y);
-  mark(part.top, 'transform', `translate(${(x * far).toFixed(1)} ${(y * far).toFixed(1)})`);
-  mark(part.thumb, 'cx', (x * part.ring).toFixed(1));
-  mark(part.thumb, 'cy', (y * part.ring).toFixed(1));
+  mark(part.top, 'transform', `translate(${xy(x * far, y * far)})`);
+  mark(part.thumb, 'cx', x * part.ring);
+  mark(part.thumb, 'cy', y * part.ring);
   mark(part.node, 'data-leaning', leaning);
   mark(part.node, 'data-parked', parked);
   mark(part.node, 'data-touched', touched || leaning || surface?.touching);
   const reach = Math.hypot(x, y) >= part.start.getAttribute('r') / part.ring;
   part.labels.forEach((label, i) => mark(label.node, 'data-on', leaning && reach && [y < -0.38, x > 0.38, y > 0.38, x < -0.38][i]));
 }
-function paintThumb(part, surface, pressed) {
-  const {x = 0, y = 0, touching, click} = surface ?? {}, here = Boolean(touching && (pressed ? click : true));
-  mark(part.node, 'data-held', here);
-  mark(part.thumb, 'cx', (x * part.half[0]).toFixed(1));
-  mark(part.thumb, 'cy', (y * part.half[1]).toFixed(1));
-  if (!pressed) return;
-  const zone = Math.hypot(x, y) < part.reach ? -1 : Math.abs(x) > Math.abs(y) ? (x > 0 ? 1 : 3) : y > 0 ? 2 : 0;
-  mark(part.disc, 'data-on', here && zone === -1);
-  part.zones.forEach((path, i) => mark(path, 'data-on', here && zone === i));
+/** The thumb on a pad: how far a swipe has come and which way it went, or which key a press is on. */
+function paintThumb(part, surface) {
+  const {x = 0, y = 0, from = [0, 0], touching, click, swiped} = surface ?? {}, pressed = Boolean(touching && click);
+  const [px, py] = [x * part.half[0], y * part.half[1]], start = from.map((n, i) => n * part.half[i]);
+  const way = Math.hypot(x, y) < part.reach ? 4 : wayOf(x, y), swiping = Boolean(touching && part.swipes && !click);
+  mark(part.node, 'data-held', Boolean(touching));
+  mark(part.press.node, 'data-held', pressed);
+  mark(part.thumb, 'cx', px);
+  mark(part.thumb, 'cy', py);
+  mark(part.track, 'd', swiping && `M${xy(...start)}L${xy(px, py)}`);
+  mark(part.track, 'data-on', swiping && swiped !== null);
+  part.words.forEach((word, i) => mark(word, 'data-on', swiping && swiped === i));
+  part.zones.forEach((zone, i) => mark(zone, 'data-on', pressed ? way === i : swiping && swiped === i));
+  part.press.chips.forEach((chip, i) => mark(chip, 'data-on', pressed && way === i));
 }
 
 const sent = new Set(['down', 'tap', 'add', 'carry']);
@@ -121,8 +107,7 @@ const sent = new Set(['down', 'tap', 'add', 'carry']);
 export function paintEvents(controller, events) {
   for (const event of events.slice(-24)) {
     const source = event.kind === 'haptic' ? event.id : event.causes.at(-1);
-    const [surface] = source?.split('/') ?? [], map = controller.parts.get(`${surface}/press`);
-    const part = controller.parts.get(source) ?? (map?.node.hasAttribute('data-held') ? map : controller.parts.get(surface));
+    const part = controller.parts.get(source) ?? controller.parts.get(source?.split('/')[0]);
     if (!part) continue;
     if (event.kind === 'haptic') ripple(controller, part);
     else if (sent.has(event.kind) && event.what !== 'layer' && !['add', 'pointer'].includes(event.kind)) rise(controller, part, event);
@@ -150,10 +135,13 @@ function rise(controller, part, {text}) {
     const key = part.node.getBBox(), left = x < controller.art.axis;
     node.beside = left ? 1 : -1;
     node.spot = [left ? key.x + key.width + u(10) : key.x - u(10), y - step];
+  } else if (part.track) {
+    // Over a pad is a stick.
+    node.spot = [x, y + part.half[1] + u(32) + step];
   } else {
     // A stick pressed in has the stick's own words around it.
     const half = part.half?.[1] ?? controller.parts.get(id.split('/')[0])?.ring ?? u(24);
-    node.spot = [x, y - half - u(part.map ? 34 : 20) - step];
+    node.spot = [x, y - half - u(20) - step];
   }
   write(controller, node, text);
   play(controller, node, [{transform: `translateY(${u(8)}px)`, opacity: 0}, {opacity: 1, offset: 0.15}, {opacity: 1, offset: 0.7}, {transform: `translateY(${u(-10)}px)`, opacity: 0}], RISE_MS);
@@ -161,9 +149,9 @@ function rise(controller, part, {text}) {
 function write(controller, node, text) {
   const [back, word] = node.children, wide = width(text, controller.size(14), 700) + controller.size(18), [x, y] = node.spot;
   put(word, text);
-  mark(back, 'width', wide.toFixed(1));
-  mark(back, 'x', (-wide / 2).toFixed(1));
-  for (const child of [back, word]) mark(child, 'transform', `translate(${(x + (node.beside ?? 0) * wide / 2).toFixed(1)} ${y.toFixed(1)})`);
+  mark(back, 'width', wide);
+  mark(back, 'x', -wide / 2);
+  for (const child of [back, word]) mark(child, 'transform', `translate(${xy(x + (node.beside ?? 0) * wide / 2, y)})`);
 }
 function play(controller, node, frames, ms) {
   controller.flights.append(node);

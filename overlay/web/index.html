@@ -33,15 +33,16 @@
       <section class="card fill" aria-labelledby="log-title"><h2 id="log-title">What happened</h2><ol id="log"></ol></section>
     </section>
     <section class="centre">
-      <div class="moment"><h2 id="rail-title" aria-live="polite"></h2>
-    <div class="time" role="group" aria-label="Time">
-        <label class="speed" for="speed">Speed <input type="range" id="speed" min="0" max="6" step="1" value="3"></label>
-        <output id="speed-now" for="speed"></output>
-        <button type="button" id="pause" aria-pressed="false">Pause</button>
-        <button type="button" id="step" title="Go to the next thing that happens">Step</button>
-        <button type="button" id="replay" title="Play what you just did again">Replay</button>
-        <button type="button" id="reset">Reset</button>
-      </div>
+      <div class="moment">
+        <h2 id="rail-title" aria-live="polite"></h2>
+        <div class="time" role="group" aria-label="Time">
+          <label class="speed" for="speed">Speed <input type="range" id="speed" min="0" max="6" step="1" value="3"></label>
+          <output id="speed-now" for="speed"></output>
+          <button type="button" id="pause" aria-pressed="false">Pause</button>
+          <button type="button" id="step" title="Go to the next thing that happens">Step</button>
+          <button type="button" id="replay" title="Play what you just did again">Replay</button>
+          <button type="button" id="reset">Reset</button>
+        </div>
       </div>
       <div id="rail" class="rail"><div class="track"><i></i><u></u></div><p></p><ul></ul></div>
       <div id="stage" tabindex="-1"></div>

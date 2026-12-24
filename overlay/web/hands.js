@@ -1,9 +1,14 @@
 // Fingers, a mouse and the keyboard on the drawn controller. This only says what was touched and where:
 // what it does, and when, is the layout's business.
+import {wayOf, ways} from './art.js';
+import {ownerOf} from './controller.js';
+import {follow} from './dom.js';
+
 const still = 6; // pixels a finger may wander and still have tapped
 const edge = 0.9; // where a press meant for a pad's edge lands
-const early = 220; // how long a tap on a swipe's label may last, in milliseconds
-
+const rest = 130; // how long one stays on a pad's key before it presses, since a swipe can start there, in milliseconds
+const scrolled = 40; // how far two fingers on a laptop's trackpad go before it is a swipe, in pixels
+const pause = 160; // and how long they rest before another one, in milliseconds
 /** Where a pointer is on a surface, from -1 to 1 each way. */
 function place(svg, part, event) {
   const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
@@ -13,20 +18,15 @@ function place(svg, part, event) {
   if (part.stick && far > 1) return at.map(n => n / far);
   return at.map(n => Math.min(1, Math.max(-1, n)));
 }
-const wayOf = ([x, y]) => Math.max(Math.abs(x), Math.abs(y)) < 0.45 ? -1 : Math.abs(x) > Math.abs(y) ? (x > 0 ? 1 : 3) : y > 0 ? 2 : 0;
 const keys = {ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3};
-const ways = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+const places = [...ways, [0, 0]].map(way => way.map(n => n * edge));
 
-/** `play` changes the layout's state; `labels` gives what is on the controls now. */
-export function installHands(root, {app, controller, labels, wake}) {
-  const down = new Map();
+/** `app` is the running layout, `controller` the drawing that is up now. */
+export function installHands(root, {app, controller, wake}) {
   const target = event => {
-    const node = event.target.closest?.('[data-control],[data-stick],[data-pad],[data-map]');
-    if (!node || !root.contains(node)) return null;
-    const {control, stick, pad, map} = node.dataset;
-    if (control) return {control};
-    const source = stick ?? pad ?? map, part = controller().parts.get(map ? `${map}/press` : source);
-    return {source, part, press: Boolean(map), stick: Boolean(stick), pad: Boolean(pad), chip: event.target.closest('[data-way]')?.dataset.way};
+    const on = ownerOf(event.target);
+    if (!on || !root.contains(on.node)) return null;
+    return {...on, part: controller().parts.get(on.source ?? on.id), press: Boolean(on.map), key: event.target.closest('[data-way]')?.dataset.way};
   };
   const surface = (hand, on, at) => app.thumb(on.source, hand, new Float64Array(at), on.press);
   const keep = (on, at) => {
@@ -35,57 +35,63 @@ export function installHands(root, {app, controller, labels, wake}) {
     else return false;
     return true;
   };
-  root.addEventListener('pointerdown', event => {
-    const on = target(event);
-    if (!on || event.button === 1) return;
-    event.preventDefault();
-    event.target.closest('[tabindex]')?.focus({preventScroll: true});
-    const hand = `finger ${event.pointerId}`;
-    // A label is wider than the edge it stands for, so a press on it goes to the edge.
-    const at = on.chip ? ways[on.chip].map(n => n * edge) : on.part && place(controller().node, on.part, event);
-    const other = event.button === 2 || event.ctrlKey || event.shiftKey;
-    if (other && keep(on, at)) return wake();
-    if (other) on.press = true;
-    try { root.setPointerCapture(event.pointerId); } catch { /* A finger can be gone before its touch is handled. */ }
-    Object.assign(on, {hand, from: [event.clientX, event.clientY]});
-    down.set(event.pointerId, on);
-    if (on.control) app.hold(on.control, hand);
-    else if (on.pad && !on.press && labels()?.pads[on.source].swipe[wayOf(at)]) {
-      // A tap on a swipe's label does that swipe. A finger that stays or moves is a finger on the pad.
-      on.way = wayOf(at);
-      on.wait = setTimeout(() => rest(on, at), early);
-    } else surface(hand, on, at);
-    wake();
-  });
-  const rest = (on, at) => {
+  /** The finger is down where it landed, or, on a key of a pad, at the key's place. */
+  const stay = on => {
     clearTimeout(on.wait);
-    on.way = undefined;
-    surface(on.hand, on, at);
+    on.wait = 0;
+    surface(on.hand, on, on.key ? places[on.key] : on.landed);
     wake();
   };
-  root.addEventListener('pointermove', event => {
-    const on = down.get(event.pointerId);
-    if (!on || on.control) return;
-    const wandered = Math.hypot(event.clientX - on.from[0], event.clientY - on.from[1]) >= still;
-    if ((on.way !== undefined || on.chip) && !wandered) return;
-    on.chip = undefined;
-    const at = place(controller().node, on.part, event);
-    if (on.way !== undefined) rest(on, at);
-    else surface(on.hand, on, at);
+  const down = follow(root, event => {
+    const on = target(event);
+    if (!on || event.button === 1) return null;
+    event.preventDefault();
+    event.target.closest('[tabindex]')?.focus({preventScroll: true, focusVisible: false});
+    const landed = on.source && place(controller().node, on.part, event);
+    const other = event.button === 2 || event.ctrlKey || event.shiftKey;
+    if (other && keep(on, landed)) return void wake();
+    if (other) on.press = true;
+    const finger = {...on, hand: `finger ${event.pointerId}`, landed, from: [event.clientX, event.clientY]};
+    if (on.control) app.hold(on.control, finger.hand);
+    else if (on.key && on.part.slides && !other) finger.wait = setTimeout(() => stay(finger), rest);
+    else stay(finger);
+    wake();
+    return finger;
+  }, (on, event) => {
+    if (on.control) return;
+    on.moved ||= Math.hypot(event.clientX - on.from[0], event.clientY - on.from[1]) >= still;
+    if (!on.moved) return;
+    if (on.wait) {
+      // It slid off a key before it pressed: it is a finger on the pad.
+      on.press = on.key = false;
+      stay(on);
+    }
+    surface(on.hand, on, place(controller().node, on.part, event));
+    wake();
+  }, (on, event) => {
+    if (on.wait) {
+      clearTimeout(on.wait);
+      if (event.type === 'pointerup') app.tap(on.source, ...places[on.key]);
+    } else app.let_go(on.hand);
+    // A tap is no swipe. Show what one looks like.
+    if (on.pad && !on.press && !on.moved && on.part.swipes) on.part.show(wayOf(...on.landed));
     wake();
   });
-  const up = event => {
-    const on = down.get(event.pointerId);
-    if (!on) return;
-    down.delete(event.pointerId);
-    if (on.way !== undefined) {
-      clearTimeout(on.wait);
-      if (event.type === 'pointerup') app.flick(on.source, on.way);
-    } else app.let_go(on.hand);
-    wake();
-  };
-  for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) root.addEventListener(name, up);
   root.addEventListener('contextmenu', event => { if (target(event)) event.preventDefault(); });
+  let slide = {at: -Infinity};
+  root.addEventListener('wheel', event => {
+    const on = target(event);
+    if (!on?.part.swipes || event.ctrlKey) return;
+    event.preventDefault();
+    if (event.timeStamp - slide.at > pause) slide = {x: 0, y: 0};
+    // Where the page follows the fingers, it is told to go the other way.
+    const turn = event.webkitDirectionInvertedFromDevice ?? navigator.platform.startsWith('Mac') ? -1 : 1;
+    Object.assign(slide, {at: event.timeStamp, x: slide.x + event.deltaX * turn, y: slide.y + event.deltaY * turn});
+    if (slide.spent || Math.hypot(slide.x, slide.y) < scrolled) return;
+    slide.spent = true;
+    app.flick(on.source, wayOf(slide.x, slide.y));
+    wake();
+  }, {passive: false});
   const held = new Map();
   const release = code => {
     if (!held.has(code)) return;

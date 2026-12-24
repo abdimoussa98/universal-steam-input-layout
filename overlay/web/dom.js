@@ -1,4 +1,6 @@
 // Elements from code. The page's policy allows no markup in strings, and none is needed.
+import {round} from './art.js';
+
 function build(node, attributes, children) {
   for (const [name, value] of Object.entries(attributes ?? {})) {
     if (value === false || value === null || value === undefined) continue;
@@ -17,10 +19,34 @@ export function put(node, text) {
   if (node.textContent !== text) node.textContent = text;
 }
 export function mark(node, name, value) {
-  const next = value === undefined || value === null || value === false ? null : String(value === true ? '' : value);
+  const plain = typeof value === 'number' ? round(value) : value;
+  const next = plain === undefined || plain === null || plain === false ? null : String(plain === true ? '' : plain);
   if (node.getAttribute(name) === next) return;
   if (next === null) node.removeAttribute(name);
   else node.setAttribute(name, next);
+}
+/** Whether a button that stays in is in. */
+export const press = (node, on) => mark(node, 'aria-pressed', on ? 'true' : 'false');
+/** Follow each finger from where it lands until it leaves. `start` gives what to remember of it, or nothing to let it be. */
+export function follow(node, start, move, end) {
+  const down = new Map();
+  node.addEventListener('pointerdown', event => {
+    const on = start(event);
+    if (!on) return;
+    try { node.setPointerCapture(event.pointerId); } catch { /* A finger can be gone before its touch is handled. */ }
+    down.set(event.pointerId, on);
+  });
+  node.addEventListener('pointermove', event => {
+    const on = down.get(event.pointerId);
+    if (on) move(on, event);
+  });
+  for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    node.addEventListener(name, event => {
+      const on = down.get(event.pointerId);
+      if (down.delete(event.pointerId)) end(on, event);
+    });
+  }
+  return down;
 }
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 export function animate(node, frames, ms, easing = 'ease-out') {
@@ -48,4 +74,20 @@ export function fit(node, text, size, weight, room) {
   mark(node, 'font-size', fitted);
   mark(node, 'lengthAdjust', squeeze < 1 && 'spacingAndGlyphs');
   mark(node, 'textLength', squeeze < 1 && (fitted * natural * squeeze).toFixed(1));
+}
+/** One line of SVG text that fits itself to the room it has. Returns how to change it. */
+export function legend(parent, [x, y], room, size, name, weight = 600) {
+  const node = s('text', {x, y, class: `legend ${name}`, 'font-weight': weight, 'font-size': size});
+  parent.append(node);
+  let had;
+  return Object.assign((text, space = room) => {
+    const same = node.textContent === text;
+    if (same && had === space) return false;
+    had = space;
+    put(node, text);
+    // A comma as tall as a letter is a speck.
+    fit(node, text, /^[.,;'`]$/.test(text) ? Math.min(size * 1.25, Math.max(size, room)) : size, weight, space);
+    if (text && !same) animate(node, [{opacity: 0.1}, {opacity: 1}], 160);
+    return true;
+  }, {node, move: (nx, ny) => { mark(node, 'x', nx); mark(node, 'y', ny); }});
 }

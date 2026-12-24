@@ -1,5 +1,6 @@
 // One control on every layer, and every way to press one key. Both read the same labels the drawing uses.
-import {h, mark, put} from './dom.js';
+import {wayNames} from './art.js';
+import {h, put} from './dom.js';
 
 const arrows = ['↑', '→', '↓', '←'];
 const list = ways => ways.every((does, i) => does?.cap === arrows[i]) ? 'arrow keys'
@@ -29,15 +30,14 @@ function places(labels, id, title) {
     if (is(tap)) found.push({control, text: title(control)});
     if (is(hold)) found.push({control, text: `hold ${title(control)}`});
   }
-  const way = ['up', 'right', 'down', 'left'];
   for (const [source, stick] of Object.entries(labels.sticks)) {
-    stick.ways.forEach((does, i) => is(does) && found.push({control: source, text: `${title(source)} ${way[i]}`}));
+    stick.ways.forEach((does, i) => is(does) && found.push({control: source, text: `${title(source)} ${wayNames[i]}`}));
     if (is(stick.whole)) found.push({control: source, text: title(source)});
   }
   for (const [source, pad] of Object.entries(labels.pads)) {
-    pad.swipe.forEach((does, i) => is(does) && found.push({control: source, text: `swipe ${title(source).toLowerCase()} ${way[i]}`}));
+    pad.swipe.forEach((does, i) => is(does) && found.push({control: source, text: `swipe ${title(source).toLowerCase()} ${wayNames[i]}`}));
     if (is(pad.centre)) found.push({control: `${source}/press`, text: `press ${title(source).toLowerCase()} middle`});
-    pad.ring.forEach((does, i) => is(does) && found.push({control: `${source}/press`, text: `press ${title(source).toLowerCase()} ${way[i]}`}));
+    pad.ring.forEach((does, i) => is(does) && found.push({control: `${source}/press`, text: `press ${title(source).toLowerCase()} ${wayNames[i]}`}));
   }
   return found;
 }
