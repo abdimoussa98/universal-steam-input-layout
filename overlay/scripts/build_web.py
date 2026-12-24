@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build the shared Rust app into a static, relative-path web bundle."""
 from pathlib import Path
+import argparse
 import hashlib
 import re
 import shutil
@@ -37,14 +38,11 @@ def write_web_assets(bundle, source=ROOT / 'web'):
         script.write_text(IMPORT.sub(rf"\g<0>?v={digest.hexdigest()}", script.read_text()))
 
 
-def main():
-    # Compile exactly the releases packaged below, including workflow_run builds
-    # after a layout release. Unknown semantics fail before publishing anything.
-    subprocess.run(['python3', '-m', 'tools.compile_demo'], cwd=ROOT.parent, check=True)
-    subprocess.run(['python3', str(ROOT / 'scripts/demo_inheritance.py')], cwd=ROOT.parent, check=True)
-    # The reference sessions belong to the same releases, or the WASM tests would compare two versions.
-    for module in ('tools.demo_traces', 'tools.demo_fuzz', 'tools.demo_labels'):
-        subprocess.run(['python3', '-m', module], cwd=ROOT.parent, check=True)
+def run(module):
+    subprocess.run(['python3', '-m', module], cwd=ROOT.parent, check=True)
+
+
+def build_bundle():
     subprocess.run(['wasm-pack', 'build', '--target', 'web', '--out-dir', 'dist/pkg',
                     str(ROOT), '--no-default-features', '--features', 'web', '--locked'], check=True)
     package_layouts(ROOT / 'dist')
@@ -52,6 +50,26 @@ def main():
     write_notices(ROOT / 'dist/THIRD_PARTY_NOTICES.txt', 'wasm32-unknown-unknown', 'web')
     print(f'Static viewer: {ROOT / "dist"}')
     print('Try it with: python3 overlay/scripts/serve_web.py --open')
+
+
+def build_references():
+    """What the tests compare with. They belong to the same releases, or the tests would compare two versions."""
+    subprocess.run(['python3', str(ROOT / 'scripts/demo_inheritance.py')], cwd=ROOT.parent, check=True)
+    for module in ('tools.demo_traces', 'tools.demo_fuzz', 'tools.demo_labels'):
+        run(module)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--only', choices=('bundle', 'references'), help='The page, or what its tests compare with; both without this')
+    only = parser.parse_args().only
+    # Compile exactly the releases packaged below, including workflow_run builds
+    # after a layout release. Unknown semantics fail before publishing anything.
+    run('tools.compile_demo')
+    if only != 'bundle':
+        build_references()
+    if only != 'references':
+        build_bundle()
 
 
 if __name__ == '__main__':

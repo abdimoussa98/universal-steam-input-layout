@@ -91,8 +91,9 @@ jobs:
         with:
           name: keybind-viewer-windows-helper
           path: overlay/target/release/keybind-overlay.exe
-  web:
-    needs: quality
+  # The image is published as soon as it is built. The other jobs test the same files beside it and hold nothing up.
+  image:
+    name: Build web image
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     steps:
@@ -104,12 +105,76 @@ jobs:
         with:
           toolchain: '1.99.0'
           targets: wasm32-unknown-unknown
-      - run: cargo install wasm-pack --version 0.13.1 --locked
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2
+        with:
+          tool: wasm-pack@0.13.1
+      - run: python3 overlay/scripts/build_web.py --only bundle
+      - name: Record the release
+        run: python3 overlay/scripts/release_manifest.py --bundle overlay/dist --revision "$GITHUB_SHA"
+      - name: Build the web container
+        run: |
+          docker build -f overlay/deploy/Dockerfile -t keybind-web:build --build-arg REVISION="$GITHUB_SHA" --build-arg SOURCE="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" overlay
+          docker save keybind-web:build -o "$RUNNER_TEMP/keybind-web-image.tar"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: keybind-viewer-image
+          path: ${{ runner.temp }}/keybind-web-image.tar
+          retention-days: 3
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: keybind-viewer-web
+          path: overlay/dist/
+          if-no-files-found: error
+  container:
+    name: Test web container
+    needs: image
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: keybind-viewer-image
+          path: image
+      - name: Run it exactly as the stack does, and ask it for things it must refuse
+        run: |
+          docker load -i image/keybind-web-image.tar
+          sed 's|image: .*|image: keybind-web:build|' overlay/deploy/compose.yaml > "$RUNNER_TEMP/compose.yaml"
+          docker compose -f "$RUNNER_TEMP/compose.yaml" up --detach --wait --wait-timeout 60
+          curl --silent --show-error --fail --retry 10 --retry-delay 1 --retry-all-errors http://127.0.0.1:18091/healthz
+          python3 overlay/scripts/check_site_security.py http://127.0.0.1:18091/
+          sudo python3 overlay/scripts/check_container.py "$(docker compose -f "$RUNNER_TEMP/compose.yaml" ps --quiet viewer)"
+          python3 overlay/scripts/release_manifest.py --verify http://127.0.0.1:18091/ --revision "$GITHUB_SHA"
+          docker compose -f "$RUNNER_TEMP/compose.yaml" down
+      - name: Show what the container said
+        if: failure()
+        run: docker compose -f "$RUNNER_TEMP/compose.yaml" logs
+  web:
+    needs: image
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: '1.99.0'
+          targets: wasm32-unknown-unknown
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2
+        with:
+          tool: wasm-pack@0.13.1
       - name: Check downloads and packaging
         run: |
           node --test overlay/scripts/test_downloads.mjs overlay/scripts/test_webhid.mjs
           python3 -m unittest discover -s overlay/scripts -p 'test_*.py'
-      - run: python3 overlay/scripts/build_web.py
+      - run: python3 overlay/scripts/build_web.py --only references
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: keybind-viewer-web
+          path: overlay/dist
       - uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2
         id: chrome
         with:
@@ -139,34 +204,9 @@ jobs:
           name: browser-failure
           path: ${{ runner.temp }}/browser-smoke.png
           if-no-files-found: ignore
-      - name: Record the release
-        run: python3 overlay/scripts/release_manifest.py --bundle overlay/dist --revision "$GITHUB_SHA"
-      - name: Build the web container
-        run: |
-          docker build -f overlay/deploy/Dockerfile -t keybind-web:build --build-arg REVISION="$GITHUB_SHA" --build-arg SOURCE="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" overlay
-          # Run it exactly as the stack does, and ask it for things it must refuse.
-          sed 's|image: .*|image: keybind-web:build|' overlay/deploy/compose.yaml > "$RUNNER_TEMP/compose.yaml"
-          docker compose -f "$RUNNER_TEMP/compose.yaml" up --detach --wait --wait-timeout 60
-          curl --silent --show-error --fail --retry 10 --retry-delay 1 --retry-all-errors http://127.0.0.1:18091/healthz
-          python3 overlay/scripts/check_site_security.py http://127.0.0.1:18091/
-          sudo python3 overlay/scripts/check_container.py "$(docker compose -f "$RUNNER_TEMP/compose.yaml" ps --quiet viewer)"
-          python3 overlay/scripts/release_manifest.py --verify http://127.0.0.1:18091/ --revision "$GITHUB_SHA"
-          docker compose -f "$RUNNER_TEMP/compose.yaml" down
-          docker save keybind-web:build -o "$RUNNER_TEMP/keybind-web-image.tar"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: keybind-viewer-image
-          path: ${{ runner.temp }}/keybind-web-image.tar
-          retention-days: 3
-          if-no-files-found: error
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: keybind-viewer-web
-          path: overlay/dist/
-          if-no-files-found: error
   publish-web:
     name: Publish web image
-    needs: web
+    needs: image
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
@@ -204,6 +244,7 @@ jobs:
             docker tag "$image" "$repository:latest"
             docker push "$repository:latest"
             echo "Dockge image: \`$repository:latest\`" >> "$GITHUB_STEP_SUMMARY"
+            echo 'Its tests run beside this job: the result of the whole run says whether they passed.' >> "$GITHUB_STEP_SUMMARY"
           else
             echo 'A newer main commit exists; leaving latest unchanged.' >> "$GITHUB_STEP_SUMMARY"
           fi

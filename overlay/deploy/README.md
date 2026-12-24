@@ -75,7 +75,7 @@ would not become a way into your server.
 - **The build** pins its base image and every GitHub action to an exact hash and
   checks the Rust dependencies for known vulnerabilities. CI starts the finished
   image with the settings in [compose.yaml](compose.yaml) and checks all of the
-  above before it can be published. Every Monday the image is built again with the
+  above, beside publishing it. Every Monday the image is built again with the
   week's library fixes. Dependabot proposes a newer Nginx weekly and action updates
   monthly: merge them.
 
@@ -102,10 +102,11 @@ without one: it controls every container on the server.
 Relevant pushes to `main` publish after the web bundle and container build.
 Relevant paths include `overlay/**`, shared profile/export code, Ibex profile
 sources and the viewer workflow. Pull requests build without publishing.
-The web image is published only after formatting, Clippy, Rust, WASM, browser and
-container checks pass. Windows/macOS helper builds run independently and do not
-block it. CI builds Linux amd64, saves the container, and publishes that same
-image without rebuilding it.
+The web image is published as soon as it is built, about two minutes after a push.
+Its tests (formatting, Clippy, Rust, WASM, browser and container) run at the same
+time on the same files and don't hold it up. GitHub reports a run whose tests fail:
+its image is out by then, so go back to an earlier one as described below until the
+next push. CI builds Linux amd64, and publishes the very image that is tested.
 
 Each release has a full commit SHA tag and an immutable `@sha256:...` digest.
 The current `main` release also updates `:latest`; an older workflow cannot

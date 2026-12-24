@@ -1,5 +1,5 @@
 # Paste into a Dockge stack and replace the image with your GHCR reference. For the strongest guarantee use the
-# digest from the publish job's summary (…-web@sha256:…): it can only ever be the image that was tested.
+# digest from the publish job's summary (…-web@sha256:…): it can only ever be that one image.
 services:
   viewer:
     image: ghcr.io/your-owner/your-repo-web:latest

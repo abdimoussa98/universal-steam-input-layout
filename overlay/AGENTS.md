@@ -54,7 +54,8 @@ A new control or word must pass the suite's phone parts too: `upright`, `sideway
 Companion tests and browser checks need loopback networking. Browser checks need
 matching Chrome/ChromeDriver; the smoke script accepts explicit executable paths.
 
-The overlay workflow runs these gates before packaging; native adapter checks run
+The overlay workflow runs these checks beside publishing, which waits for none of them,
+so run them before you push; native adapter checks run
 on their respective OS. Keep the matrix intact: a host-only or default-feature
 Clippy invocation does not check browser or Windows code. Report unrun hardware
 or platform checks explicitly. Do not claim simulated input proves hardware support.
