@@ -17,6 +17,10 @@ its supporting layers separately. This replaces the earlier “stateful set”
 wording. These features use layers throughout; action-set switching is excluded
 because the author reports buggy behavior with Steam action sets.
 
+## Every layout release shows in the UI (plan of 2026-12-24)
+
+- [ ] **Build it, on the author's go** ([plan](plans/2026-12-24-layout-releases-reach-the-ui.md)): a release check that the UI can play the layout, the UI's job right after a release, a safer `latest`, no generated UI files in a layout release, and a timer on the author's server. DSE 1.5 goes through it first.
+
 ## The Edge's gyro mask and arrow keys (plan of 2026-12-24)
 
 - [ ] **Build DSE 1.5** from the author's own 1.2.2, on their go ([plan](plans/2026-12-24-dse-gyro-mask-and-arrow-shift.md)). On 1.4 the arrow keys' switches have names Steam's layouts don't use, and `Gyro` takes Base's mask, so it isn't always on.

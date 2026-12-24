@@ -1,6 +1,8 @@
 # Plan: the Edge's gyro mask and arrow keys, from the author's 1.2.2 (DSE 1.5)
 
-**Status, 2026-12-24:** plan only, nothing built. Waiting for the author's go.
+**Status, 2026-12-24:** nothing built. The author said to go ahead, then to hold
+off until [layout releases reach the UI](2026-12-24-layout-releases-reach-the-ui.md)
+is settled.
 
 The author, 2026-12-24: the gyro mask and the mode shift of DSE 1.3 were not
 done correctly; base them on `single-set-default :: always-gyro :: 1.2.2`, an
@@ -103,9 +105,12 @@ after).
   "a layer's missing setting is the one below it"; the `active modeshift` row
   in `resources/Steam Input JSON Structure.md`; `dse/README.md`; and the 1.3
   "Confirm" item in `todos.md`, which this answers.
-- **Web demo:** `tools/demo_labels.py` and `overlay/src/playground/names.rs`
-  name the two old switches. The uncommitted `overlay/` edits are other work
-  and stay as they are.
+- **A mask of 0 means no button needed.** `chord_condition` in
+  `steam_layout/flow_model.py` reads it as never met, and the UI follows it. Both
+  change with this build, and the UI compiler's special case for a `Gyro` layer
+  with no mask goes.
+- **UI:** `overlay/src/demo/analog.rs` presses the two old switches by name, and
+  `overlay/src/playground/names.rs` and `tools/demo_labels.py` name them.
 
 ## Build and release
 
