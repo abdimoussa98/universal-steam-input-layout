@@ -40,6 +40,19 @@ impl Script {
             click: false,
         })
     }
+    /// Tilt the controller round in a small circle.
+    fn sway(mut self) -> Self {
+        for step in 0..60 {
+            let turn = f64::from(step) / 60. * 2. * PI;
+            let degrees = [turn.sin() * 0.5, turn.cos() * 0.6, 0.];
+            let motion = Input::Motion {
+                degrees,
+                duration_ms: 16,
+            };
+            self = self.input(motion).wait(16);
+        }
+        self
+    }
     fn done(self, name: &'static str, how: String) -> Recipe {
         Recipe {
             name,
@@ -54,6 +67,7 @@ const SELECT: &str = "switch/button_menu";
 const START: &str = "switch/button_escape";
 const L3: &str = "joystick/click";
 const R3: &str = "right_joystick/click";
+const THUMB: &str = "right_joystick/touch";
 
 fn script() -> Script {
     Script::default().wait(250)
@@ -71,23 +85,22 @@ fn menu_click(menu: &str, click: &str) -> Script {
 fn cursor_gyro(touch: bool) -> Recipe {
     let mut script = menu_click(SELECT, R3);
     if touch {
-        script = script.down("right_joystick/touch").wait(150);
+        script = script.down(THUMB).wait(150);
     }
-    for step in 0..60 {
-        let turn = f64::from(step) / 60. * 2. * PI;
-        script = script
-            .input(Input::Motion {
-                degrees: [turn.sin() * 0.5, turn.cos() * 0.6, 0.],
-                duration_ms: 16,
-            })
-            .wait(16);
-    }
+    script = script.sway();
     if touch {
-        script = script.up("right_joystick/touch");
+        script = script.up(THUMB);
     }
     let last = if touch { ", then touch RS" } else { "" };
     let how = format!("Hold Select, click R3, let go of both{last}");
     script.done("Cursor Gyro", how)
+}
+fn thumb_gyro() -> Recipe {
+    let script = script().tap(THUMB).wait(60).down(THUMB).wait(200).sway();
+    script.up(THUMB).done(
+        "Thumb gyro",
+        "Tap the right stick with your thumb, then rest it there and tilt".into(),
+    )
 }
 fn circle_scroll() -> Recipe {
     let pad = "right_trackpad";
@@ -106,8 +119,7 @@ fn circle_scroll() -> Recipe {
         .surface(pad, [0., 0.85], false)
         .done("Circle to scroll", how)
 }
-fn swipe() -> Recipe {
-    let pad = "left_trackpad";
+fn swipe(pad: &str, name: &str) -> Recipe {
     let mut script = script();
     for direction in [[1., 0.], [0., -1.]] {
         for step in 0..=8 {
@@ -117,8 +129,8 @@ fn swipe() -> Recipe {
         }
         script = script.surface(pad, [0.; 2], false).wait(500);
     }
-    let how = "Flick across the left pad and lift";
-    script.done("Swipe for keys", how.into())
+    let how = format!("Flick across the {name} and lift");
+    script.done("Swipe for keys", how)
 }
 fn steering() -> Recipe {
     let mut script = menu_click(START, L3);
@@ -197,9 +209,12 @@ impl Layout {
             gamepad(),
             menu_keys(),
         ];
-        if !edge {
+        if edge {
+            found.push(swipe("center_trackpad", "touchpad"));
+        } else {
+            found.push(thumb_gyro());
             found.push(circle_scroll());
-            found.push(swipe());
+            found.push(swipe("left_trackpad", "left pad"));
         }
         found
     }

@@ -1,6 +1,6 @@
 use super::{WebState, now_ms, page_hidden};
 use crate::core::{Control, Device, InputStatus, steam_hid};
-use crate::ui::BrowserConnection;
+use crate::frame::BrowserConnection;
 use std::{cell::RefCell, rc::Rc};
 use wasm_bindgen::{JsCast, prelude::*};
 
@@ -93,7 +93,6 @@ impl WebState {
                         &self.data.profile,
                         now as u64,
                     );
-                    self.repaint();
                 }
                 self.hid_input = Some(frame);
             }
@@ -119,7 +118,12 @@ impl WebState {
         self.hid_input = None;
         self.hid_received = None;
         self.hid_error = None;
-        if connection.connected {
+        let connected = connection.connected;
+        if !connected && self.tracker.selected.as_deref() == Some(HID_DEVICE_ID) {
+            self.tracker.select(None);
+            self.data.settings.selected = None;
+        }
+        if connected {
             self.tracker.select(Some(HID_DEVICE_ID.into()));
             self.data.settings.selected = Some(HID_DEVICE_ID.into());
         }
@@ -131,7 +135,6 @@ impl WebState {
             });
         }
         self.poll();
-        self.repaint();
     }
 
     fn hid_device(&self) -> Device {
@@ -199,25 +202,21 @@ impl WebState {
         });
         if old != self.data.state.status || self.data.settings.error != error {
             self.data.settings.error = error;
-            self.repaint();
         }
     }
 
     fn sample_devices(&mut self, result: Result<Vec<Device>, String>) {
         match result {
             Ok(devices) => {
-                let recovered = self.data.settings.error.take().is_some();
-                let changed = self.tracker.sample_timed(
+                self.data.settings.error = None;
+                self.tracker.sample_timed(
                     &mut self.data.state,
                     &devices,
                     &[],
                     now_ms() as u64,
                     &self.data.profile,
                 );
-                if changed || recovered || self.data.settings.devices != devices {
-                    self.data.settings.devices = devices;
-                    self.repaint();
-                }
+                self.data.settings.devices = devices;
             }
             Err(e) => {
                 if self.data.state.status != InputStatus::Unavailable
@@ -225,7 +224,6 @@ impl WebState {
                 {
                     self.data.state.unavailable(InputStatus::Unavailable);
                     self.data.settings.error = Some(e);
-                    self.repaint();
                 }
             }
         }

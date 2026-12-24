@@ -97,10 +97,10 @@ fn gyro_accumulates_emits_rearms_and_does_not_replay_gated_motion() {
     assert_eq!(e.output.pointer, [0.; 2]);
     cursor(&mut e);
     assert_eq!(e.gyro_status()["active"], true);
-    e.motion([0., 0.001, 0.], 16);
+    e.motion([0., -0.001, 0.], 16);
     assert_eq!(e.output.pointer, [0.; 2]);
     assert!(e.gyro.pending[0] > 0.);
-    e.motion([0., 1., 0.], 16);
+    e.motion([0., -1., 0.], 16);
     assert!(e.output.pointer[0] > 0.);
     assert_eq!(e.gyro.ticks, 1);
     let before = e.output.pointer;
@@ -171,5 +171,30 @@ fn edge_pad_click_holds_its_half_for_the_arrow_keys() {
             assert!(e.output.down.is_empty(), "{}", e.snapshot());
             assert_eq!(e.stack_titles(), ["Base"]);
         }
+    }
+}
+/// SDL gives a turn to the left, a lean to the left and a lift of the front as positive.
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[test]
+fn the_pointer_goes_the_way_the_controller_turns() {
+    // Turning right; lifting the front; and with the front held straight up, a lean, which from above is a turn right.
+    for (first, turn, expected) in [
+        ([0.; 3], [0., -1., 0.], [1., 0.]),
+        ([0.; 3], [1., 0., 0.], [0., -1.]),
+        ([90., 0., 0.], [0., 0., 1.], [1., 0.]),
+    ] {
+        let mut e = engine();
+        e.motion(first, 1000);
+        cursor(&mut e);
+        e.motion(turn, 16);
+        let went = e
+            .output
+            .pointer
+            .map(|v| if v.abs() < 1. { 0. } else { v.signum() });
+        assert_eq!(
+            went, expected,
+            "{turn:?} after {first:?}: {:?}",
+            e.output.pointer
+        );
     }
 }

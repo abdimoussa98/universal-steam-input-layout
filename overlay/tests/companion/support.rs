@@ -156,21 +156,28 @@ fn test_hub(directory: PathBuf, recovery_available: bool) -> Arc<Mutex<Hub>> {
     )))
 }
 
-fn write_assets(directory: &std::path::Path) {
-    std::fs::create_dir_all(directory.join("pkg")).unwrap();
-    std::fs::create_dir_all(directory.join("layouts")).unwrap();
-    for asset in [
-        "index.html",
-        "start.js",
-        "steam-hid.js",
+/// Everything the page asks for: each script in overlay/web, so a new one can't be forgotten by the companion.
+pub fn assets() -> Vec<String> {
+    let web = concat!(env!("CARGO_MANIFEST_DIR"), "/web");
+    let files = std::fs::read_dir(web).unwrap();
+    let names = files.map(|file| file.unwrap().file_name().into_string().unwrap());
+    let scripts = names.filter(|name| name.ends_with(".js"));
+    let others = [
         "style.css",
         "favicon.svg",
-        "downloads.js",
         "layouts/index.json",
         "layouts/deck_1.0.vdf",
         "pkg/keybind_overlay.js",
         "pkg/keybind_overlay_bg.wasm",
-    ] {
+    ];
+    scripts
+        .chain(others.into_iter().map(String::from))
+        .collect()
+}
+fn write_assets(directory: &std::path::Path) {
+    std::fs::create_dir_all(directory.join("pkg")).unwrap();
+    std::fs::create_dir_all(directory.join("layouts")).unwrap();
+    for asset in assets().iter().map(String::as_str).chain(["index.html"]) {
         std::fs::write(directory.join(asset), "test asset").unwrap();
     }
 }

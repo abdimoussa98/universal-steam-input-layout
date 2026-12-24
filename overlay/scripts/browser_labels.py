@@ -1,0 +1,250 @@
+"""The words on the drawn controller against what the layouts really do.
+
+The truth is tests/fixtures/demo-labels.json, made by the Python simulator the rest of the repository trusts: every
+control tapped and held in 42 states of six layouts. The page is driven to each state with the pointer, its visible
+text is read back by position, and the two are compared here with this file's own names. A label that is missing,
+misplaced, invented or left over from another layer fails, and so does any word that is neither a label nor a name
+printed on the real controller.
+"""
+import json
+from pathlib import Path
+
+TRUTH = json.loads((Path(__file__).resolve().parents[1] / 'tests/fixtures/demo-labels.json').read_text())
+# What the page must call each output. Written out here, not read from the page or from Rust.
+KEYS = {
+    'ESCAPE': 'Esc', 'TAB': 'Tab', 'RETURN': 'Enter', 'BACKSPACE': 'Bksp', 'DELETE': 'Del', 'INSERT': 'Ins', 'HOME': 'Home',
+    'END': 'End', 'PAGE_UP': 'PgUp', 'PAGE_DOWN': 'PgDn', 'CAPSLOCK': 'Caps', 'NUM_LOCK': 'Num', 'SPACE': 'Space',
+    'LEFT_SHIFT': 'Shift', 'RIGHT_SHIFT': 'R Shift', 'LEFT_CONTROL': 'Ctrl', 'RIGHT_CONTROL': 'R Ctrl', 'LEFT_ALT': 'Alt',
+    'RIGHT_ALT': 'R Alt', 'LEFT_WINDOWS': 'Win', 'DASH': '−', 'EQUALS': '=', 'LEFT_BRACKET': '[', 'RIGHT_BRACKET': ']',
+    'BACKSLASH': '\\', 'FORWARD_SLASH': '/', 'SEMICOLON': ';', 'SINGLE_QUOTE': "'", 'COMMA': ',', 'PERIOD': '.',
+    'BACK_TICK': '`', 'UP_ARROW': '↑', 'DOWN_ARROW': '↓', 'LEFT_ARROW': '←', 'RIGHT_ARROW': '→',
+    'mouse_button LEFT': 'Left click', 'mouse_button RIGHT': 'Right click', 'mouse_button MIDDLE': 'Middle',
+    'mouse_button BACK': 'Back', 'mouse_button FORWARD': 'Fwd', 'mouse_wheel SCROLL_UP': 'Scroll ↑',
+    'mouse_wheel SCROLL_DOWN': 'Scroll ↓', 'pointer': 'Mouse', 'scroll': 'Scroll',
+    'Modifier 0': 'Mod 0', 'Modifier 1': 'Mod 1', 'Modifier 2': 'Mod 2', 'Fn Layer': 'Fn', 'Menu Keys': 'Menu Keys',
+    'mode Base': 'Base', 'mode Gyro': 'Gyro', 'mode Cursor Gyro': 'Cursor', 'mode Steering': 'Steering', 'mode Gamepad': 'Gamepad',
+    'stick 0': 'L stick', 'stick 1': 'R stick', 'trigger 1': 'LT', 'trigger 2': 'RT',
+    'xinput_button A': 'A', 'xinput_button B': 'B', 'xinput_button X': 'X', 'xinput_button Y': 'Y',
+    'xinput_button SHOULDER_LEFT': 'LB', 'xinput_button SHOULDER_RIGHT': 'RB', 'xinput_button JOYSTICK_LEFT': 'L3',
+    'xinput_button JOYSTICK_RIGHT': 'R3', 'xinput_button SELECT': 'View', 'xinput_button START': 'Menu',
+    'xinput_button DPAD_UP': '↑', 'xinput_button DPAD_DOWN': '↓', 'xinput_button DPAD_LEFT': '←', 'xinput_button DPAD_RIGHT': '→',
+}
+# The names printed on the controllers, which stay whatever the layer. The menu buttons and the D-pad have pictures.
+PRINTED = {
+    'switch/left_bumper': 'L1', 'switch/right_bumper': 'R1', 'left_trigger/edge': 'L2', 'right_trigger/edge': 'R2',
+    'switch/button_back_left_upper': 'L4', 'switch/button_back_left': 'L5', 'switch/button_back_right_upper': 'R4',
+    'switch/button_back_right': 'R5', 'switch/button_capture': 'Mute', 'button_diamond/button_a': 'A',
+    'button_diamond/button_b': 'B', 'button_diamond/button_x': 'X', 'button_diamond/button_y': 'Y',
+}
+SHAPES = {'button_diamond/button_a': '✕', 'button_diamond/button_b': '○', 'button_diamond/button_x': '□', 'button_diamond/button_y': '△'}
+STICK_NAMES = {'joystick': 'L3', 'right_joystick': 'R3'}
+PAD_TITLES = {'left_trackpad': 'Left pad pressed', 'right_trackpad': 'Right pad pressed', 'center_trackpad': 'Touchpad pressed'}
+
+
+def name(output):
+    return KEYS.get(output, output)
+
+
+def expected(controller, state):
+    """Every word a person should read, by control and by where on it."""
+    words = {}
+    for control, does in state['buttons'].items():
+        lines = [name(does['tap'])] if 'tap' in does else []
+        lines += [f"hold {name(does['hold'])}"] if 'hold' in does else ['full pull'] if does.get('full') else []
+        words[f'control:{control}'] = lines
+    for source, does in state['sticks'].items():
+        words[f'stick:{source}'] = {'down': name(does['whole'])} if 'whole' in does else {way: name(v) for way, v in does.items()}
+    for source, does in state['pads'].items():
+        touch = {way: name(does[f'swipe {way}']) for way in ('up', 'right', 'down', 'left') if f'swipe {way}' in does}
+        if 'touch' in does:
+            touch['centre'] = name(does['touch'])
+        elif touch:
+            touch['centre'] = 'swipe'
+        if 'circle' in does:
+            touch['up'] = name(does['circle'])
+        words[f'pad:{source}'] = touch or {'centre': 'nothing'}
+        press = {way: name(does[f'press {way}']) for way in ('up', 'right', 'down', 'left', 'centre') if f'press {way}' in does}
+        if len(press) == 5 and len(set(press.values())) == 1:
+            press = {'centre': press['centre']}
+        words[f'map:{source}'] = press or {'centre': 'nothing'}
+    return words
+
+
+def place(at):
+    x, y = at
+    if max(abs(x), abs(y)) < 0.3:
+        return 'centre'
+    return ('right' if x > 0 else 'left') if abs(x) > abs(y) else ('down' if y > 0 else 'up')
+
+
+def read(controller, words):
+    """The same shape, from the text on the screen, and what is written that belongs to no control."""
+    found, strays, printed = {}, [], []
+    for word in words:
+        owner, text = word['owner'], word['text']
+        if owner is None:
+            strays.append(text)
+            continue
+        kind, source = owner.split(':')
+        if kind == 'control':
+            own = SHAPES.get(source) if controller == 'dse' else None
+            if text == (own or PRINTED.get(source)) and 'name' in word['kind']:
+                printed.append(source)
+                continue
+            found.setdefault(owner, []).append((word['at'][1], text))
+        else:
+            if kind == 'stick' and text == STICK_NAMES[source] and 'name' in word['kind']:
+                printed.append(source)
+                continue
+            if kind == 'map' and text == PAD_TITLES[source] and word['at'][1] < -1:
+                continue
+            spots = found.setdefault(owner, {})
+            spot = place(word['at'])
+            assert spot not in spots, f'{owner} says both {spots[spot]} and {text} at its {spot}'
+            spots[spot] = text
+    for owner, lines in found.items():
+        if isinstance(lines, list):
+            found[owner] = [text for _, text in sorted(lines)]
+    return found, strays, printed
+
+
+def compare(controller, state, words, held):
+    want = expected(controller, state)
+    got, strays, printed = read(controller, words)
+    wrong = [f'"{text}" stands on no control' for text in strays]
+    names = {*STICK_NAMES, *(c for c in PRINTED if c != 'switch/button_capture' or controller == 'dse')}
+    if sorted(printed) != sorted(names):
+        wrong.append(f'names on the controller: {sorted(printed)}')
+    for owner in sorted(set(want) | set(got)):
+        if owner.split(':')[1] in held:
+            continue  # it keeps the label it was pressed under
+        if want.get(owner, []) != got.get(owner, []):
+            wrong.append(f'{owner}: says {got.get(owner)}, does {want.get(owner)}')
+    return wrong
+
+
+VISIT = '''
+  const [states] = args, seen = [];
+  demoClock.begin();
+  try {
+    for (const moves of states) {
+      demoPage.find('#reset').click();
+      await demoPage.gesture(moves);
+      await demoPage.settle(500);
+      seen.push({words: demoPage.words(), engine: demoPage.engine().stack.length,
+        held: [...document.querySelectorAll('[data-control][data-held]')].map(node => node.dataset.control)});
+    }
+  } finally { demoClock.end(); }
+  return seen;
+'''
+
+
+def choose(browser, controller, variant):
+    browser.js('''demoPage.find(`[data-controller="${arguments[0]}"]`).click();
+                  demoPage.find(`[data-variant="${arguments[1]}"]`).click()''', controller, variant)
+    browser.run('await demoPage.frames(3)')
+
+
+PLANTED = {
+    'an invented key on a bumper': """const [svg] = document.querySelectorAll('[data-control="switch/left_bumper"]'), more = svg.querySelector('.tap').cloneNode();
+        more.textContent = 'O'; more.setAttribute('y', Number(more.getAttribute('y')) + 14); svg.append(more);""",
+    'a wrong letter': "demoPage.find('control:button_diamond/button_y').querySelector('.tap').textContent = 'T';",
+    'a missing label': "demoPage.find('control:dpad/dpad_west').querySelector('.tap').textContent = '';",
+    'two directions swapped': """const ways = [...demoPage.find('stick:joystick').querySelectorAll('.way')].filter(n => n.textContent), [a, b] = ways;
+        [a.textContent, b.textContent] = [b.textContent, a.textContent];""",
+    'a word on nothing': "const word = document.querySelector('.name').cloneNode(); word.textContent = 'H'; document.querySelector('.controller').append(word);",
+    'a stick click off its stick': "demoPage.find('control:right_joystick/click').querySelector('.tap').remove();",
+}
+
+
+def planted(browser):
+    """The check has to notice what it is there for: each fault is put on the page, and must be reported."""
+    layout = TRUTH[0]
+    base = next(s for s in layout['states'] if s['state'] == 'Base')
+    def clean():
+        browser.request('POST', f'/session/{browser.session}/refresh', {})
+        browser.wait(lambda: browser.js('return document.body.classList.contains("ready")'), 'the page is back')
+
+    for what, script in PLANTED.items():
+        clean()
+        view = browser.run(VISIT, [base['gesture']])[0]
+        assert not compare(layout['controller'], base, view['words'], view['held']), 'Base reads right before anything is planted'
+        words = browser.js(script + ' return demoPage.words();')
+        assert compare(layout['controller'], base, words, []), f'{what} went unnoticed'
+    clean()
+    print(f'PASS: the label check reports each of {len(PLANTED)} faults planted on the page', flush=True)
+
+
+def truth(browser):
+    """Every state of every layout: all that is written, against all that happens."""
+    planted(browser)
+    count = 0
+    for layout in TRUTH:
+        controller, variant = layout['controller'], layout['variant']
+        choose(browser, controller, variant)
+        seen = browser.run(VISIT, [state['gesture'] for state in layout['states']])
+        for state, view in zip(layout['states'], seen):
+            wrong = compare(controller, state, view['words'], view['held'])
+            assert not wrong, f"{controller} {variant}, {state['state']}:\n  " + '\n  '.join(wrong)
+            count += sum(len(v) for v in expected(controller, state).values())
+    print(f'PASS: {count} labels in {sum(len(l["states"]) for l in TRUTH)} states of six layouts say what the simulator did', flush=True)
+
+
+PRESS = '''
+  const [moves, places] = args, sent = [];
+  demoClock.begin();
+  try {
+    for (const place of places) {
+      demoPage.find('#reset').click();
+      await demoPage.gesture(moves);
+      await demoPage.settle(500);
+      const before = demoPage.engine().output.sequence;
+      demoPage.point('pointerdown', place);
+      await demoPage.settle(60);
+      const since = () => demoPage.engine().output.events.filter(e => e.sequence > before && ['down', 'tap'].includes(e.kind)).map(e => e.detail);
+      const held = since();
+      demoPage.point('pointerup', place);
+      await demoPage.settle(900);
+      sent.push([held, since()]);
+    }
+  } finally { demoClock.end(); }
+  return sent;
+'''
+PRESSED = ('Base', 'Base + mod0', 'Base + mod2', 'Base + fn', 'Gamepad', 'Menu Keys')
+
+
+def outputs(state, words, held):
+    """Each word on the drawing with the output a press on that word must send, where a press sends one by itself."""
+    for word in words:
+        kind, _, source = (word['owner'] or '').partition(':')
+        if source in held or not kind or 'name' in word['kind']:
+            continue
+        if kind == 'control':
+            output, text = state['buttons'].get(source, {}).get('tap'), word['text']
+        else:
+            does = state[{'stick': 'sticks'}.get(kind, 'pads')].get(source, {})
+            spot = place(word['at'])
+            output, text = does.get({'stick': '', 'pad': 'swipe ', 'map': 'press '}[kind] + spot), word['text']
+        if output and text == name(output) and not output.startswith(('mode ', 'trigger ', 'stick ', 'pointer')):
+            yield word, output
+
+
+def presses(browser):
+    """A click on a word sends what the word says."""
+    count = 0
+    for layout in TRUTH:
+        controller, variant = layout['controller'], layout['variant']
+        choose(browser, controller, variant)
+        for state in layout['states']:
+            if state['state'] not in PRESSED[:1 if variant == 'alternative' else None]:
+                continue
+            view = browser.run(VISIT, [state['gesture']])[0]
+            wanted = list(outputs(state, view['words'], view['held']))
+            places = [[w['box'][0] + w['box'][2] / 2, w['box'][1] + w['box'][3] / 2] for w, _ in wanted]
+            for (word, output), (held, sent) in zip(wanted, browser.run(PRESS, state['gesture'], places)):
+                said = f"{controller} {variant}, {state['state']}: a click on {word['owner']} \"{word['text']}\""
+                assert output in sent, f'{said} sent {sent}, not {output}'
+                # Letting go can send more: a pad pressed while L1 is held scrolls once, in the layout as here.
+                assert set(held) <= {output}, f'{said} also sent {held}'
+            count += len(wanted)
+    print(f'PASS: a click on each of {count} words sent what the word says', flush=True)

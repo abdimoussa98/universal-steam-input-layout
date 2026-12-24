@@ -82,15 +82,14 @@ fn validate_directory(directory: Option<PathBuf>) -> Result<Option<PathBuf>, Str
         })
         .transpose()?;
     if let Some(directory) = &directory {
-        for file in [
+        let others = [
             "index.html",
-            "start.js",
-            "steam-hid.js",
             "style.css",
             "favicon.svg",
             "pkg/keybind_overlay.js",
             "pkg/keybind_overlay_bg.wasm",
-        ] {
+        ];
+        for file in others.into_iter().chain(request::SCRIPTS) {
             if !directory.join(file).is_file() {
                 return Err(format!("Missing web bundle asset: {file}"));
             }

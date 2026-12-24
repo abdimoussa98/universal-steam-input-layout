@@ -1,0 +1,326 @@
+//! The playground: one layout running live, what its page shows of it, and what hands do to it. No drawing here.
+mod gestures;
+mod hands;
+mod hardware;
+mod labels;
+mod names;
+mod rail;
+#[cfg(test)]
+mod tests;
+mod view;
+
+use crate::{
+    core::InputFrame,
+    demo::{Catalog, Engine, Input, Layout, Session, recipes::Recipe},
+};
+use gestures::{HOLDS, MODES, Plan};
+use hands::{Hands, LATCH, Move, Thumb};
+use labels::Labels;
+use std::collections::{BTreeSet, VecDeque};
+
+/// What the labels depend on. While it stays the same, so do they.
+#[derive(PartialEq)]
+struct Moment {
+    stack: Vec<usize>,
+    held: BTreeSet<String>,
+    acts: Vec<u64>,
+}
+/// A layer the page can bring up for you, and how you would do it yourself.
+struct Chip {
+    goal: &'static str,
+    how: String,
+    possible: bool,
+}
+pub struct Playground {
+    catalog: Catalog,
+    selection: usize,
+    session: Session,
+    hands: Hands,
+    /// Moves still to come, by the layout's clock.
+    queue: VecDeque<(u64, Move)>,
+    physical: Option<InputFrame>,
+    bias: [i32; 3],
+    /// A real controller plays, so the drawn one only shows.
+    live: bool,
+    labels: Labels,
+    moment: Option<Moment>,
+    revision: u64,
+    chips: Vec<Chip>,
+    chips_for: String,
+    recipes: Vec<Recipe>,
+    recipe: Option<usize>,
+    /// Counts fresh starts, after which the log begins again.
+    epoch: u64,
+    ways: rail::Ways,
+}
+impl Playground {
+    pub fn new() -> Self {
+        let catalog = Layout::catalog().expect("validated executable catalog");
+        let layout = catalog[0].clone();
+        let mut playground = Self {
+            session: Session::new(layout.clone()),
+            catalog,
+            selection: 0,
+            hands: Hands::default(),
+            queue: VecDeque::new(),
+            physical: None,
+            bias: [0; 3],
+            live: false,
+            labels: Labels::default(),
+            moment: None,
+            revision: 0,
+            chips: vec![],
+            chips_for: String::new(),
+            recipes: layout.recipes(),
+            recipe: None,
+            epoch: 0,
+            ways: Default::default(),
+        };
+        playground.look();
+        playground
+    }
+    pub fn choose(&mut self, index: usize) {
+        let Some(layout) = self.catalog.get(index).cloned() else {
+            return;
+        };
+        self.selection = index;
+        self.recipes = layout.recipes();
+        let scale = self.session.scale;
+        self.session = Session::new(layout);
+        self.session.scale = scale;
+        self.labels = Labels::default();
+        self.chips_for.clear();
+        self.reset();
+    }
+    pub fn reset(&mut self) {
+        self.session.reset();
+        self.clean();
+    }
+    fn clean(&mut self) {
+        self.hands = Hands::default();
+        self.queue.clear();
+        self.physical = None;
+        self.recipe = None;
+        self.moment = None;
+        self.epoch += 1;
+        self.look();
+    }
+    /// A real controller takes over from the drawn one, or gives it back.
+    pub fn set_live(&mut self, live: bool) {
+        if self.live != live {
+            self.live = live;
+            self.reset();
+        }
+    }
+    pub fn tick(&mut self, wall: f64) {
+        let end = self.session.clock(wall);
+        self.run_to(end);
+        self.look();
+    }
+    fn run_to(&mut self, end: u64) {
+        while self.queue.front().is_some_and(|(at, _)| *at <= end) {
+            if let Some((at, change)) = self.queue.pop_front() {
+                self.session.run_to(at);
+                for input in self.hands.apply(&change, &self.session.engine) {
+                    self.session.send(input);
+                }
+            }
+        }
+        self.session.run_to(end);
+    }
+    /// The page was asleep. Its fingers are gone, and the time it missed didn't pass.
+    pub fn wake(&mut self) {
+        self.session.wake();
+    }
+    pub fn scale(&mut self, scale: u8) {
+        self.session.scale = scale.clamp(1, 20);
+    }
+    pub fn pause(&mut self, paused: bool) {
+        self.session.paused = paused;
+        if !paused && !self.session.replaying && !self.live {
+            for input in self.hands.settle_all(&self.session.engine) {
+                self.session.input(input);
+            }
+        }
+    }
+    pub fn step(&mut self) {
+        let waiting = self.queue.front().map(|(at, _)| *at);
+        if self.session.step_to(waiting) {
+            self.run_to(self.session.engine.now);
+        }
+        self.look();
+    }
+    pub fn replay(&mut self) {
+        let recipe = self.recipe;
+        self.session.replay();
+        self.clean();
+        self.recipe = recipe;
+    }
+    pub fn play(&mut self, index: usize) {
+        if let Some(recipe) = self.recipes.get(index) {
+            self.session.play(recipe.steps.clone(), recipe.end);
+            self.clean();
+            self.recipe = Some(index);
+        }
+    }
+    /// A hand on the drawn controller ends whatever plays by itself.
+    fn take_over(&mut self) -> bool {
+        if self.session.replaying {
+            self.reset();
+        }
+        !self.live
+    }
+    fn perform(&mut self, change: Move) {
+        for input in self.hands.apply(&change, &self.session.engine) {
+            self.session.input(input);
+        }
+        self.look();
+    }
+    pub fn hold(&mut self, control: &str, hand: &str) {
+        if self.take_over() {
+            self.perform(Move::Hold(control.into(), hand.into()));
+        }
+    }
+    /// A thumb on a stick or a pad: where it is, and whether it presses.
+    pub fn thumb(&mut self, source: &str, hand: &str, position: [f64; 2], press: bool) {
+        if self.take_over() {
+            let thumb = Thumb { position, press };
+            self.perform(Move::Thumb(source.into(), hand.into(), thumb));
+        }
+    }
+    /// This hand lets go of everything it holds.
+    pub fn let_go(&mut self, hand: &str) {
+        for change in self.hands.leaving(hand) {
+            self.perform(change);
+        }
+    }
+    /// Every hand but the latches lets go, as when the page loses the pointer.
+    pub fn let_go_all(&mut self) {
+        for hand in self.hands.names() {
+            if hand != LATCH {
+                self.let_go(&hand);
+            }
+        }
+    }
+    /// Keep a control held until the next time.
+    pub fn latch(&mut self, control: &str) {
+        let latched = self.hands.latched().any(|c| c == control);
+        if latched {
+            self.perform(Move::LetGo(control.into(), LATCH.into()));
+        } else {
+            self.hold(control, LATCH);
+        }
+    }
+    /// Leave a stick leaning until the next time.
+    pub fn park(&mut self, source: &str, position: [f64; 2]) {
+        let parked = self.hands.parked().any(|s| s == source);
+        if parked {
+            self.perform(Move::Lift(source.into(), LATCH.into()));
+        } else {
+            self.thumb(source, LATCH, position, false);
+        }
+    }
+    /// Bring a layer up, or take it away if it is up, by the gesture a hand would do.
+    pub fn goto(&mut self, goal: &str) {
+        if self.start_plan() {
+            let plan = gestures::reach(&self.session.engine, &self.hands, goal);
+            self.schedule(plan);
+        }
+    }
+    /// Rest a thumb on the right stick, after a tap if the gyro needs one, or lift it again.
+    pub fn aim(&mut self) {
+        if self.hands.latched().any(|c| c == gestures::THUMB) {
+            self.latch(gestures::THUMB);
+        } else if self.start_plan() {
+            let touches = self.labels.sticks["right_joystick"].gyro;
+            let plan = gestures::aim(&self.session.engine, &self.hands, touches);
+            self.schedule(Some(plan));
+        }
+    }
+    pub fn flick(&mut self, source: &str, way: usize) {
+        if self.start_plan() && way < 4 {
+            let way = [[0., -1.], [1., 0.], [0., 1.], [-1., 0.]][way];
+            let plan = gestures::flick(&self.session.engine, &self.hands, source, way);
+            self.schedule(Some(plan));
+        }
+    }
+    fn start_plan(&mut self) -> bool {
+        let free = self.take_over();
+        if self.session.paused {
+            self.pause(false);
+        }
+        self.queue.clear();
+        self.let_go(gestures::AUTO);
+        free
+    }
+    fn schedule(&mut self, plan: Option<Plan>) {
+        let now = self.session.engine.now;
+        let steps = plan.into_iter().flat_map(|plan| plan.steps);
+        self.queue
+            .extend(steps.map(|(ms, change)| (now + ms, change)));
+    }
+    /// Turn the controller, in degrees of pitch, yaw and roll.
+    pub fn motion(&mut self, degrees: [f64; 3], duration_ms: u64) {
+        if self.take_over() {
+            let duration_ms = duration_ms.max(1);
+            self.session.input(Input::Motion {
+                degrees,
+                duration_ms,
+            });
+        }
+    }
+    pub fn recenter(&mut self) {
+        self.session.input(Input::Recenter);
+    }
+    /// Bring the labels and the chips up to date with the layout, if anything they depend on moved.
+    fn look(&mut self) {
+        let engine = &self.session.engine;
+        let moment = Moment {
+            stack: engine.stack.clone(),
+            held: engine.held.clone(),
+            acts: engine.acts.keys().copied().collect(),
+        };
+        if self.moment.as_ref() == Some(&moment) {
+            return;
+        }
+        let before = self.labels.clone();
+        self.labels.refresh(engine);
+        if self.labels != before {
+            self.revision += 1;
+        }
+        let resting = engine.next_deadline().is_none() && self.queue.is_empty();
+        if resting && self.chips_for != engine.mode() {
+            self.chips_for = engine.mode().into();
+            self.chips = self.offer();
+        }
+        self.moment = Some(moment);
+    }
+    fn offer(&self) -> Vec<Chip> {
+        let engine = &self.session.engine;
+        let goals = ["base"].into_iter().chain(HOLDS).chain(MODES);
+        let chip = |goal| Chip {
+            goal,
+            how: gestures::how(&engine.layout, engine.mode(), goal),
+            possible: gestures::reach(engine, &self.hands, goal).is_some(),
+        };
+        goals.map(chip).collect()
+    }
+    /// The labels of one layer as it settles, from a layout nobody has touched yet.
+    fn labels_in(&self, goal: &str) -> Option<Labels> {
+        if goal != "base" && names::named(goal).is_none() {
+            return None;
+        }
+        let engine = Engine::new(self.session.engine.layout.clone());
+        let plan = gestures::reach(&engine, &Hands::default(), goal);
+        let settled = plan.map(|plan| plan.settled(600));
+        match goal {
+            "base" => Some(Labels::of(&engine)),
+            _ => settled.map(|engine| Labels::of(&engine)),
+        }
+    }
+}
+impl Default for Playground {
+    fn default() -> Self {
+        Self::new()
+    }
+}

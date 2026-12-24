@@ -53,6 +53,12 @@ impl Glide {
         delta
     }
 }
+/// The gamepad stick a stick drives: the one its group names, else the one on its own side, as in Valve's own
+/// templates, where 27 right sticks play the right stick without saying so.
+pub(crate) fn stick_output<'a>(source: &str, settings: &'a Settings) -> &'a str {
+    let own = if source == "right_joystick" { "1" } else { "0" };
+    settings.get("output_joystick").map_or(own, String::as_str)
+}
 impl Engine {
     fn pulse(&mut self, control: &str) {
         self.button(control, true, false);
@@ -199,10 +205,7 @@ impl Engine {
                     source,
                 );
             } else if mode == "joystick_move" {
-                let output = settings
-                    .get("output_joystick")
-                    .map(String::as_str)
-                    .unwrap_or("0");
+                let output = stick_output(source, &settings);
                 self.output.axes.insert(format!("stick:{output}"), xy);
             }
         }

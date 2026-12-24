@@ -2,13 +2,13 @@
 #[cfg(all(test, target_arch = "wasm32"))]
 wasm_bindgen_test::wasm_bindgen_test_configure!(run_in_browser);
 mod activators;
-mod analog;
+pub(crate) mod analog;
 #[cfg(test)]
 mod analog_tests;
 mod commands;
 #[cfg(test)]
 mod coverage_tests;
-mod data;
+pub(crate) mod data;
 mod engine;
 #[cfg(test)]
 mod fuzz_tests;
@@ -18,14 +18,16 @@ mod inheritance_tests;
 mod input;
 #[cfg(test)]
 mod lifecycle_tests;
+#[cfg(any(feature = "web", test))]
+mod outcome;
 mod output;
 #[cfg(test)]
 mod parity_tests;
-mod pointer;
+pub(crate) mod pointer;
 #[cfg(test)]
 mod position_tests;
 pub(crate) mod presentation;
-#[cfg(any(feature = "ui", test))]
+#[cfg(any(feature = "web", test))]
 pub(crate) mod recipes;
 mod resolve;
 mod session;
@@ -43,11 +45,13 @@ pub use engine::Engine;
 pub(crate) use engine::{Act, Binding, Phase};
 pub(crate) use gyro::Gyro;
 pub use input::Input;
-#[cfg(feature = "ui")]
+#[cfg(any(feature = "web", test))]
+pub(crate) use outcome::Ahead;
+#[cfg(any(feature = "web", test))]
 pub(crate) use output::Event;
 pub(crate) use output::Output;
 pub use session::Session;
-#[cfg(any(feature = "ui", test))]
+#[cfg(any(feature = "web", test))]
 pub(crate) use watch::Gesture;
-#[cfg(feature = "ui")]
+#[cfg(any(feature = "web", test))]
 pub(crate) use watch::{Countdown, Wait};

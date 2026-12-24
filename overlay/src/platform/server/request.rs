@@ -191,18 +191,38 @@ fn cors_headers(response: &mut Response<Cursor<Vec<u8>>>, origin: &str, prefligh
     }
 }
 
+/// The page's own modules, all beside index.html.
+pub(super) const SCRIPTS: [&str; 14] = [
+    "start.js",
+    "app.js",
+    "art.js",
+    "controller.js",
+    "dom.js",
+    "downloads.js",
+    "hands.js",
+    "lookup.js",
+    "outputs.js",
+    "paint.js",
+    "panels.js",
+    "sound.js",
+    "tilt.js",
+    "steam-hid.js",
+];
 fn asset_path(path: &str) -> Option<(&str, &str)> {
     // Whitelist bundle assets; no filesystem paths are accepted from clients.
     match path {
         "/" | "/index.html" => Some(("index.html", "text/html; charset=utf-8")),
-        "/steam-hid.js" => Some(("steam-hid.js", "text/javascript")),
-        "/downloads.js" => Some(("downloads.js", "text/javascript")),
         "/layouts/index.json" => Some(("layouts/index.json", "application/json")),
         "/style.css" => Some(("style.css", "text/css")),
         "/favicon.svg" => Some(("favicon.svg", "image/svg+xml")),
-        "/start.js" => Some(("start.js", "text/javascript")),
         "/pkg/keybind_overlay.js" => Some(("pkg/keybind_overlay.js", "text/javascript")),
         "/pkg/keybind_overlay_bg.wasm" => Some(("pkg/keybind_overlay_bg.wasm", "application/wasm")),
+        _ if path
+            .strip_prefix('/')
+            .is_some_and(|name| SCRIPTS.contains(&name)) =>
+        {
+            Some((&path[1..], "text/javascript"))
+        }
         _ if path.strip_prefix("/layouts/").is_some_and(|name| {
             name.ends_with(".vdf")
                 && name.starts_with(|c: char| c.is_ascii_alphanumeric())

@@ -1,0 +1,259 @@
+//! The page's controls, used the way the page uses them, on every layout.
+use crate::playground::{Playground, gestures, labels::Does};
+
+const L1: &str = "switch/left_bumper";
+const A: &str = "button_diamond/button_a";
+
+struct Table {
+    play: Playground,
+    wall: f64,
+}
+impl Table {
+    fn on(layout: usize) -> Self {
+        let mut play = Playground::new();
+        play.choose(layout);
+        play.tick(0.);
+        Self { play, wall: 0. }
+    }
+    fn every() -> impl Iterator<Item = Self> {
+        (0..Playground::new().catalog.len()).map(Self::on)
+    }
+    fn wait(&mut self, ms: u32) -> &mut Self {
+        for _ in 0..ms.div_ceil(16) {
+            self.wall += 16.;
+            self.play.tick(self.wall);
+        }
+        self
+    }
+    /// Wait for a gesture the page does by itself, and for the timers it leaves.
+    fn finish(&mut self) -> &mut Self {
+        while !self.play.queue.is_empty() {
+            self.wait(16);
+        }
+        self.wait(900)
+    }
+    fn goto(&mut self, goal: &str) -> &mut Self {
+        self.play.goto(goal);
+        self.finish()
+    }
+    fn active(&self, goal: &str) -> bool {
+        gestures::active(&self.play.session.engine, goal)
+    }
+    fn typed(&self, since: u64) -> Vec<String> {
+        let events = self.play.session.engine.output.events.iter();
+        let sent = events.filter(|e| e.sequence > since);
+        let sent = sent.filter(|e| matches!(e.kind.as_str(), "down" | "tap"));
+        let mut names: Vec<_> = sent.map(|e| e.detail.clone()).collect();
+        names.dedup();
+        names
+    }
+    fn mark(&self) -> u64 {
+        self.play.session.engine.output.sequence
+    }
+    fn place(&self) -> String {
+        let engine = &self.play.session.engine;
+        format!("{} {:?}", engine.layout.label(), engine.stack_titles())
+    }
+}
+/// A label that names an output, and not a layer or a mode.
+fn sends(does: Option<&Does>) -> Option<String> {
+    let does = does.filter(|d| matches!(d.kind, "key" | "mouse" | "wheel" | "pad"));
+    does.map(|d| d.id.clone())
+}
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[test]
+fn every_chip_brings_its_layer_up_and_takes_it_away() {
+    for mut table in Table::every() {
+        for goal in gestures::HOLDS.into_iter().chain(gestures::MODES) {
+            table.goto(goal);
+            assert!(table.active(goal), "{goal}: {}", table.place());
+            table.goto(goal);
+            assert_eq!(
+                table.play.session.engine.stack,
+                [0],
+                "{goal}: {}",
+                table.place()
+            );
+        }
+    }
+}
+// Too long for a browser, where one test may not hold the page for 20 s. The browser suite goes from layer to layer.
+#[test]
+fn chips_go_straight_from_one_layer_to_any_other() {
+    let goals = || gestures::HOLDS.into_iter().chain(gestures::MODES);
+    for mut table in [Table::on(0), Table::on(5)] {
+        for from in goals() {
+            for to in goals().filter(|to| *to != from) {
+                table.goto("base").goto(from);
+                let offered = table.play.chips.iter().any(|c| c.goal == to && c.possible);
+                table.goto(to);
+                assert_eq!(
+                    table.active(to),
+                    offered,
+                    "{from} to {to}: {}",
+                    table.place()
+                );
+                let mode = gestures::MODES.contains(&to);
+                assert!(offered || !mode, "{from} to {to}: {}", table.place());
+            }
+        }
+        table.goto("base");
+        assert_eq!(table.play.session.engine.stack, [0]);
+    }
+}
+// Native only, as above. The browser suite clicks every word on the page.
+#[test]
+fn pressing_a_button_does_what_its_label_says() {
+    for mut table in Table::every() {
+        for goal in [
+            "base", "mod0", "mod1", "mod2", "fn", "gyro", "gamepad", "menu",
+        ] {
+            table.goto("base");
+            if goal != "base" {
+                table.goto(goal);
+            }
+            let labels = table.play.labels().clone();
+            for (control, label) in &labels.buttons {
+                let held = table.play.session.engine.held.contains(*control);
+                let Some(says) = sends(label.tap.as_ref()).filter(|_| !held) else {
+                    continue;
+                };
+                let mark = table.mark();
+                table.play.hold(control, "mouse");
+                table.wait(64);
+                table.play.let_go("mouse");
+                table.wait(900);
+                assert_eq!(
+                    table.typed(mark).join(" + "),
+                    says,
+                    "{control}: {}",
+                    table.place()
+                );
+            }
+            for (source, label) in &labels.pads {
+                let places = [
+                    ([0.; 2], &label.centre),
+                    ([0., -0.86], &label.ring[0]),
+                    ([0.86, 0.], &label.ring[1]),
+                ];
+                for (position, does) in places {
+                    let mark = table.mark();
+                    table.play.thumb(source, "mouse", position, true);
+                    // Letting go is a tap of the pad as well, which the layout may answer in its own way.
+                    let typed = table.wait(80).typed(mark).join(" + ");
+                    table.play.let_go("mouse");
+                    table.wait(900);
+                    assert_eq!(
+                        typed,
+                        sends(does.as_ref()).unwrap_or_default(),
+                        "{source}: {}",
+                        table.place()
+                    );
+                }
+                for (way, does) in label.swipe.iter().enumerate() {
+                    let Some(says) = sends(does.as_ref()) else {
+                        continue;
+                    };
+                    let mark = table.mark();
+                    table.play.flick(source, way);
+                    let typed = table.finish().typed(mark).join(" + ");
+                    assert_eq!(typed, says, "{source} {way}: {}", table.place());
+                }
+            }
+        }
+    }
+}
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[test]
+fn a_control_is_let_go_by_its_last_hand() {
+    let mut table = Table::on(0);
+    table.play.hold(A, "mouse");
+    table.play.hold(A, "finger 2");
+    table.play.let_go("mouse");
+    assert!(table.play.session.engine.held.contains(A));
+    table.play.latch(A);
+    table.play.let_go_all();
+    assert!(table.play.session.engine.held.contains(A), "a latch stays");
+    table.play.latch(A);
+    assert!(table.play.session.engine.held.is_empty());
+}
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[test]
+fn a_stick_click_is_inside_its_touch() {
+    let mut table = Table::on(0);
+    table.play.hold("joystick/click", "mouse");
+    let engine = &table.play.session.engine;
+    assert!(engine.held.contains("joystick/touch") && engine.held.contains("joystick/click"));
+    table.play.park("joystick", [0., -0.9]);
+    table.play.let_go("mouse");
+    let engine = &table.play.session.engine;
+    assert!(engine.held.contains("joystick/touch") && !engine.held.contains("joystick/click"));
+    assert_eq!(
+        engine.output.down.iter().next().map(String::as_str),
+        Some("W")
+    );
+    table.play.park("joystick", [0.; 2]);
+    assert!(table.play.session.engine.held.is_empty());
+}
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[test]
+fn a_pause_keeps_the_hands_and_catches_up_after() {
+    let mut table = Table::on(0);
+    table.play.hold(L1, "mouse");
+    table.wait(400);
+    table.play.pause(true);
+    table.play.let_go("mouse");
+    table.play.hold(A, "mouse");
+    let now = table.play.session.engine.now;
+    table.wait(500);
+    assert_eq!(table.play.session.engine.now, now);
+    assert!(table.play.session.engine.held.contains(L1));
+    table.play.pause(false);
+    let held: Vec<_> = table.play.session.engine.held.iter().cloned().collect();
+    assert_eq!(held, [A]);
+    // Asleep, time doesn't pass either.
+    let now = table.wait(16).play.session.engine.now;
+    table.play.wake();
+    table.wall += 60_000.;
+    table.play.tick(table.wall);
+    assert_eq!(table.play.session.engine.now, now);
+}
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[test]
+fn a_hand_takes_over_from_a_recipe_and_stepping_finishes_a_gesture() {
+    let mut table = Table::on(0);
+    table.play.play(0);
+    table.wait(300);
+    assert!(table.play.session.replaying);
+    table.play.hold(A, "mouse");
+    assert!(!table.play.session.replaying);
+    assert_eq!(table.play.recipe, None);
+    assert_eq!(table.play.session.engine.output.text, "f");
+    table.play.reset();
+    table.play.goto("gyro");
+    for _ in 0..40 {
+        table.play.step();
+    }
+    assert!(table.active("gyro"), "{}", table.place());
+}
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[test]
+fn the_view_sends_labels_once_and_events_since_the_last() {
+    let mut table = Table::on(0);
+    let first = table.play.view(0, 0);
+    let revision = first["revision"].as_u64().unwrap();
+    assert_eq!(first["labels"]["buttons"][A]["tap"]["text"], "F");
+    assert!(first["still"].as_bool().unwrap());
+    let second = table
+        .play
+        .view(revision, first["sequence"].as_u64().unwrap());
+    assert!(second["labels"].is_null() && second["events"].as_array().unwrap().is_empty());
+    table.play.hold(L1, "mouse");
+    let held = table.wait(100).play.view(revision, 0);
+    assert_eq!(held["labels"]["buttons"][A]["tap"]["text"], "G");
+    assert_eq!(held["rail"]["headline"], "Holding L1");
+    assert_eq!(held["rail"]["ways"][0]["how"], "Let go now");
+    assert_eq!(held["stack"][0]["kind"], "mod0");
+    let mut chips = held["chips"].as_array().unwrap().iter();
+    assert!(chips.any(|c| c["goal"] == "mod0" && c["active"] == true));
+}

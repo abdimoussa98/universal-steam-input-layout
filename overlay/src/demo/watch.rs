@@ -1,5 +1,5 @@
 //! What the engine is waiting for, and what a gesture would do from here. Reads the engine, never changes it.
-#[cfg(any(feature = "ui", test))]
+#[cfg(any(feature = "web", test))]
 use super::Input;
 use super::{Binding, Engine, Operation, Phase, presentation::friendly, presentation::layer_label};
 use serde::Serialize;
@@ -25,7 +25,7 @@ pub(crate) struct Countdown {
     pub outcome: String,
 }
 impl Countdown {
-    #[cfg(feature = "ui")]
+    #[cfg(any(feature = "web", test))]
     pub fn progress(&self, now: u64) -> f32 {
         let total = self.due.saturating_sub(self.start).max(1);
         (now.saturating_sub(self.start) as f32 / total as f32).clamp(0., 1.)
@@ -71,11 +71,11 @@ impl Engine {
             },
             start: act.began,
             due: act.due.unwrap_or(self.now),
-            outcome: self.outcome(&binding.entry.commands),
+            outcome: self.comes_to(&binding.entry.commands),
         }
     }
     /// The commands of a bind in a few words: what it types, else the layer it brings, else what it clears.
-    fn outcome(&self, commands: &[Operation]) -> String {
+    fn comes_to(&self, commands: &[Operation]) -> String {
         let typed: Vec<_> = commands
             .iter()
             .filter_map(|op| match op {
@@ -96,36 +96,34 @@ impl Engine {
         added.map_or_else(|| "Window closes".into(), |name| format!("Opens {name}"))
     }
     /// The layer that answers a control now, for showing where a binding comes from.
-    #[cfg(any(feature = "ui", test))]
+    #[cfg(any(feature = "web", test))]
     pub(crate) fn answering(&self, control: &str) -> Option<&str> {
-        let (layer, _) = self.binding(control).0?;
+        let (layer, _) = self.owner(control)?;
         Some(&self.layout.layers[layer].title)
     }
 }
 
 /// A gesture to try on a copy of the engine.
-#[cfg(any(feature = "ui", test))]
+#[cfg(any(feature = "web", test))]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Gesture {
     Tap,
     Hold,
-    DoubleTap,
     Release,
     Wait,
 }
-#[cfg(any(feature = "ui", test))]
+#[cfg(any(feature = "web", test))]
 const TAP_MS: u64 = 40;
 /// Longer than any chain of delays in the layouts, so a held gesture has reached its end.
-#[cfg(any(feature = "ui", test))]
+#[cfg(any(feature = "web", test))]
 const SETTLE_MS: u64 = 900;
 
-#[cfg(any(feature = "ui", test))]
+#[cfg(any(feature = "web", test))]
 impl Engine {
     /// Run a gesture on a copy of this engine and say what came of it. This is the layout answering, not a
     /// description written beside it, so it can't disagree with what a press then does.
     pub(crate) fn forecast(&self, control: &str, gesture: Gesture) -> String {
-        let mut copy = self.clone();
-        copy.output.events.clear();
+        let mut copy = self.fork();
         let press = |engine: &mut Engine, down| engine.input(&Input::control(control, down));
         let tap = |engine: &mut Engine| {
             press(engine, true);
@@ -134,12 +132,6 @@ impl Engine {
         };
         match gesture {
             Gesture::Tap => tap(&mut copy),
-            Gesture::DoubleTap => {
-                tap(&mut copy);
-                copy.advance_to(copy.now + TAP_MS);
-                copy.output.events.clear();
-                tap(&mut copy);
-            }
             Gesture::Hold => press(&mut copy, true),
             Gesture::Release => press(&mut copy, false),
             Gesture::Wait => {}

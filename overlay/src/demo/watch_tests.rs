@@ -29,6 +29,7 @@ fn recipes_reach_what_their_names_say() {
                 "Both modifiers" => engine.output.text.len() == 1 && engine.mode() == "Base",
                 "Tap, then hold" => engine.output.wheel != 0 && engine.stack == [0],
                 "Cursor Gyro" => engine.mode() == "Cursor Gyro" && engine.output.pointer != [0.; 2],
+                "Thumb gyro" => engine.mode() == "Base" && engine.output.pointer != [0.; 2],
                 "Steering" => engine.mode() == "Steering" && typed("A") && typed("D"),
                 "Gamepad" => engine.mode() == "Gamepad" && typed("xinput_button A"),
                 "Menu Keys" => engine.mode() == "Menu Keys",
@@ -83,12 +84,7 @@ fn a_release_window_offers_its_three_ways_on() {
         e
     };
     let start = window();
-    let ways = [
-        Gesture::Tap,
-        Gesture::Hold,
-        Gesture::Wait,
-        Gesture::DoubleTap,
-    ];
+    let ways = [Gesture::Tap, Gesture::Hold, Gesture::Wait];
     let said = ways.map(|g| start.forecast(bumper, g));
     let mut waited = window();
     waited.advance_to(1500);

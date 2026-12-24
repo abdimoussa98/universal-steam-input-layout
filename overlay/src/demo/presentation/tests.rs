@@ -18,7 +18,6 @@ fn executed_lifecycle_survives_hold_and_tracks_release_windows() {
         let mut e = Engine::new(layout);
         assert!(e.lifecycle().is_none());
 
-        assert!(e.display_label(control).contains(" :: "));
         button(&mut e, control, true);
         let t = e.lifecycle().expect("initial hold");
         let due = t.deadline.expect("hold deadline");
@@ -56,23 +55,19 @@ fn executed_lifecycle_survives_hold_and_tracks_release_windows() {
 }
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[test]
-fn labels_and_pad_regions_come_from_the_selected_layout() {
-    let e = Engine::new(Layout::catalog().unwrap()[0].clone());
-    assert_eq!(e.display_label("button_diamond/button_a"), "F");
-    let pad: PadView = e.pad_view("right_trackpad", true);
-    assert_eq!(pad.center, "Middle click");
-    assert_eq!(
-        pad.directions,
-        ["Scroll up", "Forward", "Scroll down", "Back"]
-    );
-    assert!(pad.inner > pad.outer);
-    let pad = e.pad_view("left_trackpad", false);
-    assert_eq!(pad.mode, "2dscroll");
-    assert_eq!(pad.directions, ["Tab", "Enter", "Backspace", "Escape"]);
-    assert_eq!(pad.center, "Swipe");
-    assert!(!pad.circular);
+fn a_press_has_its_centre_and_ring_where_the_layout_puts_them() {
+    for layout in Layout::catalog().unwrap() {
+        let edge = layout.controller == "dse";
+        let e = Engine::new(layout);
+        if !edge {
+            let (inner, outer) = e.press_ranges("right_trackpad");
+            assert!(
+                inner > outer && outer > 0.4 && inner < 1.,
+                "{inner} {outer}"
+            );
+        }
+    }
 }
-
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[test]
 fn output_does_not_steal_window_and_combined_gesture_has_both_owners() {
@@ -172,7 +167,6 @@ fn steering_lifecycle_follows_the_stick_and_cancels_with_its_driver() {
         click: false,
     });
     let t = e.lifecycle().expect("stick gesture has a lifecycle");
-    assert!(t.summary.contains(" :: "));
     assert!(t.deadline.is_some());
     e.advance_to(t.deadline.unwrap());
     assert!(e.lifecycle().is_some());

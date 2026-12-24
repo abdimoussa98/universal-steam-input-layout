@@ -2,61 +2,55 @@
 
 A browser playground that runs the released Steam Input layouts. You need no
 Steam and no controller: play with the mouse, a touch screen or the keyboard.
-Choose Ibex, Neptune or DualSense Edge, Default or Alternative. The title shows
-the **bundled version**; Details adds its release tag and source hash. The
-playground never sends keys or mouse events to other applications.
+Choose Steam Controller, Steam Deck or DualSense Edge, Default or Alternative;
+the version beside them is the release you are playing. The playground never
+sends keys or mouse events to other applications.
 
-Three panes sit side by side from 1,180 px wide and stack below that:
+- **The controller** in the middle says on each control what it does right now: a
+  tap on the control's face, a hold under it. A label wears the colour of the
+  layer it comes from. A pad has two drawings, because it has two layers of its
+  own: what a touch does, and beside or below it what a press does, by where the
+  thumb is. L3 and R3 are on their sticks.
+- **The strip above** has one button per layer, with the gesture that brings it.
+  A click performs that gesture.
+- **The bar over the controller** shows a press as it runs: how long until a tap
+  becomes a hold, the window for a second tap, and what each way on would do.
+- **Left**: the layers on now, top first; the timers that are running; gestures to
+  watch; and what happened.
+- **Right**: the control you point at, on every layer; the keyboard, mouse,
+  pointer and Xbox pad that the game sees. Click a key for the ways to press it.
 
-- **Now** (left): the layer stack, top first, with what put each layer there; the
-  timers now running; and **Watch a gesture**, which plays the layout's gestures
-  by itself.
-- **The controller** (middle), with every binding as the stack resolves it right
-  now. The timeline above it shows the modifiers' lifecycle: the tap, the window
-  for a second press and how much of it is left, and what each next move would do.
-- **What comes out** (right): keys, pointer, scrolling, typed text and gamepad
-  axes, and a trace of what each input did and which layer it came from.
-
-Every forecast and label is read from the same engine that runs the input. "If you
-press now" is answered by pressing it on a copy of the engine, not by a table.
+Every label and forecast is made by doing that press on a copy of the engine that
+runs your input, not by a table.
 
 ## Try it
 
 Start it with `python3 overlay/scripts/serve_web.py --open` (see
 [Build and validate](#build-and-validate) for the first build).
 
-| Control | Mouse or finger | Keyboard |
+| To | Mouse or finger | Keyboard, on the control in focus |
 |---|---|---|
-| L1 / R1, L2 / R2 | Press | Q / P, 1 / 0 |
-| Left stick, click, touch | Drag the knob, press its label, **Touch** | W A S D, X, Z |
-| Right stick, click, touch | The same | Arrows, M, comma |
-| D-pad, face buttons | Press | T F G H, I J K L |
-| Select, Start | Press | V, N |
-| Back buttons, DSE mute | Press | 3 4 7 8, 5 |
-| Pads | Drag to touch; right-drag or Shift to click | |
-| Keep a button held | Right-click it; right-click again lets go | |
+| Press | Click, or hold | Space or Enter |
+| Keep a button held | Right-click; again lets go | Shift + Space |
+| Lean a stick | Drag it; right-click leaves it there | Arrows |
+| Touch a pad, swipe it | Drag it, or tap a swipe's label | Arrows |
+| Press a pad | Click its **pressed** drawing where the thumb would be | Arrows, Space |
+| Tilt the controller | Drag its body, or the pointer's box | Arrows in the pointer's box |
 
 - On a touch screen several fingers play at once, so chords need no latching.
-- Point at a control to see its binding and the layer that owns it. A blank
-  control has no binding there: it is blocked or its source is disabled.
-- **Tap a modifier** and watch the timeline: the window for a double press runs
-  down while you can still use it. **Slow motion** stretches time up to 10×,
-  timers and output together. Pause, Next event and Replay step through it.
-- **Circular scrolling**: touch the right pad briefly and lift, touch the top or
-  bottom within the window, then circle.
-- **Cursor Gyro**: hold Select, click R3, let go of both, then hold the right
-  stick's touch on Ibex and Neptune. Drag the block under the controller to tilt.
-- Modes change only through the layout's gestures: Start + L3 is Steering,
-  Start + R3 is Gamepad, and the same gesture leaves again.
+- **Tap a modifier** and watch the bar: the window for a double tap runs down
+  while you can still use it. ¼ and ⅒ slow the layout and its timers together;
+  Pause, Step and Replay go through it moment by moment.
+- **Gyro**: the pointer's box says whether tilting aims now, and offers the thumb
+  on a stick that the layout waits for.
 
 ## Controller input
 
-**Connect controller** uses the existing WebHID adapter for wired/wireless
-Steam Controller 2 and the Steam Deck's built-in controller. Choose the connected
-device in the source selector; Mouse and device input remain separate. HTTPS or
-localhost and a browser with WebHID are required. Normalized Gamepad devices are
-also selectable, but that API cannot provide pad contacts, capacitive touches,
-grips or gyro. Unsupported signals remain unavailable.
+**Connect a controller** plays the layout with a real Steam Controller 2, wired or
+wireless, or the Steam Deck's own controls, over WebHID. The drawing then shows
+what your hands do; the list beside the button gives the mouse its turn back.
+It needs HTTPS or localhost and a browser with WebHID. Other gamepads can be
+chosen too, but browsers don't pass on their pads, stick touches, grips or gyro.
 
 Ibex/Deck IMU axes, scales, timestamps and grip bits follow the pinned SDL 3.4.18
 protocols and have synthetic-report tests. Calibrate at rest removes a stationary
@@ -67,34 +61,28 @@ sampled input to the browser and retains its existing executable/pairing URL.
 ## Fidelity
 
 Digital execution follows the repository's documented simulator assumptions:
-ordered layer operations, inheritance/blocking, held-input rebinding, delayed
-and repeating activators, chord interruption, release ownership, mode shifts and
-the existing native Gamepad Long/Double Press exceptions. Stick rings, pad halves and
-soft presses answer to a position by the layout's own thresholds.
+ordered layer operations, inheritance and blocking, held inputs that change
+layer, delayed and repeating activators, chord interruption, release ownership
+and mode shifts. Stick rings, pad halves and soft presses answer to a position by
+the layout's own thresholds.
 
-It is checked against the Python simulator in two ways, natively and in WASM:
+It is checked against the Python simulator, natively, in WASM and on the page:
 
-- Written traces of each gesture (`tools/demo_traces.py`).
-- Random play (`tools/demo_fuzz.py`): seeded sessions of presses, touches and waits
-  on all six layouts, comparing stack, held outputs and events after every step. A
-  small set is committed as a fixture; a wider run takes a minute.
+- **Labels** (`tools/demo_labels.py`): the simulator taps and holds every control
+  in 42 states of each layout. The words read off the drawing in a real browser,
+  by where they stand, must say the same.
+- **Written traces** of each gesture (`tools/demo_traces.py`).
+- **Random play** (`tools/demo_fuzz.py`): seeded sessions of presses, touches and
+  waits, comparing stack, held outputs and events after every step.
 
 Both share the simulator's assumptions about Steam, listed in
 [Steam Behaviour Assumptions](<../resources/Steam Behaviour Assumptions.md>). Agreement proves
 the playground plays what the simulator plays, not what a real controller does.
 
-Analog response remains a **browser approximation**, explicitly listed in
-Details. The JSON does not specify Steam's complete transfer functions/defaults.
-The gyro movement gate accumulates motion, as described in
+Sticks, pads, gliding and gyro are a **model**: the layout file doesn't say how
+Steam turns a movement into pixels, or how large a gyro step is. Directions follow
+the hardware's axes; distances are estimates. The threshold of Cursor Gyro gathers motion as in
 [Valve's input-source documentation](https://partner.steamgames.com/doc/features/steam_controller/input_source_modes).
-The exported threshold's exact physical scale, precision response and haptic
-cadence still need device comparison. The threshold number is shown in demo
-output units; the optional threshold tick is explanatory feedback, separate
-from layer-change beeps and physical haptics. Circular scrolling uses the
-exported `scroll_angle` with a documented tenths-of-a-degree demo convention.
-A flicked pad glides on by its friction setting, with estimated times.
-Pointer acceleration, response curves and OS key composition are not
-claims of pixel-for-pixel Steam or operating-system equivalence.
 
 ## Build and validate
 
@@ -103,6 +91,7 @@ python3 -m tools.compile_demo             # latest immutable tags, all six layou
 python3 -m tools.compile_demo --check     # reject stale generated data
 python3 -m tools.demo_traces              # regenerate Python reference traces
 python3 -m tools.demo_fuzz                # regenerate the random-play fixture
+python3 -m tools.demo_labels              # regenerate what every control does in every state
 python3 overlay/scripts/build_web.py     # compile releases, Rust/WASM and downloads
 python3 overlay/scripts/serve_web.py --open   # run it here, under the container's headers
 ```
@@ -121,25 +110,20 @@ docker run --rm --platform linux/amd64 --shm-size=1g \
   -v "$PWD/overlay:/work/overlay:ro" keybind-browser-check:155
 ```
 
-Normal browser tests use **zero extra WebDriver delay**. The 650 ms latency stress
-run remains optional. Gesture scenarios control the browser's monotonic clock
-and wait for each real frame, so slow rendering cannot turn a 60 ms tap into a
-hold. They assert input timestamps at 1×/10× and include a 200 ms slow-frame
-regression. Playback checks also control this clock so driver latency cannot
-expire the pending event before Pause or finish replay before it is observed.
-The suite runs under the container's security headers and fails on any blocked
-request; its parts run in parallel browsers (`--jobs`, `--part`).
-The suite also checks all six layouts' gesture outputs, timeline
-phases and geometry, the trackpad explorer, and 320/390/700px mouse controls.
-Laptop checks also keep the gamepad, gyro and output preview on screen together;
-visible output and threshold-meter checks run against the real rendered app.
-The fixture does not change the packaged app or its layout timings.
-An additional Rust/WASM regression checks inheritance against the Python source
-layout audit for every declared layer: 2,642 family-chain stacks and 134,788
-binding lookups across the six bundled layouts. This covers binding ownership,
-explicit blocks, and mode barriers, not every timed or stale-stack combination.
-Regenerate its source-derived fixture with `python3 overlay/scripts/demo_inheritance.py`
-after refreshing the catalog; the web build also refreshes it for release builds.
+The suite serves the bundle under the container's security headers and fails on
+any blocked request. Its parts run in parallel browsers (`--part`, `--jobs`):
+
+| Part | Checks |
+|---|---|
+| `truth` | Every word on the drawing, in every state of every layout. Faults planted on the page must be reported. |
+| `presses` | A click on each word in the main layers sends what the word says |
+| `look` | Controls stand where they do on the real controllers; nothing overlaps, clips, is too small or too faint, at five sizes |
+| `page`, `layers` | Mouse, fingers, keys, timing, pause and replay, lookup, downloads, every layer and gesture, tilting |
+| `policy`, `hid` | What the page may not do; a controller over WebHID with made-up reports |
+
+Gestures run on a clock the suite moves, so a slow machine can't turn a tap into
+a hold. A Rust test also checks inheritance against the Python layout audit for
+every declared layer; `python3 overlay/scripts/demo_inheritance.py` makes its fixture.
 Use `--driver` and `--browser-binary`
 to select matching local executables. Deployment remains at the existing URL;
 see [deploy/README.md](deploy/README.md).
@@ -151,8 +135,7 @@ Windows and macOS executables now start the input-only companion. CI retains
 both native adapter checks and publishes helper binaries, without desktop HUD
 packaging. Historical UI/gesture code remains for compatibility and regression
 tests; [README.legacy.md](README.legacy.md) and `scripts/browser_legacy.py` record
-the retired manual-reference product. The browser restores its illustrated
-presentation using the executable layout engine, without legacy gesture inference.
+the retired manual-reference product.
 
 The `overlay/`, executable, WASM and container identifiers remain compatible with
 existing deployments. Renaming them is a separate migration, not a prerequisite

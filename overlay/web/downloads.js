@@ -193,9 +193,7 @@ export function installDownloads(assetUrl) {
   os.onchange = renderPaths; renderPaths();
   close.onclick = () => dialog.close();
   dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
-  // Typing in this dialog must not activate the viewer's F-key/mode shortcuts.
-  for (const type of ['keydown', 'keyup']) dialog.addEventListener(type, event => event.stopPropagation());
-  dialog.addEventListener('close', () => document.querySelector('#viewer').focus());
+  dialog.addEventListener('close', () => document.querySelector('#download').focus());
   async function load() {
     const generation = ++loadGeneration;
     entries = null;
@@ -260,7 +258,7 @@ export function installDownloads(assetUrl) {
   }
   window.openLayoutDownloads = () => {
     if (dialog.open) return;
-    const demo = window.keybindApp && JSON.parse(window.keybindApp.diagnostic_snapshot()).demo;
+    const demo = window.keybindApp && JSON.parse(window.keybindApp.diagnostic_snapshot());
     demoIdentity.textContent = demo ? `The demo runs ${demo.layout}. Newer downloads may differ from this built-in version.` : '';
     dialog.showModal();
     void load();

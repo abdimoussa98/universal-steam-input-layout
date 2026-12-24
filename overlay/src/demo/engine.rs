@@ -18,7 +18,7 @@ pub(crate) struct Binding {
     pub layer: usize,
     pub group: usize,
     pub index: usize,
-    pub entry: Entry,
+    pub entry: Arc<Entry>,
     pub inverted: bool,
 }
 impl Binding {
@@ -39,7 +39,6 @@ pub(crate) struct Act {
     pub allow_ops: bool,
 }
 
-#[derive(Clone)]
 pub struct Engine {
     pub(crate) presentation: super::presentation::Presentation,
     pub layout: Arc<Layout>,
@@ -95,6 +94,33 @@ impl Engine {
         engine.drain();
         engine
     }
+    /// A copy to try something on. It starts with an empty log, so what it logs is what the attempt did.
+    #[cfg(any(feature = "web", test))]
+    pub(crate) fn fork(&self) -> Self {
+        Self {
+            presentation: self.presentation.clone(),
+            layout: self.layout.clone(),
+            now: self.now,
+            error: self.error.clone(),
+            stack: self.stack.clone(),
+            held: self.held.clone(),
+            between: self.between.clone(),
+            acts: self.acts.clone(),
+            bound: self.bound.clone(),
+            inverted: self.inverted.clone(),
+            soft: self.soft.clone(),
+            shifts: self.shifts.clone(),
+            pressed_at: self.pressed_at.clone(),
+            order: self.order,
+            handover: self.handover.clone(),
+            output: self.output.unlogged(),
+            surfaces: self.surfaces.clone(),
+            gyro: self.gyro.clone(),
+            trigger_values: self.trigger_values.clone(),
+            integrated_at: self.integrated_at,
+            next_motion: self.next_motion,
+        }
+    }
     pub fn stack_titles(&self) -> Vec<&str> {
         self.stack
             .iter()
@@ -144,7 +170,7 @@ impl Engine {
         self.error = Some("Layout exceeded the scheduled event limit".into());
     }
     /// Nothing pending and nothing rolling: time alone won't change anything.
-    #[cfg(feature = "ui")]
+    #[cfg(any(feature = "web", test))]
     pub(crate) fn resting(&self) -> bool {
         let moving = |s: &Surface| s.touching || s.glide.rolling || s.position != [0.; 2];
         self.next_deadline().is_none() && !self.surfaces.values().any(moving)

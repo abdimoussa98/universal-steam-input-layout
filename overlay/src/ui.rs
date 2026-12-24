@@ -1,6 +1,5 @@
 //! One interface used by both native eframe and WebRunner.
 mod app;
-mod backend;
 mod controller;
 mod diagnostics;
 mod labels;
@@ -13,8 +12,8 @@ mod timelines;
 mod trackpads;
 
 use crate::core::*;
+pub use crate::frame::{Backend, BrowserConnection, Command, FrameData};
 pub use app::OverlayApp;
-pub use backend::{Backend, BrowserConnection, Command, FrameData};
 use diagnostics::{target, target_point};
 use eframe::egui::{self, Color32, RichText};
 use labels::{compact_binding, gesture_binding, recipe_binding, timed_gesture_outcomes};

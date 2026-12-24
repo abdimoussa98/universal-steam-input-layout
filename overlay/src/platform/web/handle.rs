@@ -1,0 +1,252 @@
+use super::input::{HidReportCallback, HidStatusCallback};
+use super::{WebState, companion, input, now_ms, page_hidden};
+use crate::core::{CompanionEndpoint, InputStatus};
+use crate::playground::Playground;
+use std::{cell::RefCell, rc::Rc};
+use wasm_bindgen::{JsCast, prelude::*};
+
+/// Look at the controllers, whatever the page is drawing.
+fn poll(shared: &Rc<RefCell<WebState>>) {
+    let mut s = shared.borrow_mut();
+    if page_hidden() {
+        if !s.paused {
+            s.paused = true;
+            s.generation += 1;
+            s.data.state.unavailable(InputStatus::Paused);
+            s.hid_input = None;
+            s.hid_received = None;
+            s.samples.clear();
+            if let Some(bridge) = &mut s.bridge {
+                bridge.disconnect();
+            }
+        }
+        return;
+    }
+    if s.paused {
+        s.paused = false;
+        s.generation += 1;
+    }
+    if s.bridge.is_none() {
+        s.poll();
+        return;
+    }
+    drop(s);
+    companion::poll(shared);
+}
+
+/// Everything the browser calls back into, kept for as long as the playground runs.
+struct Callbacks {
+    timer: i32,
+    poll: Closure<dyn FnMut()>,
+    _hid: Option<(HidReportCallback, HidStatusCallback)>,
+}
+
+#[wasm_bindgen]
+pub struct WebHandle {
+    play: RefCell<Playground>,
+    state: Rc<RefCell<WebState>>,
+    callbacks: RefCell<Option<Callbacks>>,
+}
+
+/// The page draws; it decides nothing. What a press means, and when, is all behind these calls.
+#[wasm_bindgen]
+impl WebHandle {
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> Result<WebHandle, JsValue> {
+        let window = web_sys::window().ok_or("No browser window")?;
+        let hash = window.location().hash()?;
+        let endpoint =
+            CompanionEndpoint::parse_fragment(&hash).map_err(|e| JsValue::from_str(&e))?;
+        let handle = Self {
+            play: RefCell::new(Playground::new()),
+            state: Rc::new(RefCell::new(WebState::new(endpoint))),
+            callbacks: RefCell::new(None),
+        };
+        let remote = handle.state.borrow().data.remote;
+        let hid = (!remote).then(|| input::attach_hid(&handle.state));
+        handle.play.borrow_mut().set_live(remote);
+        let shared = handle.state.clone();
+        let callback = Closure::wrap(Box::new(move || poll(&shared)) as Box<dyn FnMut()>);
+        let function = callback.as_ref().unchecked_ref();
+        let document = window.document().ok_or("No document")?;
+        document.add_event_listener_with_callback("visibilitychange", function)?;
+        let timer = window.set_interval_with_callback_and_timeout_and_arguments_0(function, 16)?;
+        *handle.callbacks.borrow_mut() = Some(Callbacks {
+            timer,
+            poll: callback,
+            _hid: hid,
+        });
+        Ok(handle)
+    }
+    /// The layouts, the chosen one's recipes, and its modifier buttons.
+    pub fn catalog(&self) -> String {
+        self.play.borrow().catalog().to_string()
+    }
+    /// Move on to `now` and describe that moment. `labels` and `event` are the last the page has.
+    pub fn frame(&self, now: f64, labels: f64, event: f64) -> String {
+        self.sample(now);
+        let mut view = self.play.borrow().view(labels as u64, event as u64);
+        let state = self.state.borrow();
+        let devices = state.data.settings.devices.iter();
+        let devices: Vec<_> = devices.map(|d| (&d.id, &d.name)).collect();
+        view["input"] = serde_json::json!({
+            "source": state.source(), "devices": devices, "remote": state.data.remote,
+            "connection": state.data.browser_connection,
+            "status": state.data.input_status_label(), "reporting": state.newest().is_some(),
+            "error": state.data.error.as_ref().or(state.data.settings.error.as_ref()),
+        });
+        view.to_string()
+    }
+    /// Every label of one layer: `base`, `mod0`, `steering` and so on.
+    pub fn layer_labels(&self, layer: &str) -> Option<String> {
+        let labels = self.play.borrow().layer_labels(layer)?;
+        serde_json::to_string(&labels).ok()
+    }
+    pub fn choose(&self, layout: usize) {
+        self.play.borrow_mut().choose(layout);
+    }
+    pub fn hold(&self, control: &str, hand: &str) {
+        self.now().hold(control, hand);
+    }
+    /// `at` is where the thumb is, x and y from -1 to 1.
+    pub fn thumb(&self, source: &str, hand: &str, at: &[f64], press: bool) {
+        if let [x, y] = *at {
+            self.now().thumb(source, hand, [x, y], press);
+        }
+    }
+    pub fn let_go(&self, hand: &str) {
+        self.now().let_go(hand);
+    }
+    pub fn let_go_all(&self) {
+        self.now().let_go_all();
+    }
+    pub fn latch(&self, control: &str) {
+        self.now().latch(control);
+    }
+    pub fn park(&self, source: &str, x: f64, y: f64) {
+        self.now().park(source, [x, y]);
+    }
+    pub fn goto(&self, layer: &str) {
+        self.now().goto(layer);
+    }
+    pub fn flick(&self, source: &str, way: usize) {
+        self.now().flick(source, way);
+    }
+    /// Rest a thumb on the right stick so the gyro runs, or lift it.
+    pub fn aim(&self) {
+        self.now().aim();
+    }
+    pub fn motion(&self, pitch: f64, yaw: f64, roll: f64, duration_ms: f64) {
+        self.now().motion([pitch, yaw, roll], duration_ms as u64);
+    }
+    pub fn recenter(&self) {
+        self.now().recenter();
+    }
+    pub fn calibrate(&self) {
+        self.play.borrow_mut().calibrate();
+    }
+    pub fn play(&self, recipe: usize) {
+        self.now().play(recipe);
+    }
+    pub fn replay(&self) {
+        self.now().replay();
+    }
+    pub fn reset(&self) {
+        self.now().reset();
+    }
+    pub fn pause(&self, paused: bool) {
+        self.now().pause(paused);
+    }
+    pub fn step(&self) {
+        self.now().step();
+    }
+    pub fn scale(&self, scale: u8) {
+        self.now().scale(scale);
+    }
+    /// The page came back from being hidden or frozen.
+    pub fn wake(&self) {
+        self.play.borrow_mut().wake();
+    }
+    /// Ask for a controller. Must be called from a click, or the browser refuses.
+    pub fn connect(&self) {
+        // The request can call straight back, so nothing may be borrowed while it runs.
+        let hid = self.state.borrow().hid.clone();
+        if let Some(hid) = hid {
+            let _ = hid.connect();
+        }
+    }
+    pub fn disconnect(&self) {
+        let hid = self.state.borrow().hid.clone();
+        if let Some(hid) = hid {
+            let _ = hid.disconnect();
+        }
+    }
+    /// Play with a connected controller, or with none: the one drawn on the page.
+    pub fn select(&self, id: Option<String>) {
+        self.state.borrow_mut().select(id);
+    }
+    /// The whole engine as it stands, for checks from outside. Changes nothing.
+    pub fn diagnostic_snapshot(&self) -> String {
+        self.play.borrow().snapshot().to_string()
+    }
+    pub fn destroy(&self) {
+        let hid = self.state.borrow_mut().hid.take();
+        if let Some(hid) = hid {
+            let _ = hid.destroy();
+        }
+        let Some(callbacks) = self.callbacks.borrow_mut().take() else {
+            return;
+        };
+        let mut state = self.state.borrow_mut();
+        state.paused = true;
+        state.generation += 1;
+        if let Some(window) = web_sys::window() {
+            window.clear_interval_with_handle(callbacks.timer);
+            if let Some(document) = window.document() {
+                let function = callbacks.poll.as_ref().unchecked_ref();
+                let _ = document.remove_event_listener_with_callback("visibilitychange", function);
+            }
+        }
+    }
+}
+
+impl WebHandle {
+    /// The playground brought up to this moment, so an input counts from when it happened.
+    fn now(&self) -> std::cell::RefMut<'_, Playground> {
+        let mut play = self.play.borrow_mut();
+        play.tick(now_ms());
+        play
+    }
+    /// Give the layout every report since the last frame, each at its own time.
+    fn sample(&self, now: f64) {
+        let mut state = self.state.borrow_mut();
+        let mut play = self.play.borrow_mut();
+        let samples: Vec<_> = state.samples.drain(..).collect();
+        play.set_live(state.source().is_some());
+        if let Some(id) = state.source() {
+            if let Some(newest) = state.newest() {
+                for (_, at, frame) in samples.into_iter().filter(|(device, _, _)| device == id) {
+                    play.tick(at);
+                    play.hardware(frame);
+                }
+                play.hardware(newest);
+            } else {
+                play.lost();
+            }
+        }
+        let gone = state.source().is_some_and(|id| {
+            let mut devices = state.data.settings.devices.iter();
+            !state.data.remote && !id.starts_with("webhid:") && !devices.any(|d| d.id == id)
+        });
+        if gone {
+            state.select(None);
+        }
+        play.tick(now);
+    }
+}
+
+impl Drop for WebHandle {
+    fn drop(&mut self) {
+        self.destroy();
+    }
+}

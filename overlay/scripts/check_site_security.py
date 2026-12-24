@@ -10,11 +10,12 @@ import argparse
 import http.client
 from urllib.parse import urlsplit
 
+from release_manifest import SCRIPTS
 from serve_web import security_headers
 
 REFUSED = ('/.git/config', '/.env', '/layouts/', '/pkg/', '/api/state', '/missing.js',
            '/%2e%2e/%2e%2e/etc/passwd', '/..%2f..%2fetc/passwd', '/index.html/')
-FILES = {'/': 'text/html', '/start.js': 'javascript', '/style.css': 'text/css', '/favicon.svg': 'image/svg+xml',
+FILES = {'/': 'text/html', **{f'/{name}': 'javascript' for name in SCRIPTS}, '/style.css': 'text/css', '/favicon.svg': 'image/svg+xml',
          '/pkg/keybind_overlay_bg.wasm': 'application/wasm', '/layouts/index.json': 'application/json'}
 
 

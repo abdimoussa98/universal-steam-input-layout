@@ -34,20 +34,25 @@ impl Session {
         }
     }
     pub fn tick(&mut self, wall: f64) {
+        let end = self.clock(wall);
+        self.run_to(end);
+    }
+    /// Move the layout's clock on by the time that passed for the viewer, and say where it stands.
+    pub fn clock(&mut self, wall: f64) -> u64 {
         let wall = wall.max(self.wall.unwrap_or(wall));
-        let delta = self
-            .wall
-            .replace(wall)
-            .map(|last| (wall - last).max(0.))
-            .unwrap_or(0.);
+        let last = self.wall.replace(wall).unwrap_or(wall);
         if !self.paused {
-            self.logical += delta / f64::from(self.scale.max(1));
+            self.logical += (wall - last) / f64::from(self.scale.max(1));
         }
-        let end = self.logical as u64;
+        self.logical as u64
+    }
+    /// The page was asleep: the time it missed didn't pass for the layout.
+    pub fn wake(&mut self) {
+        self.wall = None;
+    }
+    pub fn run_to(&mut self, end: u64) {
         if self.replaying {
-            while self.replay_index < self.replay.len() && self.replay[self.replay_index].at <= end
-            {
-                let event = &self.replay[self.replay_index];
+            while let Some(event) = self.replay.get(self.replay_index).filter(|e| e.at <= end) {
                 self.engine.advance_to(event.at);
                 self.engine.input(&event.input);
                 self.replay_index += 1;
@@ -59,14 +64,17 @@ impl Session {
         self.engine.advance_to(end);
     }
     pub fn input(&mut self, input: Input) {
-        if self.paused || self.replaying {
-            return;
+        if !self.paused && !self.replaying {
+            self.send(input);
         }
+    }
+    /// Give the layout an input at its own time, even while the clock is stopped.
+    pub(crate) fn send(&mut self, input: Input) {
+        self.engine.input(&input);
         self.recording.push(RecordedInput {
             at: self.engine.now,
-            input: input.clone(),
+            input,
         });
-        self.engine.input(&input);
     }
     pub fn reset(&mut self) {
         let scale = self.scale;
@@ -90,35 +98,26 @@ impl Session {
         self.replaying = true;
         self.replay_end = end;
     }
+    /// Stop the clock and go to the next moment something happens.
     pub fn step(&mut self) {
+        self.step_to(None);
+    }
+    /// The same, where `waiting` is a moment only the caller knows of. True if there was a moment to go to.
+    pub(crate) fn step_to(&mut self, waiting: Option<u64>) -> bool {
         self.paused = true;
-        let input = self
-            .replaying
-            .then(|| self.replay.get(self.replay_index).map(|e| e.at))
-            .flatten();
-        if let Some(next) = self
-            .engine
-            .next_deadline()
-            .into_iter()
-            .chain(input)
-            .chain(self.replaying.then_some(self.replay_end))
-            .min()
-        {
-            self.engine.advance_to(next);
-            self.logical = next as f64;
-            while self.replaying
-                && self
-                    .replay
-                    .get(self.replay_index)
-                    .is_some_and(|e| e.at <= next)
-            {
-                self.engine.input(&self.replay[self.replay_index].input);
-                self.replay_index += 1;
-            }
-            if self.replaying && next >= self.replay_end {
-                self.replaying = false;
-            }
-        }
+        let replay = self.replaying.then(|| self.replay.get(self.replay_index));
+        let due = [
+            self.engine.next_deadline(),
+            replay.flatten().map(|e| e.at),
+            self.replaying.then_some(self.replay_end),
+            waiting,
+        ];
+        let Some(next) = due.into_iter().flatten().min() else {
+            return false;
+        };
+        self.logical = next as f64;
+        self.run_to(next);
+        true
     }
     pub fn cancel_input(&mut self) {
         // Source changes/focus loss are a reset, not a burst of synthetic releases

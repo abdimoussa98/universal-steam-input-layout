@@ -9,7 +9,59 @@
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <canvas id="viewer" aria-label="Interactive Steam Input layout playground"></canvas>
+  <header class="top">
+    <h1>Layout playground</h1>
+    <div class="pick" id="controllers" role="group" aria-label="Controller"></div>
+    <div class="pick" id="variants" role="group" aria-label="Variant"></div>
+    <span id="version" class="quiet"></span>
+    <span class="gap"></span>
+    <span id="input-status" class="quiet" role="status"></span>
+    <select id="device" aria-label="Which controller plays" hidden></select>
+    <button type="button" id="calibrate" hidden>Calibrate gyro</button>
+    <button type="button" id="connect">Connect a controller</button>
+    <button type="button" id="sound" aria-pressed="false">Sound</button>
+    <button type="button" id="download" class="main">Download</button>
+  </header>
+  <nav class="strip" aria-label="Layers">
+    <div id="chips" role="group" aria-label="Layers"></div>
+  </nav>
+  <main>
+    <section class="side left">
+      <section class="card" aria-labelledby="stack-title"><h2 id="stack-title">Layers on now <span>top first</span></h2><ol id="stack"></ol></section>
+      <section class="card" aria-labelledby="timers-title"><h2 id="timers-title">Timers</h2><ul id="timers"></ul></section>
+      <section class="card" aria-labelledby="recipes-title"><h2 id="recipes-title">Watch a gesture</h2><ul id="recipes"></ul></section>
+      <section class="card fill" aria-labelledby="log-title"><h2 id="log-title">What happened</h2><ol id="log"></ol></section>
+    </section>
+    <section class="centre">
+      <div class="moment"><h2 id="rail-title" aria-live="polite"></h2>
+    <div class="time" role="group" aria-label="Time">
+        <div class="pick" id="speeds" role="group" aria-label="Speed"></div>
+        <button type="button" id="pause" aria-pressed="false">Pause</button>
+        <button type="button" id="step" title="Go to the next thing that happens">Step</button>
+        <button type="button" id="replay" title="Play what you just did again">Replay</button>
+        <button type="button" id="reset">Reset</button>
+      </div>
+      </div>
+      <div id="rail" class="rail"><div class="track"><i></i><u></u></div><p></p><ul></ul></div>
+      <div id="stage" tabindex="-1"></div>
+      <div class="slide" role="group" aria-label="Show a side"><button type="button" data-scroll="left">Left side</button><button type="button" data-scroll="right">Right side</button></div>
+      <p id="trouble" role="alert"></p>
+    </section>
+    <section class="side right">
+      <section class="card lookup" aria-labelledby="lookup-title"><h2><b id="lookup-title"></b> <span id="lookup-note"></span></h2><table><tbody id="lookup"></tbody></table></section>
+      <section class="card" aria-labelledby="keyboard-title"><h2 id="keyboard-title">Keyboard <span id="typed"></span></h2><div id="keyboard"></div></section>
+      <div class="pair">
+        <section class="card" aria-labelledby="mouse-title"><h2 id="mouse-title">Mouse</h2><div id="mouse"></div></section>
+        <section class="card" aria-labelledby="pointer-title">
+          <h2 id="pointer-title">Pointer <span id="gyro-state"></span></h2>
+          <div id="pointer" tabindex="0" role="application" aria-label="Tilt the controller: drag here, or use the arrow keys. Hold Shift to roll it."></div>
+          <p id="gyro-text"></p>
+          <button type="button" id="gyro-thumb" hidden></button>
+        </section>
+        <section class="card" aria-labelledby="gamepad-title" hidden><h2 id="gamepad-title">Xbox pad</h2><div id="gamepad"></div></section>
+      </div>
+    </section>
+  </main>
   <div id="status" role="status"><span class="spinner"></span>Loading the layout playground…</div>
   <dialog id="downloads" aria-labelledby="downloads-title">
     <header><h2 id="downloads-title">Download layouts</h2><button type="button" class="close-downloads" aria-label="Close downloads">Close</button></header>
@@ -23,7 +75,7 @@
     <p>Paths depend on where Steam is installed. “~” means your home folder. If Steam’s folder is hidden or not writable in the picker, save elsewhere and move the VDF files there using your file manager.</p>
     <p role="status" aria-live="polite"></p>
   </dialog>
-  <noscript>This viewer needs JavaScript and WebAssembly enabled.</noscript>
+  <noscript>This page needs JavaScript and WebAssembly enabled.</noscript>
   <script type="module" src="./start.js"></script>
 </body>
 </html>

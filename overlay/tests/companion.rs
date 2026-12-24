@@ -28,17 +28,7 @@ fn check_asset_boundaries(server: &TestServer) {
     ] {
         assert!(request(path).starts_with("HTTP/1.0 404"));
     }
-    for asset in [
-        "start.js",
-        "steam-hid.js",
-        "style.css",
-        "favicon.svg",
-        "downloads.js",
-        "layouts/index.json",
-        "layouts/deck_1.0.vdf",
-        "pkg/keybind_overlay.js",
-        "pkg/keybind_overlay_bg.wasm",
-    ] {
+    for asset in support::assets() {
         let response = request(&format!("/{asset}?v=release-hash"));
         assert!(response.starts_with("HTTP/1.0 200"), "{asset}: {response}");
         assert!(response.contains("test asset"));

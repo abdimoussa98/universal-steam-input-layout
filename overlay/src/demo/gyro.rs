@@ -12,6 +12,9 @@ pub(crate) struct Gyro {
     pub ticks: u64,
     #[serde(skip)]
     pub response: String,
+    /// What `response` was read from, so that it is only read again when that changed.
+    #[serde(skip)]
+    pub gate: Option<(bool, Vec<usize>)>,
 }
 impl Gyro {
     pub fn recenter(&mut self) {
@@ -20,6 +23,15 @@ impl Gyro {
 }
 impl Engine {
     pub(crate) fn refresh_gyro_gate(&mut self) {
+        let groups = self.groups_of("gyro");
+        let mut conditions = groups.iter().map(|gid| &self.layout.groups[*gid].condition);
+        let condition = conditions.find_map(Option::as_ref);
+        let open = condition.is_none_or(|c| c.satisfied(&self.held));
+        let gate = Some((open, groups));
+        if self.gyro.gate == gate {
+            return;
+        }
+        self.gyro.gate = gate;
         let (active, settings, _) = self.gyro_gate();
         let response = format!("{active}:{settings:?}");
         if self.gyro.response != response {
@@ -39,6 +51,11 @@ impl Engine {
             "Activation gate open"
         };
         (!disabled && selected, settings, reason.into())
+    }
+    /// Moving the controller moves the pointer now.
+    #[cfg(any(feature = "web", test))]
+    pub(crate) fn gyro_open(&self) -> bool {
+        self.gyro_gate().0
     }
     pub(crate) fn gyro_status(&self) -> serde_json::Value {
         let (active, settings, reason) = self.gyro_gate();
@@ -94,12 +111,14 @@ impl Engine {
         }
     }
 }
+/// Which way the pointer goes. SDL's axes are right-handed: turning left, leaning left and lifting the front are all
+/// positive, and the pointer goes left, left and up.
 fn projected(degrees: [f64; 3], pose: [f64; 3], settings: &Settings) -> [f64; 2] {
     let [pitch, yaw, roll] = degrees;
-    let horizontal = match number(settings, "gyro_to_2d_conversion_style", 4.) as u8 {
+    let left = match number(settings, "gyro_to_2d_conversion_style", 4.) as u8 {
         0 => yaw,
-        1 => -roll,
-        2 => yaw - roll,
+        1 => roll,
+        2 => yaw + roll,
         // Player/world space projection uses the block's pitch as its gravity reference.
         _ => yaw * pose[0].to_radians().cos() - roll * pose[0].to_radians().sin(),
     };
@@ -107,7 +126,7 @@ fn projected(degrees: [f64; 3], pose: [f64; 3], settings: &Settings) -> [f64; 2]
     let pixels = number(settings, "flickstick_rotation_sensitivity", 3853.) / 360.;
     let vertical = number(settings, "gyro_vertical_horizontal_ratio", 100.) / 100.;
     [
-        horizontal * sensitivity * pixels,
+        -left * sensitivity * pixels,
         -pitch * sensitivity * pixels * vertical,
     ]
 }

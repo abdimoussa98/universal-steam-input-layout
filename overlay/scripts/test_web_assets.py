@@ -6,6 +6,7 @@ import tempfile
 import unittest
 
 from build_web import write_web_assets
+from release_manifest import SCRIPTS
 
 
 class WebAssetTests(unittest.TestCase):
@@ -29,7 +30,7 @@ class WebAssetTests(unittest.TestCase):
             previous = entry_url()
             self.assertRegex(previous, r'^\./start\.js\?v=[0-9a-f]{64}$')
             self.assertEqual(entry_url(), previous, 'Unchanged builds keep stable URLs')
-            for path in (source / 'steam-hid.js', source / 'start.js', source / 'downloads.js', bundle / 'layouts/index.json',
+            for path in (*(source / name for name in SCRIPTS), bundle / 'layouts/index.json',
                          bundle / 'pkg/keybind_overlay.js',
                          bundle / 'pkg/keybind_overlay_bg.wasm'):
                 with self.subTest(asset=path.name):
@@ -37,6 +38,21 @@ class WebAssetTests(unittest.TestCase):
                     updated = entry_url()
                     self.assertNotEqual(updated, previous)
                     previous = updated
+
+    def test_every_script_is_shipped_and_asked_for_by_version(self):
+        web = Path(__file__).resolve().parents[1] / 'web'
+        self.assertEqual(sorted(SCRIPTS), sorted(path.name for path in web.glob('*.js')))
+        with tempfile.TemporaryDirectory() as directory:
+            bundle = Path(directory)
+            for path in ('pkg/keybind_overlay.js', 'pkg/keybind_overlay_bg.wasm', 'layouts/index.json'):
+                (bundle / path).parent.mkdir(exist_ok=True)
+                (bundle / path).write_text('x')
+            write_web_assets(bundle)
+            for name in SCRIPTS:
+                asked = re.findall(r"^import .* from '([^']+)';$", (bundle / name).read_text(), re.M)
+                for path in asked:
+                    self.assertRegex(path, r'^\./[a-z-]+\.js\?v=[0-9a-f]{64}$', name)
+                self.assertEqual(len(asked), (web / name).read_text().count("\nimport ") + (web / name).read_text().startswith('import '), name)
 
 
 if __name__ == '__main__':

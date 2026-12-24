@@ -2,17 +2,22 @@
 """Build the shared Rust app into a static, relative-path web bundle."""
 from pathlib import Path
 import hashlib
+import re
 import shutil
 import subprocess
 from dependency_notices import write_notices
-from release_manifest import ASSETS
+from release_manifest import ASSETS, SCRIPTS
 from layout_downloads import package_layouts
 
 ROOT = Path(__file__).resolve().parents[1]
+IMPORT = re.compile(r"(?m)^import .* from '\./[a-z-]+\.js(?=';$)")
 
 
 def write_web_assets(bundle, source=ROOT / 'web'):
-    for name in ('index.html', 'style.css', 'favicon.svg', 'start.js', 'steam-hid.js', 'downloads.js'):
+    # A script the page no longer has must not be left behind by an earlier build.
+    for old in bundle.glob('*.js'):
+        old.unlink()
+    for name in ('index.html', 'style.css', 'favicon.svg', *SCRIPTS):
         shutil.copyfile(source / name, bundle / name)
     # The entry URL changes whenever any runtime asset changes. The bootstrap
     # carries this version into every import and the explicit WASM fetch.
@@ -26,6 +31,10 @@ def write_web_assets(bundle, source=ROOT / 'web'):
             raise ValueError(f'Expected {name} once in index.html')
         html = html.replace(name, f'{name[:-1]}?v={digest.hexdigest()}"')
     index.write_text(html)
+    # The page's own modules ask for each other by the same version.
+    for name in SCRIPTS:
+        script = bundle / name
+        script.write_text(IMPORT.sub(rf"\g<0>?v={digest.hexdigest()}", script.read_text()))
 
 
 def main():
@@ -34,7 +43,7 @@ def main():
     subprocess.run(['python3', '-m', 'tools.compile_demo'], cwd=ROOT.parent, check=True)
     subprocess.run(['python3', str(ROOT / 'scripts/demo_inheritance.py')], cwd=ROOT.parent, check=True)
     # The reference sessions belong to the same releases, or the WASM tests would compare two versions.
-    for module in ('tools.demo_traces', 'tools.demo_fuzz'):
+    for module in ('tools.demo_traces', 'tools.demo_fuzz', 'tools.demo_labels'):
         subprocess.run(['python3', '-m', module], cwd=ROOT.parent, check=True)
     subprocess.run(['wasm-pack', 'build', '--target', 'web', '--out-dir', 'dist/pkg',
                     str(ROOT), '--no-default-features', '--features', 'web', '--locked'], check=True)

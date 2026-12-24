@@ -1,25 +1,21 @@
+//! The playground in a browser: its calls from the page, and the controllers a browser can reach.
 use crate::core::*;
-use crate::ui::FrameData;
-use eframe::egui;
+use crate::frame::FrameData;
 use wasm_bindgen::{JsCast, JsValue};
 
-mod backend;
 mod companion;
-mod diagnostics;
+mod handle;
 mod input;
-mod lifecycle;
-mod storage;
 
-pub use lifecycle::WebHandle;
+pub use handle::WebHandle;
 
+/// Where physical input comes from, and how that is going.
 struct WebState {
     data: FrameData,
     tracker: InputTracker,
     bridge: Option<BridgeClient>,
     bridge_base: String,
-    context: Option<egui::Context>,
     busy: bool,
-    pending_mode: Option<Mode>,
     last_poll: f64,
     paused: bool,
     generation: u64,
@@ -28,23 +24,20 @@ struct WebState {
     hid_input: Option<InputFrame>,
     hid_received: Option<f64>,
     hid_error: Option<String>,
-    remote_timing_scale: Option<u8>,
     samples: std::collections::VecDeque<(String, f64, InputFrame)>,
 }
 
 impl WebState {
     fn new(endpoint: Option<CompanionEndpoint>) -> Self {
         Self {
-            data: storage::load_frame_data(endpoint.is_some()),
+            data: FrameData::for_page(endpoint.is_some()),
             tracker: InputTracker::default(),
             bridge_base: endpoint
                 .as_ref()
                 .map(|e| e.base_url.clone())
                 .unwrap_or_default(),
             bridge: endpoint.map(|e| BridgeClient::new(e.session)),
-            context: None,
             busy: false,
-            pending_mode: None,
             last_poll: 0.0,
             paused: false,
             generation: 0,
@@ -53,15 +46,32 @@ impl WebState {
             hid_input: None,
             hid_received: None,
             hid_error: None,
-            remote_timing_scale: None,
             samples: std::collections::VecDeque::new(),
         }
     }
-
-    fn repaint(&self) {
-        if let Some(c) = &self.context {
-            c.request_repaint();
+    /// The controller to play with, or None for the drawn one.
+    fn source(&self) -> Option<&str> {
+        if self.data.remote {
+            return Some("companion");
         }
+        self.data.settings.selected.as_deref()
+    }
+    fn select(&mut self, id: Option<String>) {
+        if !self.data.remote {
+            self.tracker.select(id.clone());
+            self.data.settings.selected = id;
+            self.poll();
+        }
+    }
+    /// The chosen controller's newest report, if it is still reporting.
+    fn newest(&self) -> Option<InputFrame> {
+        let id = self.source()?;
+        let live = self.data.state.status == InputStatus::Live;
+        if self.data.remote || id.starts_with("webhid:") {
+            return live.then(|| self.data.state.input.clone());
+        }
+        let mut devices = self.data.settings.devices.iter();
+        devices.find(|d| d.id == id).map(|d| d.input.clone())
     }
 }
 

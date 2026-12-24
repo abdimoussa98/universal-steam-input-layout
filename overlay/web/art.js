@@ -1,0 +1,155 @@
+// Where everything is on each controller. Positions were measured on the real ones; the drawing is our own.
+//
+// One controller is a list of parts in its own units:
+//   button  a control you press          key   where its label goes, and how much room it has
+//   stick   a ring to lean, with the click key in the middle of the cap
+//   pad     what a touch does            map   what pressing the same pad does, drawn below it
+// `mirror` gives the right half, so the two sides can't drift apart.
+
+const round = n => Math.round(n * 10) / 10;
+/** A rounded box around a centre. */
+export function box(x, y, w, h, r) {
+  const [l, t, R, b] = [x - w / 2, y - h / 2, x + w / 2, y + h / 2].map(round);
+  return `M${l + r} ${t}H${R - r}Q${R} ${t} ${R} ${t + r}V${b - r}Q${R} ${b} ${R - r} ${b}H${l + r}Q${l} ${b} ${l} ${b - r}V${t + r}Q${l} ${t} ${l + r} ${t}Z`;
+}
+export const circle = (x, y, r) => `M${x} ${y - r}a${r} ${r} 0 1 1 -0.01 0Z`;
+const steps = path => [...path.matchAll(/([MLCQHVZ])([^MLCQHVZ]*)/g)]
+  .map(([, command, rest]) => [command, (rest.match(/-?\d+(\.\d+)?/g) ?? []).map(Number)]);
+/** A path mirrored about a vertical line. Commands must be absolute. */
+function flip(path, axis) {
+  return steps(path).map(([command, numbers]) => {
+    const every = command === 'H' ? 1 : command === 'V' ? Infinity : 2;
+    return command + numbers.map((n, i) => i % every ? n : command === 'V' ? n : round(2 * axis - n)).join(' ');
+  }).join('');
+}
+/** A closed outline from its left half, drawn from the middle of one edge round to the middle of the other. */
+export function whole(half, axis) {
+  return half.split('Z').filter(Boolean).map(part => {
+    const points = [], back = [];
+    for (const [, numbers] of steps(part)) points.push(numbers);
+    // Walk back along the mirrored half: each curve's own points, in reverse.
+    for (let i = points.length - 1; i > 0; i--) {
+      const own = [...points[i - 1].slice(-2), ...points[i]].map((n, j) => j % 2 ? n : round(2 * axis - n));
+      const reversed = [];
+      for (let j = own.length - 4; j >= 0; j -= 2) reversed.push(own[j], own[j + 1]);
+      back.push((points[i].length === 6 ? 'C' : points[i].length === 4 ? 'Q' : 'L') + reversed.join(' '));
+    }
+    return part + back.join('') + 'Z';
+  }).join('');
+}
+const sides = {left_bumper: 'right_bumper', button_back_left_upper: 'button_back_right_upper',
+  button_back_left: 'button_back_right', button_menu: 'button_escape'};
+const names = {L1: 'R1', L2: 'R2', L4: 'R4', L5: 'R5', Select: 'Start'};
+function mirror(parts, axis) {
+  const over = ([x, y]) => [round(2 * axis - x), y], middle = part => part.key.middle && {middle: round(2 * axis - part.key.middle)};
+  return parts.flatMap(part => {
+    const id = part.id.startsWith('switch/') ? `switch/${sides[part.id.slice(7)]}`
+      : part.id.startsWith('left_') ? part.id.replace('left_', 'right_') : part.id;
+    const other = {...part, id, path: flip(part.path, axis), key: {...part.key, at: over(part.key.at), ...middle(part)}};
+    if (part.name) other.name = {...part.name, text: names[part.name.text], at: over(part.name.at)};
+    if (part.glyph) other.glyph = {kind: part.glyph.kind === 'view' ? 'menu' : part.glyph.kind, at: over(part.glyph.at)};
+    return [part, other];
+  });
+}
+const faces = {y: [0, -1], b: [1, 0], a: [0, 1], x: [-1, 0]};
+function diamond([x, y], reach, r, print) {
+  return Object.entries(faces).map(([letter, [dx, dy]]) => {
+    const at = [x + dx * reach, y + dy * reach];
+    return {id: `button_diamond/button_${letter}`, kind: 'face', path: circle(...at, r), key: {at, w: r * 1.55},
+      name: {text: print?.[letter] ?? letter.toUpperCase(), at: [at[0] + (dx < 0 ? -1 : 1) * (r + 8) * 0.72, at[1] + (dy > 0 ? 1 : -1) * (r + 8) * 0.72]}};
+  });
+}
+const ways = {north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0]};
+/** One arm of a D-pad cross, from the hub outwards. */
+function cross([x, y], reach, half) {
+  return Object.entries(ways).map(([way, [dx, dy]]) => {
+    const [cx, cy] = [x + dx * (reach + half) / 2, y + dy * (reach + half) / 2];
+    const long = reach - half, wide = half * 2;
+    return {id: `dpad/dpad_${way}`, kind: 'arm', path: box(cx, cy, dx ? long : wide, dy ? long : wide, 8),
+      key: {at: [cx, cy], w: dx ? long - 6 : wide - 6}};
+  });
+}
+/** The Edge's four separate arrow keys, each a house pointing at the middle. */
+function arrows([x, y], reach, half) {
+  return Object.entries(ways).map(([way, [dx, dy]]) => {
+    const turn = (u, v) => `${round(x + dx * u - dy * v)} ${round(y + dy * u + dx * v)}`;
+    const [far, near, tip] = [reach + half, reach - half * 0.55, reach - half * 1.35];
+    const path = `M${turn(far - 9, -half)}Q${turn(far, -half)} ${turn(far, -half + 9)}L${turn(far, half - 9)}Q${turn(far, half)} ${turn(far - 9, half)}`
+      + `L${turn(near, half)}L${turn(tip, 0)}L${turn(near, -half)}Z`;
+    return {id: `dpad/dpad_${way}`, kind: 'arm', path, key: {at: [x + dx * reach, y + dy * reach], w: half * 1.6}};
+  });
+}
+/** A shoulder button, tucked behind the shell. */
+const shoulder = (id, name, path, [x, y, w], at) => ({id, kind: 'plate', under: true, path, key: {at: [x, y], w}, name: {text: name, at, inside: true}});
+const plate = (id, name, x, y, w, h, extra = {}) => ({id, kind: 'plate', path: box(x, y, w, h, 13),
+  key: {at: [x + 13, y], w: w - 46}, name: {text: name, at: [x - w / 2 + 19, y], inside: true}, ...extra});
+
+const ibex = {
+  title: 'Steam Controller 2', view: [322, 72, 856, 748], unit: 1, axis: 750,
+  shell: 'M750 180C706 180 662 180 618 182C600 182 580 183 564 185C540 187 512 189 488 194C470 198 452 205 443 213C434 221 427 226 421 235C407 256 397 296 390 322C360 420 331 524 332 628C333 679 340 744 391 771C401 776 411 779 422 781C431 783 440 784 448 783C509 775 488 679 542 653C560 644 591 648 610 648L750 648Z',
+  deck: 'M750 368L560 368C505 368 470 380 455 430C440 490 424 590 413 676C410 720 420 752 446 768C492 756 486 676 542 653C560 644 591 648 610 648L750 648Z',
+  dots: [{at: [750, 284], r: 26}, {pill: [750, 507, 70, 28]}],
+  buttons: [
+    ...mirror([
+      shoulder('left_trigger/edge', 'L2', 'M606 170V96Q606 82 592 82C536 82 494 88 464 106C436 124 420 146 414 176L440 190Z', [536, 110, 126], [452, 138]),
+      shoulder('switch/left_bumper', 'L1', 'M606 206V150Q606 137 593 137C530 137 480 141 446 157C418 171 402 195 397 222Q395 238 410 240L450 236Z', [528, 161, 142], [430, 194]),
+      {id: 'switch/button_menu', kind: 'plate', path: box(598, 222, 112, 46, 20), key: {at: [609, 222], w: 72, middle: 598, wide: 96}, glyph: {kind: 'view', at: [567, 222]},
+        name: {text: 'Select', hidden: true, at: [600, 222]}},
+      {...plate('switch/button_back_left_upper', 'L4', 405, 590, 116, 42), behind: true},
+      {...plate('switch/button_back_left', 'L5', 405, 642, 116, 42), behind: true},
+    ], 750),
+    ...cross([489, 288], 66, 23),
+    ...diamond([1011, 288], 48, 29),
+  ],
+  sticks: {joystick: {at: [627, 335], ring: 64, cap: 35, name: 'L3'}, right_joystick: {at: [873, 335], ring: 64, cap: 35, name: 'R3'}},
+  pads: {left_trackpad: {at: [588.5, 507], size: [176, 176], angle: 9, corner: 26}, right_trackpad: {at: [911.5, 507], size: [176, 176], angle: -9, corner: 26}},
+  maps: {left_trackpad: {at: [642, 742], size: [164, 144], corner: 22}, right_trackpad: {at: [858, 742], size: [164, 144], corner: 22}},
+};
+const D = 1.75;
+const neptune = {
+  title: 'Steam Deck', view: [-10, -112, 1182, 830], unit: 1.28, axis: 581,
+  shell: 'M581 14L215 14C120 14 72 16 34 44C10 62 5 96 5 150L9 400C10 520 12 590 48 644C90 700 150 708 320 708L581 708Z',
+  screen: [581, 350, 378, 610],
+  dots: [{pill: [314, 506, 84, 34]}, {pill: [848, 506, 84, 34]}],
+  buttons: [
+    ...mirror([
+      shoulder('left_trigger/edge', 'L2', 'M286 0V-88Q286 -104 270 -104H150C100 -104 64 -94 42 -70C26 -52 18 -30 14 0L60 20Z', [178, -71, 180], [62, -56]),
+      shoulder('switch/left_bumper', 'L1', 'M286 40V-24Q286 -40 270 -40H130C80 -40 42 -30 18 -2C4 16 -5 44 -6 78Q-6 94 10 94L60 70Z', [172, -13, 180], [40, 12]),
+      {id: 'switch/button_menu', kind: 'plate', path: box(242, 50, 136, 54, 24), key: {at: [256, 50], w: 86, middle: 242, wide: 116}, glyph: {kind: 'view', at: [202, 50]}, name: {text: 'Select', hidden: true, at: [232, 52]}},
+      {...plate('switch/button_back_left_upper', 'L4', 82, 474, 130, 50), behind: true},
+      {...plate('switch/button_back_left', 'L5', 82, 536, 130, 50), behind: true},
+    ], 581),
+    ...cross([67 * D, 74 * D], 66, 23),
+    ...diamond([1162 - 67 * D + 2, 74 * D], 51, 31),
+  ],
+  sticks: {joystick: {at: [286, 161], ring: 68, cap: 41, name: 'L3'}, right_joystick: {at: [876, 161], ring: 68, cap: 41, name: 'R3'}},
+  pads: {left_trackpad: {at: [267, 355], size: [188, 188], angle: 0, corner: 24}, right_trackpad: {at: [895, 355], size: [188, 188], angle: 0, corner: 24}},
+  maps: {left_trackpad: {at: [487, 355], size: [176, 160], corner: 20}, right_trackpad: {at: [675, 355], size: [176, 160], corner: 20}},
+};
+const dse = {
+  title: 'DualSense Edge', view: [270, 18, 1043, 806], unit: 1.18, axis: 791.5,
+  shell: 'M791 128C734 129 677 131 620 136C596 137 574 140 553 143C500 150 448 158 410 168C400 171 396 172 393 176C382 191 359 250 352 271C311 378 281 503 289 618C293 668 307 762 361 783C374 788 386 789 400 785C451 770 469 708 486 663C491 650 495 639 500 627C506 610 512 588 528 577C538 571 585 566 595 568L791 568Z',
+  deck: 'M791 372L640 372C622 372 612 360 606 340L586 170C584 152 580 146 566 143L620 136C677 131 734 129 791 128ZM791 372L640 372C600 380 560 400 520 470C480 540 420 640 398 730C390 768 384 782 366 786C420 800 462 730 486 663C500 627 506 588 528 577C538 571 585 566 595 568L791 568Z',
+  dots: [{at: [791.5, 440], r: 20}, {pill: [563, 206, 15, 40]}, {pill: [1020, 206, 15, 40]}],
+  buttons: [
+    ...mirror([
+      shoulder('left_trigger/edge', 'L2', 'M594 130V46Q594 32 580 32C526 33 480 40 446 56C412 73 394 98 386 134L430 150Z', [514, 63, 130], [424, 94]),
+      shoulder('switch/left_bumper', 'L1', 'M594 170V104Q594 91 581 91C522 93 462 101 420 118C391 131 371 153 361 186Q358 204 374 206L430 196Z', [506, 121, 140], [398, 153]),
+      {id: 'switch/button_menu', kind: 'plate', path: box(484, 190, 128, 50, 22), key: {at: [497, 190], w: 82, middle: 484, wide: 110}, glyph: {kind: 'view', at: [447, 190]}, name: {text: 'Select', hidden: true, at: [492, 188]}},
+      plate('switch/button_back_left_upper', 'L4', 631, 584, 118, 44),
+      {...plate('switch/button_back_left', 'L5', 366, 610, 118, 46), behind: true},
+    ], 791.5),
+    ...arrows([470, 326], 54, 27),
+    ...diamond([1113, 326], 68, 32, {y: '△', b: '○', a: '✕', x: '□'}),
+    {id: 'switch/button_capture', kind: 'plate', path: box(791.5, 506, 136, 40, 18), key: {at: [812, 506], w: 70}, name: {text: 'Mute', at: [752, 506], inside: true}},
+  ],
+  sticks: {joystick: {at: [630, 455], ring: 72, cap: 40, name: 'L3'}, right_joystick: {at: [953, 455], ring: 72, cap: 40, name: 'R3'}},
+  pads: {center_trackpad: {at: [791.5, 252], size: [384, 206], angle: 0, corner: 22, taper: 0.09}},
+  maps: {center_trackpad: {at: [791.5, 716], size: [250, 134], corner: 20, taper: 0.09}},
+};
+export const controllers = {ibex, neptune, dse};
+/** A pad's outline around its own centre: a rounded square, or the Edge's, narrower at the bottom. */
+export function padPath({size: [w, h], corner, taper = 0}) {
+  const [x, y, r] = [w / 2, h / 2, corner], low = x * (1 - taper), slope = (x - low) / h * r;
+  return `M${-x + r} ${-y}H${x - r}Q${x} ${-y} ${round(x - slope)} ${-y + r}L${round(low + slope)} ${y - r}Q${low} ${y} ${round(low - r)} ${y}H${round(-low + r)}Q${-low} ${y} ${round(-low - slope)} ${y - r}L${round(-x + slope)} ${-y + r}Q${-x} ${-y} ${-x + r} ${-y}Z`;
+}

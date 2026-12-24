@@ -1,0 +1,231 @@
+//! Gestures the page can do for you: bring up a layer, or flick a pad. Each is worked out by doing it on a copy of
+//! the engine, so one that wouldn't get there from here isn't offered.
+use super::{
+    hands::{Hands, LATCH, Move, Thumb},
+    names::named,
+};
+use crate::demo::{Engine, Layout};
+
+pub(super) const HOLDS: [&str; 4] = ["mod0", "mod1", "mod2", "fn"];
+pub(super) const MODES: [&str; 5] = ["gyro", "cursor", "steering", "gamepad", "menu"];
+/// The hand that does a gesture for you.
+pub(super) const AUTO: &str = "auto";
+const SELECT: &str = "switch/button_menu";
+const START: &str = "switch/button_escape";
+const L3: &str = "joystick/click";
+const R3: &str = "right_joystick/click";
+pub(super) const THUMB: &str = "right_joystick/touch";
+
+/// Moves with the time between them, tried out as they are written.
+pub(super) struct Plan {
+    engine: Engine,
+    hands: Hands,
+    began: u64,
+    pub steps: Vec<(u64, Move)>,
+}
+impl Plan {
+    pub fn new(engine: &Engine, hands: &Hands) -> Self {
+        Self {
+            engine: engine.fork(),
+            hands: hands.clone(),
+            began: engine.now,
+            steps: vec![],
+        }
+    }
+    fn wait(&mut self, ms: u64) -> &mut Self {
+        self.engine.advance_to(self.engine.now + ms);
+        self
+    }
+    fn act(&mut self, change: Move) -> &mut Self {
+        for input in self.hands.apply(&change, &self.engine) {
+            self.engine.input(&input);
+        }
+        self.steps.push((self.engine.now - self.began, change));
+        self
+    }
+    fn hold(&mut self, control: &str, hand: &str) -> &mut Self {
+        self.act(Move::Hold(control.into(), hand.into()))
+    }
+    fn let_go(&mut self, control: &str, hand: &str) -> &mut Self {
+        self.act(Move::LetGo(control.into(), hand.into()))
+    }
+    /// Hold a menu button, click a stick, let go of the stick and then the menu button.
+    fn menu_click(&mut self, menu: &str, stick: &str) {
+        self.hold(menu, AUTO).wait(60).hold(stick, AUTO).wait(70);
+        self.let_go(stick, AUTO)
+            .wait(60)
+            .let_go(menu, AUTO)
+            .wait(400);
+    }
+    fn both(&mut self, [first, second]: [&str; 2], held: u64) {
+        self.hold(first, AUTO)
+            .wait(40)
+            .hold(second, AUTO)
+            .wait(held);
+        self.let_go(second, AUTO)
+            .wait(30)
+            .let_go(first, AUTO)
+            .wait(400);
+    }
+    /// Let go of every latch but the ones to keep.
+    fn clear(&mut self, keep: &[&str]) -> &mut Self {
+        let leaving = self.hands.leaving(LATCH);
+        for change in leaving {
+            let kept = matches!(&change, Move::LetGo(c, _) if keep.contains(&c.as_str()));
+            if !kept {
+                self.act(change).wait(30);
+            }
+        }
+        self
+    }
+    fn leave_mode(&mut self, sides: [&str; 2]) {
+        // Leaving Cursor Gyro leaves the Gyro it stands on, so there can be two to leave.
+        for _ in 0..2 {
+            match self.engine.mode() {
+                "Base" => return,
+                "Gyro" => self.both(sides, 50),
+                _ => self.menu_click(SELECT, R3),
+            }
+        }
+    }
+    /// Where the moves lead, once their timers have run out.
+    pub fn settled(mut self, ms: u64) -> Engine {
+        self.wait(ms);
+        self.engine
+    }
+    pub fn holding(&self, goal: &str) -> bool {
+        active(&self.engine, goal)
+    }
+}
+/// Whether a layer a chip stands for is up. Of the modifiers and Fn, only the topmost counts, and Base only alone.
+pub(super) fn active(engine: &Engine, goal: &str) -> bool {
+    let titles = engine.stack_titles();
+    let name = |title: &&str| {
+        title
+            .rsplit_once(": ")
+            .map_or(*title, |(_, n)| n)
+            .to_owned()
+    };
+    let mut held = titles.iter().rev().map(name);
+    let top = held.find(|n| HOLDS.iter().any(|h| named(h) == Some(n.as_str())));
+    match goal {
+        "base" => engine.mode() == "Base" && top.is_none(),
+        _ if HOLDS.contains(&goal) => top.as_deref() == named(goal),
+        _ => named(goal) == Some(engine.mode()),
+    }
+}
+/// The two buttons that hold the modifiers in this layout, left then right.
+pub(super) fn modifiers(layout: &Layout) -> [&'static str; 2] {
+    if layout.variant == "alternative" {
+        ["left_trigger/edge", "right_trigger/edge"]
+    } else {
+        ["switch/left_bumper", "switch/right_bumper"]
+    }
+}
+/// The moves that bring a layer up from here, or take it away if it is up.
+pub(super) fn reach(engine: &Engine, hands: &Hands, goal: &str) -> Option<Plan> {
+    let sides = modifiers(&engine.layout);
+    let toggled = goal != "base" && active(engine, goal);
+    if HOLDS.contains(&goal) && !toggled {
+        return hold_plans(engine, hands, goal, sides);
+    }
+    let mut plan = Plan::new(engine, hands);
+    plan.clear(&[]);
+    if toggled && HOLDS.contains(&goal) {
+        return Some(plan);
+    }
+    if !plan.steps.is_empty() {
+        plan.wait(400);
+    }
+    plan.leave_mode(sides);
+    let goal = if toggled { "base" } else { goal };
+    match goal {
+        "gyro" => plan.both(sides, 50),
+        "cursor" => plan.menu_click(SELECT, R3),
+        "steering" => plan.menu_click(START, L3),
+        "gamepad" => plan.menu_click(START, R3),
+        "menu" => plan.both([SELECT, START], 320),
+        _ => {}
+    }
+    plan.holding(goal).then_some(plan)
+}
+fn hold_plans(engine: &Engine, hands: &Hands, goal: &str, sides: [&str; 2]) -> Option<Plan> {
+    let [left, right] = sides;
+    // In Steering the bumpers drive, and the stick chooses the modifier while one is held.
+    let (buttons, lean): (&[&str], f64) = match goal {
+        "mod0" => (&[left], 0.7),
+        "mod1" => (&[right], -0.7),
+        "mod2" => (&[left, right], 0.),
+        _ => (&[SELECT], 0.),
+    };
+    let steering = engine.mode() == "Steering" && lean != 0.;
+    let attempt = |keep: &[&str]| {
+        let mut plan = Plan::new(engine, hands);
+        plan.clear(keep);
+        if keep.is_empty() && !plan.steps.is_empty() {
+            plan.wait(400);
+        }
+        for button in buttons {
+            if !plan.hands.latched().any(|c| c == button) {
+                plan.hold(button, LATCH).wait(400);
+            }
+        }
+        if steering {
+            let thumb = Thumb {
+                position: [0., lean],
+                press: false,
+            };
+            plan.act(Move::Thumb("joystick".into(), LATCH.into(), thumb))
+                .wait(400);
+        }
+        plan.holding(goal).then_some(plan)
+    };
+    attempt(buttons).or_else(|| attempt(&[]))
+}
+/// Rest a thumb on the right stick, with a tap before it if that is what the gyro waits for.
+pub(super) fn aim(engine: &Engine, hands: &Hands, touches: u8) -> Plan {
+    let mut plan = Plan::new(engine, hands);
+    if touches > 1 {
+        plan.hold(THUMB, AUTO).wait(60).let_go(THUMB, AUTO).wait(60);
+    }
+    plan.hold(THUMB, LATCH);
+    plan
+}
+/// A quick stroke across a pad, from its middle to an edge.
+pub(super) fn flick(engine: &Engine, hands: &Hands, source: &str, way: [f64; 2]) -> Plan {
+    let mut plan = Plan::new(engine, hands);
+    for step in 0..=6 {
+        let position = way.map(|v| v * 0.8 * f64::from(step) / 6.);
+        let thumb = Thumb {
+            position,
+            press: false,
+        };
+        plan.act(Move::Thumb(source.into(), AUTO.into(), thumb))
+            .wait(12);
+    }
+    plan.act(Move::Lift(source.into(), AUTO.into()));
+    plan
+}
+/// How a hand brings a layer up, in the names printed on the controller.
+pub(super) fn how(layout: &Layout, mode: &str, goal: &str) -> String {
+    let (l, r) = if layout.variant == "alternative" {
+        ("L2", "R2")
+    } else {
+        ("L1", "R1")
+    };
+    let steering = mode == "Steering";
+    match goal {
+        "base" => "Let go of everything".into(),
+        "mod0" if steering => format!("Hold {l}, stick down"),
+        "mod1" if steering => format!("Hold {r}, stick up"),
+        "mod0" => format!("Hold {l}"),
+        "mod1" => format!("Hold {r}"),
+        "mod2" => format!("Hold {l} + {r}"),
+        "fn" => "Hold Select or Start".into(),
+        "gyro" => format!("Tap {l} + {r} together"),
+        "cursor" => "Hold Select, click R3".into(),
+        "steering" => "Hold Start, click L3".into(),
+        "gamepad" => "Hold Start, click R3".into(),
+        _ => "Hold Select + Start".into(),
+    }
+}

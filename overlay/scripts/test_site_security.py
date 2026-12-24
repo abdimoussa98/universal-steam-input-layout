@@ -7,13 +7,14 @@ import threading
 import unittest
 
 import check_site_security
+from release_manifest import SCRIPTS
 import serve_web
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def bundle(directory):
-    for path in ('index.html', 'start.js', 'style.css', 'favicon.svg', 'pkg/keybind_overlay_bg.wasm', 'layouts/index.json',
+    for path in ('index.html', *SCRIPTS, 'style.css', 'favicon.svg', 'pkg/keybind_overlay_bg.wasm', 'layouts/index.json',
                  '.env', '.git/config'):
         file = Path(directory) / path
         file.parent.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,329 @@
+"""What a person can do on the page, done with a real mouse, fingers and keys, against the layout's own state."""
+from browser_labels import TRUTH, choose, name
+
+L1, SELECT, A, Y = 'control:switch/left_bumper', 'control:switch/button_menu', 'control:button_diamond/button_a', 'control:button_diamond/button_y'
+# Everything that waits for the layout does so on a clock this suite moves, so a slow machine can't turn a tap to a hold.
+CLOCKED = 'demoClock.begin(); try { %s } finally { demoClock.end(); }'
+
+
+def engine(browser, *path):
+    value = browser.snapshot()
+    for step in path:
+        value = value[step]
+    return value
+
+
+def fresh(browser):
+    browser.click('#reset')
+    browser.click('[data-scale="1"]')
+    browser.wait(lambda: engine(browser, 'held') == [] and engine(browser, 'output', 'events') == [], 'a fresh start')
+
+
+def layouts(browser):
+    """Six layouts by their two switches, each with its own controller, version and binds."""
+    for layout in TRUTH:
+        controller, variant = layout['controller'], layout['variant']
+        browser.click(f'[data-controller="{controller}"]')
+        browser.click(f'[data-variant="{variant}"]')
+        browser.run('await demoPage.frames(3)')
+        state = browser.snapshot()
+        assert state['layout'].startswith(f'{controller} ') and state['layout'].endswith(f'· {variant}'), state['layout']
+        assert browser.text('#version') == state['tag'], state['tag']
+        assert browser.js('return document.querySelector(".controller").classList.contains(arguments[0])', controller)
+        browser.click(A)
+        browser.wait(lambda: engine(browser, 'output', 'text') == 'f', f'A types on {controller} {variant}')
+        assert engine(browser, 'error') is None
+    choose(browser, 'ibex', 'default')
+    print('PASS: both switches reach all six layouts, and each one plays', flush=True)
+
+
+RAIL = CLOCKED % '''
+  const [scale] = args, seen = [], node = demoPage.find('control:switch/left_bumper'), rail = demoPage.find('#rail');
+  demoPage.find('#reset').click(); demoPage.find(`[data-scale="${scale}"]`).click();
+  const look = () => seen.push({phase: rail.dataset.phase, ways: [...rail.querySelectorAll('li')].map(li => [...li.children].map(n => n.textContent)),
+    share: Number(/[\\d.]+/.exec(rail.querySelector('i').style.transform)[0]), left: rail.querySelector('p').textContent,
+    ring: node.querySelector('.timer').getAttribute('stroke-dasharray'), wheel: demoPage.engine().output.wheel});
+  for (const [wait, type] of [[0, 'pointerdown'], [150], [0, 'pointerup'], [50], [0, 'pointerdown'], [160], [0, 'pointerup'], [500]]) {
+    await demoPage.settle(wait * scale);
+    if (type) { demoPage.point(type, demoPage.at('control:switch/left_bumper')); await demoPage.frames(2); }
+    look();
+  }
+  return seen;
+'''
+
+
+def timing(browser):
+    """The bar over the controller through a tap and a hold, at two speeds, and that its promises come true."""
+    for scale in (1, 10):
+        seen = browser.run(RAIL, scale)
+        phases = [s['phase'] for s in seen]
+        assert phases == ['InitialHold', 'InitialHold', 'ReleaseWindow', 'ReleaseWindow', 'SecondHold', 'Covered', phases[6], 'idle'], phases
+        assert abs(seen[1]['share'] - .5) < .02, seen[1]
+        said = '150 ms left' if scale == 1 else '1.5 s left'
+        assert seen[1]['left'] == said, seen[1]
+        assert abs(float(seen[1]['ring'].split()[0]) - .5) < .02, ('the ring round L1', seen[1]['ring'])
+        ways = dict(seen[3]['ways'])
+        assert set(ways) == {'Tap again', 'Press and hold', 'Wait'} and ways['Press and hold'].startswith('Scroll down'), ways
+        assert seen[7]['wheel'] > seen[3]['wheel'], 'it said a hold scrolls down'
+    fresh(browser)
+    print('PASS: the bar shows a hold, the window after it and the second press at 1x and 10x, and does what it said', flush=True)
+
+
+def clock(browser):
+    """Pause, step, replay and reset."""
+    browser.run(CLOCKED % '''
+      const page = demoPage, check = (truth, what) => { if (!truth) throw new Error(what); };
+      page.find('#reset').click(); await page.frames(2);
+      page.point('pointerdown', page.at('control:switch/left_bumper'), 2); await page.frames(2);
+      page.find('#pause').click(); await page.frames(2);
+      const [due] = page.engine().timers.map(t => t.due), before = page.engine().now;
+      await page.settle(5000);
+      check(page.engine().now === before, 'time went on during a pause');
+      page.point('pointerdown', page.at('control:switch/left_bumper'), 2); await page.frames(2);
+      check(page.engine().held.includes('switch/left_bumper'), 'a pause must hold everything still');
+      page.point('pointerdown', page.at('control:switch/left_bumper'), 2); await page.frames(2);
+      page.find('#step').click(); await page.frames(2);
+      check(page.engine().now === due, `a step went to ${page.engine().now}, not ${due}`);
+      check(page.find('#pause').textContent === 'Resume', 'still paused after a step');
+      page.point('pointerdown', page.at('control:switch/left_bumper'), 2);
+      page.find('#pause').click(); await page.settle(20);
+      check(!page.engine().held.length, 'letting go during a pause counts once time runs');
+      page.find('#reset').click(); await page.frames(2);
+      check(page.find('#replay').disabled, 'nothing to replay yet');
+      await page.press('control:button_diamond/button_a'); await page.settle(400);
+      check(page.engine().output.text === 'f', 'A types');
+      page.find('#replay').click(); await page.frames(2);
+      check(page.engine().now < 100, 'a replay starts at the beginning');
+      await page.settle(1000);
+      check(page.engine().output.text === 'f', 'the replay types it again');
+    ''')
+    fresh(browser)
+    print('PASS: pause holds time and hands, step goes to the next timer, replay repeats what was done', flush=True)
+
+
+def slow(browser):
+    """A page that draws five frames a second must still time every touch by when it happened."""
+    for scale, delay in ((1, 0), (10, 0), (1, 200)):
+        state = browser.run('''
+          const [scale, delay] = args, page = demoPage;
+          page.find('#reset').click(); page.find(`[data-scale="${scale}"]`).click(); await page.frames(2);
+          demoClock.begin(delay);
+          try {
+            const go = async (wait, type, x, y) => { demoClock.advance(wait * scale); page.point(type, page.at('pad:right_trackpad', x, y)); await page.frames(2); };
+            await go(30, 'pointerdown', 0, 0); await go(60, 'pointerup', 0, 0); await go(50, 'pointerdown', 0, -.8);
+            for (let i = 1; i < 10; i++) await go(30, 'pointermove', .8 * Math.sin(i * Math.PI / 6), -.8 * Math.cos(i * Math.PI / 6));
+            await go(30, 'pointerup', -.8, 0); await page.settle(500 * scale);
+            return page.engine();
+          } finally { demoClock.end(); }''', scale, delay)
+        assert state['output']['wheel'] > 0 and state['stack'] == ['Base'], state
+        edges = [e['at'] for e in state['output']['events'] if e['detail'] == 'right_trackpad/touch' and e['kind'] in ('press', 'release')]
+        assert abs(edges[1] - edges[0] - 60) <= 1 and abs(edges[2] - edges[1] - 50) <= 1, edges
+    fresh(browser)
+    print('PASS: circling a pad after a tap scrolls at 1x and 10x, and touches keep their times at five frames a second', flush=True)
+
+
+def phone(browser):
+    """On a phone the drawing is wider than the screen: both halves can be reached and played."""
+    browser.size(390, 844)
+    for side, control, typed in (('right', A, 'f'), ('left', 'control:dpad/dpad_north', '1')):
+        browser.click(f'[data-scroll="{side}"]')
+        browser.wait(lambda: browser.js('''const [x, y] = demoPage.at(arguments[0]), stage = demoPage.find('#stage').getBoundingClientRect();
+          return x > stage.x + 10 && x < stage.right - 10 && Boolean(document.elementFromPoint(x, y)?.closest('.controller'));''', control), f'the {side} side slides in')
+        browser.click('#reset')
+        finger(browser, 'pointerdown', control, 2)
+        finger(browser, 'pointerup', control, 2)
+        browser.wait(lambda: engine(browser, 'output', 'text') == typed, f'{control} plays on a phone')
+    browser.size(1440, 900)
+    print('PASS: both halves slide into view on a phone and play', flush=True)
+
+
+def finger(browser, kind, target, ident):
+    browser.run('''const [kind, target, id] = args;
+      demoPage.point(kind, demoPage.at(target), 0, {pointerId: id, pointerType: 'touch', isPrimary: id === 2});
+      await demoPage.frames(2);''', kind, target, ident)
+
+
+def key(browser, code, down, text=''):
+    browser.cdp('Input.dispatchKeyEvent', {'type': 'keyDown' if down else 'keyUp', 'code': code, 'key': text or code, 'text': text if down else ''})
+
+
+def held(browser):
+    return [c for c in engine(browser, 'held') if not c.startswith('switch/') or 'trackpad' not in c]
+
+
+def hands(browser):
+    """A mouse, two fingers and the keyboard, and hands that go away."""
+    fresh(browser)
+    browser.click(L1, button=2)
+    browser.wait(lambda: held(browser) == ['switch/left_bumper'], 'a right-click keeps L1 held')
+    browser.click(A)
+    browser.wait(lambda: engine(browser, 'output', 'text') == 'g', 'a click under a held modifier')
+    browser.click(L1, button=2)
+    browser.wait(lambda: held(browser) == [], 'the next right-click lets it go')
+    fresh(browser)
+    finger(browser, 'pointerdown', L1, 2)
+    browser.wait(lambda: browser.js('return demoPage.find("#rail").dataset.phase') == 'Held', 'one finger holds L1')
+    finger(browser, 'pointerdown', A, 3)
+    assert set(held(browser)) == {'switch/left_bumper', 'button_diamond/button_a'}, held(browser)
+    finger(browser, 'pointerup', A, 3)
+    browser.wait(lambda: held(browser) == ['switch/left_bumper'], 'the second finger lifts alone')
+    finger(browser, 'pointerup', L1, 2)
+    browser.wait(lambda: held(browser) == [] and engine(browser, 'output', 'text') == 'g', 'both fingers lifted')
+    fresh(browser)
+    browser.js('demoPage.find(arguments[0]).focus()', A)
+    for _ in range(3):
+        key(browser, 'Space', True, ' ')  # A key that repeats is one long press.
+    browser.wait(lambda: held(browser) == ['button_diamond/button_a'], 'Space holds the control in focus')
+    key(browser, 'Space', False, ' ')
+    browser.wait(lambda: held(browser) == [] and engine(browser, 'output', 'text') == 'f', 'one press, however long the key repeats')
+    browser.js('demoPage.find("stick:joystick").focus()')
+    key(browser, 'ArrowRight', True)
+    browser.wait(lambda: engine(browser, 'output', 'down') == ['D'], 'an arrow key leans the stick in focus')
+    browser.js('dispatchEvent(new Event("blur"))')
+    browser.wait(lambda: held(browser) == [], 'leaving the page lets everything go')
+    key(browser, 'ArrowRight', False)
+    fresh(browser)
+    browser.click('stick:joystick', button=2, x=.8)
+    browser.wait(lambda: engine(browser, 'output', 'down') == ['D'], 'a right-click leaves the stick leaning')
+    browser.click('stick:joystick', button=2, x=.8)
+    browser.wait(lambda: engine(browser, 'output', 'down') == [], 'and the next lets it spring back')
+    print('PASS: mouse, two fingers and keys hold, chord, lean and let go, and nothing stays held when the page is left', flush=True)
+
+
+def layers(browser):
+    """Every layer's button, and every gesture the page can show."""
+    fresh(browser)
+    goals = browser.js('return [...document.querySelectorAll("#chips button")].map(node => node.dataset.goal)')
+    for goal in goals[1:] + goals[:1]:
+        browser.click('layer:base')
+        browser.wait(lambda: browser.js('return !demoPage.find("layer:" + arguments[0]).disabled', goal), f'{goal} can be reached')
+        browser.click(f'layer:{goal}')
+        browser.wait(lambda: browser.js('return demoPage.find("layer:" + arguments[0]).getAttribute("aria-pressed")', goal) == 'true', f'{goal} is on')
+        assert engine(browser, 'error') is None
+    fresh(browser)
+    reached = {'Modifier + button': lambda e: e['output']['text'] == 'g', 'Cursor Gyro': lambda e: e['mode'] == 'Cursor Gyro',
+               'Steering': lambda e: e['mode'] == 'Steering', 'Gamepad': lambda e: e['mode'] == 'Gamepad', 'Circle to scroll': lambda e: e['output']['wheel'] > 2}
+    for index, title in enumerate(browser.js('return [...document.querySelectorAll("[data-recipe]")].map(node => node.textContent)')):
+        browser.click(f'[data-recipe="{index}"]')
+        browser.wait(lambda: browser.js('return demoPage.find(arguments[0]).getAttribute("aria-pressed")', f'[data-recipe="{index}"]') == 'true', f'{title} plays')
+        browser.wait(lambda: browser.js('return !document.querySelector("[data-recipe][aria-pressed=true]")'), f'{title} ends')
+        state = browser.snapshot()
+        assert state['error'] is None and reached.pop(title, lambda e: True)(state), (title, state['mode'], state['output'])
+    assert not reached, f'the page no longer shows {list(reached)}'
+    print(f'PASS: {len(goals)} layers are reached by their own gestures, and every gesture on show plays out', flush=True)
+
+
+def drag(browser, target, dx, dy):
+    x, y = browser.js('const box = demoPage.find(arguments[0]).getBoundingClientRect(); return [box.x + box.width / 2, box.y + box.height * arguments[1]]',
+                      target, .62 if target == '.controller' else .5)
+    browser.actions([{'type': 'pointerMove', 'x': round(x), 'y': round(y), 'duration': 0}, {'type': 'pointerDown', 'button': 0},
+                     {'type': 'pointerMove', 'x': round(x + dx), 'y': round(y + dy), 'duration': 200}])
+    browser.run('await demoPage.frames(2)')
+    lean = browser.js('return document.querySelector(".controller").style.transform')
+    browser.actions([{'type': 'pointerUp', 'button': 0}])
+    browser.wait(lambda: browser.js('return document.querySelector(".controller").style.transform') == '', 'the drawing settles')
+    return lean
+
+
+def tilt(browser):
+    """The drawing is what gets tilted. It aims only where the layout has the gyro on."""
+    fresh(browser)
+    assert 'rotate' in drag(browser, '.controller', 90, -40), 'a drag on the body tilts the drawing'
+    assert engine(browser, 'output', 'pointer') == [0, 0], 'Base has no gyro without a thumb on a stick'
+    browser.click('layer:cursor')
+    browser.wait(lambda: engine(browser, 'mode') == 'Cursor Gyro', 'Cursor Gyro')
+    browser.wait(lambda: browser.text('#gyro-thumb') == 'Rest a thumb on a stick', 'it says what the gyro waits for')
+    browser.click('#sound')
+    browser.click('#gyro-thumb')
+    browser.wait(lambda: browser.text('#gyro-state') == 'Gyro on, in steps', 'a thumb on the stick opens it')
+    drag(browser, '.controller', 120, 0)
+    state = browser.snapshot()
+    assert state['output']['pointer'][0] > 0 and abs(state['output']['pointer'][1]) < 1e-6, ('right is right', state['output']['pointer'])
+    assert state['gyro']['motion']['ticks'] > 0, state['gyro']
+    browser.wait(lambda: browser.js('return demoAudio.events.some(e => e.frequency === 720)'), 'a tick is heard for a step')
+    browser.click('#sound')
+    count = browser.js('return demoAudio.events.length')
+    drag(browser, '#pointer', 0, 60)
+    after = browser.snapshot()['output']['pointer']
+    assert after[1] > state['output']['pointer'][1], ('down is down', after)
+    assert browser.js('return demoAudio.events.length') == count, 'sound is off'
+    browser.click('#gyro-thumb')
+    browser.wait(lambda: browser.text('#gyro-state') == 'Gyro off', 'lifting the thumb closes it')
+    drag(browser, '.controller', 120, 0)
+    assert engine(browser, 'output', 'pointer') == after, 'nothing moves with the gyro off'
+    fresh(browser)
+    print('PASS: dragging the body tilts it, which aims only with the gyro on, and each step ticks', flush=True)
+
+
+GOALS = {'base': 'Base', 'mod0': 'Base + mod0', 'mod1': 'Base + mod1', 'mod2': 'Base + mod2', 'gamepad': 'Gamepad', 'steering': 'Steering', 'menu': 'Menu Keys'}
+
+
+def table(browser):
+    return browser.js('return Object.fromEntries([...document.querySelectorAll("#lookup tr")].map(row => [row.dataset.tone, row.lastChild.textContent]))')
+
+
+def lookup(browser):
+    """The table of one control on every layer, against the truth, and that reading it never moves the page."""
+    browser.size(1440, 800)
+    for layout in TRUTH[::2]:
+        choose(browser, layout['controller'], 'default')
+        browser.wait(lambda: '…' not in table(browser).values(), 'every layer has been read')
+        states = {s['state']: s for s in layout['states']}
+        for control in ('button_diamond/button_a', 'button_diamond/button_y', 'dpad/dpad_west', 'switch/button_back_left'):
+            browser.js('demoPage.find(arguments[0]).dispatchEvent(new PointerEvent("pointerover", {bubbles: true}))', f'control:{control}')
+            browser.run('await demoPage.frames(2)')
+            shown = table(browser)
+            for goal, state in GOALS.items():
+                want = states[state]['buttons'][control].get('tap')
+                # Those four have short names everywhere; the table spells a few of them out.
+                assert name(want) in (shown[goal], {'Left Shift': 'Shift', 'Left Ctrl': 'Ctrl', 'Backspace': 'Bksp', 'Escape': 'Esc'}.get(shown[goal])), (layout['controller'], control, goal, want, shown[goal])
+        moved = browser.run('''
+          const card = document.querySelector('.lookup'), below = document.querySelector('#keyboard'), top = below.getBoundingClientRect().y, wrong = [];
+          const look = async what => {
+            await demoPage.frames(1);
+            if (card.scrollHeight > card.clientHeight + 1) wrong.push(`${what} needs ${card.scrollHeight} px`);
+            if (Math.abs(below.getBoundingClientRect().y - top) > .5) wrong.push(`${what} moves the page`);
+          };
+          for (const node of document.querySelectorAll('[data-control],[data-stick],[data-pad],[data-map]')) {
+            node.dispatchEvent(new PointerEvent('pointerover', {bubbles: true}));
+            await look(node.getAttribute('aria-label'));
+          }
+          for (const node of document.querySelectorAll('[data-key]')) { node.dispatchEvent(new MouseEvent('click')); await look(node.dataset.key); }
+          return wrong;''')
+        assert not moved, moved
+    choose(browser, 'ibex', 'default')
+    browser.click('key:T')
+    browser.run('await demoPage.frames(2)')
+    assert browser.text('#lookup-title') == 'Ways to press T' and table(browser)['mod0'] == 'Y', table(browser)
+    print('PASS: a control on every layer reads as the simulator does it, and looking never moves the page', flush=True)
+
+
+def downloads(browser):
+    browser.click('#download')
+    browser.wait(lambda: browser.js('return document.querySelector("#downloads").open'), 'the downloads open')
+    links = browser.wait(lambda: browser.js('return [...document.querySelectorAll("#downloads .layout-list a")].map(a => a.getAttribute("href"))'), 'the layouts are listed')
+    assert len(links) == 6, links
+    browser.click('.close-downloads')
+    browser.wait(lambda: browser.js('return !document.querySelector("#downloads").open && document.activeElement.id === "download"'), 'closing gives the focus back')
+    print('PASS: six layouts to download, and the focus comes back after', flush=True)
+
+
+def hardware(browser):
+    """A controller over WebHID: reports in, the layout's answer out."""
+    browser.click('#connect')
+    browser.wait(lambda: browser.text('#connect') == 'Disconnect', 'the controller is connected')
+    # Two reports in one task must both reach the layout.
+    browser.js('fakeHid.device.frame(1); fakeHid.device.frame(0)')
+    browser.wait(lambda: engine(browser, 'output', 'text') == 'f', 'a press and a release in one task')
+    browser.js('fakeHid.device.frame(1)')
+    browser.wait(lambda: browser.js('return demoPage.find(arguments[0]).hasAttribute("data-held")', A), 'the drawing shows what the hand holds')
+    browser.js('fakeHid.device.frame(0)')
+    browser.js('for (const buttons of [0x4000, 0x4020, 0x4000, 0, 0x100000]) fakeHid.device.frame(buttons)')
+    browser.wait(lambda: engine(browser, 'mode') == 'Cursor Gyro', 'Select and R3 bring Cursor Gyro')
+    browser.js('fakeHid.device.frame(0x100000, {31: 1000, 43: 16384})')
+    browser.wait(lambda: engine(browser, 'gyro', 'motion', 'ticks') > 0, 'its gyro moves the pointer')
+    assert browser.js('return document.querySelector(".controller").style.transform') == '', 'the drawing stays level: the real one is in the hand'
+    browser.click('#connect')
+    browser.wait(lambda: browser.text('#connect') == 'Connect a controller', 'it is disconnected')
+    browser.wait(lambda: engine(browser, 'output', 'down') == [] and held(browser) == [], 'nothing stays held')
+    print('PASS: a controller over WebHID plays the layout, and leaves nothing held', flush=True)

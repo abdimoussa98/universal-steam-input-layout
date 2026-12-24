@@ -57,7 +57,8 @@ pub(crate) struct Group {
     pub mode: String,
     pub settings: Settings,
     pub condition: Option<Condition>,
-    pub inputs: BTreeMap<String, Vec<Entry>>,
+    /// Shared, since every look at a binding takes its entries along.
+    pub inputs: BTreeMap<String, Vec<Arc<Entry>>>,
 }
 #[derive(Clone, Deserialize, Serialize)]
 pub(crate) struct Entry {

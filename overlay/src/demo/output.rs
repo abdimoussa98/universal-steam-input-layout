@@ -1,7 +1,7 @@
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-#[derive(Clone, Default, Serialize)]
+#[derive(Default, Serialize)]
 pub(crate) struct Output {
     pub down: BTreeSet<String>,
     pub text: String,
@@ -30,6 +30,22 @@ pub(crate) struct Event {
     pub from: Vec<String>,
 }
 impl Output {
+    /// Everything that is down or has moved, without the log.
+    #[cfg(any(feature = "web", test))]
+    pub fn unlogged(&self) -> Self {
+        Self {
+            down: self.down.clone(),
+            text: String::new(),
+            pointer: self.pointer,
+            wheel: self.wheel,
+            axes: self.axes.clone(),
+            events: VecDeque::new(),
+            sequence: self.sequence,
+            feedback: self.feedback,
+            handed: self.handed.clone(),
+            cause: self.cause.clone(),
+        }
+    }
     /// Press an output. A key handed over and back within one instant carries on; it isn't typed again.
     pub fn press(&mut self, at: u64, output: &str) {
         if !self.down.insert(output.into()) {

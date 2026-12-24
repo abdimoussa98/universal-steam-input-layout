@@ -10,7 +10,9 @@ import urllib.request
 from urllib.parse import urlparse
 
 
-ASSETS = ('index.html', 'style.css', 'favicon.svg', 'start.js', 'steam-hid.js', 'downloads.js', 'layouts/index.json',
+SCRIPTS = ('start.js', 'app.js', 'art.js', 'controller.js', 'dom.js', 'downloads.js', 'hands.js', 'lookup.js',
+           'outputs.js', 'paint.js', 'panels.js', 'sound.js', 'tilt.js', 'steam-hid.js')
+ASSETS = ('index.html', 'style.css', 'favicon.svg', *SCRIPTS, 'layouts/index.json',
           'pkg/keybind_overlay.js', 'pkg/keybind_overlay_bg.wasm')
 REVISION = re.compile(r'[a-f0-9]{40}')
 

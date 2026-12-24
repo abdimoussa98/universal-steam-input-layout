@@ -102,6 +102,9 @@ impl Engine {
         }
         self.surfaces.insert(source.into(), next);
         let pad = source.ends_with("trackpad");
+        if pad && (old.touching && !touching || old.click && !click) {
+            self.leave_directions(source);
+        }
         // Position is available before touch/click changes expose new bindings.
         if touching || !pad {
             self.surface_edge(source);
@@ -180,7 +183,7 @@ impl Engine {
     /// The ring a stick or pad edge answers at: the answering group's own radius, or Steam's default near the
     /// rim. A group doesn't take the radius of the one it replaces lower down (A41, A50).
     pub(crate) fn ring_radius(&self, source: &str) -> f64 {
-        let owner = self.binding(&format!("{source}/edge")).0;
+        let owner = self.owner(&format!("{source}/edge"));
         owner.map_or(DEFAULT_RING, |(_, gid)| {
             number(
                 &self.layout.groups[gid].settings,
@@ -216,6 +219,17 @@ impl Engine {
             let control = format!("{source}/{name}");
             if self.held.contains(&control) {
                 self.button(&control, false, false);
+            }
+        }
+    }
+    /// A direction lets go before the click or touch it depends on, so that it isn't left held over a swipe of the
+    /// same name in the layer below, as the reviewed scenarios' `let_go_pad` has it.
+    fn leave_directions(&mut self, source: &str) {
+        let (mode, settings, _) = self.effective(source);
+        let hits = directions(source, &mode, &settings, &self.surfaces[source]);
+        for (name, hit) in DIRECTIONS.iter().zip(hits) {
+            if !hit {
+                self.button(&format!("{source}/{name}"), false, false);
             }
         }
     }
