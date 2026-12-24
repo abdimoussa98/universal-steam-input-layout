@@ -263,6 +263,14 @@ impl Playground {
             self.schedule(Some(plan));
         }
     }
+    /// Press a pad at one place, for a moment.
+    pub fn tap(&mut self, source: &str, position: [f64; 2]) {
+        if self.start_plan() {
+            let plan = gestures::tap(&self.session.engine, &self.hands, source, position);
+            self.schedule(Some(plan));
+        }
+    }
+    /// Swipe a pad up, right, down or left.
     pub fn flick(&mut self, source: &str, way: usize) {
         if self.start_plan() && way < 4 {
             let way = [[0., -1.], [1., 0.], [0., 1.], [-1., 0.]][way];

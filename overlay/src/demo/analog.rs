@@ -15,8 +15,9 @@ pub(crate) struct Surface {
     pub mode: String,
     pub angle: Option<f64>,
     pub accumulated: f64,
+    /// Where this touch began, and the direction it swiped, once it has: one touch is one swipe (A79).
     pub origin: [f64; 2],
-    pub swiped: bool,
+    pub swiped: Option<usize>,
     pub glide: super::pointer::Glide,
 }
 impl Surface {
@@ -98,7 +99,7 @@ impl Engine {
             next.angle = None;
             next.accumulated = 0.;
             next.origin = position;
-            next.swiped = false;
+            next.swiped = None;
         }
         self.surfaces.insert(source.into(), next);
         let pad = source.ends_with("trackpad");

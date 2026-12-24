@@ -147,7 +147,7 @@ impl Engine {
     }
     pub(super) fn swipe(&mut self, source: &str, settings: &Settings) {
         let surface = &self.surfaces[source];
-        if surface.swiped {
+        if surface.swiped.is_some() {
             return;
         }
         let dx = surface.position[0] - surface.origin[0];
@@ -163,7 +163,7 @@ impl Engine {
         } else {
             0
         };
-        self.surfaces.get_mut(source).unwrap().swiped = true;
+        self.surfaces.get_mut(source).unwrap().swiped = Some(index);
         self.pulse(&format!("{source}/{}", DIRECTIONS[index]));
     }
     pub(crate) fn integrate_sticks(&mut self, end: u64) {

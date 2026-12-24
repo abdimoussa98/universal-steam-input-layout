@@ -219,6 +219,18 @@ pub(super) fn flick(engine: &Engine, hands: &Hands, source: &str, way: [f64; 2])
     plan.act(Move::Lift(source.into(), AUTO.into()));
     plan
 }
+/// A short press of a pad, for a finger that has already gone.
+pub(super) fn tap(engine: &Engine, hands: &Hands, source: &str, position: [f64; 2]) -> Plan {
+    let mut plan = Plan::new(engine, hands);
+    let thumb = Thumb {
+        position,
+        press: true,
+    };
+    plan.act(Move::Thumb(source.into(), AUTO.into(), thumb))
+        .wait(60)
+        .act(Move::Lift(source.into(), AUTO.into()));
+    plan
+}
 /// How a hand brings a layer up, in the names printed on the controller.
 pub(super) fn how(layout: &Layout, mode: &str, goal: &str) -> String {
     let (l, r) = if layout.variant == "alternative" {

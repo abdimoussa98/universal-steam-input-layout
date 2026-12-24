@@ -131,9 +131,8 @@ fn a_chip_clicked_early_still_brings_its_layer() {
         assert_eq!(table.active(last), on, "{clicks:?}: {}", table.place());
     }
 }
-// Native only, as above. The browser suite clicks every word on the page.
-#[test]
-fn pressing_a_button_does_what_its_label_says() {
+/// Every layout in each of these layers, reached from Base.
+fn in_every_layer(mut check: impl FnMut(&mut Table)) {
     for mut table in Table::every() {
         for goal in [
             "base", "mod0", "mod1", "mod2", "fn", "gyro", "gamepad", "menu",
@@ -142,56 +141,67 @@ fn pressing_a_button_does_what_its_label_says() {
             if goal != "base" {
                 table.goto(goal);
             }
-            let labels = table.play.labels().clone();
-            for (control, label) in &labels.buttons {
-                let held = table.play.session.engine.held.contains(*control);
-                let Some(says) = sends(label.tap.as_ref()).filter(|_| !held) else {
+            check(&mut table);
+        }
+    }
+}
+// Native only, as above. The browser suite clicks every word on the page.
+#[test]
+fn pressing_a_button_does_what_its_label_says() {
+    in_every_layer(|table| {
+        let labels = table.play.labels().clone();
+        for (control, label) in &labels.buttons {
+            let held = table.play.session.engine.held.contains(*control);
+            let Some(says) = sends(label.tap.as_ref()).filter(|_| !held) else {
+                continue;
+            };
+            let mark = table.mark();
+            table.play.hold(control, "mouse");
+            table.wait(64);
+            table.play.let_go("mouse");
+            table.wait(900);
+            let typed = table.typed(mark).join(" + ");
+            assert_eq!(typed, says, "{control}: {}", table.place());
+        }
+    });
+}
+#[test]
+fn pressing_and_swiping_a_pad_does_what_its_labels_say() {
+    in_every_layer(|table| {
+        let labels = table.play.labels().clone();
+        for (source, label) in &labels.pads {
+            let places = [
+                ([0.; 2], &label.centre),
+                ([0., -0.86], &label.ring[0]),
+                ([0.86, 0.], &label.ring[1]),
+            ];
+            for (position, does) in places {
+                let mark = table.mark();
+                table.play.thumb(source, "mouse", position, true);
+                // Letting go is a tap of the pad as well, which the layout may answer in its own way.
+                let typed = table.wait(80).typed(mark).join(" + ");
+                table.play.let_go("mouse");
+                table.wait(900);
+                let says = sends(does.as_ref()).unwrap_or_default();
+                assert_eq!(typed, says, "{source}: {}", table.place());
+            }
+            if let Some(says) = sends(label.ring[2].as_ref()) {
+                let mark = table.mark();
+                table.play.tap(source, [0., 0.86]);
+                let typed = table.finish().typed(mark);
+                assert!(typed.contains(&says), "{source}: {}", table.place());
+            }
+            for (way, does) in label.swipe.iter().enumerate() {
+                let Some(says) = sends(does.as_ref()) else {
                     continue;
                 };
                 let mark = table.mark();
-                table.play.hold(control, "mouse");
-                table.wait(64);
-                table.play.let_go("mouse");
-                table.wait(900);
-                assert_eq!(
-                    table.typed(mark).join(" + "),
-                    says,
-                    "{control}: {}",
-                    table.place()
-                );
-            }
-            for (source, label) in &labels.pads {
-                let places = [
-                    ([0.; 2], &label.centre),
-                    ([0., -0.86], &label.ring[0]),
-                    ([0.86, 0.], &label.ring[1]),
-                ];
-                for (position, does) in places {
-                    let mark = table.mark();
-                    table.play.thumb(source, "mouse", position, true);
-                    // Letting go is a tap of the pad as well, which the layout may answer in its own way.
-                    let typed = table.wait(80).typed(mark).join(" + ");
-                    table.play.let_go("mouse");
-                    table.wait(900);
-                    assert_eq!(
-                        typed,
-                        sends(does.as_ref()).unwrap_or_default(),
-                        "{source}: {}",
-                        table.place()
-                    );
-                }
-                for (way, does) in label.swipe.iter().enumerate() {
-                    let Some(says) = sends(does.as_ref()) else {
-                        continue;
-                    };
-                    let mark = table.mark();
-                    table.play.flick(source, way);
-                    let typed = table.finish().typed(mark).join(" + ");
-                    assert_eq!(typed, says, "{source} {way}: {}", table.place());
-                }
+                table.play.flick(source, way);
+                let typed = table.finish().typed(mark).join(" + ");
+                assert_eq!(typed, says, "{source} {way}: {}", table.place());
             }
         }
-    }
+    });
 }
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[test]
