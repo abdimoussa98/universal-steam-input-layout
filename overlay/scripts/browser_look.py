@@ -121,6 +121,26 @@ LOOK = '''
     const word = sign.parentNode.querySelector('.tap'), [a, b] = [sign.getBoundingClientRect(), word.getBoundingClientRect()];
     if (word.textContent && a.x < b.right && b.x < a.right && a.y < b.bottom && b.y < a.bottom) wrong.push(`"${word.textContent}" touches its sign`);
   }
+  // Words keep off the edge of their key, and in a stick's ring off both its edges.
+  const outlines = new Map(), outline = path => {
+    const d = path.getAttribute('d');
+    if (!outlines.has(d)) outlines.set(d, Array.from({length: Math.ceil(path.getTotalLength() / 2)}, (_, i) => path.getPointAtLength(i * 2)));
+    return outlines.get(d);
+  };
+  if (!sideways) for (const node of svg.querySelectorAll('.tap, .hold, .way')) {
+    if (!node.textContent || /^[.,;'`]$/.test(node.textContent) || !node.checkVisibility()) continue;
+    const box = node.getBBox(), size = parseFloat(node.getAttribute('font-size')), middle = box.y + box.height / 2;
+    const [left, right, top, bottom] = [box.x, box.x + box.width, middle - size * .36, middle + size * .36];
+    const from = (x, y) => Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom));
+    const key = node.closest('.chip')?.querySelector('path') ?? node.closest('.control')?.querySelector(':scope > .face'), stick = !key && node.closest('.stick');
+    let gap = Infinity;
+    if (key) gap = Math.min(...outline(key).map(({x, y}) => from(x, y)));
+    else if (stick) {
+      const [ring, cap] = ['.well', '.click > .face'].map(part => stick.querySelector(part).getBBox().width / 2);
+      gap = Math.min(ring - Math.hypot(Math.max(-left, right), Math.max(-top, bottom)), from(0, 0) - cap);
+    }
+    if (gap < size * (wide ? .18 : .25)) wrong.push(`"${node.textContent}" is ${gap.toFixed(1)} from the edge of its key, and ${size} high`);
+  }
   // On a pad: words, keys and arrows, each clear of the others and inside its edge.
   for (const pad of svg.querySelectorAll('[data-pad]')) {
     const edge = pad.querySelector('.face').getBBox(), things = [...pad.querySelectorAll(':scope > .way, :scope > .chevron, .chip > path')].filter(node => node.checkVisibility() && node.getBBox().width);
@@ -153,7 +173,9 @@ PLACES = '''
   for (const node of svg.querySelectorAll('[data-control],[data-stick],[data-pad]')) {
     const {control, stick, pad} = node.dataset, shape = node.querySelector(':scope > .face, :scope > .well'), box = shape.getBBox();
     const matrix = svg.getScreenCTM().inverse().multiply(shape.getScreenCTM());
-    const point = new DOMPoint(box.x + box.width / 2, box.y + box.height / 2).matrixTransform(matrix);
+    // The arms of a D-pad can run in to its middle. Where each is pressed is where its word stands.
+    const word = node.matches('.arm') && node.querySelector('.tap'), at = name => Number(word.getAttribute(name));
+    const point = (word ? new DOMPoint(at('x'), at('y')) : new DOMPoint(box.x + box.width / 2, box.y + box.height / 2)).matrixTransform(matrix);
     out[control ?? stick ?? pad] = [point.x, point.y, box.width, box.height];
   }
   return out;

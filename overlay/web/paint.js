@@ -1,6 +1,6 @@
 // What the layout says, put on the drawing: the labels, what is held, how long is left, and what was just sent.
 import {animate, mark, press, put, s, width} from './dom.js';
-import {compass, wayNames, wayOf, xy} from './art.js';
+import {compass, wayNames, wayOf, ways as out, xy} from './art.js';
 
 const say = does => does ? does.text : 'nothing';
 /** Whether a control does one thing wherever it is pressed or leaned, so that saying it once will do. */
@@ -33,7 +33,12 @@ function paintButton(part, {tap, hold, full, layer}, base) {
 }
 function paintStick(part, {ways, whole, rings, layer}, base) {
   const all = whole ?? (same(ways) ? ways[0] : null), four = !all && ways.some(Boolean);
-  part.labels.forEach((label, i) => label(four ? ways[i]?.cap ?? '' : ''));
+  part.labels.forEach((label, i) => {
+    const word = four ? ways[i]?.cap ?? '' : '', [dx, dy] = out[i];
+    label(word);
+    // The ring curves in on a long word, which has more room beside the cap.
+    label.move(dx * part.gap, dy * (part.gap - (word.length > 2 ? 3 : 0)));
+  });
   part.arrows.forEach((arrow, i) => mark(arrow, 'hidden', !all || i === 2));
   part.label(all?.cap ?? '');
   [part.start, part.edge].forEach((circle, i) => mark(circle, 'r', rings[i] * part.ring));
@@ -77,6 +82,13 @@ export function paintState(controller, view) {
   }
   for (const source of Object.keys(controller.art.sticks)) paintLean(controller.parts.get(source), view.surfaces[source], parked.has(source), way => held.has(`${source}/${way}`));
   for (const source of Object.keys(controller.art.pads)) paintThumb(controller.parts.get(source), view.surfaces[source]);
+}
+/** Give what shows a timer away from its control the colour it has there: the opposite of the control's own while that is
+ *  held, and after that its layer's. */
+export function paintTimer(node, controller, control, family) {
+  const part = controller.parts.get(control), held = part?.node.hasAttribute('data-held');
+  mark(node, 'data-against', held);
+  mark(node, 'data-tone', held ? part.node.dataset.brings ?? part.node.dataset.tone : family ?? part?.timer?.dataset.tone);
 }
 /** Where the thumb has the stick, and the ways that the layout counts as pressed. */
 function paintLean(part, surface, parked, held) {

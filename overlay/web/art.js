@@ -2,7 +2,7 @@
 //
 // One controller is a list of parts in its own units:
 //   button  a control you press          key   where its label goes, and how much room it has
-//   stick   a ring to lean, with the click key in the middle of the cap
+//   stick   a ring to lean, and the cap in its middle to click
 //   pad     a surface to touch, swipe and press
 // `view` is all of it, and `controls` only what a hand can press, for a small screen that has no room for the grips.
 // `unit` is the size of its words, and `sideways` their size where all of it has to fit a phone held that way.
@@ -83,7 +83,7 @@ const faces = {y: [0, -1], b: [1, 0], a: [0, 1], x: [-1, 0]};
 function diamond([x, y], reach, r, print) {
   return Object.entries(faces).map(([letter, [dx, dy]]) => {
     const at = [x + dx * reach, y + dy * reach];
-    return {id: `button_diamond/button_${letter}`, kind: 'face', path: circle(...at, r), key: {at, w: r * 1.55},
+    return {id: `button_diamond/button_${letter}`, kind: 'face', path: circle(...at, r), key: {at, w: r * 1.44},
       name: {text: print?.[letter] ?? letter.toUpperCase(), at: [at[0] + (dx < 0 ? -1 : 1) * (r + 8) * 0.72, at[1] + (dy > 0 ? 1 : -1) * (r + 8) * 0.72]}};
   });
 }
@@ -113,15 +113,15 @@ const plate = (id, name, x, y, w, h, extra = {}) => ({id, kind: 'plate', path: b
   key: {at: [x + 13, y], w: w - 46}, name: {text: name, at: [x - w / 2 + 19, y], inside: true}, ...extra});
 
 const ibex = {
-  title: 'Steam Controller 2', view: [322, 72, 856, 748], controls: [328, 74, 844, 596], unit: 1, sideways: {buttons: 1.25, pads: 1.12}, axis: 750,
+  title: 'Steam Controller 2', view: [322, 64, 856, 756], controls: [328, 66, 844, 604], unit: 1, sideways: {buttons: 1.25, pads: 1.12}, axis: 750,
   shell: whole('M750 180C706 180 662 180 618 182C600 182 580 183 564 185C540 187 512 189 488 194C470 198 452 205 443 213C434 221 427 226 421 235C407 256 397 296 390 322C360 420 331 524 332 628C333 679 340 744 391 771C401 776 411 779 422 781C431 783 440 784 448 783C509 775 488 679 542 653C560 644 591 648 610 648L750 648Z', 750),
   deck: whole('M750 368L560 368C505 368 470 380 455 430C440 490 424 590 413 676C410 720 420 752 446 768C492 756 486 676 542 653C560 644 591 648 610 648L750 648Z', 750),
   dots: [{at: [750, 284], r: 26}, {pill: [750, 507, 70, 28]}],
   buttons: [
     ...mirror([
-      shoulder('left_trigger/edge', 'L2', 'M606 170V96Q606 82 592 82C536 82 494 88 464 106C436 124 420 146 414 176L440 190Z', [536, 110, 126], [452, 138]),
-      shoulder('switch/left_bumper', 'L1', 'M606 206V150Q606 137 593 137C530 137 480 141 446 157C418 171 402 195 397 222Q395 238 410 240L450 236Z', [533, 162, 138], [430, 194]),
-      {id: 'switch/button_menu', kind: 'plate', path: box(598, 222, 116, 46, 20), key: {at: [610, 222], w: 62, middle: 598, wide: 99}, glyph: {kind: 'view', at: [567, 222]},
+      shoulder('left_trigger/edge', 'L2', 'M606 170V88Q606 74 592 74C536 74 494 80 464 98C436 116 420 139 414 169L440 190Z', [536, 103, 120], [452, 131]),
+      shoulder('switch/left_bumper', 'L1', 'M606 206V145Q606 132 593 132C530 132 480 136 446 152C418 166 402 191 397 219Q395 236 410 238L450 236Z', [533, 160, 124], [430, 191]),
+      {id: 'switch/button_menu', kind: 'plate', path: box(598, 222, 128, 54, 22), key: {at: [612, 222], w: 64, middle: 598, wide: 104}, glyph: {kind: 'view', at: [563, 222]},
         name: {text: 'Select', hidden: true, at: [600, 222]}},
       {...plate('switch/button_back_left_upper', 'L4', 405, 590, 116, 42), behind: true},
       {...plate('switch/button_back_left', 'L5', 405, 642, 116, 42), behind: true},
@@ -129,7 +129,7 @@ const ibex = {
     ...cross([489, 288], 66, 23),
     ...diamond([1011, 288], 48, 29),
   ],
-  sticks: {joystick: {at: [627, 335], ring: 64, cap: 37, name: 'L3'}, right_joystick: {at: [873, 335], ring: 64, cap: 37, name: 'R3'}},
+  sticks: {joystick: {at: [627, 335], ring: 64, cap: 38, name: 'L3'}, right_joystick: {at: [873, 335], ring: 64, cap: 38, name: 'R3'}},
   pads: {left_trackpad: {at: [588.5, 507], size: [176, 176], angle: 9, corner: 26}, right_trackpad: {at: [911.5, 507], size: [176, 176], angle: -9, corner: 26}},
 };
 const D = 1.75;
@@ -142,27 +142,27 @@ const neptune = {
   buttons: [
     ...mirror([
       shoulder('left_trigger/edge', 'L2', 'M286 0V-88Q286 -104 270 -104H150C100 -104 64 -94 42 -70C26 -52 18 -30 14 0L60 20Z', [178, -71, 180], [62, -56]),
-      shoulder('switch/left_bumper', 'L1', 'M286 40V-24Q286 -40 270 -40H130C80 -40 42 -30 18 -2C4 16 -5 44 -6 78Q-6 94 10 94L60 70Z', [172, -13, 180], [40, 12]),
-      {id: 'switch/button_menu', kind: 'plate', path: box(242, 50, 124, 52, 23), key: {at: [256, 50], w: 68, middle: 242, wide: 106}, glyph: {kind: 'view', at: [206, 50]}, name: {text: 'Select', hidden: true, at: [232, 52]}},
+      shoulder('switch/left_bumper', 'L1', 'M286 40V-24Q286 -40 270 -40H130C80 -40 42 -30 18 -2C4 16 -5 44 -6 78Q-6 94 10 94L60 70Z', [172, -11, 180], [40, 13]),
+      {id: 'switch/button_menu', kind: 'plate', path: box(242, 51, 138, 60, 25), key: {at: [258, 51], w: 70, middle: 242, wide: 113}, glyph: {kind: 'view', at: [203, 51]}, name: {text: 'Select', hidden: true, at: [232, 52]}},
       {...plate('switch/button_back_left_upper', 'L4', 90, 408, 140, 50), behind: true},
       {...plate('switch/button_back_left', 'L5', 90, 470, 140, 50), behind: true},
     ], 420),
     ...cross([67 * D, 74 * D], 66, 23),
     ...diamond([842 - 67 * D, 74 * D], 51, 31),
   ],
-  sticks: {joystick: {at: [286, 161], ring: 69, cap: 40, name: 'L3'}, right_joystick: {at: [554, 161], ring: 69, cap: 40, name: 'R3'}},
+  sticks: {joystick: {at: [286, 161], ring: 72, cap: 43, name: 'L3'}, right_joystick: {at: [554, 161], ring: 72, cap: 43, name: 'R3'}},
   pads: {left_trackpad: {at: [267, 355], size: [188, 188], angle: 0, corner: 24}, right_trackpad: {at: [573, 355], size: [188, 188], angle: 0, corner: 24}},
 };
 const dse = {
-  title: 'DualSense Edge', view: [270, 18, 1043, 806], controls: [296, 24, 991, 622], unit: 1.18, sideways: {buttons: 1.25, pads: 1.3}, axis: 791.5,
+  title: 'DualSense Edge', view: [270, 2, 1043, 822], controls: [296, 12, 991, 626], unit: 1.18, sideways: {buttons: 1.25, pads: 1.3}, axis: 791.5,
   shell: whole('M791 128C734 129 677 131 620 136C596 137 574 140 553 143C500 150 448 158 410 168C400 171 396 172 393 176C382 191 359 250 352 271C311 378 281 503 289 618C293 668 307 762 361 783C374 788 386 789 400 785C451 770 469 708 486 663C491 650 495 639 500 627C506 610 512 588 528 577C538 571 585 566 595 568L791 568Z', 791.5),
   deck: whole('M791 372L640 372C622 372 612 360 606 340L586 170C584 152 580 146 566 143L620 136C677 131 734 129 791 128ZM791 372L640 372C600 380 560 400 520 470C480 540 420 640 398 730C390 768 384 782 366 786C420 800 462 730 486 663C500 627 506 588 528 577C538 571 585 566 595 568L791 568Z', 791.5),
   dots: [{at: [791.5, 440], r: 20}, {pill: [563, 206, 15, 40]}, {pill: [1020, 206, 15, 40]}],
   buttons: [
     ...mirror([
-      shoulder('left_trigger/edge', 'L2', 'M594 130V46Q594 32 580 32C526 33 480 40 446 56C412 73 394 98 386 134L430 150Z', [514, 63, 130], [424, 94]),
-      shoulder('switch/left_bumper', 'L1', 'M594 170V104Q594 91 581 91C522 93 462 101 420 118C391 131 371 153 361 186Q358 204 374 206L430 196Z', [506, 123, 140], [398, 153]),
-      {id: 'switch/button_menu', kind: 'plate', path: box(484, 190, 128, 50, 22), key: {at: [499, 190], w: 72, middle: 484, wide: 110}, glyph: {kind: 'view', at: [447, 190]}, name: {text: 'Select', hidden: true, at: [492, 188]}},
+      shoulder('left_trigger/edge', 'L2', 'M594 130V30Q594 16 580 16C526 17 480 24 446 40C412 57 394 82 386 118L430 134Z', [524, 50, 116], [424, 78]),
+      shoulder('switch/left_bumper', 'L1', 'M594 170V91Q594 78 581 78C522 80 462 88 420 105C391 118 371 142 361 178Q358 197 374 199L430 191Z', [510, 115, 128], [397, 144]),
+      {id: 'switch/button_menu', kind: 'plate', path: box(481, 191, 136, 54, 23), key: {at: [497, 191], w: 74, middle: 481, wide: 116}, glyph: {kind: 'view', at: [442, 191]}, name: {text: 'Select', hidden: true, at: [492, 189]}},
       plate('switch/button_back_left_upper', 'L4', 631, 584, 118, 44),
       {...plate('switch/button_back_left', 'L5', 366, 610, 118, 46), behind: true},
     ], 791.5),
@@ -170,7 +170,7 @@ const dse = {
     ...diamond([1113, 326], 68, 32, {y: '△', b: '○', a: '✕', x: '□'}),
     {id: 'switch/button_capture', kind: 'plate', path: box(791.5, 506, 136, 40, 18), key: {at: [812, 506], w: 70}, name: {text: 'Mute', at: [752, 506], inside: true}},
   ],
-  sticks: {joystick: {at: [630, 455], ring: 72, cap: 42, name: 'L3'}, right_joystick: {at: [953, 455], ring: 72, cap: 42, name: 'R3'}},
+  sticks: {joystick: {at: [630, 455], ring: 75, cap: 45, name: 'L3'}, right_joystick: {at: [953, 455], ring: 75, cap: 45, name: 'R3'}},
   pads: {center_trackpad: {at: [791.5, 252], size: [384, 206], angle: 0, corner: 22, taper: 0.09}},
 };
 export const controllers = {ibex, neptune, dse};

@@ -74,17 +74,17 @@ export class Outputs {
       return row.map(([id, text, units = 1]) => {
         const at = [(x + units / 2) * U, (y + 0.5) * U];
         x += units;
-        return this.key(id, text, box(...at, units * U - 3, U - 3, 5), at, text.length > 1 ? 11 : 13, units * U - 7);
+        return this.key(id, text, box(...at, units * U - 3, U - 3, 5), at, text.length > 1 ? 10.5 : 13, units * U - 9);
       });
     });
     return s('svg', {viewBox: `0 0 ${16.5 * U} ${6 * U}`, class: 'keyboard', role: 'group', 'aria-label': 'Keyboard'}, nodes);
   }
   mouse() {
-    const part = (name, text, path, at) => this.key(name, text, path, at, 11, 27);
-    return s('svg', {viewBox: '0 0 108 122', class: 'mouse', role: 'group', 'aria-label': 'Mouse'},
-      s('path', {class: 'body', d: 'M22 38Q22 3 63 3T104 38V80Q104 119 63 119T22 80Z'}),
-      part('mouse_button LEFT', 'Left', 'M24 51V38Q25 7 53 5V51Z', [38, 34]),
-      part('mouse_button RIGHT', 'Right', 'M102 51V38Q101 7 73 5V51Z', [87.5, 34]),
+    const part = (name, text, path, at) => this.key(name, text, path, at, 11, 25);
+    return s('svg', {viewBox: '0 0 110 122', class: 'mouse', role: 'group', 'aria-label': 'Mouse'},
+      s('path', {class: 'body', d: 'M18 38Q18 3 63 3T108 38V80Q108 119 63 119T18 80Z'}),
+      part('mouse_button LEFT', 'Left', 'M20 51V38Q21 7 53 5V51Z', [36.5, 35]),
+      part('mouse_button RIGHT', 'Right', 'M106 51V38Q105 7 73 5V51Z', [89.5, 35]),
       part('mouse_wheel SCROLL_UP', '↑', box(63, 13, 17, 15, 4), [63, 13]),
       part('mouse_button MIDDLE', '●', box(63, 30, 17, 16, 4), [63, 30]),
       part('mouse_wheel SCROLL_DOWN', '↓', box(63, 47, 17, 15, 4), [63, 47]),

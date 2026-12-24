@@ -143,7 +143,7 @@ export class Page {
     if (view.labels) paintLabels(this.controller, view.labels, this.base);
     paintState(this.controller, view);
     paintEvents(this.controller, view.events);
-    this.panels.update(view);
+    this.panels.update(view, this.controller);
     this.outputs.update(view);
     this.tilt.update(this.controller, view);
     this.sides.follow(view);

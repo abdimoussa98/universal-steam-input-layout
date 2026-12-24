@@ -59,6 +59,12 @@ COUNTDOWN = CLOCKED % '''
     const [r, g, b] = colour.match(/[\\d.]+/g).slice(0, 3).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
     return .2126 * r + .7152 * g + .0722 * b;
   };
+  // How far round the colour wheel, in degrees. OKLab, where opposite colours look opposite.
+  const hue = colour => {
+    const [r, g, b] = colour.match(/[\\d.]+/g).slice(0, 3).map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+    const [l, m, s] = [[.4122, .5363, .0514], [.2119, .6807, .1074], [.0883, .2817, .63]].map(([x, y, z]) => Math.cbrt(x * r + y * g + z * b));
+    return Math.atan2(.0259 * l + .7828 * m - .8087 * s, 1.978 * l - 2.4286 * m + .4506 * s) * 180 / Math.PI;
+  };
   const contrast = (one, other) => { const [a, b] = [light(one), light(other)].sort((x, y) => y - x); return (a + .05) / (b + .05); };
   for (const control of controls) {
     demoPage.find('#reset').click(); demoPage.speed(1); await demoPage.frames(2);
@@ -66,8 +72,10 @@ COUNTDOWN = CLOCKED % '''
     const part = name => getComputedStyle(demoPage.find(control).querySelector(`:scope > .${name}`)), [face, rim, timer] = ['face', 'rim', 'timer'].map(part);
     await new Promise(done => setTimeout(done, 120));   // the colour of the key fades in
     const bar = getComputedStyle(demoPage.find('#rail .track i')).backgroundColor;
+    const card = [...document.querySelectorAll('#timers progress')].map(node => getComputedStyle(node).color);
     seen[control] = {shown: [rim, timer].every(style => style.visibility === 'visible'), wider: parseFloat(rim.strokeWidth) - parseFloat(timer.strokeWidth),
-      line: contrast(timer.stroke, rim.stroke), key: contrast(rim.stroke, face.fill), same: [timer.stroke, bar].includes(face.fill)};
+      line: contrast(timer.stroke, rim.stroke), key: contrast(rim.stroke, face.fill),
+      apart: Math.abs((hue(timer.stroke) - hue(face.fill) + 540) % 360 - 180), together: bar === timer.stroke && card.includes(bar)};
     demoPage.point('pointerup', demoPage.at(control)); await demoPage.settle(600);
   }
   return seen;
@@ -75,20 +83,23 @@ COUNTDOWN = CLOCKED % '''
 
 
 def countdown(browser):
-    """The countdown round a button stands out while the button is held and wears the colour of what it brings."""
+    """The countdown on a held button has the colour opposite the one the button wears, and so do its bar and its card."""
     for variant, controls in (('default', (L1, 'control:switch/right_bumper', SELECT)), ('alternative', ('control:left_trigger/edge', 'control:right_trigger/edge'))):
         choose(browser, 'ibex', variant)
         for control, seen in browser.run(COUNTDOWN, controls).items():
-            assert seen['shown'] and seen['wider'] >= 4 and seen['line'] > 7 and seen['key'] > 4.5 and not seen['same'], (control, seen)
+            assert seen['shown'] and seen['wider'] >= 4 and seen['line'] > 7 and seen['key'] > 4.5 and seen['apart'] > 165 and seen['together'], (control, seen)
     choose(browser, 'ibex', 'default')
     fresh(browser)
-    print('PASS: the countdown round a held button stands out from its colour, and so does the bar', flush=True)
+    print('PASS: the countdown round a held button has the colour opposite its own, as do the bar and the card', flush=True)
 
 
 def sizing(browser):
     """The controller is drawn as large as the visitor likes, still plays, and is as large at the next visit."""
     def drawn():
         return browser.js('const box = demoPage.find(".controller").getBoundingClientRect(); return [box.width, box.height]')
+    def bars():
+        # Scroll bars take room of their own, except on a Mac: the drawing then has that much less.
+        return browser.js('const stage = demoPage.find("#stage"); return [stage.offsetWidth - stage.clientWidth, stage.offsetHeight - stage.clientHeight]')
     def pick(percent):
         browser.js('const slider = demoPage.find("#size"); slider.value = arguments[0]; slider.dispatchEvent(new Event("input", {bubbles: true}))', percent)
         browser.run('await demoPage.frames(3)')
@@ -99,7 +110,7 @@ def sizing(browser):
         full = pick(100)
         for percent in (40, 70, 160):
             size = pick(percent)
-            assert all(abs(now / then - percent / 100) < .02 for now, then in zip(size, full)), (controller, percent, size, full)
+            assert all(abs(now / (then - bar) - percent / 100) < .02 for now, then, bar in zip(size, full, bars())), (controller, percent, size, full, bars())
             fresh(browser)
             for control, typed in ((A, 'f'), ('control:dpad/dpad_north', 'f1')):
                 browser.click(control)

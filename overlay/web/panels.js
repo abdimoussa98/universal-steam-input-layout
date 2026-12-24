@@ -1,5 +1,6 @@
 // The left side and the strip over the controller: the layers that are on, what is timed, and what happened.
 import {animate, h, mark, put, touch} from './dom.js';
+import {paintTimer} from './paint.js';
 
 const seconds = ms => ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.ceil(ms)} ms`;
 /** One row per item, reused by its key so that a layer that stays doesn't flicker. */
@@ -37,7 +38,7 @@ export class Panels {
     this.idle = touch.matches ? 'Tap or hold a control. Drag a stick. Swipe or tap a pad.'
       : 'Click a control; right-click keeps it held. Drag a stick or the body. Swipe a pad, or click its keys.';
   }
-  update(view) {
+  update(view, controller) {
     rows(this.stack, view.stack, layer => layer.title,
       () => h('li', {}, h('i', {class: 'dot'}), h('b'), h('span')),
       (node, {name, owner, kind}) => {
@@ -49,14 +50,14 @@ export class Panels {
       () => h('li', {}, h('div', {}, h('b'), h('span')), h('p'), h('progress', {max: 1})),
       (node, timer) => {
         const [head, what, bar] = node.children;
-        mark(node, 'data-tone', timer.family);
+        paintTimer(node, controller, timer.controls.at(-1), timer.family);
         put(head.children[0], timer.owner || 'Layout');
         put(head.children[1], seconds(timer.due - view.now));
         put(what, timer.outcome);
         bar.value = timer.progress;
       });
     mark(this.timers, 'data-empty', !view.timers.length);
-    this.updateRail(view.rail);
+    this.updateRail(view.rail, controller);
     this.tell(view);
   }
   /** The acts that changed take the place of what was said of them before. */
@@ -83,9 +84,10 @@ export class Panels {
         mark(what, 'data-nothing', nothing);
       });
   }
-  updateRail(rail) {
+  updateRail(rail, controller) {
     const [bar, note, ways] = this.rail.children;
     mark(this.rail, 'data-phase', rail?.phase ?? 'idle');
+    paintTimer(this.rail, controller, rail?.owner);
     put(this.headline, rail?.headline ?? 'Nothing is held');
     put(note, !rail ? this.idle : rail.remaining_ms === null ? '' : `${seconds(rail.remaining_ms)} left`);
     bar.firstElementChild.style.transform = `scaleX(${rail?.progress ?? 0})`;

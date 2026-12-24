@@ -1,14 +1,15 @@
-:root { --bg:#0b0c0f; --panel:#12141a; --line:#232732; --text:#e9ecf2; --muted:#98a1b3; --tone:#e9ecf2; color-scheme:dark }
-[data-tone=base],[data-held][data-brings=base] { --tone:#e9ecf2 }
-[data-tone=mod0],[data-held][data-brings=mod0] { --tone:#7fb3ff }
-[data-tone=mod1],[data-held][data-brings=mod1] { --tone:#ffb95e }
-[data-tone=mod2],[data-held][data-brings=mod2] { --tone:#cb9dff }
-[data-tone=fn],[data-held][data-brings=fn] { --tone:#68dcae }
-[data-tone=gyro],[data-held][data-brings=gyro] { --tone:#a9bdd6 }
-[data-tone=cursor],[data-held][data-brings=cursor] { --tone:#5ad3e2 }
-[data-tone=steering],[data-held][data-brings=steering] { --tone:#ff9a7d }
-[data-tone=gamepad],[data-held][data-brings=gamepad] { --tone:#f58bba }
-[data-tone=menu],[data-held][data-brings=menu] { --tone:#dcd37a }
+:root { --bg:#0b0c0f; --panel:#12141a; --line:#232732; --text:#e9ecf2; --muted:#98a1b3; --tone:#e9ecf2; --foil:#eeb300; color-scheme:dark }
+/* A layer's colour, and the one opposite it on the colour wheel, as light: a timer that runs on that colour. */
+[data-tone=base],[data-held][data-brings=base] { --tone:#e9ecf2; --foil:#eeb300 }
+[data-tone=mod0],[data-held][data-brings=mod0] { --tone:#7fb3ff; --foil:#f8ae06 }
+[data-tone=mod1],[data-held][data-brings=mod1] { --tone:#ffb95e; --foil:#8bc2ff }
+[data-tone=mod2],[data-held][data-brings=mod2] { --tone:#cb9dff; --foil:#a5d045 }
+[data-tone=fn],[data-held][data-brings=fn] { --tone:#68dcae; --foil:#ff96d3 }
+[data-tone=gyro],[data-held][data-brings=gyro] { --tone:#a9bdd6; --foil:#fdab0a }
+[data-tone=cursor],[data-held][data-brings=cursor] { --tone:#5ad3e2; --foil:#ffa197 }
+[data-tone=steering],[data-held][data-brings=steering] { --tone:#ff9a7d; --foil:#08d3f9 }
+[data-tone=gamepad],[data-held][data-brings=gamepad] { --tone:#f58bba; --foil:#11ddb4 }
+[data-tone=menu],[data-held][data-brings=menu] { --tone:#dcd37a; --foil:#b4b5ff }
 * { box-sizing:border-box }
 [hidden] { display:none !important }
 html,body { margin:0; min-height:100%; height:100% }
@@ -20,7 +21,7 @@ h1 { font-size:15px; font-weight:650; letter-spacing:-.01em; margin-right:10px; 
 h2 { font-size:12px; font-weight:600; color:var(--text); margin-bottom:8px; display:flex; gap:8px; align-items:baseline }
 h2 b { font-weight:650 }
 h2 span,.quiet { color:var(--muted); font-weight:450; font-size:12px }
-button,select { font:inherit; color:var(--text); background:#1a1d25; border:1px solid #2b303c; border-radius:8px; padding:5px 11px; cursor:pointer; white-space:nowrap }
+button,select { font:inherit; color:var(--text); background:#1a1d25; border:1px solid #2b303c; border-radius:9px; padding:7px 14px; cursor:pointer; white-space:nowrap }
 button:disabled { opacity:.42; cursor:default }
 /* A finger leaves a hover behind when it lifts, which would look like a button still held. */
 @media (hover:hover) {
@@ -28,7 +29,7 @@ button:disabled { opacity:.42; cursor:default }
   button.main:hover:not(:disabled) { background:#fff }
   .key:hover path { fill:#282e3b }
   .control:hover > .face { fill:#303745 }
-  .stick:hover > .well { fill:#14171e }
+  .stick:hover > .well { fill:#181c24 }
   .surface:hover .face { fill:#161a21 }
   .chip:hover path { fill:#363d4c }
 }
@@ -36,52 +37,53 @@ button[aria-pressed=true] { background:#e9ecf2; border-color:#e9ecf2; color:#0e1
 button.main { background:#e9ecf2; border-color:#e9ecf2; color:#0e1014; font-weight:600 }
 :focus-visible { outline:2px solid #8fc1ff; outline-offset:2px }
 .gap { flex:1 }
-.top { display:flex; align-items:center; gap:10px; padding:10px 18px; border-bottom:1px solid var(--line) }
+.top { display:flex; align-items:center; gap:12px; padding:8px 18px; border-bottom:1px solid var(--line) }
 .pick { display:flex; background:#14171d; border:1px solid var(--line); border-radius:9px; padding:2px }
-.pick button { border-color:transparent; background:none; border-radius:7px; padding:3px 11px; color:#c2c9d6 }
+.pick button { border-color:transparent; background:none; border-radius:7px; padding:5px 13px; color:#c2c9d6 }
 .pick button[aria-pressed=true] { background:#2b313e; border-color:#3a4150; color:#fff }
-.strip { padding:10px 18px 0 }
-#chips { display:flex; flex-wrap:wrap; gap:6px }
-#chips button { display:grid; text-align:left; line-height:1.25; padding:5px 11px 6px; border-left:3px solid var(--tone); border-radius:7px }
+.strip { padding:9px 18px 0 }
+#chips { display:flex; flex-wrap:wrap; gap:7px }
+#chips button { display:grid; text-align:left; line-height:1.25; padding:6px 12px 7px; border-left:3px solid var(--tone); border-radius:7px }
 #chips b { font-weight:620; font-size:12.5px }
 #chips span { color:var(--muted); font-size:11px }
 #chips button[aria-pressed=true] { background:var(--tone); border-color:var(--tone); color:#0e1014 }
 #chips button[aria-pressed=true] span { color:#22262e }
-.time { display:flex; gap:6px; align-items:center }
+.time { display:flex; gap:7px; align-items:center }
+.time button { padding:7px 11px }
 .slide { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px }
 .slide + output { min-width:42px; font-size:12px; font-weight:600; font-variant-numeric:tabular-nums }
-[type=range] { --thumb:14px; --line:linear-gradient(#2b313e,#2b313e) center / 100% 3px no-repeat; appearance:none; width:134px; height:22px; margin:0; cursor:pointer; border-radius:8px }
+[type=range] { --thumb:14px; --line:linear-gradient(#2b313e,#2b313e) center / 100% 3px no-repeat; appearance:none; width:118px; height:22px; margin:0; cursor:pointer; border-radius:8px }
 /* A dot for each of the seven speeds, where the middle of the thumb stops, and one for the size that fits, in the middle. */
 #speed { background:radial-gradient(circle,#5a6478 1.6px,transparent 2.1px) calc(.6*var(--thumb) - 10%) 0 / calc((100% - var(--thumb))/6) 100%,var(--line) }
 #size { background:radial-gradient(circle,#5a6478 1.6px,transparent 2.1px),var(--line) }
 [type=range]::-webkit-slider-thumb { appearance:none; width:var(--thumb); height:var(--thumb); border-radius:50%; background:#e9ecf2; border:0; box-shadow:0 0 0 3px #0b0c0f }
 [type=range]::-moz-range-thumb { width:var(--thumb); height:var(--thumb); border-radius:50%; background:#e9ecf2; border:0; box-shadow:0 0 0 3px #0b0c0f }
-main { flex:1 0 auto; min-height:680px; height:0; display:grid; grid-template:minmax(0,1fr) / 240px minmax(0,1fr) 392px; gap:16px; padding:12px 18px 14px }
+main { flex:1 0 auto; min-height:680px; height:0; display:grid; grid-template:minmax(0,1fr) / 258px minmax(0,1fr) 392px; gap:16px; padding:12px 18px 14px }
 .side { display:flex; flex-direction:column; gap:10px; min-height:0; overflow:auto }
-.card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px 12px 11px; min-width:0 }
+.card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:11px 15px 13px; min-width:0 }
 .fill { flex:1; min-height:70px; display:flex; flex-direction:column }
 .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--tone); flex:none }
-#stack { display:grid; gap:2px; max-height:186px; overflow:auto }
-#stack li { display:flex; align-items:center; gap:8px; padding:1px 8px; border-radius:6px; background:#181b23 }
+#stack { display:grid; gap:4px; max-height:200px; overflow:auto }
+#stack li { display:flex; align-items:center; gap:9px; padding:3px 10px; border-radius:7px; background:#181b23 }
 #stack li:first-child { background:#222734 }
 #stack b { font-weight:600; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 #stack span { color:var(--muted); font-size:11.5px; white-space:nowrap }
-#timers { display:grid; gap:7px; max-height:150px; overflow:auto }
+#timers { display:grid; gap:10px; max-height:150px; overflow:auto }
 #timers[data-empty] { display:none }
 h2:has(+ #timers[data-empty]) { margin:0 }
 h2:has(+ #timers[data-empty])::after { content:'Nothing is waiting'; color:var(--muted); font-weight:450 }
 #timers div { display:flex; justify-content:space-between; font-size:12px }
 #timers b { font-weight:600 }
 #timers div span { font-variant-numeric:tabular-nums; color:var(--muted) }
-#timers p { font-size:12px; color:#c6ccd8; line-height:1.3; margin:1px 0 4px }
-progress { display:block; width:100%; height:4px; appearance:none; border:0; border-radius:2px; overflow:hidden; background:#262b37 }
+#timers p { font-size:12px; color:#c6ccd8; line-height:1.35; margin:2px 0 6px }
+progress { display:block; width:100%; height:4px; appearance:none; border:0; border-radius:2px; overflow:hidden; background:#262b37; color:var(--tone) }
 progress::-webkit-progress-bar { background:#262b37 }
-progress::-webkit-progress-value { background:var(--tone) }
-progress::-moz-progress-bar { background:var(--tone) }
-#recipes { display:flex; flex-wrap:wrap; gap:4px }
-#recipes button { padding:1px 7px; font-size:12px; border-radius:7px }
+progress::-webkit-progress-value { background:currentColor }
+progress::-moz-progress-bar { background:currentColor }
+#recipes { display:flex; flex-wrap:wrap; gap:6px }
+#recipes button { padding:3px 9px 4px; font-size:12px; border-radius:7px }
 #log { flex:1 1 0; min-height:0; overflow:auto; font-size:12px; display:grid; gap:5px; align-content:start }
-#log li { padding:3px 8px 4px; border-radius:6px; background:#151820 }
+#log li { padding:6px 10px 7px; border-radius:7px; background:#151820 }
 #log li[data-going] { background:#1f2430 }
 #log div { display:flex; justify-content:space-between; gap:8px }
 #log div b { font-weight:600 }
@@ -95,15 +97,15 @@ progress::-moz-progress-bar { background:var(--tone) }
 #log p[data-nothing]::after { content:'Nothing on this layer'; color:#8089a0 }
 .centre { display:flex; flex-direction:column; min-width:0; min-height:0 }
 .moment { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:9px }
-.moment h2 { font-size:15px; font-weight:620; margin:0 }
+.moment h2 { font-size:15px; line-height:1.15; font-weight:620; margin:0 }
 .rail { min-height:40px }
 .rail p { color:var(--muted); float:right; padding-left:16px; font-variant-numeric:tabular-nums }
 .rail[data-phase=idle] p { float:none; padding:0; font-size:12.5px }
 .track { position:relative; margin-bottom:7px; height:6px; border-radius:3px; background:#1d212b; overflow:hidden }
-.track i { position:absolute; inset:0; background:#fff; transform-origin:left; transform:scaleX(0) }
-.rail[data-phase=ReleaseWindow] .track i { background:#ffb95e }
+.track i { position:absolute; inset:0; background:var(--tone); transform-origin:left; transform:scaleX(0) }
+:is(.rail,#timers li)[data-against] :is(i,progress) { --tone:var(--foil) }
 .rail:is([data-phase=Held],[data-phase=Covered]) .track i { background:#3a4252 }
-.track u { position:absolute; top:0; bottom:0; width:2px; background:#8fc1ff }
+.track u { position:absolute; top:0; bottom:0; width:2px; background:#fff; box-shadow:0 0 0 1.5px #0b0c0f }
 .rail ul { display:flex; flex-wrap:wrap; gap:4px 18px }
 .rail li b { font-weight:600; margin-right:6px }
 .rail li span { color:#bcc4d2 }
@@ -119,8 +121,8 @@ progress::-moz-progress-bar { background:var(--tone) }
 .size { display:flex; align-items:center; gap:6px }
 #sides { display:none; flex:1 }
 #sides button { flex:1 }
-.lookup { height:262px; flex:none; overflow:auto }
-.lookup table { width:100%; border-collapse:collapse; line-height:1.32 }
+.lookup { height:258px; flex:none; overflow:auto }
+.lookup table { width:100%; border-collapse:collapse; line-height:1.3 }
 .lookup th { width:1%; text-align:left; font-weight:550; padding:1px 12px 1px 0; white-space:nowrap; vertical-align:top }
 .lookup th .dot { margin-right:8px }
 .lookup td { padding:1px 0; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--tone); font-weight:550; vertical-align:top }
@@ -176,24 +178,18 @@ progress::-moz-progress-bar { background:var(--tone) }
 .timer[stroke-dasharray^="0 "],.timer:not([data-tone]) { visibility:hidden }
 .rim { fill:none; stroke:#0b0c0f; stroke-width:10; pointer-events:none; visibility:hidden }
 .control[data-held][data-timed] > .rim { visibility:visible }
-.control[data-held] > .timer { stroke:#fff }
+.control { --against:var(--foil) }
+.control[data-held] > .timer { stroke:var(--against) }
 .glyph { fill:none; stroke:#aab3c4; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; pointer-events:none }
-.well-top { stop-color:#07080b } .well-low { stop-color:#151922 }
-.cap-top { stop-color:#4a5366 } .cap-low { stop-color:#1b1f28 }
-.hollow-top { stop-color:#171a22 } .hollow-low { stop-color:#2c3240 }
-.dark-in { stop-color:#000; stop-opacity:.5 } .dark-out { stop-color:#000; stop-opacity:0 }
-.well { fill:url(#well-shade); stroke:#3c4454; stroke-width:1.6 }
+.well { fill:#0e1015; stroke:#3c4454; stroke-width:1.6 }
 .stick:not([data-tone=base]) > .well { stroke:var(--tone); stroke-opacity:.55 }
-.quarter { fill:#fff; opacity:.035; pointer-events:none; transition:opacity 90ms }
-.quarter[data-on] { fill:var(--tone); opacity:1 }
+.quarter { fill:#191d25; pointer-events:none; transition:fill 90ms }
+.quarter[data-on] { fill:var(--tone) }
 .threshold { fill:none; stroke:#59647b; stroke-dasharray:2 4; opacity:0 }
 .stick[data-leaning] .threshold { opacity:1 }
 .stick[data-touched] > .well { stroke:#c4cbd8; stroke-opacity:1 }
 .stick[data-parked] > .well { stroke:#fff; stroke-width:3 }
-.cap-shadow { fill:url(#cap-dark); pointer-events:none }
-.cap-face { fill:url(#cap-shade); stroke:#0b0c0f; stroke-width:1; pointer-events:none }
-.grip { fill:none; stroke:#0b0c0f; stroke-width:2.6; stroke-dasharray:1.1 2.6; opacity:.55; pointer-events:none }
-.click .face { fill:url(#hollow-shade); stroke:#0b0c0f; stroke-width:1 }
+.click .face { fill:#2a303c; stroke:#4b5468 }
 .chevron { fill:none; stroke:#7b869c; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; pointer-events:none }
 .thumb { fill:#fff; stroke:#0b0c0f; stroke-width:1.5; opacity:0; pointer-events:none }
 .stick[data-leaning] .thumb,.surface[data-held] .thumb { opacity:.95 }
@@ -229,7 +225,7 @@ progress::-moz-progress-bar { background:var(--tone) }
   .under { margin-bottom:-13px }
 }
 @media (min-width:1700px) {
-  main { grid-template-columns:264px minmax(0,1fr) 480px }
+  main { grid-template-columns:272px minmax(0,1fr) 480px }
 }
 @media (max-width:1399px) {
   main { height:auto; min-height:0; grid-template:auto auto / minmax(0,1fr) 392px }
@@ -241,9 +237,13 @@ progress::-moz-progress-bar { background:var(--tone) }
   .controller { height:auto; max-height:calc(var(--size)*max(660px,100vh - 260px)) }
 }
 /* The hints on the layer buttons change length with the layer. On a second row the last would push the drawing down. */
+@media (min-width:1100px) {
+  #chips { flex-wrap:nowrap; margin:-3px; padding:3px; overflow-x:auto; scrollbar-width:none }
+  #chips button { flex:none }
+}
 @media (min-width:1100px) and (max-width:1399px) {
-  #chips { flex-wrap:nowrap; gap:4px; margin:-3px; padding:3px; overflow-x:auto; scrollbar-width:none }
-  #chips button { flex:none; padding:5px 8px 6px }
+  #chips { gap:4px }
+  #chips button { padding:6px 8px 7px }
 }
 @media (max-width:1180px) {
   main { grid-template:auto / minmax(0,1fr) minmax(0,1fr) }
@@ -332,7 +332,7 @@ progress::-moz-progress-bar { background:var(--tone) }
   .top > #version { display:none }
   .top > button { flex:1 }
   .pick { flex-wrap:wrap }
-  #stage { --form:sideways; position:fixed; inset:0 auto 0 0; width:calc(100vw - var(--beside)); padding-left:env(safe-area-inset-left) }
+  #stage { --form:sideways; grid-template-rows:minmax(0,1fr); position:fixed; inset:0 auto 0 0; width:calc(100vw - var(--beside)); padding-left:env(safe-area-inset-left) }
   .body { height:calc(100%*var(--size)); max-height:none }
   .controller { height:100%; max-height:none }
   .pair { grid-template-columns:minmax(0,1fr) }

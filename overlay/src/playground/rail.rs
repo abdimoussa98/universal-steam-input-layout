@@ -50,7 +50,7 @@ impl Playground {
                 (output.saturating_sub(lifecycle.started) as f64 / total).clamp(0., 1.)
             });
         Some(serde_json::json!({
-            "headline": headline, "phase": lifecycle.phase, "owners": lifecycle.owners,
+            "headline": headline, "phase": lifecycle.phase, "owners": lifecycle.owners, "owner": owner,
             "progress": lifecycle.progress(now), "remaining_ms": lifecycle.remaining(now),
             "marker": marker, "ways": self.ways_on(&lifecycle, owner),
         }))

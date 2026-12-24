@@ -24,7 +24,7 @@ export class Pad {
     this.node.append(this.ghost, this.thumb);
     this.words = this.places.map(place => place.word.node);
     this.press = {node: keys, title: this.title, chips: this.places.map(place => place.key)};
-    this.gap = size(10);
+    this.gap = size(8);
   }
   /** What touching and pressing do, up, right, down, left and in the middle. `round` is for scrolling in a circle. */
   write(touched, pressed, round) {
@@ -76,15 +76,17 @@ class Place {
     const {way: [dx, dy], half: [x, y], size} = this, both = touched && pressed;
     const arrow = dx && touched ? size(12) : 0; // the room an arrow takes beside a word
     const long = touched ? Math.min(room - arrow, width(touched, this.sizes[0], 600)) : 0;
-    const wide = pressed ? Math.min(room, Math.max(size(28), width(pressed, this.sizes[1], 600) + size(12))) : 0;
-    const all = Math.max(wide, long + arrow), apart = both ? size(dy > 0 ? -10.5 : 10.5) : 0;
+    const wide = pressed ? Math.min(room, Math.max(size(30), width(pressed, this.sizes[1], 600) + size(14))) : 0;
+    // Three keys stand over each other, each with its word. Large words must leave them apart.
+    const tall = Math.min(size(22.5), y / 4), step = Math.min(size(11.5), y * 0.13);
+    const all = Math.max(wide, long + arrow), apart = both ? dy > 0 ? -step : step : 0;
     const [cx, cy] = [dx * (x - all / 2 - size(7)), dy * (y - size(34))];
     this.word(touched, room - arrow);
     this.word.move(cx - dx * arrow / 2, cy - apart);
-    this.press(pressed, wide - size(10));
+    this.press(pressed, wide - size(12));
     this.press.move(cx, cy + apart);
     mark(this.key, 'hidden', !pressed);
-    mark(this.cap, 'd', pressed && box(cx, cy + apart, wide, size(20), size(6)));
+    mark(this.cap, 'd', pressed && box(cx, cy + apart, wide, tall, size(7)));
     const spot = round ? [-long / 2 - size(12), cy - apart] : [cx + dx * (long / 2 + size(3)), cy - apart + dy * size(12.5)];
     mark(this.arrow, 'hidden', !touched || !(dx || dy));
     mark(this.arrow, 'd', round ? spin(size(5)) : dx || dy ? chevron(this.index, size(5)) : null);

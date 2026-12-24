@@ -39,9 +39,7 @@ export class Controller {
       stops.map(([at, name]) => s('stop', {offset: at, class: name})));
     this.behind = s('g');
     this.front = s('g');
-    this.node.append(s('defs', {}, shade('shell-shade', [0, 'shell-top'], [1, 'shell-low']), shade('key-shade', [0, 'key-top'], [1, 'key-low']),
-      shade('well-shade', [0, 'well-top'], [1, 'well-low']), shade('cap-shade', [0, 'cap-top'], [1, 'cap-low']), shade('hollow-shade', [0, 'hollow-top'], [1, 'hollow-low']),
-      s('radialGradient', {id: 'cap-dark'}, s('stop', {offset: 0.6, class: 'dark-in'}), s('stop', {offset: 1, class: 'dark-out'}))),
+    this.node.append(s('defs', {}, shade('shell-shade', [0, 'shell-top'], [1, 'shell-low']), shade('key-shade', [0, 'key-top'], [1, 'key-low'])),
       this.behind, s('path', {class: 'shell', d: shell}), s('path', {class: 'panel', d: deck}),
       ...dots.map(({at, r, pill}) => s('path', {class: 'plain', d: pill ? box(...pill, Math.min(pill[2], pill[3]) / 2) : circle(...at, r)})), this.front);
   }
@@ -49,7 +47,7 @@ export class Controller {
   control(id, kind, path, parent, extra = {}) {
     const node = s('g', {class: `control ${kind}`, 'data-control': id, tabindex: 0, role: 'button', ...extra});
     const timer = s('path', {class: 'timer', d: path, pathLength: 1});
-    // Held, the shape itself wears the timer's colour. The rim is what sets the timer off from it then.
+    // The rim is what sets the timer off from the colour of the shape while it is held.
     node.append(s('path', {class: 'face', d: path}), s('path', {class: 'rim', d: path}), timer);
     parent.append(node);
     return {node, timer, kind};
@@ -61,14 +59,14 @@ export class Controller {
     part.tap = legend(part.node, [x, y], w, this.size(big), 'tap', kind === 'plate' ? 600 : 650);
     const symbol = glyph && this.glyph(glyph);
     part.lower = second => {
-      const up = second ? this.size(-8) : 0;
+      const up = second ? this.size(-9.5) : 0;
       part.tap.move(x, y + up);
       if (symbol) mark(symbol, 'transform', `translate(0 ${up})`);
     };
-    if (kind === 'plate') part.hold = legend(part.node, [key.middle ?? x, y + this.size(10)], key.middle ? key.wide : w - this.size(5), this.size(13.6), 'hold', 500);
+    if (kind === 'plate') part.hold = legend(part.node, [key.middle ?? x, y + this.size(10.5)], key.middle ? key.wide : w - this.size(5), this.size(13.6), 'hold', 500);
     if (symbol) part.node.append(symbol);
     if (name && !name.hidden) {
-      part.node.append(s('text', {x: name.at[0], y: name.at[1], class: name.inside ? 'name inside' : 'name', 'font-size': this.size(name.inside ? 12.4 : 12.8)}, name.text));
+      part.node.append(s('text', {x: name.at[0], y: name.at[1], class: name.inside ? 'name inside' : 'name', 'font-size': this.size(name.inside ? 12.8 : 13)}, name.text));
     }
     part.title = name?.text ?? `D-pad ${wayNames[compass.indexOf(id.split('_').pop())]}`;
     this.parts.set(id, part);
@@ -79,27 +77,26 @@ export class Controller {
       : `M${x - w} ${y - t - 1}h${1.3 * w}v${1.4 * t}h${-1.3 * w}ZM${x + w} ${y - 1}v${1.4 * t}h${-1.3 * w}`;
     return s('path', {class: 'glyph', d: lines});
   }
-  /** A stick in its well: a quarter of the ring for each way it leans, and a cap whose hollow is the click. */
+  /** A stick in its well: a quarter of the ring for each way it leans, and a cap to click. */
   stick(source, {at: [x, y], ring, cap, name}) {
     const lean = s('g', {class: 'stick', 'data-stick': source, tabindex: 0, role: 'button', transform: `translate(${x} ${y})`});
     const [start, edge] = [s('circle', {class: 'threshold'}), s('circle', {class: 'threshold'})];
-    const quarters = ways.map((_, i) => s('path', {class: 'quarter', d: quarter(i, cap + 2, ring - 3)}));
-    const top = s('g', {class: 'cap'}), hollow = cap * 0.9, thumb = s('circle', {class: 'thumb', r: this.size(5.5)});
-    top.append(s('circle', {class: 'cap-shadow', cy: cap * 0.12, r: cap * 1.22}), s('circle', {class: 'cap-face', r: cap}), s('circle', {class: 'grip', r: (cap + hollow) / 2}));
+    const quarters = ways.map((_, i) => s('path', {class: 'quarter', d: quarter(i, cap + 3, ring - 3)}));
+    const top = s('g', {class: 'cap'}), thumb = s('circle', {class: 'thumb', r: this.size(5.5)});
     // The words come last: the thumb goes out under the one it presses.
     lean.append(s('circle', {class: 'well', r: ring}), ...quarters, start, edge, top, thumb);
-    const gap = (ring + cap) / 2, wide = ring * 0.92;
+    const gap = (ring + cap) / 2, wide = ring * 0.75;
     const labels = ways.map(([dx, dy]) => legend(lean, [dx * gap, dy * gap], dx ? (ring - cap) * 0.92 : wide, Math.min(this.size(17), (ring - cap) * 0.78), 'way', 650));
     const arrows = ways.map(([dx, dy], i) => s('path', {class: 'chevron', d: chevron(i, this.size(4.5)), transform: `translate(${dx * gap} ${dy * gap})`}));
-    const label = legend(lean, [0, gap], wide, Math.min(this.size(13.2), (ring - cap) * 0.58), 'way', 600);
+    const label = legend(lean, [0, gap - 1.5], ring * 0.8, Math.min(this.size(13.5), (ring - cap) * 0.58), 'way', 600);
     lean.append(...arrows);
-    const click = this.control(`${source}/click`, 'click', circle(0, 0, hollow), top);
-    click.tap = legend(click.node, [0, cap * 0.12], cap * 1.66, this.size(17), 'tap', 650);
-    click.node.append(s('text', {y: -cap * 0.54, class: 'name', 'font-size': this.size(12.5)}, name));
+    const click = this.control(`${source}/click`, 'click', circle(0, 0, cap), top);
+    click.tap = legend(click.node, [0, cap * 0.14], cap * (this.form === 'sideways' ? 1.68 : 1.52), this.size(17), 'tap', 650);
+    click.node.append(s('text', {y: -cap * 0.5, class: 'name', 'font-size': this.size(12.8)}, name));
     this.front.append(lean);
     Object.assign(click, {at: [x, y], title: name});
     this.parts.set(`${source}/click`, click);
-    this.parts.set(source, {node: lean, at: [x, y], labels, quarters, arrows, label, start, edge, top, thumb, ring, cap, stick: true, half: [ring, ring], angle: 0,
+    this.parts.set(source, {node: lean, at: [x, y], labels, quarters, arrows, label, gap, start, edge, top, thumb, ring, cap, stick: true, half: [ring, ring], angle: 0,
       title: source === 'joystick' ? 'Left stick' : 'Right stick'});
   }
   pad(source, shape) {
