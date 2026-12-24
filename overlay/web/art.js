@@ -73,7 +73,7 @@ function mirror(parts, axis) {
   return parts.flatMap(part => {
     const id = part.id.startsWith('switch/') ? `switch/${sides[part.id.slice(7)]}`
       : part.id.startsWith('left_') ? part.id.replace('left_', 'right_') : part.id;
-    const other = {...part, id, path: flip(part.path, axis), key: {...part.key, at: over(part.key.at), ...middle(part)}};
+    const other = {...part, id, path: flip(part.path, axis), rim: part.rim && flip(part.rim, axis), key: {...part.key, at: over(part.key.at), ...middle(part)}};
     if (part.name) other.name = {...part.name, text: names[part.name.text], at: over(part.name.at)};
     if (part.glyph) other.glyph = {kind: part.glyph.kind === 'view' ? 'menu' : part.glyph.kind, at: over(part.glyph.at)};
     return [part, other];
@@ -108,8 +108,10 @@ function arrows([x, y], reach, half) {
     return {id, kind: 'arm', path, key: {at: [x + dx * reach, y + dy * reach], w: half * 1.6}};
   });
 }
-/** A shoulder button, tucked behind the shell. */
-const shoulder = (id, name, path, [x, y, w], at) => ({id, kind: 'plate', under: true, path, key: {at: [x, y], w}, name: {text: name, at, inside: true}});
+/** A shoulder button, tucked behind what is in front of it, which begins at `low` on its inner side. A line round it runs
+ *  only where it can be seen: `rim` is its outline from there to where its outer side ends. */
+const shoulder = (id, name, path, low, [x, y, w], at) => ({id, kind: 'plate', under: true, path, key: {at: [x, y], w}, name: {text: name, at, inside: true},
+  rim: path.replace(/^M(\S+) [-\d.]+/, `M$1 ${low}`).replace(/L[^L]*$/, '')});
 const plate = (id, name, x, y, w, h, extra = {}) => ({id, kind: 'plate', path: box(x, y, w, h, 13),
   key: {at: [x + 13, y], w: w - 46}, name: {text: name, at: [x - w / 2 + 19, y], inside: true}, ...extra});
 
@@ -120,8 +122,8 @@ const ibex = {
   dots: [{at: [750, 284], r: 26}, {pill: [750, 507, 70, 28]}],
   buttons: [
     ...mirror([
-      shoulder('left_trigger/edge', 'L2', 'M606 170V88Q606 74 592 74C536 74 494 80 464 98C436 116 420 139 414 169L440 190Z', [536, 103, 120], [452, 131]),
-      shoulder('switch/left_bumper', 'L1', 'M606 206V145Q606 132 593 132C530 132 480 136 446 152C418 166 402 191 397 219Q395 236 410 238L450 236Z', [533, 160, 124], [430, 191]),
+      shoulder('left_trigger/edge', 'L2', 'M606 170V88Q606 74 592 74C536 74 494 80 464 98C436 116 420 139 414 169L440 190Z', 145, [536, 103, 120], [452, 131]),
+      shoulder('switch/left_bumper', 'L1', 'M606 206V145Q606 132 593 132C530 132 480 136 446 152C418 166 402 191 397 219Q395 236 410 238L450 236Z', 182, [533, 160, 124], [430, 191]),
       {id: 'switch/button_menu', kind: 'plate', path: box(598, 222, 128, 54, 22), key: {at: [612, 222], w: 64, middle: 598, wide: 104}, glyph: {kind: 'view', at: [563, 222]},
         name: {text: 'Select', hidden: true, at: [600, 222]}},
       {...plate('switch/button_back_left_upper', 'L4', 405, 590, 116, 42), behind: true},
@@ -142,8 +144,8 @@ const neptune = {
   dots: [{pill: [314, 672, 84, 26]}, {pill: [526, 672, 84, 26]}],
   buttons: [
     ...mirror([
-      shoulder('left_trigger/edge', 'L2', 'M286 0V-88Q286 -104 270 -104H150C100 -104 64 -94 42 -70C26 -52 18 -30 14 0L60 20Z', [178, -71, 180], [62, -56]),
-      shoulder('switch/left_bumper', 'L1', 'M286 40V-24Q286 -40 270 -40H130C80 -40 42 -30 18 -2C4 16 -5 44 -6 78Q-6 94 10 94L60 70Z', [172, -11, 180], [40, 13]),
+      shoulder('left_trigger/edge', 'L2', 'M286 0V-88Q286 -104 270 -104H150C100 -104 64 -94 42 -70C26 -52 18 -30 14 0L60 20Z', -24, [178, -71, 180], [62, -56]),
+      shoulder('switch/left_bumper', 'L1', 'M286 40V-24Q286 -40 270 -40H130C80 -40 42 -30 18 -2C4 16 -5 44 -6 78Q-6 94 10 94L60 70Z', 14, [172, -11, 180], [40, 13]),
       {id: 'switch/button_menu', kind: 'plate', path: box(242, 51, 138, 60, 25), key: {at: [258, 51], w: 70, middle: 242, wide: 113}, glyph: {kind: 'view', at: [203, 51]}, name: {text: 'Select', hidden: true, at: [232, 52]}},
       {...plate('switch/button_back_left_upper', 'L4', 90, 408, 140, 50), behind: true},
       {...plate('switch/button_back_left', 'L5', 90, 470, 140, 50), behind: true},
@@ -161,8 +163,8 @@ const dse = {
   dots: [{at: [791.5, 440], r: 20}, {pill: [563, 206, 15, 40]}, {pill: [1020, 206, 15, 40]}],
   buttons: [
     ...mirror([
-      shoulder('left_trigger/edge', 'L2', 'M594 130V30Q594 16 580 16C526 17 480 24 446 40C412 57 394 82 386 118L430 134Z', [524, 50, 116], [424, 78]),
-      shoulder('switch/left_bumper', 'L1', 'M594 170V91Q594 78 581 78C522 80 462 88 420 105C391 118 371 142 361 178Q358 197 374 199L430 191Z', [510, 115, 128], [397, 144]),
+      shoulder('left_trigger/edge', 'L2', 'M594 130V30Q594 16 580 16C526 17 480 24 446 40C412 57 394 82 386 118L430 134Z', 91, [524, 50, 116], [424, 78]),
+      shoulder('switch/left_bumper', 'L1', 'M594 170V91Q594 78 581 78C522 80 462 88 420 105C391 118 371 142 361 178Q358 197 374 199L430 191Z', 138, [510, 115, 128], [397, 144]),
       {id: 'switch/button_menu', kind: 'plate', path: box(481, 191, 136, 54, 23), key: {at: [497, 191], w: 74, middle: 481, wide: 116}, glyph: {kind: 'view', at: [442, 191]}, name: {text: 'Select', hidden: true, at: [492, 189]}},
       plate('switch/button_back_left_upper', 'L4', 631, 584, 118, 44),
       {...plate('switch/button_back_left', 'L5', 366, 610, 118, 46), behind: true},

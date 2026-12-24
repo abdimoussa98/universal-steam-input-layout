@@ -54,28 +54,37 @@ RAIL = CLOCKED % '''
 
 
 COUNTDOWN = CLOCKED % '''
-  const [controls] = args, seen = {};
-  const light = colour => {
-    const [r, g, b] = colour.match(/[\\d.]+/g).slice(0, 3).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
-    return .2126 * r + .7152 * g + .0722 * b;
-  };
-  // How far round the colour wheel, in degrees. OKLab, where opposite colours look opposite.
+  const [controls] = args, seen = {}, dot = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
+  const rgb = colour => { dot.fillStyle = colour; dot.fillRect(0, 0, 1, 1); return [...dot.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+  const linear = colour => rgb(colour).map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+  const light = colour => { const [r, g, b] = linear(colour); return .2126 * r + .7152 * g + .0722 * b; };
+  // Where on the colour wheel, in degrees. OKLab, where shades of one colour look like one colour.
   const hue = colour => {
-    const [r, g, b] = colour.match(/[\\d.]+/g).slice(0, 3).map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+    const [r, g, b] = linear(colour);
     const [l, m, s] = [[.4122, .5363, .0514], [.2119, .6807, .1074], [.0883, .2817, .63]].map(([x, y, z]) => Math.cbrt(x * r + y * g + z * b));
     return Math.atan2(.0259 * l + .7828 * m - .8087 * s, 1.978 * l - 2.4286 * m + .4506 * s) * 180 / Math.PI;
   };
   const contrast = (one, other) => { const [a, b] = [light(one), light(other)].sort((x, y) => y - x); return (a + .05) / (b + .05); };
+  const faded = () => new Promise(done => setTimeout(done, 120));   // the colour of the key fades in
   for (const control of controls) {
     demoPage.find('#reset').click(); demoPage.speed(1); await demoPage.frames(2);
-    demoPage.point('pointerdown', demoPage.at(control)); await demoPage.settle(90);
-    const part = name => getComputedStyle(demoPage.find(control).querySelector(`:scope > .${name}`)), [face, rim, timer] = ['face', 'rim', 'timer'].map(part);
-    await new Promise(done => setTimeout(done, 120));   // the colour of the key fades in
+    const node = demoPage.find(control), [face, rim, timer] = ['face', 'rim', 'timer'].map(name => node.querySelector(`:scope > .${name}`));
+    demoPage.point('pointerdown', demoPage.at(control)); await demoPage.settle(90); await faded();
+    const [key, under, line] = [face, rim, timer].map(one => getComputedStyle(one)).map(({fill, stroke, visibility, strokeWidth}) => ({fill, stroke, visibility, width: parseFloat(strokeWidth)}));
     const bar = getComputedStyle(demoPage.find('#rail .track i')).backgroundColor;
-    const card = [...document.querySelectorAll('#timers progress')].map(node => getComputedStyle(node).color);
-    seen[control] = {shown: [rim, timer].every(style => style.visibility === 'visible'), wider: parseFloat(rim.strokeWidth) - parseFloat(timer.strokeWidth),
-      line: contrast(timer.stroke, rim.stroke), key: contrast(rim.stroke, face.fill),
-      apart: Math.abs((hue(timer.stroke) - hue(face.fill) + 540) % 360 - 180), together: bar === timer.stroke && card.includes(bar)};
+    const card = [...document.querySelectorAll('#timers progress')].map(one => getComputedStyle(one).color);
+    // How much of the line is behind something else, from the end it leaves by.
+    timer.style.pointerEvents = 'stroke'; timer.setAttribute('stroke-dasharray', '1 1');
+    const place = timer.getScreenCTM(), length = timer.getTotalLength();
+    const hidden = [...Array(50).keys()].filter(i => {
+      const {x, y} = timer.getPointAtLength(length * (1 - (i + .5) / 50)).matrixTransform(place), on = document.elementsFromPoint(x, y);
+      return !on.includes(timer) || on.slice(0, on.indexOf(timer)).some(one => one.matches('.shell,.panel,.face') && !node.contains(one));
+    });
+    timer.style.pointerEvents = '';
+    await demoPage.settle(300); await faded();
+    seen[control] = {shown: [under, line].every(one => one.visibility === 'visible'), wider: under.width - line.width, hidden: hidden.length,
+      line: contrast(line.stroke, under.stroke), key: contrast(line.stroke, key.fill), apart: Math.abs((hue(line.stroke) - hue(key.fill) + 540) % 360 - 180),
+      together: bar === line.stroke && card.includes(bar), colour: line.stroke, after: getComputedStyle(face).fill};
     demoPage.point('pointerup', demoPage.at(control)); await demoPage.settle(600);
   }
   return seen;
@@ -83,14 +92,40 @@ COUNTDOWN = CLOCKED % '''
 
 
 def countdown(browser):
-    """The countdown on a held button has the colour opposite the one the button wears, and so do its bar and its card."""
+    """While a held button is timed it has its layer's colour at half strength and the full colour round it, all of it in
+    sight. The bar and the card have that colour too, and the button lights up in it when the time is up."""
     for variant, controls in (('default', (L1, 'control:switch/right_bumper', SELECT)), ('alternative', ('control:left_trigger/edge', 'control:right_trigger/edge'))):
         choose(browser, 'ibex', variant)
-        for control, seen in browser.run(COUNTDOWN, controls).items():
-            assert seen['shown'] and seen['wider'] >= 4 and seen['line'] > 7 and seen['key'] > 4.5 and seen['apart'] > 165 and seen['together'], (control, seen)
+        found = browser.run(COUNTDOWN, controls)
+        for control, seen in found.items():
+            assert seen['shown'] and seen['wider'] >= 4 and seen['line'] > 7 and seen['key'] > 2 and seen['together'], (control, seen)
+            assert seen['apart'] < 20 and seen['after'] == seen['colour'], ('one colour, in two strengths', control, seen)
+            assert seen['hidden'] <= 2, ('the line runs where it can be seen', control, seen)
+        assert len({seen['colour'] for seen in found.values()}) == len(controls), ('a colour for each layer', found)
     choose(browser, 'ibex', 'default')
     fresh(browser)
-    print('PASS: the countdown round a held button has the colour opposite its own, as do the bar and the card', flush=True)
+    print("PASS: a held button has its layer's colour, at half strength with the full colour running round it while it is timed", flush=True)
+
+
+def pace(browser):
+    """At each speed the line round a button moves from the first frame, by the same part in each, and ends on time."""
+    for scale in (1, 2, 4, 8, 16, 32, 64):
+        left, end, over = browser.run(CLOCKED % '''
+          const [control, scale] = args, timer = demoPage.find(control).querySelector('.timer'), left = [];
+          const now = () => getComputedStyle(timer).visibility === 'visible' ? parseFloat(timer.getAttribute('stroke-dasharray')) : 0;
+          demoPage.find('#reset').click(); demoPage.speed(scale); await demoPage.frames(2);
+          demoPage.point('pointerdown', demoPage.at(control)); await demoPage.frames(2);
+          left.push(now());
+          for (let i = 0; i < 6; i++) { await demoPage.settle(16); left.push(now()); }
+          await demoPage.settle(300 * scale - 6 * 16 - 1.5 * scale); const end = now();
+          await demoPage.settle(3 * scale); const over = now();
+          demoPage.point('pointerup', demoPage.at(control)); await demoPage.settle(600 * scale);
+          return [left, end, over]''', L1, scale)
+        step = 16 / (300 * scale)
+        assert left[0] > .99 and all(abs(a - b - step) < .0001 for a, b in zip(left, left[1:])), (scale, step, left)
+        assert 0 < end < .01 and over == 0, (scale, end, over)
+    fresh(browser)
+    print('PASS: the line round a held button moves in the first frame, evenly, and ends on time at all seven speeds', flush=True)
 
 
 def sizing(browser):

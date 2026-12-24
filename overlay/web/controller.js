@@ -43,17 +43,17 @@ export class Controller {
       this.behind, s('path', {class: 'shell', d: shell}), s('path', {class: 'panel', d: deck}),
       ...dots.map(({at, r, pill}) => s('path', {class: 'plain', d: pill ? box(...pill, Math.min(pill[2], pill[3]) / 2) : circle(...at, r)})), this.front);
   }
-  /** A thing a hand can press: its shape, a countdown round its edge, and what it says it does. */
-  control(id, kind, path, parent, extra = {}) {
-    const node = s('g', {class: `control ${kind}`, 'data-control': id, tabindex: 0, role: 'button', ...extra});
-    const timer = s('path', {class: 'timer', d: path, pathLength: 1});
-    // The rim is what sets the timer off from the colour of the shape while it is held.
-    node.append(s('path', {class: 'face', d: path}), s('path', {class: 'rim', d: path}), timer);
+  /** A thing a hand can press: its shape, a countdown round its `rim`, and what it says it does. */
+  control(id, kind, path, parent, rim = path) {
+    const node = s('g', {class: `control ${kind}`, 'data-control': id, tabindex: 0, role: 'button'});
+    const line = kind => s('path', {class: kind, d: rim, pathLength: 1}), lines = [line('rim'), line('timer')];
+    // Under the timer runs a dark rim, which sets it off from the colour of the shape while that is held.
+    node.append(s('path', {class: 'face', d: path}), ...lines);
     parent.append(node);
-    return {node, timer, kind};
+    return {node, lines, timer: lines[1], kind};
   }
-  button({id, kind, path, outer, key, name, glyph, behind, under}) {
-    const part = this.control(id, behind ? `${kind} behind` : kind, path, under ? this.behind : this.front);
+  button({id, kind, path, rim, outer, key, name, glyph, behind, under}) {
+    const part = this.control(id, behind ? `${kind} behind` : kind, path, under ? this.behind : this.front, rim);
     const {at: [x, y], w} = key, big = kind === 'plate' ? 16 : kind === 'arm' ? 21 : 23;
     if (outer) mark(part.node.firstChild, 'stroke-dasharray', `${outer} 999`);
     part.at = [x, y];

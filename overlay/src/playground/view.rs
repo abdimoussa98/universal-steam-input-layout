@@ -39,7 +39,7 @@ impl Playground {
             "replaying": self.session.replaying, "recipe": self.recipe.filter(|_| self.session.replaying), "recorded": self.session.recording.len(),
             "busy": !self.queue.is_empty(), "still": self.still(), "live": self.live, "error": engine.error,
             "revision": self.revision, "labels": changed, "mode": engine.mode(), "chips": self.chips(),
-            "stack": stack(engine), "timers": timers(engine), "rail": self.rail(),
+            "stack": stack(engine), "timers": timers(engine, self.session.moment()), "rail": self.rail(),
             "held": engine.held, "latched": self.hands.latched().collect::<Vec<_>>(),
             "parked": self.hands.parked().collect::<Vec<_>>(), "surfaces": surfaces(engine),
             "triggers": engine.trigger_values, "down": down, "pointer": output.pointer, "wheel": output.wheel,
@@ -109,12 +109,12 @@ fn stack(engine: &Engine) -> Vec<Value> {
         })
         .collect()
 }
-fn timers(engine: &Engine) -> Vec<Value> {
+fn timers(engine: &Engine, now: f64) -> Vec<Value> {
     let timer = |c: Countdown| {
         let names: Vec<_> = c.controls.iter().map(|c| names::control(c)).collect();
         json!({"controls": c.controls, "owner": names.join(" + "), "layer": c.layer, "kind": c.kind,
             "family": names::family(&c.layer), "start": c.start, "due": c.due,
-            "progress": c.progress(engine.now), "outcome": c.outcome})
+            "progress": c.progress(now), "outcome": c.outcome})
     };
     let hand = |c: &Countdown| c.kind != Wait::Setup || !c.controls.is_empty();
     engine

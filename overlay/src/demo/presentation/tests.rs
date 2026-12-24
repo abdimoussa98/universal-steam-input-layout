@@ -22,7 +22,7 @@ fn executed_lifecycle_survives_hold_and_tracks_release_windows() {
         let t = e.lifecycle().expect("initial hold");
         let due = t.deadline.expect("hold deadline");
         e.advance_to(due / 2);
-        assert_eq!(e.lifecycle().unwrap().progress(e.now), 0.5);
+        assert_eq!(e.lifecycle().unwrap().progress(e.now as f64), 0.5);
         assert_eq!(t.remaining(e.now), Some(due - e.now));
         e.advance_to(due);
         assert_eq!(
@@ -133,10 +133,10 @@ fn pause_step_and_reset_use_the_same_lifecycle_clock() {
     });
     s.tick(1500.);
     let t = s.engine.lifecycle().unwrap();
-    assert_eq!(t.progress(s.engine.now), 0.5);
+    assert_eq!(t.progress(s.engine.now as f64), 0.5);
     s.paused = true;
     s.tick(9000.);
-    assert_eq!(t.progress(s.engine.now), 0.5);
+    assert_eq!(t.progress(s.engine.now as f64), 0.5);
     s.step();
     assert_eq!(
         s.engine.lifecycle().unwrap().phase,

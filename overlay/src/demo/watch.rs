@@ -30,9 +30,9 @@ pub(crate) struct Countdown {
 }
 impl Countdown {
     #[cfg(any(feature = "web", test))]
-    pub fn progress(&self, now: u64) -> f32 {
-        let total = self.due.saturating_sub(self.start).max(1);
-        (now.saturating_sub(self.start) as f32 / total as f32).clamp(0., 1.)
+    pub fn progress(&self, now: f64) -> f64 {
+        let total = self.due.saturating_sub(self.start).max(1) as f64;
+        ((now - self.start as f64) / total).clamp(0., 1.)
     }
 }
 

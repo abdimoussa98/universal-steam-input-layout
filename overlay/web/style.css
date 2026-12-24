@@ -1,15 +1,15 @@
-:root { --bg:#0b0c0f; --panel:#12141a; --line:#232732; --text:#e9ecf2; --muted:#98a1b3; --tone:#e9ecf2; --foil:#eeb300; color-scheme:dark }
-/* A layer's colour, and the one opposite it on the colour wheel, as light: a timer that runs on that colour. */
-[data-tone=base],[data-held][data-brings=base] { --tone:#e9ecf2; --foil:#eeb300 }
-[data-tone=mod0],[data-held][data-brings=mod0] { --tone:#7fb3ff; --foil:#f8ae06 }
-[data-tone=mod1],[data-held][data-brings=mod1] { --tone:#ffb95e; --foil:#8bc2ff }
-[data-tone=mod2],[data-held][data-brings=mod2] { --tone:#cb9dff; --foil:#a5d045 }
-[data-tone=fn],[data-held][data-brings=fn] { --tone:#68dcae; --foil:#ff96d3 }
-[data-tone=gyro],[data-held][data-brings=gyro] { --tone:#a9bdd6; --foil:#fdab0a }
-[data-tone=cursor],[data-held][data-brings=cursor] { --tone:#5ad3e2; --foil:#ffa197 }
-[data-tone=steering],[data-held][data-brings=steering] { --tone:#ff9a7d; --foil:#08d3f9 }
-[data-tone=gamepad],[data-held][data-brings=gamepad] { --tone:#f58bba; --foil:#11ddb4 }
-[data-tone=menu],[data-held][data-brings=menu] { --tone:#dcd37a; --foil:#b4b5ff }
+:root { --bg:#0b0c0f; --panel:#12141a; --line:#232732; --text:#e9ecf2; --muted:#98a1b3; --tone:#e9ecf2; color-scheme:dark }
+/* A layer's colour. */
+[data-tone=base],[data-held][data-brings=base] { --tone:#e9ecf2 }
+[data-tone=mod0],[data-held][data-brings=mod0] { --tone:#7fb3ff }
+[data-tone=mod1],[data-held][data-brings=mod1] { --tone:#ffb95e }
+[data-tone=mod2],[data-held][data-brings=mod2] { --tone:#cb9dff }
+[data-tone=fn],[data-held][data-brings=fn] { --tone:#68dcae }
+[data-tone=gyro],[data-held][data-brings=gyro] { --tone:#a9bdd6 }
+[data-tone=cursor],[data-held][data-brings=cursor] { --tone:#5ad3e2 }
+[data-tone=steering],[data-held][data-brings=steering] { --tone:#ff9a7d }
+[data-tone=gamepad],[data-held][data-brings=gamepad] { --tone:#f58bba }
+[data-tone=menu],[data-held][data-brings=menu] { --tone:#dcd37a }
 * { box-sizing:border-box }
 [hidden] { display:none !important }
 html,body { margin:0; min-height:100%; height:100% }
@@ -103,7 +103,6 @@ progress::-moz-progress-bar { background:currentColor }
 .rail[data-phase=idle] p { float:none; padding:0; font-size:12.5px }
 .track { position:relative; margin-bottom:7px; height:6px; border-radius:3px; background:#1d212b; overflow:hidden }
 .track i { position:absolute; inset:0; background:var(--tone); transform-origin:left; transform:scaleX(0) }
-:is(.rail,#timers li)[data-against] :is(i,progress) { --tone:var(--foil) }
 .rail:is([data-phase=Held],[data-phase=Covered]) .track i { background:#3a4252 }
 .track u { position:absolute; top:0; bottom:0; width:2px; background:#fff; box-shadow:0 0 0 1.5px #0b0c0f }
 .rail ul { display:flex; flex-wrap:wrap; gap:4px 18px }
@@ -177,10 +176,12 @@ progress::-moz-progress-bar { background:currentColor }
 .control[data-kept] > .face { stroke:#fff; stroke-width:3 }
 .timer { fill:none; stroke:var(--tone); stroke-width:4.5; pointer-events:none; stroke-linecap:round }
 .timer[stroke-dasharray^="0 "],.timer:not([data-tone]) { visibility:hidden }
-.rim { fill:none; stroke:#0b0c0f; stroke-width:10; pointer-events:none; visibility:hidden }
+.rim { fill:none; stroke:#0b0c0f; stroke-width:9; pointer-events:none; stroke-linecap:round; visibility:hidden }
 .control[data-held][data-timed] > .rim { visibility:visible }
-.control { --against:var(--foil) }
-.control[data-held] > .timer { stroke:var(--against) }
+/* While it is timed a held key has its layer's colour at half strength, with the full colour running round it. It lights up when the time is up. */
+.control[data-held][data-timed] > .face { fill:#4a5568; fill:color-mix(in oklab,var(--tone) 50%,#12151c); stroke-opacity:.45 }
+.control[data-held][data-timed] > :is(.legend,.name) { fill:#fff }
+.control[data-held][data-timed] > .glyph { stroke:#fff }
 .glyph { fill:none; stroke:#aab3c4; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; pointer-events:none }
 .well { fill:#0e1015; stroke:#3c4454; stroke-width:1.6 }
 .stick:not([data-tone=base]) > .well { stroke:var(--tone); stroke-opacity:.55 }

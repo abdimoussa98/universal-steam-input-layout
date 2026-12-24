@@ -51,12 +51,10 @@ pub(crate) struct Lifecycle {
 }
 impl Lifecycle {
     #[cfg(any(feature = "web", test))]
-    pub fn progress(&self, now: u64) -> f32 {
+    pub fn progress(&self, now: f64) -> f64 {
+        let total = |due: u64| due.saturating_sub(self.started).max(1) as f64;
         self.deadline
-            .map_or(1., |due| {
-                now.saturating_sub(self.started) as f32
-                    / due.saturating_sub(self.started).max(1) as f32
-            })
+            .map_or(1., |due| (now - self.started as f64) / total(due))
             .clamp(0., 1.)
     }
     #[cfg(any(feature = "web", test))]

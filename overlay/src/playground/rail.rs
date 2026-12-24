@@ -41,7 +41,6 @@ impl Playground {
             (LifecyclePhase::SecondHold, _) => format!("{names} pressed again"),
             _ => format!("{names} held"),
         };
-        let now = engine.now;
         let marker = lifecycle
             .output_at
             .zip(lifecycle.deadline)
@@ -51,7 +50,7 @@ impl Playground {
             });
         Some(serde_json::json!({
             "headline": headline, "phase": lifecycle.phase, "owners": lifecycle.owners, "owner": owner,
-            "progress": lifecycle.progress(now), "remaining_ms": lifecycle.remaining(now),
+            "progress": lifecycle.progress(self.session.moment()), "remaining_ms": lifecycle.remaining(engine.now),
             "marker": marker, "ways": self.ways_on(&lifecycle, owner),
         }))
     }

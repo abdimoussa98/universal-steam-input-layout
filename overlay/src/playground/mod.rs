@@ -119,6 +119,7 @@ impl Playground {
         self.recipe = None;
         self.moment = None;
         self.story = Default::default();
+        self.ways = Default::default();
         self.epoch += 1;
         self.look();
     }

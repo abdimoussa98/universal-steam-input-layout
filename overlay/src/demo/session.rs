@@ -46,6 +46,11 @@ impl Session {
         }
         self.logical as u64
     }
+    /// Where the layout's clock is, between its own milliseconds too: played slowly, each of those lasts several frames.
+    #[cfg(any(feature = "web", test))]
+    pub(crate) fn moment(&self) -> f64 {
+        self.logical.max(self.engine.now as f64)
+    }
     /// The page was asleep: the time it missed didn't pass for the layout.
     pub fn wake(&mut self) {
         self.wall = None;

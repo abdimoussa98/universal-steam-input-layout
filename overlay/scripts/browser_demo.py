@@ -52,7 +52,7 @@ def each(*checks):
 
 PARTS = {
     'policy': policy,
-    'page': each(page.layouts, page.speed, page.timing, page.countdown, page.sizing, page.clock, page.slow, page.hands, page.lookup, page.downloads),
+    'page': each(page.layouts, page.speed, page.timing, page.countdown, page.pace, page.sizing, page.clock, page.slow, page.hands, page.lookup, page.downloads),
     'layers': each(page.layers, page.tilt),
     'pads': page.pads,
     'truth': browser_labels.truth,

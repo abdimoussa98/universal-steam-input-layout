@@ -78,16 +78,15 @@ export function paintState(controller, view) {
     const timer = due.get(id);
     mark(part.node, 'data-timed', Boolean(timer));
     mark(part.timer, 'data-tone', timer?.family);
-    mark(part.timer, 'stroke-dasharray', timer ? `${Math.max(0, 1 - timer.progress).toFixed(3)} 1` : '0 1');
+    for (const line of part.lines) mark(line, 'stroke-dasharray', timer ? `${Math.max(0, 1 - timer.progress).toFixed(5)} 1` : '0 1');
   }
   for (const source of Object.keys(controller.art.sticks)) paintLean(controller.parts.get(source), view.surfaces[source], parked.has(source), way => held.has(`${source}/${way}`));
   for (const source of Object.keys(controller.art.pads)) paintThumb(controller.parts.get(source), view.surfaces[source]);
 }
-/** Give what shows a timer away from its control the colour it has there: the opposite of the control's own while that is
- *  held, and after that its layer's. */
+/** Give what shows a timer away from its control the colour it has there: the control's own while that is held, and after
+ *  that its layer's. */
 export function paintTimer(node, controller, control, family) {
   const part = controller.parts.get(control), held = part?.node.hasAttribute('data-held');
-  mark(node, 'data-against', held);
   mark(node, 'data-tone', held ? part.node.dataset.brings ?? part.node.dataset.tone : family ?? part?.timer?.dataset.tone);
 }
 /** Where the thumb has the stick, and the ways that the layout counts as pressed. */

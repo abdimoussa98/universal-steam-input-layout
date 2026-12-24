@@ -70,8 +70,9 @@ const R3: &str = "right_joystick/click";
 const DOWN: &str = "dpad/dpad_south";
 const THUMB: &str = "right_joystick/touch";
 
+/// It begins at once: played slowly, a wait before the first press is seconds in which nothing happens.
 fn script() -> Script {
-    Script::default().wait(80)
+    Script::default()
 }
 /// Hold a menu button, click a stick, let go of the stick and then the menu button.
 fn menu_click(menu: &str, click: &str) -> Script {
