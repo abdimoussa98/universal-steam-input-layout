@@ -270,6 +270,13 @@ impl Playground {
             self.schedule(Some(plan));
         }
     }
+    /// Press a button for a moment.
+    pub fn click(&mut self, control: &str) {
+        if self.start_plan() {
+            let plan = gestures::click(&self.session.engine, &self.hands, control);
+            self.schedule(Some(plan));
+        }
+    }
     /// Swipe a pad up, right, down or left.
     pub fn flick(&mut self, source: &str, way: usize) {
         if self.start_plan() && way < 4 {

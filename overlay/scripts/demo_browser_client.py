@@ -24,6 +24,7 @@ class Browser:
         self.driver = subprocess.Popen([args.driver, f'--port={port}'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.endpoint = f'http://127.0.0.1:{port}'
         self.session = None
+        self.touch = False
         self.url = f'http://127.0.0.1:{self.server.server_port}/'
 
     def request(self, method, path, data=None):
@@ -89,14 +90,42 @@ class Browser:
         assert 'error' not in result, result.get('error')
         return result.get('value')
 
-    def size(self, width, height):
-        self.cdp('Emulation.setDeviceMetricsOverride', {'width': width, 'height': height, 'deviceScaleFactor': 1, 'mobile': False})
+    def size(self, width, height, touch=False):
+        """A window of this size, or with `touch` a phone or tablet of it: fingers, no mouse, and a phone's own way with pages."""
+        self.cdp('Emulation.setDeviceMetricsOverride', {'width': width, 'height': height, 'deviceScaleFactor': 2 if touch else 1, 'mobile': touch})
+        if touch != self.touch:
+            self.touch = touch
+            self.cdp('Emulation.setTouchEmulationEnabled', {'enabled': touch, 'maxTouchPoints': 5})
+            self.reload()
         self.run('await demoPage.frames(3)')
+
+    def reload(self):
+        self.request('POST', f'/session/{self.session}/refresh', {})
+        self.wait(lambda: self.js('return document.body.classList.contains("ready")'), 'the page is back')
+
+    def fingers(self, kind, *points):
+        """Real touches, through the browser's own scrolling and hit testing. A finger's number is its place in the
+        list, and None leaves it as it is. `touchEnd` lifts the fingers it names, or all of them."""
+        self.cdp('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [
+            {'x': point[0], 'y': point[1], 'id': i} for i, point in enumerate(points) if point]})
+
+    def tap(self, target, x=0, y=0, hold=0.04):
+        place = self.at(target, x, y)
+        self.fingers('touchStart', place)
+        time.sleep(hold)
+        self.fingers('touchEnd')
+
+    def drag(self, start, end, steps=8):
+        """One finger from a place on the screen to another. It stays down: lift it with `fingers('touchEnd')`."""
+        self.fingers('touchStart', start)
+        for i in range(1, steps + 1):
+            self.fingers('touchMove', [a + (b - a) * i / steps for a, b in zip(start, end)])
+            time.sleep(0.016)
 
     def at(self, target, x=0, y=0):
         """Where a target is on the screen, brought into view first."""
         return self.js("""const [target, x, y] = arguments, node = demoPage.find(target);
-          node.scrollIntoView({block: 'nearest', inline: 'nearest'}); return demoPage.at(target, x, y);""", target, x, y)
+          node.scrollIntoView({block: 'nearest', inline: 'center'}); return demoPage.at(target, x, y);""", target, x, y)
 
     def actions(self, actions):
         self.request('POST', f'/session/{self.session}/actions', {'actions': [{'type': 'pointer', 'id': 'mouse', 'parameters': {'pointerType': 'mouse'}, 'actions': actions}]})

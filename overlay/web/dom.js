@@ -49,6 +49,9 @@ export function follow(node, start, move, end) {
   return down;
 }
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
+/** Whether this is played with fingers. */
+export const touch = matchMedia('(pointer: coarse)');
+export const glide = () => calm.matches ? 'auto' : 'smooth';
 export function animate(node, frames, ms, easing = 'ease-out') {
   return calm.matches ? null : node.animate(frames, {duration: ms, easing});
 }

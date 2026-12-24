@@ -12,10 +12,12 @@ export function ownerOf(node) {
 }
 
 export class Controller {
-  constructor(name) {
+  /** `form` is how much is drawn: the `whole` of it, only its `controls`, or those with larger words for a phone held `sideways`. */
+  constructor(name, form) {
     this.name = name;
+    this.form = form;
     this.art = controllers[name];
-    const [x, y, w, hh] = this.art.view;
+    const [x, y, w, hh] = form === 'whole' ? this.art.view : this.art.controls;
     this.node = s('svg', {viewBox: `${x} ${y} ${w} ${hh}`, class: `controller ${name}`, role: 'group',
       'aria-label': `${this.art.title}, as the layout has it now`});
     this.parts = new Map();
@@ -25,10 +27,12 @@ export class Controller {
     for (const [source, stick] of Object.entries(this.art.sticks)) this.stick(source, stick);
     for (const [source, pad] of Object.entries(this.art.pads)) this.pad(source, pad);
     this.node.append(this.flights);
-    this.body = h('div', {class: 'body'}, this.node);
+    // Where it comes to rest when it is wider than the screen: each side, and the middle if there is a pad in it.
+    this.stops = ['left', Object.values(this.art.pads).some(pad => pad.at[0] === this.art.axis) && 'middle', 'right'];
+    this.body = h('div', {class: 'body'}, this.node, this.stops.map(stop => stop && h('i', {class: `stop ${stop}`})));
   }
   /** A size chosen for the Steam Controller 2, on this controller. */
-  size(n) { return n * this.art.unit; }
+  size(n, part = 'buttons') { return n * (this.form === 'sideways' ? this.art.sideways[part] : this.art.unit); }
   shell() {
     const {shell, deck, dots} = this.art;
     const shade = (id, ...stops) => s('linearGradient', {id, x1: 0, y1: 0, x2: 0, y2: 1},
@@ -101,7 +105,7 @@ export class Controller {
       title: source === 'joystick' ? 'Left stick' : 'Right stick'});
   }
   pad(source, shape) {
-    const pad = new Pad(source, shape, n => this.size(n));
+    const pad = new Pad(source, shape, n => this.size(n, 'pads'));
     this.front.append(pad.node);
     this.parts.set(source, pad);
     this.parts.set(`${source}/press`, pad.press);

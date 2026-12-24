@@ -4,6 +4,8 @@
 //   button  a control you press          key   where its label goes, and how much room it has
 //   stick   a ring to lean, with the click key in the middle of the cap
 //   pad     a surface to touch, swipe and press
+// `view` is all of it, and `controls` only what a hand can press, for a small screen that has no room for the grips.
+// `unit` is the size of its words, and `sideways` their size where all of it has to fit a phone held that way.
 // The right half is always the left one mirrored, so the two sides can't drift apart.
 
 /** One decimal is as fine as a screen shows. */
@@ -103,14 +105,14 @@ const plate = (id, name, x, y, w, h, extra = {}) => ({id, kind: 'plate', path: b
   key: {at: [x + 13, y], w: w - 46}, name: {text: name, at: [x - w / 2 + 19, y], inside: true}, ...extra});
 
 const ibex = {
-  title: 'Steam Controller 2', view: [322, 72, 856, 748], unit: 1, axis: 750,
+  title: 'Steam Controller 2', view: [322, 72, 856, 748], controls: [328, 74, 844, 596], unit: 1, sideways: {buttons: 1.25, pads: 1.12}, axis: 750,
   shell: whole('M750 180C706 180 662 180 618 182C600 182 580 183 564 185C540 187 512 189 488 194C470 198 452 205 443 213C434 221 427 226 421 235C407 256 397 296 390 322C360 420 331 524 332 628C333 679 340 744 391 771C401 776 411 779 422 781C431 783 440 784 448 783C509 775 488 679 542 653C560 644 591 648 610 648L750 648Z', 750),
   deck: whole('M750 368L560 368C505 368 470 380 455 430C440 490 424 590 413 676C410 720 420 752 446 768C492 756 486 676 542 653C560 644 591 648 610 648L750 648Z', 750),
   dots: [{at: [750, 284], r: 26}, {pill: [750, 507, 70, 28]}],
   buttons: [
     ...mirror([
       shoulder('left_trigger/edge', 'L2', 'M606 170V96Q606 82 592 82C536 82 494 88 464 106C436 124 420 146 414 176L440 190Z', [536, 110, 126], [452, 138]),
-      shoulder('switch/left_bumper', 'L1', 'M606 206V150Q606 137 593 137C530 137 480 141 446 157C418 171 402 195 397 222Q395 238 410 240L450 236Z', [528, 161, 142], [430, 194]),
+      shoulder('switch/left_bumper', 'L1', 'M606 206V150Q606 137 593 137C530 137 480 141 446 157C418 171 402 195 397 222Q395 238 410 240L450 236Z', [533, 162, 138], [430, 194]),
       {id: 'switch/button_menu', kind: 'plate', path: box(598, 222, 112, 46, 20), key: {at: [610, 222], w: 62, middle: 598, wide: 96}, glyph: {kind: 'view', at: [567, 222]},
         name: {text: 'Select', hidden: true, at: [600, 222]}},
       {...plate('switch/button_back_left_upper', 'L4', 405, 590, 116, 42), behind: true},
@@ -125,7 +127,7 @@ const ibex = {
 const D = 1.75;
 // The Deck is its two halves, taken off the screen: what the game gets has its own place on the page.
 const neptune = {
-  title: 'Steam Deck', view: [-16, -116, 872, 836], unit: 1.1, axis: 420,
+  title: 'Steam Deck', view: [-16, -116, 872, 836], controls: [-12, -112, 864, 618], unit: 1.1, sideways: {buttons: 1.25, pads: 1.22}, axis: 420,
   shell: pair('M362 14L215 14C120 14 72 16 34 44C10 62 5 96 5 150L9 400C10 520 12 590 48 644C90 700 150 708 320 708L362 708Q386 708 386 684L386 38Q386 14 362 14Z', 420),
   deck: pair(box(378, 361, 9, 600, 4), 420),
   dots: [{pill: [314, 672, 84, 26]}, {pill: [526, 672, 84, 26]}],
@@ -134,8 +136,8 @@ const neptune = {
       shoulder('left_trigger/edge', 'L2', 'M286 0V-88Q286 -104 270 -104H150C100 -104 64 -94 42 -70C26 -52 18 -30 14 0L60 20Z', [178, -71, 180], [62, -56]),
       shoulder('switch/left_bumper', 'L1', 'M286 40V-24Q286 -40 270 -40H130C80 -40 42 -30 18 -2C4 16 -5 44 -6 78Q-6 94 10 94L60 70Z', [172, -13, 180], [40, 12]),
       {id: 'switch/button_menu', kind: 'plate', path: box(242, 50, 124, 52, 23), key: {at: [256, 50], w: 68, middle: 242, wide: 106}, glyph: {kind: 'view', at: [206, 50]}, name: {text: 'Select', hidden: true, at: [232, 52]}},
-      {...plate('switch/button_back_left_upper', 'L4', 112, 520, 150, 50), behind: true},
-      {...plate('switch/button_back_left', 'L5', 112, 584, 150, 50), behind: true},
+      {...plate('switch/button_back_left_upper', 'L4', 90, 408, 140, 50), behind: true},
+      {...plate('switch/button_back_left', 'L5', 90, 470, 140, 50), behind: true},
     ], 420),
     ...cross([67 * D, 74 * D], 66, 23),
     ...diamond([842 - 67 * D, 74 * D], 51, 31),
@@ -144,7 +146,7 @@ const neptune = {
   pads: {left_trackpad: {at: [267, 355], size: [188, 188], angle: 0, corner: 24}, right_trackpad: {at: [573, 355], size: [188, 188], angle: 0, corner: 24}},
 };
 const dse = {
-  title: 'DualSense Edge', view: [270, 18, 1043, 806], unit: 1.18, axis: 791.5,
+  title: 'DualSense Edge', view: [270, 18, 1043, 806], controls: [296, 24, 991, 622], unit: 1.18, sideways: {buttons: 1.25, pads: 1.3}, axis: 791.5,
   shell: whole('M791 128C734 129 677 131 620 136C596 137 574 140 553 143C500 150 448 158 410 168C400 171 396 172 393 176C382 191 359 250 352 271C311 378 281 503 289 618C293 668 307 762 361 783C374 788 386 789 400 785C451 770 469 708 486 663C491 650 495 639 500 627C506 610 512 588 528 577C538 571 585 566 595 568L791 568Z', 791.5),
   deck: whole('M791 372L640 372C622 372 612 360 606 340L586 170C584 152 580 146 566 143L620 136C677 131 734 129 791 128ZM791 372L640 372C600 380 560 400 520 470C480 540 420 640 398 730C390 768 384 782 366 786C420 800 462 730 486 663C500 627 506 588 528 577C538 571 585 566 595 568L791 568Z', 791.5),
   dots: [{at: [791.5, 440], r: 20}, {pill: [563, 206, 15, 40]}, {pill: [1020, 206, 15, 40]}],

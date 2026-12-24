@@ -150,23 +150,6 @@ def slow(browser):
     print('PASS: circling a pad after a tap scrolls at full speed and at an eighth, and touches keep their times at five frames a second', flush=True)
 
 
-def phone(browser):
-    """On a phone the drawing is wider than the screen: both halves can be reached and played."""
-    browser.size(390, 844)
-    for controller in ('neptune', 'ibex'):
-        choose(browser, controller, 'default')
-        for side, control, typed in (('right', A, 'f'), ('left', 'control:dpad/dpad_north', '1')):
-            browser.click(f'[data-scroll="{side}"]')
-            browser.wait(lambda: browser.js('''const [x, y] = demoPage.at(arguments[0]), stage = demoPage.find('#stage').getBoundingClientRect();
-              return x > stage.x + 10 && x < stage.right - 10 && Boolean(document.elementFromPoint(x, y)?.closest('.controller'));''', control), f'the {side} side slides in')
-            browser.click('#reset')
-            finger(browser, 'pointerdown', control, 2)
-            finger(browser, 'pointerup', control, 2)
-            browser.wait(lambda: engine(browser, 'output', 'text') == typed, f'{control} plays on a phone')
-    browser.size(1440, 900)
-    print('PASS: both halves slide into view on a phone and play', flush=True)
-
-
 def finger(browser, kind, target, ident):
     browser.run('''const [kind, target, id] = args;
       demoPage.point(kind, demoPage.at(target), 0, {pointerId: id, pointerType: 'touch', isPrimary: id === 2});

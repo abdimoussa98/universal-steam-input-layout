@@ -4,6 +4,7 @@ import {animate, legend, mark, s, width} from './dom.js';
 import {box, chevron, padPath, spin, ways, xy} from './art.js';
 
 const titles = {left_trackpad: 'Left pad', right_trackpad: 'Right pad', center_trackpad: 'Touchpad'};
+const FINGER = 12; // how far beside a key a fingertip can land and still mean it, in pixels
 const EDGE = 1.2; // past the corners, where the pad's own outline cuts it off
 
 export class Pad {
@@ -43,6 +44,15 @@ export class Pad {
     });
     const [rx, ry] = [reach * x, reach * y], turn = `A${xy(rx, ry)} 0 1 1 `;
     mark(this.zones[4], 'd', `M${xy(-rx, 0)}${turn}${xy(rx, 0)}${turn}${xy(-rx, 0)}Z`);
+  }
+  /** The key a fingertip meant that came down here, in pixels of the screen: the nearest, unless it is on a word. */
+  near(x, y) {
+    const far = node => {
+      const box = node.checkVisibility() && node.getBoundingClientRect();
+      return box?.width ? Math.hypot(Math.max(box.x - x, 0, x - box.right), Math.max(box.y - y, 0, y - box.bottom)) : Infinity;
+    };
+    const nearest = nodes => Math.min(...nodes.map(far)), keys = this.press.chips, best = nearest(keys);
+    return best <= FINGER && nearest(this.words) > 1 ? keys.find(key => far(key) === best) : null;
   }
   /** A finger that slides one way, to show what a swipe is. */
   show(way) {

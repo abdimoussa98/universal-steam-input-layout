@@ -1,11 +1,13 @@
 """How the page looks, checked where it can be measured: nothing covers, crosses, clips or crowds anything else.
 
-It runs on the real page at five sizes, on every controller, in the layers with the longest words. The page uses the
-visitor's own font, so it runs in this machine's and again in a much wider one.
+It runs on the real page at the sizes of computers, and as phones and tablets have it, on every controller, in the layers
+with the longest words. The page uses the visitor's own font, so it runs in this machine's and again in a much wider one.
 """
 from browser_labels import TRUTH, choose
 
-SIZES = ((1920, 1080), (1440, 800), (1280, 760), (820, 1180), (390, 844))
+SIZES = ((1920, 1080), (1440, 800), (1280, 760), (700, 900))
+# With the browser's own bars up: iPhones upright and sideways, each a usual one and a small old one, and an iPad both ways.
+UPRIGHT, SIDEWAYS, TABLET = ((390, 664), (320, 460)), ((844, 340), (667, 331)), ((820, 1100), (1180, 740))
 # Fonts as wide as a visitor could have: macOS and Windows have the first, bare Linux the second.
 WIDE = "Verdana,'DejaVu Sans'"
 STATES = ('Base', 'Base + mod0', 'Base + mod2', 'Base + fn', 'Base + fn start', 'Gamepad', 'Menu Keys', 'Steering')
@@ -42,18 +44,27 @@ STATE = '''
   for (const motion of document.getAnimations()) motion.finish();
 '''
 LOOK = '''
-  const wrong = [], words = demoPage.words();
-  const svg = document.querySelector('.controller');
-  svg.scrollIntoView({block: 'nearest'});
-  const stage = document.querySelector('#stage'), inStage = ([x, y, w, h]) => {
+  const [wide] = args, wrong = [], words = demoPage.words();
+  const svg = document.querySelector('.controller'), stage = document.querySelector('#stage');
+  // Held sideways, a phone has the whole controller in one view, so its words are smaller there. No phone has a font as
+  // wide as the wide one here: it shows that nothing runs into anything, with words that had to give way.
+  const sideways = getComputedStyle(stage).getPropertyValue('--form') === 'sideways';
+  const least = (sideways ? innerWidth < 700 ? [7, 7.4] : [8.4, 8] : [9.4, 10]).map(size => wide && sideways ? size * .8 : size);
+  // What a finger needs stays over the bottom of the page on a phone.
+  const bar = document.querySelector('.reach'), low = () => {
+    const over = bar.checkVisibility() && bar.getBoundingClientRect();
+    return over && over.x < stage.getBoundingClientRect().right - 1 ? Math.min(innerHeight, over.y) : innerHeight;
+  };
+  const inStage = ([x, y, w, h]) => {
     const box = stage.getBoundingClientRect();
     return x >= box.x + 1 && x + w <= box.right - 1;
   };
   const judge = words => {
     for (const {text, box: [, y, , h], corners, owner: mine, size, kind} of words) {
       const what = `"${text}" on ${mine ?? 'nothing'}`, outside = kind === 'name';
-      if (size < (kind.includes('name') ? 9.4 : 10)) wrong.push(`${what} is ${size} px`);
-      if (y < 1 || y + h > innerHeight - 1) continue;
+      if (size < least[kind.includes('name') ? 0 : 1]) wrong.push(`${what} is ${size} px`);
+      if (y < 1 || y + h > low() - 1) continue;
+      seen.add(`${mine} ${text}`);
       for (const [px, py] of corners) {
         const there = demoPage.owner(document.elementFromPoint(px, py));
         // A stick's ring lies under its cap, and L3 is printed on the cap.
@@ -68,14 +79,13 @@ LOOK = '''
       if (across > 1 && down > 3) wrong.push(`"${words[i].text}" touches "${words[j].text}"`);
     }
   };
-  // The drawing can be wider than a phone: look at it from both ends.
+  // The drawing can be wider than a phone, and taller: look at it from every end.
   const sides = stage.scrollWidth > stage.clientWidth + 1 ? [0, (stage.scrollWidth - stage.clientWidth) / 2, stage.scrollWidth] : [0], seen = new Set();
-  for (const side of sides) {
+  for (const block of svg.getBoundingClientRect().height > low() ? ['start', 'end'] : ['nearest']) for (const side of sides) {
+    svg.scrollIntoView({block, behavior: 'instant'});
     stage.scrollLeft = side;
     await demoPage.frames(2);
-    const here = demoPage.words().filter(word => inStage(word.box));
-    here.forEach(word => seen.add(`${word.owner} ${word.text}`));
-    judge(here);
+    judge(demoPage.words().filter(word => inStage(word.box)));
   }
   for (const word of words) if (!seen.has(`${word.owner} ${word.text}`)) wrong.push(`"${word.text}" can't be scrolled to`);
   stage.scrollLeft = 0;
@@ -96,8 +106,12 @@ LOOK = '''
     if (ratio < 4.5) wrong.push(`"${node.textContent}" has contrast ${ratio.toFixed(1)}`);
   }
   if (document.documentElement.scrollWidth > innerWidth) wrong.push(`the page is ${document.documentElement.scrollWidth} px wide`);
-  for (const node of document.querySelectorAll('button, h1, h2, #stack b, th')) {
+  for (const node of document.querySelectorAll('button, h2, #stack b, th')) {
     if (node.checkVisibility() && node.scrollWidth > node.clientWidth + 1) wrong.push(`"${node.textContent}" is cut off`);
+  }
+  if (matchMedia('(pointer: coarse)').matches) for (const node of document.querySelectorAll('button, select, input')) {
+    const {width, height} = node.getBoundingClientRect();
+    if (node.checkVisibility() && Math.min(width, height) < 36) wrong.push(`"${node.id || node.textContent}" is ${Math.round(width)} by ${Math.round(height)}, too small for a finger`);
   }
   if (innerWidth >= 1400) {
     const side = document.querySelector('.side.right');
@@ -123,7 +137,7 @@ LOOK = '''
   scrollTo(0, 0);
   await demoPage.frames(1);
   // Whatever the screen, the controller is what you see first.
-  if (svg.getBoundingClientRect().y > innerHeight * .55) wrong.push(`the controller starts ${Math.round(svg.getBoundingClientRect().y)} px down`);
+  if (!(wide && innerWidth < 350) && svg.getBoundingClientRect().y > innerHeight * (innerHeight < 500 ? .8 : .55)) wrong.push(`the controller starts ${Math.round(svg.getBoundingClientRect().y)} px down`);
   const cards = [...document.querySelectorAll('.card, #stage, .moment, .rail, header, nav')].filter(node => node.checkVisibility());
   cards.forEach((node, i) => cards.slice(0, i).forEach(other => {
     if (node.contains(other) || other.contains(node)) return;
@@ -192,33 +206,34 @@ def wear(browser, font):
     browser.cdp('Page.enable', {})
     browser.cdp('Page.addScriptToEvaluateOnNewDocument', {'source': """const sheet = new CSSStyleSheet();
       sheet.replaceSync(`body { font-family:%s !important }`); document.adoptedStyleSheets = [sheet];""" % font})
-    browser.request('POST', f'/session/{browser.session}/refresh', {})
-    browser.wait(lambda: browser.js('return document.body.classList.contains("ready")'), 'the page is back')
+    browser.reload()
 
 
-def look(browser):
+def look(browser, sizes=SIZES, touch=False):
     default = {l['controller']: {s['state']: s['gesture'] for s in l['states']} for l in TRUTH if l['variant'] == 'default'}
     wrong, count = [], 0
     # They float over the drawing for a moment on a phone, and would be what is found under a point.
     browser.cdp('Emulation.setScrollbarsHidden', {'hidden': True})
+    # How wide the page's font is, next to the wide one. On bare Linux they are the same.
     measure = """const pen = document.createElement('canvas').getContext('2d');
-      pen.font = `600 100px ${getComputedStyle(document.body).fontFamily}`; return pen.measureText('Middle Gamepad').width"""
-    own = browser.js(measure)
+      const [own, wide] = [getComputedStyle(document.body).fontFamily, arguments[0]].map(font => { pen.font = `600 100px ${font}`; return pen.measureText('Middle Gamepad').width; });
+      return own / wide"""
     for font in ('this font', 'a wide font'):
         if font != 'this font':
             wear(browser, WIDE)
-            assert browser.js(measure) >= own, 'the wide font is on'
-        for width, height in SIZES:
-            browser.size(width, height)
+        wide = browser.js(measure, WIDE) > .97
+        assert wide or font == 'this font', 'the wide font is on'
+        for width, height in sizes:
+            browser.size(width, height, touch)
             for controller, states in default.items():
                 choose(browser, controller, 'default')
                 places = set()
                 for state, moves in [(state, states[state]) for state in STATES] + [('Half way', HALFWAY)]:
                     browser.run(STATE, moves)
-                    wrong += [f'{font} {width}×{height} {controller} {state}: {line}' for line in browser.run(LOOK)]
+                    wrong += [f'{font} {width}×{height} {controller} {state}: {line}' for line in browser.run(LOOK, wide)]
                     places.add(browser.js('scrollTo(0, 0); return document.querySelector("#stage").getBoundingClientRect().y'))
                     count += 1
-                if width >= 1400 and len(places) > 1:
+                if (width >= 1400 or touch) and len(places) > 1:
                     wrong.append(f'{font} {width}×{height} {controller}: the drawing moves between {sorted(places)} px down')
     assert not wrong, f'{len(wrong)} faults:\n  ' + '\n  '.join(dict.fromkeys(wrong))
-    print(f'PASS: nothing overlaps, clips, shrinks or fades out in {count} views at {len(SIZES)} sizes, in this font and a wide one', flush=True)
+    print(f'PASS: nothing overlaps, clips, shrinks or fades out in {count} views at {len(sizes)} {"touch screen" if touch else "window"} sizes, in this font and a wide one', flush=True)

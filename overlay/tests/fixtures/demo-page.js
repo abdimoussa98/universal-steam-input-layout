@@ -58,6 +58,13 @@
     const next = left => requestAnimationFrame(() => left > 1 ? next(left - 1) : done());
     next(n);
   });
+  /** Wait until something that glides has come to rest. */
+  const settled = async node => {
+    for (let at = NaN, rest = 0; rest < 4; await frames(1)) {
+      rest = node.scrollLeft === at ? rest + 1 : 0;
+      at = node.scrollLeft;
+    }
+  };
   const buttons = {0: 1, 2: 2};
   /** One pointer event at a point, given to whatever is on top there. */
   const point = (type, [x, y], button = 0, more = {}) => {
@@ -95,7 +102,7 @@
       if (!control) continue;
       const held = find(`control:${control}`).hasAttribute('data-held');
       if (held === down) throw new Error(`${control} is ${held ? 'already' : 'not'} held`);
-      find(`control:${control}`).scrollIntoView({block: 'nearest', inline: 'nearest'});
+      find(`control:${control}`).scrollIntoView({block: 'nearest', inline: 'center'});
       point('pointerdown', at(`control:${control}`), 2);
     }
   };
@@ -110,5 +117,5 @@
     slider.dispatchEvent(new Event('input', {bubbles: true}));
   };
   const engine = () => JSON.parse(keybindApp.diagnostic_snapshot());
-  window.demoPage = {find, at, owner, face, words, frames, point, press, swipe, gesture, settle, speed, engine};
+  window.demoPage = {find, at, owner, face, words, frames, point, press, swipe, gesture, settle, settled, speed, engine};
 })();

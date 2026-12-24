@@ -1,5 +1,5 @@
 // The left side and the strip over the controller: the layers that are on, what is timed, and what happened.
-import {animate, h, mark, put} from './dom.js';
+import {animate, h, mark, put, touch} from './dom.js';
 
 const seconds = ms => ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.ceil(ms)} ms`;
 /** One row per item, reused by its key so that a layer that stays doesn't flicker. */
@@ -34,7 +34,8 @@ export class Panels {
     this.rail = find('rail');
     this.headline = find('rail-title');
     this.log = find('log');
-    this.idle = 'Click a control; right-click keeps it held. Drag a stick or the body. Swipe a pad, or click its keys.';
+    this.idle = touch.matches ? 'Tap or hold a control. Drag a stick. Swipe or tap a pad.'
+      : 'Click a control; right-click keeps it held. Drag a stick or the body. Swipe a pad, or click its keys.';
   }
   update(view) {
     rows(this.stack, view.stack, layer => layer.title,

@@ -192,7 +192,7 @@ fn cors_headers(response: &mut Response<Cursor<Vec<u8>>>, origin: &str, prefligh
 }
 
 /// The page's own modules, all beside index.html.
-pub(super) const SCRIPTS: [&str; 15] = [
+pub(super) const SCRIPTS: [&str; 16] = [
     "start.js",
     "app.js",
     "art.js",
@@ -205,6 +205,7 @@ pub(super) const SCRIPTS: [&str; 15] = [
     "pad.js",
     "paint.js",
     "panels.js",
+    "sides.js",
     "sound.js",
     "tilt.js",
     "steam-hid.js",

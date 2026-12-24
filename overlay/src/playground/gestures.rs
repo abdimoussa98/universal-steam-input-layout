@@ -231,6 +231,12 @@ pub(super) fn tap(engine: &Engine, hands: &Hands, source: &str, position: [f64; 
         .act(Move::Lift(source.into(), AUTO.into()));
     plan
 }
+/// The same for a button.
+pub(super) fn click(engine: &Engine, hands: &Hands, control: &str) -> Plan {
+    let mut plan = Plan::new(engine, hands);
+    plan.hold(control, AUTO).wait(60).let_go(control, AUTO);
+    plan
+}
 /// How a hand brings a layer up, in the names printed on the controller.
 pub(super) fn how(layout: &Layout, mode: &str, goal: &str) -> String {
     let (l, r) = if layout.variant == "alternative" {

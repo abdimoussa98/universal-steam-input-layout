@@ -8,6 +8,7 @@ from demo_browser_client import Browser
 import browser_labels
 import browser_look
 import browser_page as page
+import browser_phone
 
 
 def policy(browser):
@@ -51,12 +52,16 @@ def each(*checks):
 
 PARTS = {
     'policy': policy,
-    'page': each(page.layouts, page.speed, page.timing, page.clock, page.slow, page.hands, page.lookup, page.downloads, page.phone),
+    'page': each(page.layouts, page.speed, page.timing, page.clock, page.slow, page.hands, page.lookup, page.downloads),
     'layers': each(page.layers, page.tilt),
     'pads': page.pads,
     'truth': browser_labels.truth,
     'presses': browser_labels.presses,
     'look': each(browser_look.anatomy, browser_look.look),
+    'upright': lambda browser: browser_look.look(browser, browser_look.UPRIGHT, touch=True),
+    'sideways': lambda browser: browser_look.look(browser, browser_look.SIDEWAYS, touch=True),
+    'tablet': lambda browser: browser_look.look(browser, browser_look.TABLET, touch=True),
+    'touch': browser_phone.touch,
     'hid': page.hardware,
 }
 

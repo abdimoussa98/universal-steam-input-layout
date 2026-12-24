@@ -133,6 +133,9 @@ impl WebHandle {
     pub fn tap(&self, source: &str, x: f64, y: f64) {
         self.now().tap(source, [x, y]);
     }
+    pub fn click(&self, control: &str) {
+        self.now().click(control);
+    }
     pub fn flick(&self, source: &str, way: usize) {
         self.now().flick(source, way);
     }

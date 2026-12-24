@@ -12,6 +12,7 @@
 * { box-sizing:border-box }
 [hidden] { display:none !important }
 html,body { margin:0; min-height:100%; height:100% }
+html { -webkit-text-size-adjust:100%; -webkit-tap-highlight-color:transparent; touch-action:manipulation }
 body { display:flex; flex-direction:column; background:var(--bg); color:var(--text); font:13px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Noto Sans',Arial,sans-serif; -webkit-font-smoothing:antialiased }
 body:not(.ready) > :is(header,nav,main) { visibility:hidden }
 h1,h2,p,ul,ol { margin:0; padding:0; list-style:none }
@@ -20,11 +21,19 @@ h2 { font-size:12px; font-weight:600; color:var(--text); margin-bottom:8px; disp
 h2 b { font-weight:650 }
 h2 span,.quiet { color:var(--muted); font-weight:450; font-size:12px }
 button,select { font:inherit; color:var(--text); background:#1a1d25; border:1px solid #2b303c; border-radius:8px; padding:5px 11px; cursor:pointer; white-space:nowrap }
-button:hover:not(:disabled) { background:#242936 }
 button:disabled { opacity:.42; cursor:default }
+/* A finger leaves a hover behind when it lifts, which would look like a button still held. */
+@media (hover:hover) {
+  button:hover:not(:disabled),#downloads :is(button,a):hover { background:#242936 }
+  button.main:hover:not(:disabled) { background:#fff }
+  .key:hover path { fill:#282e3b }
+  .control:hover > .face { fill:#303745 }
+  .stick:hover .well { fill:#14171e }
+  .surface:hover .face { fill:#161a21 }
+  .chip:hover path { fill:#363d4c }
+}
 button[aria-pressed=true] { background:#e9ecf2; border-color:#e9ecf2; color:#0e1014 }
 button.main { background:#e9ecf2; border-color:#e9ecf2; color:#0e1014; font-weight:600 }
-button.main:hover { background:#fff }
 :focus-visible { outline:2px solid #8fc1ff; outline-offset:2px }
 .gap { flex:1 }
 .top { display:flex; align-items:center; gap:10px; padding:10px 18px; border-bottom:1px solid var(--line) }
@@ -41,9 +50,10 @@ button.main:hover { background:#fff }
 .time { display:flex; gap:6px; align-items:center }
 .speed { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px }
 #speed-now { min-width:42px; font-size:12px; font-weight:600; font-variant-numeric:tabular-nums }
-#speed { appearance:none; width:134px; height:22px; margin:0; background:radial-gradient(circle,#5a6478 1.6px,transparent 2.1px) -3px 0 / 20px 100%,linear-gradient(#2b313e,#2b313e) center / 100% 3px no-repeat; cursor:pointer; border-radius:8px }
-#speed::-webkit-slider-thumb { appearance:none; width:14px; height:14px; border-radius:50%; background:#e9ecf2; border:0; box-shadow:0 0 0 3px #0b0c0f }
-#speed::-moz-range-thumb { width:14px; height:14px; border-radius:50%; background:#e9ecf2; border:0; box-shadow:0 0 0 3px #0b0c0f }
+/* A dot for each of the seven speeds, where the middle of the thumb stops. */
+#speed { --thumb:14px; appearance:none; width:134px; height:22px; margin:0; background:radial-gradient(circle,#5a6478 1.6px,transparent 2.1px) calc(.6*var(--thumb) - 10%) 0 / calc((100% - var(--thumb))/6) 100%,linear-gradient(#2b313e,#2b313e) center / 100% 3px no-repeat; cursor:pointer; border-radius:8px }
+#speed::-webkit-slider-thumb { appearance:none; width:var(--thumb); height:var(--thumb); border-radius:50%; background:#e9ecf2; border:0; box-shadow:0 0 0 3px #0b0c0f }
+#speed::-moz-range-thumb { width:var(--thumb); height:var(--thumb); border-radius:50%; background:#e9ecf2; border:0; box-shadow:0 0 0 3px #0b0c0f }
 main { flex:1 0 auto; min-height:680px; height:0; display:grid; grid-template:minmax(0,1fr) / 240px minmax(0,1fr) 392px; gap:16px; padding:12px 18px 14px }
 .side { display:flex; flex-direction:column; gap:10px; min-height:0; overflow:auto }
 .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px 12px 11px; min-width:0 }
@@ -97,10 +107,12 @@ progress::-moz-progress-bar { background:var(--tone) }
 .rail li span { color:#bcc4d2 }
 #input-status[data-error] { color:#ff9a9a }
 #trouble:not(:empty) { color:#ff9a9a; text-align:center }
-#stage { flex:1; min-height:0; display:grid; grid-template:minmax(0,1fr) / minmax(0,1fr); place-items:center }
+#stage { --form:whole; flex:1; min-height:0; display:grid; grid-template:minmax(0,1fr) / minmax(0,1fr); place-items:center }
 .body { position:relative; width:100%; height:100%; max-height:860px }
-.controller { width:100%; height:100%; display:block; user-select:none; -webkit-user-select:none }
-.slide { display:none; justify-content:space-between; padding:8px 0 }
+.controller { width:100%; height:100%; display:block; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none }
+.reach { display:none; justify-content:center; gap:10px; padding:8px 0 }
+#sides { display:none; flex:1 }
+#sides button { flex:1 }
 .lookup { height:262px; flex:none; overflow:auto }
 .lookup table { width:100%; border-collapse:collapse; line-height:1.32 }
 .lookup th { width:1%; text-align:left; font-weight:550; padding:1px 12px 1px 0; white-space:nowrap; vertical-align:top }
@@ -113,7 +125,6 @@ progress::-moz-progress-bar { background:var(--tone) }
 .key path { fill:#1b1f28; stroke:#2c323f }
 .key text { fill:var(--tone); text-anchor:middle; dominant-baseline:central; font-weight:600 }
 .key[data-none] text { fill:#6b7488 }
-.key:hover path { fill:#282e3b }
 .key[data-down] path,.key[data-sent] path { fill:var(--tone); stroke:var(--tone) }
 .key[data-down] text,.key[data-sent] text { fill:#0e1014 }
 .xbox { display:block; width:100%; height:156px }
@@ -123,14 +134,14 @@ progress::-moz-progress-bar { background:var(--tone) }
 .xbox [data-down] text { fill:#0e1014 }
 .xbox .tip { fill:#e9ecf2 }
 .mouse .body { fill:#14171e; stroke:#2c323f }
-.pair { display:grid; grid-template-columns:132px 1fr; gap:10px }
+.pair { display:grid; grid-template-columns:132px minmax(0,1fr); gap:10px }
 #pointer { cursor:grab; touch-action:none; border-radius:8px }
 #pointer:active { cursor:grabbing }
 #pointer svg { display:block; width:100%; background:#0e1015; border-radius:8px }
 #gyro-state { margin-left:auto }
 #gyro-state[data-on] { color:#5ad3e2 }
 #gyro-text { color:#bcc4d2; font-size:12px; margin-top:7px }
-#gyro-thumb { font-size:12px; padding:4px 9px; margin-top:7px; width:100% }
+#gyro-thumb { white-space:normal; font-size:12px; padding:4px 9px; margin-top:7px; width:100% }
 .trail { fill:none; stroke:#5d6b86; stroke-width:1.6; stroke-linejoin:round }
 .pointer { fill:#fff }
 .gate { fill:none; stroke:#3b5a68; stroke-width:1.4 }
@@ -150,7 +161,6 @@ progress::-moz-progress-bar { background:var(--tone) }
 .control .hold { fill:var(--tone) }
 .control[data-empty] .face { fill:#171a21 }
 .control:not([data-tone=base],[data-tone=other]) > .face { stroke:var(--tone); stroke-opacity:.55 }
-.control:hover > .face { fill:#303745 }
 .behind .face { stroke-dasharray:5 4; fill:#171a21 }
 .control[data-held] > .face { fill:var(--tone); stroke:var(--tone); stroke-opacity:1; stroke-dasharray:none }
 .control[data-held] > :is(.legend,.name) { fill:#0d0f13; opacity:1 }
@@ -160,7 +170,6 @@ progress::-moz-progress-bar { background:var(--tone) }
 .timer[stroke-dasharray^="0 "],.timer:not([data-tone]) { visibility:hidden }
 .glyph { fill:none; stroke:#aab3c4; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; pointer-events:none }
 .well { fill:#0d0f14; stroke:#3c4454; stroke-width:1.4 }
-.stick:hover .well { fill:#14171e }
 .threshold { fill:none; stroke:#59647b; stroke-dasharray:2 4; opacity:0 }
 .stick[data-leaning] .threshold { opacity:1 }
 .stick[data-touched] .well { stroke:#c4cbd8 }
@@ -171,7 +180,6 @@ progress::-moz-progress-bar { background:var(--tone) }
 .stick[data-leaning] .thumb,.surface[data-held] .thumb { opacity:.95 }
 .way[data-on] { fill:#fff; stroke:#fff; stroke-width:.6 }
 .surface .face { fill:#11141a; stroke:#3c4454; stroke-width:1.4 }
-.surface:hover .face { fill:#161a21 }
 .surface[data-held] > .face { stroke:#e9ecf2; stroke-width:2.2 }
 .surface[data-held] .chevron { stroke:#c4cbd8 }
 .way[data-hint] { fill:#8089a0 }
@@ -183,7 +191,6 @@ progress::-moz-progress-bar { background:var(--tone) }
 .press { outline:none }
 .chip path { fill:#262b36; stroke:#4b5468; stroke-width:1.3 }
 .press:not([data-tone=base]) .chip path { stroke:var(--tone); stroke-opacity:.55 }
-.chip:hover path { fill:#363d4c }
 .chip:active path { fill:#4b5468 }
 .chip[data-on] path { fill:var(--tone); stroke:var(--tone); stroke-opacity:1 }
 .chip[data-on] .way { fill:#0d0f13 }
@@ -216,21 +223,87 @@ progress::-moz-progress-bar { background:var(--tone) }
   .right { grid-area:auto }
   .top { flex-wrap:wrap }
   .body { max-width:900px }
-  .controller { max-height:none }
+  .controller { max-height:max(560px,calc(100dvh - 96px)) }
 }
-@media (max-width:760px) {
-  .top,.strip,main { padding-left:14px; padding-right:14px }
-  .top h1 { width:100% }
-  main { grid-template:auto / minmax(0,1fr); gap:12px }
-  .centre { grid-area:auto; order:-1 }
-  .gap { display:none }
-  #chips { flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; margin-right:-14px }
+/* A tablet on its side: the grips make way, so that everything a hand presses fits under the strip. */
+@media (max-width:1180px) and (max-height:900px) and (orientation:landscape) {
+  #stage { --form:controls }
+  .controller { max-height:max(480px,calc(100dvh - 300px)) }
+}
+/* Fingers: bigger buttons, and one to keep a control held. */
+@media (pointer:coarse) {
+  button,select { min-height:40px }
+  select { font-size:16px }
+  .pick button { min-height:36px }
+  #recipes { gap:6px }
+  #recipes button { padding:4px 11px }
+  #speed { --thumb:24px; height:40px }
+  .reach { display:flex }
+}
+/* A phone, either way up, or a window as small. */
+@media (max-width:760px),(max-height:520px) and (max-width:1180px) and (orientation:landscape) {
+  :root { --left:max(14px,env(safe-area-inset-left)); --right:max(14px,env(safe-area-inset-right)) }
+  html { scroll-padding:8px 0 64px }
+  .top,.strip,main { padding-left:var(--left); padding-right:var(--right) }
+  .top h1 { overflow:hidden; text-overflow:ellipsis }
+  .top { gap:8px; padding-top:max(8px,env(safe-area-inset-top)); padding-bottom:8px }
+  .top h1 { flex:1; margin:0 }
+  .top > * { order:3 }
+  .top > :is(h1,#version) { order:1 }
+  .top > #controllers { order:2; width:100% }
+  .top > #variants { flex:1 }
+  .top > .gap { display:none }
+  .pick button { flex:1; padding:3px 6px; white-space:normal; line-height:1.15 }
+  .strip { padding-top:8px }
+  #chips { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin-left:calc(-1*var(--left)); margin-right:calc(-1*var(--right)); padding:0 var(--right) 2px var(--left) }
   #chips button { flex:none }
-  #stage { display:block; justify-items:start; overflow-x:auto; margin:0 -14px; overscroll-behavior-x:contain }
-  .body { width:860px; max-width:none }
-  .slide { display:flex }
-  .moment,.time { flex-wrap:wrap }
-  button { min-height:34px }
+  main { grid-template:auto / minmax(0,1fr); gap:10px; padding-top:10px }
+  .side { display:contents }
+  .side > * { order:2 }
+  .side > [aria-labelledby=recipes-title] { order:1 }
+  .side > :is([aria-labelledby=stack-title],[aria-labelledby=timers-title],.fill) { order:3 }
+  .lookup { height:auto; min-height:230px }
+  .centre { grid-area:auto; position:static }
+  .moment { display:contents }
+  .moment h2 { order:-2; margin-bottom:6px }
+  .rail { order:-1; min-height:78px }
+  .time { order:1; flex-wrap:wrap }
+  .time button { flex:1 1 70px; padding:5px }
+  .speed { flex:1 1 calc(100% - 50px) }
+  #speed { flex:1; width:0 }
+  #speed-now { text-align:right }
+  .reach { display:flex; position:sticky; bottom:0; z-index:1; margin:0 calc(-1*var(--right)) 0 calc(-1*var(--left)); padding:8px var(--right) max(8px,env(safe-area-inset-bottom)) var(--left); background:var(--bg); border-top:1px solid var(--line) }
+}
+@media (max-width:350px) {
+  .rail { min-height:92px }
+  .top { gap:6px; font-size:12px }
+  .top > button { padding:5px 8px }
+}
+/* Upright, one side of the controller fills the screen and the other is a swipe away. What to press next stays in reach. */
+@media (max-width:640px) and (orientation:portrait) {
+  #stage { --form:controls; display:block; place-items:start; overflow-x:auto; margin:0 calc(-1*var(--right)) 0 calc(-1*var(--left)); scroll-snap-type:x mandatory; overscroll-behavior-x:contain; scrollbar-width:none }
+  .body { width:200%; max-width:none; display:flex }
+  .stop { position:absolute; inset:0 50% 0 0; scroll-snap-align:none start; pointer-events:none }
+  .stop.middle { inset:0 25% }
+  .stop.right { inset:0 0 0 50% }
+  .controller { max-height:max(460px,calc(100dvh - 180px)) }
+  #sides { display:flex }
+}
+/* Sideways, all of the controller stays in view, and the page scrolls beside it. */
+@media (max-height:520px) and (max-width:1180px) and (orientation:landscape) {
+  :root { --beside:max(200px,calc(100vw - 142dvh)); --left:12px }
+  :root:has([data-controller=dse]#stage) { --beside:max(200px,calc(100vw - 160dvh)) }
+  body { padding-left:calc(100vw - var(--beside)); height:auto }
+  .top { font-size:12px }
+  .top > h1 { position:absolute; clip-path:inset(50%) }
+  .top > #version { display:none }
+  .top > button { flex:1 }
+  .pick { flex-wrap:wrap }
+  #stage { --form:sideways; position:fixed; inset:0 auto 0 0; width:calc(100vw - var(--beside)); padding-left:env(safe-area-inset-left) }
+  .body,.controller { height:100%; max-height:none }
+  .pair { grid-template-columns:minmax(0,1fr) }
+  #keyboard { overflow-x:auto }
+  .keyboard { min-width:400px }
 }
 #status { position:fixed; top:35%; left:10%; right:10%; text-align:center; white-space:pre-wrap; font-size:15px }
 #downloads { box-sizing:border-box; width:min(680px,calc(100% - 24px)); max-height:calc(100% - 32px); overflow:auto; padding:28px; border:1px solid #343c45; border-radius:18px; background:#181c21; color:#e6e9ef; box-shadow:0 24px 80px #0008 }
@@ -241,7 +314,6 @@ progress::-moz-progress-bar { background:var(--tone) }
 #downloads p { font-size:13px; line-height:1.6; color:#a8b1bd; margin:14px 0 }
 #downloads button,#downloads select,#downloads a { box-sizing:border-box; font:inherit; font-size:13px; border:1px solid #3c4651; border-radius:8px; color:#e6e9ef; background:#20262d; padding:9px 12px }
 #downloads button,#downloads a { cursor:pointer }
-#downloads button:hover,#downloads a:hover { background:#2b353e }
 #downloads :focus-visible { outline:2px solid #83d3c0; outline-offset:3px }
 #downloads button:disabled { opacity:.5; cursor:wait }
 #downloads #save-layouts { background:#29463f; border-color:#65ad9c; color:#b4eddf; margin:4px 0 16px }

@@ -21,6 +21,10 @@ visible behavior when reorganizing code. Keep unrelated layout files untouched.
   and pointer helpers in `dom.js`, one class for each thing drawn. A new file goes in
   `SCRIPTS` in both `release_manifest.py` and `platform/server/request.rs`.
 - All three controllers share one page and one drawing code; only `art.js` differs.
+- `style.css` picks how the drawing is laid out for a window, in the custom property
+  `--form` (`whole`, `controls` without the grips, `sideways` with larger words), and
+  `sides.js` follows it. Scripts don't measure the window. Hover rules stay inside
+  `@media (hover:hover)`: after a tap they would stick.
 - Preserve the existing public API during refactors. Do not add blanket lint
   allowances or raise thresholds to pass. A necessary compatibility exception
   must use a narrowly scoped `#[expect(..., reason = "...")]`. The existing
@@ -46,6 +50,7 @@ run `wasm-pack test --headless --chrome overlay --no-default-features`, then
 `python3 overlay/scripts/browser_smoke.py --bundle overlay/dist --webhid`.
 The library's tests share 20 seconds in the browser, on a machine half as fast as
 yours: keep a broad search native only, with a plain `#[test]`.
+A new control or word must pass the suite's phone parts too: `upright`, `sideways`, `tablet` and `touch`.
 Companion tests and browser checks need loopback networking. Browser checks need
 matching Chrome/ChromeDriver; the smoke script accepts explicit executable paths.
 

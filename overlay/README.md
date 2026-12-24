@@ -17,7 +17,7 @@ sends keys or mouse events to other applications.
 - **The bar over the controller** shows a press as it runs: how long until a tap
   becomes a hold, the window for a second tap, and what each way on would do.
 - **Left**: the layers on now, top first; the timers that are running; gestures to
-  watch; and what happened, one row for each press with all it brought about.
+  watch; and what happened, one row for each press.
 - **Right**: the control you point at, on every layer; the keyboard, mouse, pointer
   and Xbox pad that the game sees. Click a key for the ways to press it.
 
@@ -32,13 +32,16 @@ Start it with `python3 overlay/scripts/serve_web.py --open` (see
 | To | Mouse or finger | Keyboard, on the control in focus |
 |---|---|---|
 | Press | Click, or hold | Space or Enter |
-| Keep a button held | Right-click; again lets go | Shift + Space |
+| Keep a button held | Right-click, or **Keep held** and then the button; again lets go | Shift + Space |
 | Lean a stick | Drag it; right-click leaves it there | Arrows |
 | Touch a pad, swipe it | Drag on it, or swipe over it with two fingers on a laptop | Arrows |
 | Press a pad | Click one of its keys, or right-click where the thumb would be | Arrows, Space |
 | Tilt the controller | Drag its body, or the pointer's box | Arrows in the pointer's box |
 
-- On a touch screen several fingers play at once, so chords need no latching.
+- **On a phone** held upright, one side of the controller fills the screen: swipe the
+  body, or use the buttons at the bottom, for the other. Keep held lets one hand hold
+  a button on one side and press on the other. Turned sideways, the whole controller
+  stays in view beside the page, and several fingers play at once.
 - **Tap a modifier** and watch the bar: the window for a double tap runs down
   while you can still use it. The page starts at an eighth of full speed, which
   slows the layout and its timers together; the slider's right end is full speed.
@@ -102,10 +105,9 @@ python3 overlay/scripts/serve_web.py --open   # run it here, under the container
 ```
 
 Full Git history/tags and the existing Rust/WASM toolchain are required. Unknown
-commands, modes, activators and setting names fail compilation. Source JSON/VDF
-files are never edited by the compiler. The web build compiles the same releases
-it bundles for downloads. The download dialog can offer a newer release, and
-explicitly distinguishes it from the demo's version.
+commands, modes, activators and setting names fail compilation. The web build compiles
+the same releases it bundles for downloads. The download dialog can offer a newer
+release, and says so.
 
 Run the checks in [AGENTS.md](AGENTS.md), including the packaged browser suite:
 
@@ -122,16 +124,17 @@ any blocked request. Its parts run in parallel browsers (`--part`, `--jobs`):
 |---|---|
 | `truth` | Every word on the drawing, in every state of every layout. Faults planted on the page must be reported. |
 | `presses`, `pads` | A click on each word in the main layers, or a swipe for those on a pad, sends what the word says; a tap is no swipe |
-| `look` | Controls stand where they do on the real controllers; nothing overlaps, clips, is too small or too faint, at five sizes and in a wide font too |
-| `page`, `layers` | Mouse, fingers, keys, speed, timing, pause and replay, lookup, downloads, every layer and gesture, tilting |
+| `look` | Controls stand where they do on the real controllers; nothing overlaps, clips, is too small or too faint, at four window sizes and in a wide font too |
+| `upright`, `sideways`, `tablet` | The same on small and large phones and tablets, where every control is also big enough for a finger |
+| `touch` | Real touches: both sides, thumbs, a kept button, two at once, turning the phone; the drawing never moves under a finger |
+| `page`, `layers` | Mouse, keys, speed, timing, pause and replay, lookup, downloads, every layer and gesture, tilting |
 | `policy`, `hid` | What the page may not do; a controller over WebHID with made-up reports |
 
 Gestures run on a clock the suite moves, so a slow machine can't turn a tap into
 a hold. A Rust test also checks inheritance against the Python layout audit for
 every declared layer; `python3 overlay/scripts/demo_inheritance.py` makes its fixture.
-Use `--driver` and `--browser-binary`
-to select matching local executables. Deployment remains at the existing URL;
-see [deploy/README.md](deploy/README.md).
+Use `--driver` and `--browser-binary` to select matching local executables.
+To host the page, and what keeps the server safe: [deploy/README.md](deploy/README.md).
 
 ## Desktop overlay deprecation
 

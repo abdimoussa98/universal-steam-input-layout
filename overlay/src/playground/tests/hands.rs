@@ -205,6 +205,15 @@ fn pressing_and_swiping_a_pad_does_what_its_labels_say() {
 }
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[test]
+fn a_short_press_types_once_and_lets_go() {
+    let mut table = Table::on(0);
+    let mark = table.mark();
+    table.play.click("joystick/click");
+    assert_eq!(table.finish().typed(mark), ["Q"]);
+    assert!(table.play.session.engine.held.is_empty());
+}
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[test]
 fn a_control_is_let_go_by_its_last_hand() {
     let mut table = Table::on(0);
     table.play.hold(A, "mouse");
