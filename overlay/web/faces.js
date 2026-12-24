@@ -1,11 +1,11 @@
 // Another drawing of a trackpad, to try out: `Pad` is the one it would take the place of. It has two faces, one for pressing
 // the pad and one for touching it, and each has the whole pad to itself. The one that is up is the one the pointer is for,
 // or the one a thumb is using, as when a gesture plays or a real controller is held.
-import {box, chevron, padPath, ways, xy} from './art.js';
+import {box, padPath, ways, xy} from './art.js';
 import {mark, s, width} from './dom.js';
 import {Pad} from './pad.js';
 
-const [WORD, SIGN, SAYS, THUMB] = [16, 22, 19, 17]; // letters: a key's, where SIGN is one that has only one, and a thumb's
+const [WORD, SIGN, SAYS, THUMB, NOTE] = [16, 22, 19, 17, 13]; // letters: a key's, where SIGN is one that has only one, and a thumb's
 const RIM = 3; // how much of the pad shows round its keys, as round a stick's
 const HUB = 0.37; // how much of the way out the middle key goes
 const LINGER = 700; // how long a face that was used stays up, in milliseconds
@@ -20,8 +20,10 @@ export class FacePad extends Pad {
     this.node.firstChild.after(s('clipPath', {id: `keys-${source}`}, s('path', {d: inside})));
     // A word fades in when it changes. The face it is on is what comes and goes.
     const says = s('g', {class: 'says'});
-    this.signs[0].before(says);
-    says.append(...this.signs, this.note.node, ...this.words);
+    this.track.before(says);
+    this.disc = s('circle', {class: 'disc'});
+    this.signs.forEach(sign => sign.remove());
+    says.append(this.disc, this.note.node, ...this.words);
     for (const {cap} of this.keys) mark(cap, 'clip-path', `url(#keys-${source})`);
   }
   write({touch, swipe, circle, keys}) {
@@ -56,21 +58,39 @@ export class FacePad extends Pad {
     mark(node, 'data-empty', !key);
     mark(node, 'data-hub', false);
   }
-  /** Where a swipe goes, with an arrow at the edge, or in the middle what a thumb does. */
+  /** A disc in the middle where the thumb rests, which says what that does, and round it where a swipe goes. */
   thumbs(swipe, touch, circle) {
-    const {size, wide: x, half: [, y]} = this, swipes = swipe.some(Boolean), rest = touch || (swipes ? '' : 'nothing');
-    this.frame(2, circle ? 'Scroll' : '', false, circle, 20);
+    const {size, wide: x, half: [, y]} = this, swipes = swipe.some(Boolean), up = circle ? size(12) : 0;
+    const rest = touch || (swipes ? 'swipe' : 'nothing'), r = touch ? Math.min(size(41), y - up - size(6)) : size(28), side = x - r - size(17);
+    mark(this.disc, 'r', r);
+    mark(this.disc, 'cy', -up);
+    this.up = up;
     ways.forEach(([dx, dy], i) => {
-      if (circle && i === 2) return;
-      const long = Math.min(x * 0.56, width(swipe[i], size(THUMB), 600)), edge = [x - size(13), y - size(13)];
-      this.says[i](swipe[i], x * 0.56, size(THUMB));
-      mark(this.words[i], 'transform', `translate(${xy(dx * (edge[0] - size(11) - long / 2), dy * (edge[1] - size(18)))})`);
-      mark(this.signs[i], 'hidden', !swipe[i]);
-      mark(this.signs[i], 'd', chevron(i, size(5.5)));
-      mark(this.signs[i], 'transform', `translate(${xy(dx * edge[0], dy * edge[1])})`);
+      const long = Math.min(side, width(swipe[i], size(THUMB), 600));
+      this.says[i](swipe[i], dx ? side : x * 1.2, size(THUMB));
+      this.says[i].move(dx * (x - size(11) - long / 2), dy * (y - size(24)));
     });
-    this.says[4](rest, x * 1.7, size(touch ? SAYS : WORD));
+    this.note(circle ? 'double tap' : '', x * 1.6);
+    this.note.move(0, y - size(41));
+    this.low = circle && y - size(20.5);
+    if (circle) {
+      this.says[2]('Scroll', x * 1.6, size(THUMB));
+      this.says[2].move(0, this.low);
+    }
+    this.words[2].classList.toggle('scrolls', Boolean(circle));
+    this.says[4](rest, 2 * r - size(8), size(touch ? SAYS : NOTE));
+    this.says[4].move(0, -up);
     mark(this.words[4], 'data-hint', !touch);
+  }
+  /** The disc is the thumb: it goes where that goes, as far as the pad has room, and lights up under what a swipe sent.
+   *  Round a circle, and while the touch that begins one is awaited, it stays in the middle and says so. */
+  follow({x = 0, y = 0, touching, circling, swiped}, open) {
+    const {half: [w, h], wide} = this, r = Number(this.disc.getAttribute('r')), [far, tall] = [wide - r - 5, h - r - 5];
+    const within = (n, most) => Math.min(most, Math.max(-most, n)), moves = touching && !circling, round = circling || open;
+    const to = moves ? [within(x * w, far), within(y * h, tall) + this.up] : round && [0, this.up];
+    mark(this.disc, 'transform', to && `translate(${xy(...to)})`);
+    if (this.low) this.says[2].move(0, round ? 0 : this.low);
+    mark(this.disc, 'data-on', Boolean(moves && (swiped ?? null) !== null));
   }
   /** Which face is up. `mode` is what the pointer does, and `open` whether a second touch would count now. */
   turn({touching, click}, mode, open) {

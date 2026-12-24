@@ -176,10 +176,10 @@ fn a_thumb_on_the_stick_brings_the_gyro_where_the_layout_has_one() {
         assert_eq!(state(&play), "tap", "{controller}: a first touch is none");
         play.let_go("finger");
         pass(&mut play, 64);
-        play.park(STICK, [0.; 2]);
+        play.park(STICK, [0.; 2], false);
         pass(&mut play, 320);
         assert_eq!(state(&play), "on", "{controller}: the second is left there");
-        play.park(STICK, [0.; 2]);
+        play.park(STICK, [0.; 2], false);
         pass(&mut play, 960);
         assert_eq!(state(&play), asks, "{controller}");
         for (gap, stays) in [(800, false), (96, true)] {
@@ -197,7 +197,7 @@ fn a_thumb_on_the_stick_brings_the_gyro_where_the_layout_has_one() {
         play.goto("gyro");
         pass(&mut play, 960);
         assert_eq!(state(&play), "touch", "{controller}");
-        play.park(STICK, [0.; 2]);
+        play.park(STICK, [0.; 2], false);
         pass(&mut play, 320);
         assert_eq!(state(&play), "on", "{controller}");
     }

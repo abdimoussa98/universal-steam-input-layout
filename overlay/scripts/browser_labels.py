@@ -53,7 +53,8 @@ def expected(controller, state, faces=False):
     for control, does in state['buttons'].items():
         lines = [name(does['tap'])] if 'tap' in does else []
         lines += [f"hold {name(does['hold'])}"] if 'hold' in does else ['full pull'] if does.get('full') else []
-        words[f'control:{control}'] = lines
+        # The Edge's small menu buttons have no room for all of the longest one.
+        words[f'control:{control}'] = ['Menu Keys' if controller == 'dse' and line == 'hold Menu Keys' else line for line in lines]
     for source, does in state['sticks'].items():
         words[f'stick:{source}'] = {'up': name(does['whole'])} if 'whole' in does else {way: name(v) for way, v in does.items()}
     for source, does in state['pads'].items():
@@ -63,7 +64,8 @@ def expected(controller, state, faces=False):
             press = {'centre': press['centre']}
         if faces:
             press = press or {'centre': 'nothing'}
-            touch = touch or {'centre': name(does['touch']) if 'touch' in does else 'nothing'}
+            # Over the word for a double tap, what resting does is a little above the middle.
+            touch['up' if 'circle' in does else 'centre'] = name(does['touch']) if 'touch' in does else 'swipe' if touch else 'nothing'
         # The keys stand in the middle, and then the word for a touch over them.
         elif 'touch' in does:
             touch['up' if press else 'centre'] = name(does['touch'])

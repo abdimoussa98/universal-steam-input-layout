@@ -2,7 +2,7 @@
 //!
 //! Hands only say what is held. Settling a control compares that with the layout and gives the difference as inputs,
 //! so a control that two hands hold is let go when the last of them leaves.
-use super::labels::{lift, thumb};
+use super::gestures::AUTO;
 use crate::demo::{Engine, Input};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -19,6 +19,8 @@ pub(super) enum Move {
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(super) struct Thumb {
     pub position: [f64; 2],
+    /// Whether it leans the stick or clicks the pad, as the page's pointer does to click. The layout then feels no touch.
+    /// A thumb that isn't pressing is felt, and a stick follows it.
     pub press: bool,
 }
 #[derive(Clone, Default)]
@@ -42,6 +44,14 @@ impl Hands {
     }
     fn top(&self, source: &str) -> Option<Thumb> {
         self.thumbs.get(source)?.first().map(|(_, thumb)| *thumb)
+    }
+    /// Whether a thumb rests on a stick or pad. A gesture the page does is done with one, also where it clicks the stick.
+    fn feels(&self, source: &str) -> bool {
+        let thumbs = self.thumbs.get(source).into_iter().flatten();
+        let click = self.held.get(&format!("{source}/click"));
+        thumbs.into_iter().any(|(_, thumb)| !thumb.press)
+            || self.holds(&format!("{source}/touch"))
+            || click.is_some_and(|hands| hands.contains(AUTO))
     }
     /// Take a move into account and say what the layout should be told.
     pub fn apply(&mut self, change: &Move, engine: &Engine) -> Vec<Input> {
@@ -132,18 +142,43 @@ impl Hands {
         }
         vec![Input::control(control, down)]
     }
-    /// A thumb that clicks or tilts a stick is also touching it, and it lifts last.
     fn settle_stick(&self, source: &str, engine: &Engine) -> Vec<Input> {
         let lean = self.top(source);
         let click = self.holds(&format!("{source}/click"));
-        let touching = click || lean.is_some() || self.holds(&format!("{source}/touch"));
-        let position = lean.unwrap_or_default().position;
-        let clicked = engine.held.contains(&format!("{source}/click"));
-        let state = engine.surfaces.get(source);
-        let same = |s: &crate::demo::Surface| s.position == position && s.touching == touching;
-        let still = state.map_or(!touching, same);
-        if still && clicked == click {
-            return vec![];
+        let on = click || lean.is_some() || self.holds(&format!("{source}/touch"));
+        let now = Contact {
+            position: lean.unwrap_or_default().position,
+            on,
+            click,
+        };
+        self.settle_surface(source, now, engine)
+    }
+    fn settle_pad(&self, source: &str, engine: &Engine) -> Vec<Input> {
+        let last = || engine.surfaces.get(source).map(|s| s.position);
+        let top = self.top(source);
+        let now = Contact {
+            position: top.map(|t| t.position).or_else(last).unwrap_or_default(),
+            on: top.is_some(),
+            click: top.is_some_and(|t| t.press),
+        };
+        self.settle_surface(source, now, engine)
+    }
+    /// A thumb is there before it clicks, and it lifts last. The pointer's click has one too, which isn't felt.
+    fn settle_surface(&self, source: &str, now: Contact, engine: &Engine) -> Vec<Input> {
+        let Contact {
+            position,
+            on,
+            click,
+        } = now;
+        let old = engine.surfaces.get(source).cloned().unwrap_or_default();
+        let felt = self.feels(source);
+        let mut steps = vec![];
+        if on && old.numb == felt {
+            let source = source.into();
+            steps.push(Input::Feel { source, on: felt });
+        }
+        if (old.position, old.touching, old.click) == (position, on, click) {
+            return steps;
         }
         let put = |touching, click| Input::Surface {
             source: source.into(),
@@ -151,35 +186,18 @@ impl Hands {
             touching,
             click,
         };
-        let touched = state.is_some_and(|s| s.touching);
-        let mut steps = vec![];
-        if (click && !touched) || (clicked && !touching) {
+        if (click && !old.touching) || (old.click && !on) {
             steps.push(put(true, false));
         }
-        steps.push(put(touching, click));
+        steps.push(put(on, click));
         steps
     }
-    fn settle_pad(&self, source: &str, engine: &Engine) -> Vec<Input> {
-        let old = engine.surfaces.get(source).filter(|s| s.touching);
-        let Some(now) = self.top(source) else {
-            // The button under the pad comes up before the thumb leaves it.
-            let up = old
-                .filter(|s| s.click)
-                .map(|s| thumb(source, s.position, false));
-            return up
-                .into_iter()
-                .chain(old.map(|s| lift(source, s.position)))
-                .collect();
-        };
-        if old.is_some_and(|s| s.position == now.position && s.click == now.press) {
-            return vec![];
-        }
-        let lands = old.is_none() && now.press;
-        let land = lands.then(|| thumb(source, now.position, false));
-        land.into_iter()
-            .chain([thumb(source, now.position, now.press)])
-            .collect()
-    }
+}
+/// What is on a stick or pad when all hands are taken together.
+struct Contact {
+    position: [f64; 2],
+    on: bool,
+    click: bool,
 }
 fn stick_of(control: &str) -> Option<&str> {
     let source = control.split_once('/').map_or(control, |(s, _)| s);

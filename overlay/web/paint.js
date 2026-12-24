@@ -29,7 +29,8 @@ function paintButton(part, {tap, hold, full, layer}, base) {
   mark(part.node, 'data-empty', !tap && !hold);
   mark(part.node, 'aria-label', `${part.title}: ${list([say(tap), hold && `hold for ${hold.text}`])}`);
 }
-function paintStick(part, {ways, whole, rings, layer}, base) {
+function paintStick(part, {ways, whole, rings, layer, gyro, holds}, base) {
+  Object.assign(part, {gyro, holds});
   const all = whole ?? (same(ways) ? ways[0] : null), four = !all && ways.some(Boolean);
   part.labels.forEach((label, i) => {
     const word = four ? ways[i]?.cap ?? '' : '', [dx, dy] = out[i];
@@ -77,7 +78,11 @@ export function paintState(controller, view, mode) {
     mark(part.node, 'data-timed', Boolean(timer));
     run(part.lines, timer);
   }
-  for (const source of Object.keys(controller.art.sticks)) paintLean(controller.parts.get(source), view.surfaces[source], parked.has(source), way => held.has(`${source}/${way}`));
+  for (const source of Object.keys(controller.art.sticks)) {
+    const part = controller.parts.get(source);
+    paintLean(part, view.surfaces[source], parked.has(source), way => held.has(`${source}/${way}`));
+    paintRest(part, parked.has(source), mode === 'touch' && !part.node.hasAttribute('data-leaning') && !['held', 'kept'].some(is => controller.parts.get(`${source}/click`).node.hasAttribute(`data-${is}`)));
+  }
   for (const source of Object.keys(controller.art.pads)) {
     const part = controller.parts.get(source), timer = due.get(`${source}/touch`);
     paintThumb(part, view.surfaces[source], parked.has(source));
@@ -87,6 +92,7 @@ export function paintState(controller, view, mode) {
     mark(part.node, 'data-open', open);
     for (const i of [0, 2]) mark(part.zones[i], 'data-open', open);
     part.turn(view.surfaces[source] ?? {}, mode, open);
+    part.follow(view.surfaces[source] ?? {}, open);
   }
 }
 /** Give what shows a timer away from its control the colour it has there: the control's own while that is held, and after
@@ -103,12 +109,19 @@ function paintLean(part, surface, parked, held) {
   mark(part.thumb, 'cy', y * part.ring);
   mark(part.node, 'data-leaning', leaning);
   mark(part.node, 'data-parked', parked);
-  mark(part.node, 'data-touched', held('touch') || leaning || surface?.touching);
+  mark(part.node, 'data-touched', surface?.felt);
   part.labels.forEach((label, i) => {
     const on = Boolean(label.node.textContent) && held(`dpad_${compass[i]}`);
     mark(label.node, 'data-on', on);
     mark(part.quarters[i], 'data-on', on);
   });
+}
+/** What a thumb does that rests on a stick, on the face that is `up` while the pointer is to touch and nothing presses it. */
+function paintRest(part, parked, up) {
+  mark(part.node, 'data-face', up ? 'touch' : 'click');
+  if (!part.node.hasAttribute('data-feels')) part.rest('', 'no touch');
+  else if (part.holds) part.rest(parked ? 'tap to stop' : 'lift to stop', 'Gyro', 'on');
+  else part.rest([null, 'touch', 'double tap'][part.gyro] ?? '', part.gyro ? 'Gyro' : 'nothing');
 }
 /** The thumb on a pad: how far a swipe has come and which way it went, or which key a press is on. */
 function paintThumb(part, surface, parked) {

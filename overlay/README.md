@@ -30,7 +30,7 @@ Start it with `python3 overlay/scripts/serve_web.py --open` (see
 [Build and validate](#build-and-validate) for the first build).
 
 **Pointer** under the controller says what a press on a stick or pad does. *Click* presses
-and leans, and never swipes. *Touch* only feels a thumb there. Buttons press in both.
+and leans, and is never felt as a touch. *Touch* only feels a thumb there. Buttons press in both.
 
 | To | Mouse or finger | Keyboard, on the control in focus |
 |---|---|---|
@@ -130,7 +130,7 @@ any blocked request. Its parts run in parallel browsers (`--part`, `--jobs`):
 | `faces`, `faces-…` | The new trackpads: every word on both faces, every press and swipe, their looks |
 | `upright`, `sideways`, `tablet` | The same on small and large phones and tablets, where every control is also big enough for a finger |
 | `touch` | Real touches: beside a key, thumbs, a kept button, two at once, turning the phone; the drawing never moves under a finger |
-| `page`, `layers` | Mouse, keys, speed, size, timing, pause and replay, lookup, downloads, every layer and gesture, touching, aiming, tilting |
+| `page`, `layers` | Mouse, keys, speed, size, timing, pause and replay, lookup, downloads, every layer and gesture, clicks that aren't felt, touching, aiming, tilting |
 | `scenes` and `scenes-…` | Every gesture line by line, its outlines against the simulator's ways out, and its room at every size |
 | `policy`, `hid` | What the page may not do; a controller over WebHID with made-up reports, its sticks a hair off their middle |
 

@@ -20,7 +20,8 @@ visible behavior when reorganizing code. Keep unrelated layout files untouched.
   means and when is Rust's. One file per part of the page: shapes in `art.js`, element
   and pointer helpers in `dom.js`, one class for each thing drawn. A new file goes in
   `SCRIPTS` in both `release_manifest.py` and `platform/server/request.rs`.
-- All three controllers share one page and one drawing code; only `art.js` differs.
+- All three controllers share one page and one drawing code; only `art.js` differs. A key that is
+  called something else on one, as Create on the Edge, is in its `printed` there.
 - All of the controller fits every window. `style.css` says how large it is, times
   `--size`, which the visitor sets and is 1 where it fits, and `--share`, a
   controller's own in `art.js` where there is plenty of room, and in `--form` how much is
@@ -28,7 +29,8 @@ visible behavior when reorganizing code. Keep unrelated layout files untouched.
   large that came out, never the window, and makes the words larger on a small drawing,
   up to `most` in `art.js`. Hover rules stay inside `@media (hover:hover)`.
 - `pointer.js` says what a press on a stick or pad is for: to click or to touch, never both.
-  What feels a touch comes with the layout. Anything new to press has to answer to each.
+  What feels a touch comes with the layout. Anything new to press has to answer to each. A
+  click reaches the engine as a thumb that isn't felt (`Input::Feel`), so no touch bind runs.
 - `FacePad` in `faces.js` is on trial beside `Pad`. Whichever is dropped, its file, the button
   `#faces` and the `faces` parts of the suite go with it.
 - Preserve the existing public API during refactors. Do not add blanket lint

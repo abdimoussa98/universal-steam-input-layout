@@ -54,15 +54,17 @@ export class Pad {
   }
   /** Both what touching and what pressing does is always up. */
   turn() {}
+  /** The thumb is a dot here, and a line where it swiped. */
+  follow() {}
   /** Whether a word fits beside the keys as it is. Else it is turned, to stand along its side. */
   get flat() { return this.wide > this.half[1] * 1.4; }
-  /** A word on its side of the frame, `air` from the edge, with a sign for how the thumb goes, and for `round` that a tap comes first. */
-  frame(i, word, swipes, round, air = 14) {
+  /** A word on its side of the frame, with a sign for how the thumb goes, and for `round` that a tap comes first. */
+  frame(i, word, swipes, round) {
     const {size, wide: x, half: [, y]} = this, [dx, dy] = ways[i] ?? [0, 0], turned = dx && !this.flat;
     const sign = word && i < 4 && (swipes || round) ? size(round ? 17 : 14.5) : 0, before = round ? width(AGAIN, size(NOTE), 550) : 0, space = round ? size(8) : 0;
     const room = (dx ? (turned ? y : x / 3) * 1.6 : x * 1.82) - sign - space, wants = width(word, size(WORD), 600), share = Math.min(1, room / (wants + before));
     const long = wants * share, note = before * share + space, all = note + sign + long;
-    const middle = dx && !turned ? [dx * (x - size(9) - all / 2), 0] : [dx * (x - size(air)), dy * (y - size(air))];
+    const middle = dx && !turned ? [dx * (x - size(9) - all / 2), 0] : [dx * (x - size(14)), dy * (y - size(14))];
     // Along the side, from the left or, turned, from the bottom on the left and from the top on the right.
     const put = (node, along) => mark(node, 'transform', turned ? `translate(${xy(middle[0], middle[1] + dx * along)}) rotate(${90 * dx})` : `translate(${xy(middle[0] + along, middle[1])})`);
     const back = i === 1 ? -1 : 1; // on the right the sign comes last

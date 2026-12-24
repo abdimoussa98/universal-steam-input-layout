@@ -6,22 +6,23 @@ const L1: &str = "switch/left_bumper";
 const A: &str = "button_diamond/button_a";
 const SELECT: &str = "switch/button_menu";
 
-struct Table {
-    play: Playground,
+/// A player at one layout, and the time on their wall.
+pub(super) struct Table {
+    pub(super) play: Playground,
     wall: f64,
 }
 impl Table {
-    fn on(layout: usize) -> Self {
+    pub(super) fn on(layout: usize) -> Self {
         let mut play = Playground::new();
         play.scale(1);
         play.choose(layout);
         play.tick(0.);
         Self { play, wall: 0. }
     }
-    fn every() -> impl Iterator<Item = Self> {
+    pub(super) fn every() -> impl Iterator<Item = Self> {
         (0..Playground::new().catalog.len()).map(Self::on)
     }
-    fn wait(&mut self, ms: u32) -> &mut Self {
+    pub(super) fn wait(&mut self, ms: u32) -> &mut Self {
         for _ in 0..ms.div_ceil(16) {
             self.wall += 16.;
             self.play.tick(self.wall);
@@ -29,20 +30,20 @@ impl Table {
         self
     }
     /// Wait for a gesture the page does by itself, and for the timers it leaves.
-    fn finish(&mut self) -> &mut Self {
+    pub(super) fn finish(&mut self) -> &mut Self {
         while !self.play.queue.is_empty() {
             self.wait(16);
         }
         self.wait(900)
     }
-    fn goto(&mut self, goal: &str) -> &mut Self {
+    pub(super) fn goto(&mut self, goal: &str) -> &mut Self {
         self.play.goto(goal);
         self.finish()
     }
     fn active(&self, goal: &str) -> bool {
         gestures::active(&self.play.session.engine, goal)
     }
-    fn typed(&self, since: u64) -> Vec<String> {
+    pub(super) fn typed(&self, since: u64) -> Vec<String> {
         let events = self.play.session.engine.output.events.iter();
         let sent = events.filter(|e| e.sequence > since);
         let sent = sent.filter(|e| matches!(e.kind.as_str(), "down" | "tap"));
@@ -50,10 +51,10 @@ impl Table {
         names.dedup();
         names
     }
-    fn mark(&self) -> u64 {
+    pub(super) fn mark(&self) -> u64 {
         self.play.session.engine.output.sequence
     }
-    fn place(&self) -> String {
+    pub(super) fn place(&self) -> String {
         let engine = &self.play.session.engine;
         format!("{} {:?}", engine.layout.label(), engine.stack_titles())
     }
@@ -261,7 +262,7 @@ fn a_leaning_stick_changes_its_words_with_the_layer() {
         ways.map(|does| does.map(|d| d.text).unwrap_or_default())
     };
     table.play.latch(SELECT);
-    table.wait(600).play.park("joystick", [0.9, 0.]);
+    table.wait(600).play.park("joystick", [0.9, 0.], true);
     assert_eq!(says(table.wait(200)), ["\\", "]", "/", "["]);
     table.play.latch(SELECT);
     table.wait(600);
@@ -290,24 +291,6 @@ fn a_control_is_let_go_by_its_last_hand() {
     table.play.let_go_all();
     assert!(table.play.session.engine.held.contains(A), "a latch stays");
     table.play.latch(A);
-    assert!(table.play.session.engine.held.is_empty());
-}
-#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
-#[test]
-fn a_stick_click_is_inside_its_touch() {
-    let mut table = Table::on(0);
-    table.play.hold("joystick/click", "mouse");
-    let engine = &table.play.session.engine;
-    assert!(engine.held.contains("joystick/touch") && engine.held.contains("joystick/click"));
-    table.play.park("joystick", [0., -0.9]);
-    table.play.let_go("mouse");
-    let engine = &table.play.session.engine;
-    assert!(engine.held.contains("joystick/touch") && !engine.held.contains("joystick/click"));
-    assert_eq!(
-        engine.output.down.iter().next().map(String::as_str),
-        Some("W")
-    );
-    table.play.park("joystick", [0.; 2]);
     assert!(table.play.session.engine.held.is_empty());
 }
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]

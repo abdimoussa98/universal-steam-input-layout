@@ -126,8 +126,8 @@ impl WebHandle {
     pub fn untouch(&self, source: &str, hand: &str) {
         self.now().untouch(source, hand);
     }
-    pub fn park(&self, source: &str, x: f64, y: f64) {
-        self.now().park(source, [x, y]);
+    pub fn park(&self, source: &str, x: f64, y: f64, press: bool) {
+        self.now().park(source, [x, y], press);
     }
     pub fn goto(&self, layer: &str) {
         self.now().goto(layer);

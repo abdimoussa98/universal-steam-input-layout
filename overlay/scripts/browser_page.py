@@ -1,4 +1,6 @@
 """What a person can do on the page, done with a real mouse, fingers and keys, against the layout's own state."""
+import re
+
 from browser_labels import TRUTH, WAYS, choose, name
 
 L1, SELECT, A, Y = 'control:switch/left_bumper', 'control:switch/button_menu', 'control:button_diamond/button_a', 'control:button_diamond/button_y'
@@ -620,6 +622,81 @@ def touching(browser):
     browser.wait(lambda: engine(browser, 'output', 'down') == ['D'], 'and its ring leans it')
     fresh(browser)
     print('PASS: to touch, sticks and pads only feel a thumb, on each controller that has them, and nothing is pressed or leaned', flush=True)
+
+
+CLICKING = CLOCKED % """
+  const [target, x, y] = args, {at, point, settle, find, engine} = demoPage, seen = new Set();
+  const note = () => { for (const row of document.querySelectorAll('#stack li')) seen.add(row.textContent); engine().held.filter(id => id.endsWith('touch')).forEach(id => seen.add(id)); };
+  find('#reset').click(); demoPage.speed(1); await settle(20);
+  // Quicker than a double tap has to be, and then as long as its window is open.
+  for (const wait of [60, 60, 900]) {
+    point('pointerdown', at(target, x, y));
+    for (let i = 0; i < 4; i++) { await settle(16); note(); }
+    point('pointerup', at(target, x, y));
+    for (let left = wait; left > 0; left -= 30) { await settle(30); note(); }
+  }
+  return [[...seen], engine().stack.length, find('#log').textContent];
+"""
+
+
+def clicking(browser):
+    """To click is no touch: whatever is clicked or leaned on a stick or a pad, and however fast, the layout feels no thumb.
+    No layer that a touch brings is ever on the list, and none is left when it is over."""
+    count = 0
+    for controller in ('ibex', 'neptune', 'dse'):
+        choose(browser, controller, 'default')
+        mode(browser, 'click')
+        targets = [(f'control:{stick}/click', 0, 0) for stick in ('joystick', 'right_joystick')] + [(f'stick:{stick}', *way) for stick in ('joystick', 'right_joystick') for way in ((.8, 0), (0, -.8))]
+        targets += [(f'map:{pad}', *way) for pad in browser.js('return [...document.querySelectorAll("[data-pad]")].map(node => node.dataset.pad)') for way in ((0, 0), *WAYS.values())]
+        for target in targets:
+            seen, left, told = browser.run(CLICKING, *target)
+            felt = [layer for layer in seen if layer.endswith('touch') or re.match(r'(Entry Point|Tap Cover|Double Tap)', layer)]
+            assert not felt and left == 1 and 'touching' not in told, (controller, target, seen, left, told)
+            count += 1
+    choose(browser, 'ibex', 'default')
+    fresh(browser)
+    print(f'PASS: {count} places on sticks and pads, clicked fast on each controller, are never felt as a touch', flush=True)
+
+
+RESTING = CLOCKED % """
+  const [goal, source] = args, {at, point, settle, find} = demoPage, on = () => find('#gyro-state').textContent.startsWith('Gyro on');
+  const begin = async () => { find('#reset').click(); demoPage.speed(1); await settle(20); if (goal !== 'base') { find(`layer:${goal}`).click(); await settle(1500); } };
+  const words = () => {
+    for (const motion of document.getAnimations()) motion.finish();
+    return demoPage.words().filter(word => [`stick:${source}`, `control:${source}/click`].includes(word.owner)).map(word => word.text);
+  };
+  const tap = async wait => { point('pointerdown', at(`stick:${source}`)); await settle(80); const now = on(); point('pointerup', at(`stick:${source}`)); await settle(wait); return now; };
+  await begin();
+  const [before, said] = [on(), words()], once = await tap(100), twice = await tap(200), held = words();
+  return {before, said, once, twice, held};
+"""
+
+
+def resting(browser):
+    """What a stick says to touch, instead of what clicking and leaning it do: how to have the gyro on, and how to end that.
+    It is done as it says on each layer. The sticks of an Edge say that they feel nothing."""
+    seen = {}
+    for controller in ('ibex', 'neptune'):
+        choose(browser, controller, 'default')
+        mode(browser, 'touch')
+        for goal in ('base', 'mod0', 'mod1', 'mod2', 'fn', 'gyro', 'cursor', 'steering', 'gamepad', 'menu'):
+            for source in ('joystick', 'right_joystick'):
+                does = browser.run(RESTING, goal, source)
+                said, was = tuple(does['said']), does['before']
+                brings = {('double tap', 'Gyro'): (False, True), ('touch', 'Gyro'): (True, True), ('nothing',): (was, was)}[said]
+                assert (does['once'], does['twice']) == brings or said == ('nothing',) and not (does['once'] or does['twice']) > was, (controller, goal, source, does)
+                seen.setdefault(said, []).append(goal)
+                if goal == 'base':
+                    assert does['held'] == ['tap to stop', 'Gyro'], (controller, source, does)
+    assert ('double tap', 'Gyro') in seen and ('nothing',) in seen, seen
+    choose(browser, 'dse', 'default')
+    mode(browser, 'touch')
+    assert [browser.run(RESTING, 'base', source)['said'] for source in ('joystick', 'right_joystick')] == [['no touch']] * 2, 'the Edge'
+    choose(browser, 'ibex', 'default')
+    mode(browser, 'click')
+    assert browser.run(RESTING, 'base', 'joystick')['said'] == ['W', 'D', 'S', 'A', 'L3', 'Q'] or sorted(browser.run(RESTING, 'base', 'joystick')['said']) == sorted(['W', 'D', 'S', 'A', 'L3', 'Q']), 'to click, its keys are back'
+    fresh(browser)
+    print(f'PASS: to touch, a stick says how it has the gyro on instead of L3 and its keys, and does as it says: {({" ".join(k): len(v) for k, v in seen.items()})}', flush=True)
 
 
 DOUBLE_TAP = CLOCKED % """

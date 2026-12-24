@@ -14,6 +14,8 @@ export function ownerOf(node) {
   return {node: own, control, stick, pad: pad ?? map, source, surface, id: control ?? stick ?? pad ?? `${map}/press`};
 }
 
+/** What is printed by the Edge's Create button: three short lines that fan out. */
+const rays = (x, y, u) => [-0.8, 0, 0.8].map(turn => [4, 10.6].map(far => xy(x + far * u * Math.sin(turn), y - far * u * Math.cos(turn)))).map(([from, to]) => `M${from}L${to}`).join('');
 const HOLD = 13.6; // the letters of a second line
 /** What is printed on the Edge's face keys, drawn, so that all four are as large and as heavy in any font. */
 const shapes = {
@@ -50,22 +52,21 @@ export class Controller {
     const {shell, deck, glass = [], dots} = this.art;
     const shade = (id, ...stops) => s('linearGradient', {id, x1: 0, y1: 0, x2: 0, y2: 1},
       stops.map(([at, name]) => s('stop', {offset: at, class: name})));
-    this.behind = s('g');
     this.front = s('g');
     this.node.append(s('defs', {}, shade('shell-shade', [0, 'shell-top'], [1, 'shell-low']), shade('key-shade', [0, 'key-top'], [1, 'key-low'])),
-      this.behind, s('path', {class: 'shell', d: shell}), s('path', {class: 'panel', d: deck}), ...glass.map(([name, d]) => s('path', {class: name, d})),
+      s('path', {class: 'shell', d: shell}), s('path', {class: 'panel', d: deck}), ...glass.map(([name, d]) => s('path', {class: name, d})),
       ...dots.map(({at, r, pill}) => s('path', {class: 'plain', d: pill ? box(...pill, Math.min(pill[2], pill[3]) / 2) : circle(...at, r)})), this.front);
   }
-  /** A thing a hand can press: its shape, a countdown round its `rim`, and what it says it does. */
-  control(id, kind, path, parent, rim = path) {
+  /** A thing a hand can press: its shape, a countdown round that, and what it says it does. */
+  control(id, kind, path, parent) {
     const node = s('g', {class: `control ${kind}`, 'data-control': id, tabindex: 0, role: 'button'});
-    const lines = countdown(rim);
+    const lines = countdown(path);
     node.append(s('path', {class: 'face', d: path}), ...lines);
     parent.append(node);
     return {node, lines, timer: lines[1], kind};
   }
-  button({id, kind, path, rim, outer, key, name, sign, behind, under}) {
-    const part = this.control(id, behind ? `${kind} behind` : kind, path, under ? this.behind : this.front, rim);
+  button({id, kind, path, outer, key, name, sign, behind}) {
+    const part = this.control(id, behind ? `${kind} behind` : kind, path, this.front);
     // A round key and an arm of a D-pad have room for one large word, which needs no more.
     const plate = kind === 'plate', big = plate ? this.size(16) : (kind === 'arm' ? 21 : 23) * this.art.unit;
     const {at: [x, y], w, tag} = this.room(part, key, name, sign);
@@ -73,14 +74,15 @@ export class Controller {
     part.at = [x, y];
     part.tap = legend(part.node, [x, y], w, big, 'tap', plate ? 600 : 650);
     if (plate) part.hold = legend(part.node, [x, y + this.size(9.6)], w, this.size(HOLD), 'hold', 500);
-    // What holding it does goes under what a tap does. Where it is too long for that it has the width of the key, under the tag.
+    // What holding it does goes under what a tap does. Where it is too long for that it has the width of the key, under the
+    // tag, or on a small key leaves out "hold", which its place and its colour say as well.
     part.say = (tap, hold) => {
-      const long = key.wide && width(hold, this.size(HOLD), 500) > w, up = hold ? this.size(-9.2) : 0;
+      const over = width(hold, this.size(HOLD), 500) > w, long = over && key.wide, up = hold ? this.size(-9.2) : 0;
       part.tap(tap);
       part.tap.move(x, y + up);
-      part.hold?.(hold, long ? key.wide : w);
+      part.hold?.(over && key.brief ? hold.replace(/^hold /, '') : hold, long ? key.wide : w);
       part.hold?.move(long ? key.at[0] : x, y + this.size(9.6));
-      if (long || sign) mark(tag, 'transform', long && `translate(0 ${round(this.size(-6.5))})`);
+      if (key.wide) mark(tag, 'transform', long && `translate(0 ${round(this.size(-6.5))})`);
     };
     part.title = name?.text ?? `D-pad ${wayNames[compass.indexOf(id.split('_').pop())]}`;
     this.parts.set(id, part);
@@ -112,6 +114,7 @@ export class Controller {
   sign(kind, x, y) {
     if (shapes[kind]) return s('path', {class: 'glyph', d: shapes[kind](x, y, this.size(1))});
     const [w, t] = [this.size(5.4), this.size(3.8)];
+    if (kind === 'create') return s('path', {class: 'glyph', d: rays(x, y + this.size(5.6), this.size(1))});
     const lines = kind === 'menu' ? `M${x - w} ${y - t}h${2 * w}M${x - w} ${y}h${2 * w}M${x - w} ${y + t}h${2 * w}`
       : `M${x - w} ${y - t - 0.6}h${1.3 * w}v${1.4 * t}h${-1.3 * w}ZM${x + w} ${y - 0.6}v${1.4 * t}h${-1.3 * w}`;
     return s('path', {class: 'glyph', d: lines});
@@ -132,11 +135,27 @@ export class Controller {
     click.tap = legend(click.node, [0, cap * 0.26], cap * 1.5, this.size(17), 'tap', 650);
     click.say = tap => click.tap(tap);
     this.tag(click.node, name, [0, -cap * 0.46], this.tagSize(name));
+    const rest = this.rest(lean, ring, thumb);
     this.front.append(lean);
     Object.assign(click, {at: [x, y], title: name});
     this.parts.set(`${source}/click`, click);
-    this.parts.set(source, {node: lean, at: [x, y], labels, quarters, label, gap, start, edge, top, thumb, ring, cap, stick: true, half: [ring, ring], angle: 0,
+    this.parts.set(source, {node: lean, at: [x, y], labels, quarters, label, rest, gap, start, edge, top, thumb, ring, cap, stick: true, half: [ring, ring], angle: 0,
       title: source === 'joystick' ? 'Left stick' : 'Right stick'});
+  }
+  /** What a stick is to touch: one surface without keys, with a disc where the thumb rests. Returns how to say what that
+   *  does, and in a small line over it how. */
+  rest(parent, ring, before) {
+    const size = n => this.size(n), node = s('g', {class: 'rest'}, s('circle', {class: 'pane', r: ring - 3}), s('circle', {class: 'disc', r: Math.min(size(43), ring - 7)}));
+    before.before(node);
+    const room = 2 * Math.min(size(43), ring - 7), how = legend(node, [0, -size(12.5)], room * 0.86, size(12.5), 'name inside', 550), what = legend(node, [0, 0], room * 0.86, size(18), 'way');
+    return (over, word, state) => {
+      how(over);
+      what(word, room * 0.86, size(over ? 18 : 13));
+      what.move(0, over ? size(7) : 0);
+      mark(what.node, 'data-hint', !over);
+      mark(node, 'data-tone', state === 'on' ? 'gyro' : 'base');
+      mark(node, 'data-on', state === 'on');
+    };
   }
   /** A word along the top of a ring, as on a dial. Returns how to change it. */
   bow(parent, id, middle, size) {

@@ -88,18 +88,20 @@ LOOK = '''
   judge(demoPage.words().filter(word => inStage(word.box)));
   for (const word of words) if (!seen.has(`${word.owner} ${word.text}`)) wrong.push(`"${word.text}" is out of view`);
 
+  // A stick or a pad has one set of words to click and one to touch.
+  const shown = node => node.checkVisibility({opacityProperty: true, visibilityProperty: true});
   const light = colour => {
     const [r, g, b] = colour.match(/[\\d.]+/g).slice(0, 3).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
     return .2126 * r + .7152 * g + .0722 * b;
   };
   const under = node => {
-    const face = (node.closest('.chip') ?? node.closest('.tag'))?.firstElementChild ?? node.closest('.faces')?.querySelector('.pane') ?? demoPage.face(node);
+    const face = (node.closest('.chip') ?? node.closest('.tag'))?.firstElementChild ?? node.closest('.says, .rest')?.querySelector('.disc') ?? node.closest('.faces')?.querySelector('.pane') ?? demoPage.face(node);
     const fill = getComputedStyle(face).fill, gradient = /url\\("?#([\\w-]+)/.exec(fill);
     return gradient ? getComputedStyle(document.getElementById(gradient[1]).firstElementChild).stopColor : fill;
   };
   for (const node of svg.querySelectorAll('text')) {
     // Words that rise from a control fade as they go.
-    if (!node.textContent || !node.checkVisibility() || node.closest('.flights')) continue;
+    if (!node.textContent || !shown(node) || node.closest('.flights')) continue;
     const [a, b] = [light(getComputedStyle(node).fill), light(under(node))].sort((x, y) => y - x), ratio = (a + .05) / (b + .05);
     if (ratio < 4.5) wrong.push(`"${node.textContent}" has contrast ${ratio.toFixed(1)}`);
   }
@@ -127,7 +129,7 @@ LOOK = '''
     const {a, b, c, d, e, f} = screen.multiply(node.getScreenCTM());
     return ({x, y}) => [a * x + c * y + e, b * x + d * y + f];
   };
-  const tags = [...svg.querySelectorAll('.tag')].map(node => {
+  const tags = [...svg.querySelectorAll('.tag')].filter(shown).map(node => {
     const box = node.firstElementChild.getBBox(), put = placed(node), [x, y] = put(box);
     return {node, what: demoPage.owner(node), x, y, right: x + box.width, bottom: y + box.height, round: Number(node.firstElementChild.getAttribute('rx'))};
   });
@@ -140,7 +142,7 @@ LOOK = '''
     }
     const others = tags.filter(({node}) => node !== tag.node).map(({node}) => node);
     for (const other of [...svg.querySelectorAll('.legend'), ...others]) {
-      if (!other.textContent && !other.matches('.tag') || other.closest('.flights')) continue;
+      if (!other.textContent && !other.matches('.tag') || other.closest('.flights') || !shown(other)) continue;
       const box = other.getBBox(), put = placed(other), trim = other.matches('.tag') ? 0 : box.height * .22;
       const corners = [[0, trim], [box.width, trim], [0, box.height - trim], [box.width, box.height - trim]].map(([dx, dy]) => put({x: box.x + dx, y: box.y + dy}));
       const [xs, ys] = [0, 1].map(i => corners.map(corner => corner[i])), least = wide ? .5 : 1.5;
@@ -148,14 +150,15 @@ LOOK = '''
         wrong.push(`the name of ${tag.what} touches "${other.textContent || 'a sign'}"`);
     }
   }
-  for (const node of svg.querySelectorAll('.tap, .hold, .way')) {
-    if (!node.textContent || /^[.,;'`]$/.test(node.textContent) || !node.checkVisibility()) continue;
+  for (const node of svg.querySelectorAll('.tap, .hold, .way, .rest > .name')) {
+    if (!node.textContent || /^[.,;'`]$/.test(node.textContent) || !shown(node)) continue;
     const box = node.getBBox(), size = parseFloat(node.getAttribute('font-size')), middle = box.y + box.height / 2;
     const [left, right, top, bottom] = [box.x, box.x + box.width, middle - size * .36, middle + size * .36];
     const from = (x, y) => Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom));
     const key = node.closest('.chip')?.querySelector('path') ?? node.closest('.control')?.querySelector(':scope > .face'), stick = !key && node.closest('.stick');
     let gap = Infinity;
     if (key) gap = Math.min(...outline(key).map(({x, y}) => from(x, y)));
+    else if (node.closest('.rest')) gap = stick.querySelector('.disc').getBBox().width / 2 - Math.hypot(Math.max(-left, right), Math.max(-top, bottom));
     else if (stick) {
       const [ring, cap] = ['.well', '.click > .face'].map(part => stick.querySelector(part).getBBox().width / 2);
       gap = Math.min(ring - Math.hypot(Math.max(-left, right), Math.max(-top, bottom)), from(0, 0) - cap);
@@ -171,7 +174,7 @@ LOOK = '''
   for (const pad of svg.querySelectorAll('[data-pad]')) {
     // Where a pad has two faces, one is up, and its keys are the pad itself.
     const edge = pad.querySelector('.face').getBBox(), faces = pad.matches('.faces');
-    const things = [...pad.querySelectorAll(faces ? '.says > *, .chip > .way' : ':scope > :is(.way, .name, .chevron), .chip > path')].filter(node => node.getBoundingClientRect().width && node.checkVisibility({opacityProperty: faces}));
+    const things = [...pad.querySelectorAll(faces ? '.says > text, .chip > .way' : ':scope > :is(.way, .name, .chevron), .chip > path')].filter(node => node.getBoundingClientRect().width && node.checkVisibility({opacityProperty: faces}));
     const boxes = things.map(node => {
       const {x, y, width, height} = node.getBBox(), trim = node.matches('text') ? height * .22 : 0, turn = new DOMMatrix(getComputedStyle(node).transform);
       const [one, other] = [[x, y + trim], [x + width, y + height - trim]].map(at => new DOMPoint(...at).matrixTransform(turn));
@@ -263,8 +266,32 @@ def shapes(browser):
     for shape in seen.values():
         assert .46 < shape['size'] < .58 and .9 < shape['square'] < 1.2 and shape['off'] < .04, seen
     assert len({shape['weight'] for shape in seen.values()}) == 1 and len({round(shape['length'], 1) for shape in seen.values()}) == 4, ('four shapes, drawn with one pen', seen)
+    said = lambda: browser.js("""return [...['menu', 'escape'].map(key => demoPage.find(`control:switch/button_${key}`)).map(node => [node.getAttribute('aria-label').split(':')[0], node.querySelector('.tag .glyph').getAttribute('d')]),
+      document.body.innerText.match(/\\b(Select|Start|Create|Options)\\b/g)]""")
+    [[left, burst], [right, _], words] = said()
+    assert (left, right) == ('Create', 'Options') and set(words) == {'Create', 'Options'}, ('the Edge has its own menu buttons', left, right, words)
     choose(browser, 'ibex', 'default')
-    print("PASS: the Edge's four shapes are as large and as heavy as each other, each in the middle of its tag", flush=True)
+    [[left, windows], [right, _], words] = said()
+    assert (left, right) == ('Select', 'Start') and set(words) == {'Select', 'Start'} and windows != burst, (left, right, words)
+    print("PASS: the Edge's four shapes are as large and as heavy as each other, each in the middle of its tag, and its menu buttons are its own", flush=True)
+
+
+def shoulders(browser):
+    """Each trigger and bumper stands clear of the other and of the shell, and the line that times it goes all the way round."""
+    for controller in MEASURED:
+        choose(browser, controller, 'default')
+        gaps = browser.js("""const {find} = demoPage, shell = document.querySelector('.shell'), out = {};
+          for (const side of ['left', 'right']) {
+            const [trigger, bumper] = [`${side}_trigger/edge`, `switch/${side}_bumper`].map(id => find(`control:${id}`).querySelector('.face'));
+            const points = path => Array.from({length: 240}, (_, i) => path.getPointAtLength(path.getTotalLength() * i / 240));
+            const gap = (a, b) => points(a).some(p => b.isPointInFill(p)) ? 0 : Math.min(...points(a).flatMap(p => points(b).map(q => Math.hypot(p.x - q.x, p.y - q.y))));
+            out[side] = [gap(trigger, bumper), gap(bumper, shell)];
+            for (const face of [trigger, bumper]) if (face.parentNode.querySelector('.timer').getAttribute('d') !== face.getAttribute('d')) out.timer = face.parentNode.dataset.control;
+          }
+          return out;""")
+        assert 'timer' not in gaps and all(5 < gap < 11 for side in gaps.values() for gap in side), (controller, gaps)
+    choose(browser, 'ibex', 'default')
+    print('PASS: triggers and bumpers stand clear of each other and of the shell, by as much on every controller', flush=True)
 
 
 def wear(browser, font):

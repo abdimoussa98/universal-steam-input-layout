@@ -79,6 +79,8 @@ pub struct Stick {
     pub whole: Maybe,
     /// How many touches it takes until resting on it lets the gyro move the pointer: 1, or 2 for a tap first.
     pub gyro: u8,
+    /// Whether the gyro is on for as long as the thumb that is there stays.
+    pub holds: bool,
     /// Where a lean starts to count and where the edge is, as shares of the stick's travel.
     pub rings: [f64; 2],
     pub layer: &'static str,
@@ -255,16 +257,19 @@ impl<'a> Ask<'a> {
             _ => None,
         };
         let (touch, lift) = (thumb(source, [0.; 2], false), lift(source, [0.; 2]));
+        let open = engine.gyro_open();
+        let holds = open && !engine.attempt(&[(0, lift.clone())], 20).gyro_open();
         let twice = [(0, touch.clone()), (60, lift), (60, touch)];
         let opens = |touches: usize| {
             let steps = &twice[..touches * 2 - 1];
             engine.attempt(steps, 20).gyro_open()
         };
-        let mut touches = (1..=2).filter(|touches| !engine.gyro_open() && opens(*touches));
+        let mut touches = (1..=2).filter(|touches| !open && opens(*touches));
         Stick {
             ways: WAYS.map(|way| self.does(&[(0, thumb(source, way, false))])),
             whole: whole.map(Does::new),
             gyro: touches.next().unwrap_or(0) as u8,
+            holds,
             rings: rings(engine, source),
             layer: self.layer(&format!("{source}/dpad_north")),
         }

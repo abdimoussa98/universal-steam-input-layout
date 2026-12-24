@@ -277,10 +277,28 @@ progress::-moz-progress-bar { background:currentColor }
 .swipe { fill:none; stroke:var(--tone); stroke-width:6; stroke-linecap:round; opacity:.4; pointer-events:none }
 .swipe[data-on] { opacity:.95 }
 .ghost { fill:#fff; opacity:0; pointer-events:none }
+/* To touch, a stick or a pad is one surface without keys, and a disc lies where the thumb rests. */
+.pane { fill:#1c212a; pointer-events:none }
+.disc { fill:#2a303c; pointer-events:none; transition:fill .14s }
+.surface[data-held] .disc,.stick[data-touched] .disc { fill:#394152 }
+.surface .disc[data-on] { fill:var(--tone) }
+.faces .disc[data-on] ~ .way[data-on] { fill:#0d0f13; stroke:none }
+.faces[data-held] .way[data-hint] { opacity:0 }
+.faces > :is(.swipe,.zone),.faces:not([data-circling]) > .thumb { display:none }
+.faces[data-open] > .orbit { opacity:.55 }
+.faces[data-circling] > .press,.faces:is([data-circling],[data-open]) > .says > :is(.name,.way:not(.scrolls)) { opacity:0 }
+.rest { opacity:0; visibility:hidden; pointer-events:none }
+.stick > :is(.rest,.cap,.way,.quarter,.band) { transition:opacity .14s,visibility .14s,fill 90ms,stroke 90ms }
+.stick[data-face=touch] > .rest { opacity:1; visibility:visible }
+.stick[data-face=touch] > :is(.cap,.way,.quarter,.band) { opacity:0; visibility:hidden }
+.rest > .way:not([data-hint]) { fill:var(--text) }
+.disc ~ .way[data-hint],.disc ~ .name { fill:#a3acbd }
+.rest[data-on] > .disc { fill:var(--tone) }
+.rest[data-on] > :is(.way,.name) { fill:#0d0f13 }
 /* The trackpads that are there to be tried: two faces, of which one is up, in the colours of a stick. */
-.pane { display:none }
+.surface > .pane { display:none }
 .faces > .face { fill:#0b0d11 }
-.faces > .pane { display:block; fill:#1c212a; pointer-events:none }
+.faces > .pane { display:block }
 .faces > :is(.press,.says) { opacity:0; pointer-events:none; transition:opacity .14s }
 .faces[data-face=click] > .press,.faces[data-face=touch] > .says { opacity:1; pointer-events:auto }
 .faces .chip path,.faces .press .chip[data-on] path { stroke:#0b0d11; stroke-width:3.4; stroke-opacity:1 }
@@ -306,9 +324,9 @@ progress::-moz-progress-bar { background:currentColor }
 .stick:focus-visible,.surface:focus-visible,.control:focus-visible { outline:none }
 .surface[data-parked] > .face { stroke:#fff; stroke-width:3 }
 /* The pointer only touches: what feels that stands out, and what pressing it would do steps back. */
-#stage[data-pointer=touch] [data-feels]:not(.faces) > :is(.way,.press):not(.surface > .way),#stage[data-pointer=touch] [data-feels] .click > .tap { opacity:.3 }
+#stage[data-pointer=touch] .surface:not(.faces) > .press { opacity:.3 }
 #stage[data-pointer=touch] :is(.stick:not([data-feels]),.click:not([data-kept])) { cursor:default }
-#stage[data-pointer=touch] .stick:not([data-feels]) { opacity:.45 }
+#stage[data-pointer=touch] .stick:not([data-feels])[data-face=touch] > .well { stroke-opacity:.5 }
 /* It only presses: what a touch would do steps back, unless one is under way. */
 #stage[data-pointer=click]:not([data-live]) .surface:not(.faces,[data-held],[data-open],[data-parked],[data-exit]) > :is(.way,.chevron,.name) { opacity:.5 }
 #stage[data-pointer=touch] [data-feels]:not([data-touched],[data-held],[data-parked],[data-exit]) > :is(.well,.surface > .face) { stroke:#8f9bb3; stroke-width:2.4; stroke-opacity:1 }

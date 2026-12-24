@@ -214,7 +214,7 @@ impl Playground {
             self.perform(Move::Hold(control.into(), hand.into()));
         }
     }
-    /// A thumb on a stick or a pad: where it is, and whether it presses.
+    /// A thumb on a stick or a pad: where it is, and whether it presses, which leans a stick, or only touches.
     pub fn thumb(&mut self, source: &str, hand: &str, position: [f64; 2], press: bool) {
         if self.take_over() {
             let thumb = Thumb { position, press };
@@ -257,12 +257,12 @@ impl Playground {
         self.let_go(hand);
     }
     /// Leave a thumb where it is on a stick or a pad until the next time.
-    pub fn park(&mut self, source: &str, position: [f64; 2]) {
+    pub fn park(&mut self, source: &str, position: [f64; 2], press: bool) {
         let parked = self.hands.parked().any(|s| s == source);
         if parked {
             self.perform(Move::Lift(source.into(), LATCH.into()));
         } else {
-            self.thumb(source, LATCH, position, false);
+            self.thumb(source, LATCH, position, press);
         }
     }
     /// Bring a layer up, or take it away if it is up, by the gesture a hand would do.
@@ -299,7 +299,7 @@ impl Playground {
         }
         self.queue.clear();
         self.bound.clear();
-        self.let_go(gestures::AUTO);
+        gestures::OWN.into_iter().for_each(|hand| self.let_go(hand));
         free
     }
     fn schedule(&mut self, plan: Option<Plan>) {

@@ -10,6 +10,9 @@ pub(super) const HOLDS: [&str; 4] = ["mod0", "mod1", "mod2", "fn"];
 pub(super) const MODES: [&str; 5] = ["gyro", "cursor", "steering", "gamepad", "menu"];
 /// The hand that does a gesture for you.
 pub(super) const AUTO: &str = "auto";
+/// And the one that ends a tap of the page's pointer.
+const TAP: &str = "tap";
+pub(super) const OWN: [&str; 2] = [AUTO, TAP];
 pub(super) const SELECT: &str = "switch/button_menu";
 pub(super) const START: &str = "switch/button_escape";
 pub(super) const L3: &str = "joystick/click";
@@ -215,7 +218,7 @@ pub(super) fn flick(engine: &Engine, hands: &Hands, source: &str, way: [f64; 2])
 /// A short press of a button, for a finger that has already gone.
 pub(super) fn click(engine: &Engine, hands: &Hands, control: &str) -> Plan {
     let mut plan = Plan::new(engine, hands);
-    plan.hold(control, AUTO).wait(60).let_go(control, AUTO);
+    plan.hold(control, TAP).wait(60).let_go(control, TAP);
     plan
 }
 /// How a hand brings a layer up, in the names printed on the controller.

@@ -53,7 +53,7 @@ export class Page {
   }
   /** The chosen layout is another one: draw its controller and read its labels afresh. */
   load() {
-    this.catalog = JSON.parse(this.app.catalog());
+    this.catalog = this.read(this.app.catalog());
     const {scenes} = this.catalog, {layout} = this;
     this.seen = {labels: -1, event: 0, epoch: -1};
     this.base = JSON.parse(this.app.layer_labels('base'));
@@ -65,6 +65,11 @@ export class Page {
     for (const node of find('variants').children) press(node, node.dataset.variant === layout.variant);
     put(find('version'), layout.tag);
     this.scenes.load(scenes);
+  }
+  /** What the layout says, in the names that are printed on this controller. */
+  read(json) {
+    const {printed} = this.controller?.art ?? {};
+    return JSON.parse(printed ? json.replace(/\b(Select|Start)\b/g, name => printed[name]) : json);
   }
   get layout() { return this.catalog.layouts[this.catalog.selection]; }
   /** Put up the drawing for this controller and this screen, unless it is up already. */
@@ -137,7 +142,7 @@ export class Page {
   }
   frame() {
     this.coming = 0;
-    const view = JSON.parse(this.app.frame(performance.now(), this.seen.labels, this.seen.event));
+    const view = this.read(this.app.frame(performance.now(), this.seen.labels, this.seen.event));
     this.view = view;
     if (view.epoch !== this.seen.epoch) this.controller.flights.replaceChildren();
     this.seen.epoch = view.epoch;

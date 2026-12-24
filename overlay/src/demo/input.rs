@@ -14,6 +14,12 @@ pub enum Input {
         touching: bool,
         click: bool,
     },
+    /// Whether the thumb that is about to land on a stick or pad, or is there, is felt as a touch. A pointer that only
+    /// clicks isn't: it presses and leans, and what a touch brings stays away.
+    Feel {
+        source: String,
+        on: bool,
+    },
     Trigger {
         source: String,
         value: f64,
@@ -48,6 +54,7 @@ impl Engine {
         self.integrate_sticks(self.now);
         match input {
             Input::Button { control, down } => self.button(control, *down, false),
+            Input::Feel { source, on } => self.feel(source, *on),
             Input::Surface {
                 source,
                 position,
@@ -110,8 +117,11 @@ impl Engine {
         self.rebind(self.stack.clone());
         self.drain();
     }
-    fn release(&mut self, control: &str) {
-        self.note("release", control.into());
+    /// What a control does when it is let go. One that wasn't held, as a touch that wasn't felt, does it unnoticed.
+    pub(crate) fn release(&mut self, control: &str) {
+        if self.held.contains(control) {
+            self.note("release", control.into());
+        }
         let (_, found) = self.binding(control);
         let native = found.iter().any(|b| b.entry.kind == "Double_Press");
         let waiting: Vec<_> = self

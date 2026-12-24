@@ -38,12 +38,12 @@ export function installHands(root, {app, controller, pointer, keeping, wake}) {
     const node = meant || event.target, on = ownerOf(node);
     if (!on || !root.contains(on.node)) return null;
     if (on.surface && pointer.mode === 'touch' && !on.node.matches('[data-kept]')) return pointer.touches(on.surface) ? touched(on.surface) : null;
-    return {...on, part: parts.get(on.source ?? on.id), press: Boolean(on.pad), key: node.closest('[data-way]')?.dataset.way};
+    return {...on, part: parts.get(on.source ?? on.id), press: Boolean(on.surface), key: node.closest('[data-way]')?.dataset.way};
   };
   const surface = (hand, on, at) => app.thumb(on.source, hand, new Float64Array(at), on.press);
   const keep = (on, at) => {
     if (on.control) app.latch(on.control);
-    else if (on.stick || on.touch || on.node.matches('[data-parked]')) app.park(on.source, ...at);
+    else if (on.stick || on.touch || on.node.matches('[data-parked]')) app.park(on.source, ...at, on.press);
     else return false;
     return true;
   };
@@ -58,7 +58,7 @@ export function installHands(root, {app, controller, pointer, keeping, wake}) {
   /** It slid off a stick's cap before it clicked that: it is a thumb that leans the stick. */
   const slip = on => {
     const source = on.surface, part = controller().parts.get(source);
-    Object.assign(on, {control: null, source, part, landed: place(controller().node, part, {clientX: on.from[0], clientY: on.from[1]})});
+    Object.assign(on, {control: null, source, part, stick: source, landed: place(controller().node, part, {clientX: on.from[0], clientY: on.from[1]})});
     stay(on);
   };
   /** A tap that only touched a stick can be the second of a double tap, which leaves the thumb there. */
@@ -83,7 +83,7 @@ export function installHands(root, {app, controller, pointer, keeping, wake}) {
     if (on.control && !on.wait) return;
     on.moved ||= Math.hypot(event.clientX - on.from[0], event.clientY - on.from[1]) >= still;
     // What is pressed stays pressed where it was. What only touches a stick doesn't lean it: that turns the controller, in `tilt.js`.
-    if (!on.moved || on.press || on.touch && on.stick) return;
+    if (!on.moved || on.press && on.pad || on.touch && on.stick) return;
     if (on.wait) slip(on);
     surface(on.hand, on, place(controller().node, on.part, event));
     wake();
@@ -133,7 +133,7 @@ export function installHands(root, {app, controller, pointer, keeping, wake}) {
       return wake();
     }
     if (on.control || on.stick && press && !on.touch) app.hold(on.control ?? `${on.source}/click`, hand);
-    else surface(hand, on, press ? [0, 0] : ways[way].map(n => n * (on.press ? edge : 1)));
+    else surface(hand, on, press ? [0, 0] : ways[way].map(n => n * (on.pad ? edge : 1)));
     held.set(event.code, on);
     wake();
   });
