@@ -94,7 +94,8 @@ def chord_condition(settings):
     elif "gyro_ratchet_button_mask" in settings:
         mask = int(settings["gyro_ratchet_button_mask"])
         specs = [BITS.get(bit) for bit in range(64) if mask >> bit & 1]
-        mode = "all" if settings.get("gyro_ratchet_button_requireany_or_all") == "1" else "any"
+        # A mask of 0 names no button, so nothing has to be held: "all" of none is met.
+        mode = "all" if mask == 0 or settings.get("gyro_ratchet_button_requireany_or_all") == "1" else "any"
         label = f"mask {mask} ({mode})"
     else:
         return None

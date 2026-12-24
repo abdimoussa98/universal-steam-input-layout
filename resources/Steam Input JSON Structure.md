@@ -1673,7 +1673,8 @@ The value in `group_source_bindings` contains the source and state:
 | `active` | Group is enabled and processing input |
 | `inactive` | Group is disabled |
 | `modeshift` | Group activates during mode shift conditions |
-| `inactive modeshift` | Group disabled but available for mode shift |
+| `active modeshift` | A mode shift's target that is set up: Steam writes this for one with bindings |
+| `inactive modeshift` | A mode-shift slot with no use yet. A target left in this state may not answer |
 
 **Format:** `"[source] [state]"` or `"[source] [state] [modifier]"`
 

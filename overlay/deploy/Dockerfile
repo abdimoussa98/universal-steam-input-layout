@@ -24,9 +24,11 @@ RUN set -eu; \
 FROM scratch
 ARG REVISION
 ARG SOURCE
+ARG LAYOUTS
 LABEL org.opencontainers.image.title="Ibex binding viewer"
 LABEL org.opencontainers.image.revision=$REVISION
 LABEL org.opencontainers.image.source=$SOURCE
+LABEL layouts=$LAYOUTS
 COPY --from=server /out/ /
 USER 101:101
 # An image whose Nginx can't start is never finished, so it can't replace one that works.

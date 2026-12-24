@@ -137,14 +137,16 @@ class MuteAndGyroTests(unittest.TestCase):
         self.assertEqual(list(inputs), ["button_a", "button_capture"])
         self.assertEqual(inputs["button_capture"]["activators"], act("mouse_button MIDDLE, , "))
 
-    def test_the_gyro_layers_lose_their_enable_mask_and_base_keeps_its(self):            # R185
+    def test_the_gyro_layers_lose_their_enable_mask_and_base_keeps_its(self):            # R185: `Gyro`'s becomes 0
         masked = {"gyro_ratchet_button_mask": "3221225472", "gyro_ratchet_button_requireany_or_all": "0",
                   "gyro_natural_sensitivity": "300"}
         data = toy({"Base": {"gyro": ("gyro_to_mouse", {}, masked)}, "Gyro": {"gyro": ("gyro_to_mouse", {}, masked)},
                     "Gyro | L1: Modifier 0": {"gyro": ("gyro_to_mouse", {}, masked)},
                     "Gyro Off Ramp Up": {"gyro": ("disabled", {})}})
         self.assertEqual(convert.gyro_always_on(data), ["Gyro", "Gyro | L1: Modifier 0"])
-        self.assertEqual(group(data, "Gyro", "gyro")["settings"], {"gyro_natural_sensitivity": "300"})
+        self.assertEqual(group(data, "Gyro", "gyro")["settings"],
+                         {"gyro_ratchet_button_mask": "0", "gyro_natural_sensitivity": "300"})
+        self.assertEqual(group(data, "Gyro | L1: Modifier 0", "gyro")["settings"], {"gyro_natural_sensitivity": "300"})
         self.assertEqual(group(data, "Base", "gyro")["settings"], masked)              # author: "does not include base"
         self.assertEqual(group(data, "Gyro Off Ramp Up", "gyro")["mode"], "disabled")
 

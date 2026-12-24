@@ -138,6 +138,9 @@ jobs:
     needs: plan                   # not the tests: they run beside it (author, 2026-10-17)
     if: needs.plan.outputs.tags != '[]'
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: write              # to start the playground's workflow
     steps:
       - uses: actions/checkout@v5
         with:
@@ -171,3 +174,7 @@ jobs:
             gh release create "$tag" "$out/universal-steam-input-layout.zip" --verify-tag --latest \
               --title "$controller $version ($label)" --notes-file "$out/RELEASE.md"
           done
+      - name: Show the new layouts in the web playground
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run overlay.yml --ref main -f layouts_only=true

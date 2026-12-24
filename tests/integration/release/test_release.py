@@ -35,14 +35,18 @@ class Repo:
         return subprocess.run(["git", *args], cwd=self.root, env=env, check=True, capture_output=True,
                               text=True).stdout
 
-    def layout(self, name, version, vdf_version=None):
-        """Write both working layouts of a controller at `version` (the VDFs at `vdf_version`)."""
+    def layout(self, name, version, vdf_version=None, inputs=None):
+        """Write both working layouts of a controller at `version` (the VDFs at `vdf_version`), with these switches."""
         controller = controllers.get(name)
         controller_dir = self.root / name
         controller_dir.mkdir(exist_ok=True)
         for variant in controllers.VARIANTS:
             title = f"single-set-{variant} :: always-gyro :: {version}"
-            data = {"controller_mappings": {"title": title, "controller_type": controller.controller_type}}
+            data = {"controller_mappings": {
+                "title": title, "controller_type": controller.controller_type,
+                "actions": {"Preset_1": {"title": "Base"}}, "action_layers": {},
+                "group": [{"id": "1", "mode": "switches", "inputs": inputs or {}}],
+                "preset": [{"id": "0", "name": "Preset_1", "group_source_bindings": {"1": "switch active"}}]}}
             controller_dir.joinpath(f"{controller.stem(variant)}_latest.json").write_text(json.dumps(data, indent=2))
             vdf_title = f"single-set-{variant} :: always-gyro :: {vdf_version or version}"
             controller_dir.joinpath(f"{controller.stem(variant)}_latest.vdf").write_text(
@@ -117,6 +121,16 @@ class CheckTests(ScratchCase):
         working = controllers.IBEX.working_json("default")
         working.write_text(working.read_text().replace("always-gyro", "always-gyro "))
         self.assertTrue(any("differs from" in p for p in self.problems("ibex", "1.2")))
+
+    def test_a_layout_the_web_playground_cannot_play_fails(self):                             # check 8
+        press = {"activators": {"Full_Press": {"bindings": {"binding": "key_press A, , "}}}}
+        for name, fails in (("left_click", False), ("left_trackpad_click", True)):
+            self.repo.layout("ibex", "1.0", inputs={name: press})
+            self.repo.snapshot("ibex")
+            self.repo.changelog("ibex 1.0")
+            self.repo.commit(name)
+            problems = self.problems("ibex")
+            self.assertEqual(any(f"can't play" in p and name in p for p in problems), fails, problems)
 
     @unittest.skipUnless(release.exporter_version() and shutil.which("node"), "needs the VDF exporter")
     def test_a_vdf_that_is_not_the_export_of_its_json_fails(self):                           # check 3

@@ -165,7 +165,7 @@ fn edge_pad_click_holds_its_half_for_the_arrow_keys() {
             assert!(e.output.down.contains(key), "{x}: {}", e.snapshot());
             edge(&mut e, [0.3 * x, 0.], true, true);
             edge(&mut e, [0.3 * x, 0.], true, false);
-            assert!(!e.held.iter().any(|c| c.ends_with("_trackpad_click")));
+            assert!(!e.held.iter().any(|c| c.ends_with("t_click")));
             edge(&mut e, [0.3 * x, 0.], false, false);
             e.advance_to(500);
             assert!(e.output.down.is_empty(), "{}", e.snapshot());

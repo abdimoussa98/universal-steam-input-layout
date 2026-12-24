@@ -12,6 +12,41 @@ fn route(e: &mut Engine, menu: &str, stick: &str) {
     button(e, stick, false);
     button(e, menu, false);
 }
+/// `Gyro` asks for no button and its modifiers follow it; Base's own mask is never met by a menu button alone.
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[test]
+fn the_edges_gyro_is_always_on_in_gyro_mode_and_off_in_base() {
+    for layout in Layout::catalog().unwrap() {
+        if layout.controller != "dse" {
+            continue;
+        }
+        let mut e = Engine::new(layout.clone());
+        for menu in ["switch/button_menu", "switch/button_escape"] {
+            assert!(!e.gyro_open(), "{}", e.snapshot());
+            button(&mut e, menu, true);
+            assert!(!e.gyro_open(), "{menu}: {}", e.snapshot());
+            button(&mut e, menu, false);
+            e.advance_to(e.now + 1000);
+        }
+        let [left, right] = if layout.variant == "default" {
+            ["switch/left_bumper", "switch/right_bumper"]
+        } else {
+            ["left_trigger/edge", "right_trigger/edge"]
+        };
+        for down in [true, false] {
+            button(&mut e, left, down);
+            button(&mut e, right, down);
+            e.advance_to(e.now + 50);
+        }
+        e.advance_to(e.now + 1000);
+        assert_eq!(e.stack_titles(), ["Base", "Gyro"], "{}", e.snapshot());
+        assert!(e.gyro_open(), "{}", e.snapshot());
+        button(&mut e, left, true);
+        e.advance_to(e.now + 200);
+        assert!(e.stack_titles().len() > 2, "{}", e.snapshot());
+        assert!(e.gyro_open(), "{}", e.snapshot());
+    }
+}
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[test]
 fn swipes_gamepad_axes_and_stateful_exits_work_for_every_variant() {

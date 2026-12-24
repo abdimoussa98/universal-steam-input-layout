@@ -2,7 +2,7 @@
 {
 	"version"				"3"
 	"revision"				"12896"
-	"title"					"single-set-default :: always-gyro :: 1.4"
+	"title"					"single-set-default :: always-gyro :: 1.5"
 	"description"			"WASD movement, gyro aiming, right-stick turn assist, and touchpad swipes for Escape, Enter, Tab and Backspace. L2/R2: mouse buttons; L1/R1: modifiers; mute: middle mouse. Includes Fn controls, Steering, Cursor Gyro, and Gamepad modes."
 	"creator"				"76561198079670632"
 	"progenitor"			""
@@ -2234,11 +2234,7 @@
 		}
 		"settings"
 		{
-			"layout"						"0"
-			"deadzone"						"23000"
-			"edge_binding_invert"			"1"
-			"haptic_intensity_override"		"5"
-			"requires_click"				"0"
+			"layout"		"0"
 		}
 	}
 	"group"
@@ -2994,13 +2990,14 @@
 		}
 		"settings"
 		{
-			"gyro_natural_sensitivity"				"300"
-			"flickstick_rotation_sensitivity"		"3853"
-			"gyro_vertical_horizontal_ratio"		"200"
-			"gyro_to_2d_conversion_style"			"4"
-			"gyro_speed_deadzone"					"0"
-			"gyro_precision_speed"					"300"
-			"gyro_ratchet_button_mask"				"20480"
+			"gyro_natural_sensitivity"					"300"
+			"flickstick_rotation_sensitivity"			"3853"
+			"gyro_vertical_horizontal_ratio"			"200"
+			"gyro_to_2d_conversion_style"				"4"
+			"gyro_speed_deadzone"						"0"
+			"gyro_precision_speed"						"300"
+			"gyro_ratchet_button_mask"					"3221245952"
+			"gyro_ratchet_button_requireany_or_all"		"1"
 		}
 	}
 	"group"
@@ -5599,7 +5596,7 @@
 		"settings"
 		{
 			"layer"					"1"
-			"sensitivity"			"50"
+			"sensitivity"			"550"
 			"scroll_friction"		"0"
 		}
 		"inputs"
@@ -5787,7 +5784,7 @@
 		"settings"
 		{
 			"layer"					"1"
-			"sensitivity"			"50"
+			"sensitivity"			"550"
 			"scroll_friction"		"0"
 		}
 		"inputs"
@@ -6849,7 +6846,7 @@
 		"settings"
 		{
 			"layer"					"1"
-			"sensitivity"			"50"
+			"sensitivity"			"550"
 			"scroll_friction"		"0"
 		}
 		"inputs"
@@ -6977,7 +6974,7 @@
 		"settings"
 		{
 			"layer"					"1"
-			"sensitivity"			"50"
+			"sensitivity"			"550"
 			"scroll_friction"		"0"
 		}
 		"inputs"
@@ -10476,6 +10473,7 @@
 		"settings"
 		{
 			"layer"								"1"
+			"gyro_ratchet_button_mask"			"0"
 			"gyro_to_2d_conversion_style"		"4"
 		}
 	}
@@ -22899,7 +22897,7 @@
 				{
 				}
 			}
-			"left_trackpad_click"
+			"left_click"
 			{
 				"activators"
 				{
@@ -22911,7 +22909,7 @@
 						}
 						"settings"
 						{
-							"haptic_intensity"		"3"
+							"interruptable"		"0"
 						}
 					}
 				}
@@ -22919,7 +22917,7 @@
 				{
 				}
 			}
-			"right_trackpad_click"
+			"right_click"
 			{
 				"activators"
 				{
@@ -22931,7 +22929,7 @@
 						}
 						"settings"
 						{
-							"haptic_intensity"		"3"
+							"interruptable"		"0"
 						}
 					}
 				}
@@ -23159,7 +23157,7 @@
 		}
 		"settings"
 		{
-			"sensitivity"		"50"
+			"sensitivity"		"550"
 		}
 	}
 	"group"
@@ -24949,7 +24947,7 @@
 		"settings"
 		{
 			"layer"					"1"
-			"sensitivity"			"50"
+			"sensitivity"			"550"
 			"scroll_friction"		"0"
 		}
 	}
@@ -25244,7 +25242,7 @@
 		"settings"
 		{
 			"layer"					"1"
-			"sensitivity"			"50"
+			"sensitivity"			"550"
 			"scroll_friction"		"0"
 		}
 	}
@@ -28702,7 +28700,7 @@
 		"settings"
 		{
 			"layer"					"1"
-			"sensitivity"			"50"
+			"sensitivity"			"550"
 			"scroll_friction"		"0"
 		}
 	}
@@ -30140,7 +30138,7 @@
 		"settings"
 		{
 			"layer"					"1"
-			"sensitivity"			"50"
+			"sensitivity"			"550"
 			"scroll_friction"		"0"
 		}
 	}
@@ -34274,7 +34272,6 @@
 		}
 		"settings"
 		{
-			"sensitivity"			"50"
 			"layer"					"1"
 			"scroll_friction"		"0"
 		}
@@ -34690,7 +34687,6 @@
 		"settings"
 		{
 			"layer"					"1"
-			"sensitivity"			"50"
 			"scroll_friction"		"0"
 		}
 		"inputs"
@@ -34818,7 +34814,6 @@
 		"settings"
 		{
 			"layer"					"1"
-			"sensitivity"			"50"
 			"scroll_friction"		"0"
 		}
 		"inputs"
@@ -34946,7 +34941,6 @@
 		"settings"
 		{
 			"layer"					"1"
-			"sensitivity"			"50"
 			"scroll_friction"		"0"
 		}
 		"inputs"
@@ -35074,7 +35068,6 @@
 		"settings"
 		{
 			"layer"					"1"
-			"sensitivity"			"50"
 			"scroll_friction"		"0"
 		}
 		"inputs"
@@ -35202,7 +35195,6 @@
 		"settings"
 		{
 			"layer"					"1"
-			"sensitivity"			"50"
 			"scroll_friction"		"0"
 		}
 		"inputs"
@@ -35330,7 +35322,6 @@
 		"settings"
 		{
 			"layer"					"1"
-			"sensitivity"			"50"
 			"scroll_friction"		"0"
 		}
 		"inputs"
@@ -35458,7 +35449,6 @@
 		"settings"
 		{
 			"layer"					"1"
-			"sensitivity"			"50"
 			"scroll_friction"		"0"
 		}
 		"inputs"
@@ -35586,7 +35576,6 @@
 		"settings"
 		{
 			"layer"					"1"
-			"sensitivity"			"50"
 			"scroll_friction"		"0"
 		}
 		"inputs"
@@ -35714,7 +35703,6 @@
 		"settings"
 		{
 			"layer"					"1"
-			"sensitivity"			"50"
 			"scroll_friction"		"0"
 		}
 		"inputs"
@@ -35842,7 +35830,6 @@
 		"settings"
 		{
 			"layer"					"1"
-			"sensitivity"			"50"
 			"scroll_friction"		"0"
 		}
 		"inputs"
@@ -35975,7 +35962,7 @@
 			"16"		"dpad active"
 			"86"		"button_diamond inactive modeshift"
 			"212"		"right_joystick inactive modeshift"
-			"246"		"center_trackpad inactive modeshift"
+			"246"		"center_trackpad active modeshift"
 			"576"		"gyro active"
 			"1039"		"dpad inactive modeshift"
 			"1043"		"button_diamond inactive modeshift"

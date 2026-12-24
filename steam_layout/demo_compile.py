@@ -11,8 +11,7 @@ import re
 
 from .flow_model import chord_condition
 from .model import Layout, actions, entries
-from .demo_coverage import coverage
-from .convert import gyro_layer
+from .demo_coverage import coverage, unreviewed_inputs
 
 SCHEMA = 1
 KINDS = {'Full_Press', 'Start_Press', 'release', 'chord', 'Soft_Press', 'Long_Press', 'Double_Press'}
@@ -62,6 +61,8 @@ def compile_layout(raw, *, controller, variant, version, tag):
         inputs = {}
         inventory['mode'][group['mode']] += 1
         inventory['group_setting'].update((group.get('settings') or {}).keys())
+        if unknown := unreviewed_inputs(group.get('inputs') or {}):
+            raise ValueError(f'Unreviewed input: {", ".join(unknown)}')
         for name, value in group.get('inputs', {}).items():
             found = []
             for kind, entry in entries(value.get('activators') or {}):
@@ -75,14 +76,9 @@ def compile_layout(raw, *, controller, variant, version, tag):
                 found.append(dict(kind=kind, settings=settings, condition=condition(settings), commands=commands))
             if found:  # An absent/empty input inherits; explicit empty commands block.
                 inputs[name] = found
-        gate = condition(group.get('settings') or {})
-        # R185 explicitly clears activation selectors on DSE's Gyro family;
-        # response-only overlays still inherit the resolved activation gate.
-        if controller == 'dse' and group['mode'] == 'gyro_to_mouse' and gate is None and any(
-                gyro_layer(t) and layout.active(t).get('gyro', {}).get('id') == gid for t in layout.presets):
-            gate = dict(all=True, groups=[])
+        # A gyro group with no mask of its own takes the gate of the layer below it (A82).
         compiled.append(dict(id=gid, mode=group['mode'], settings=group.get('settings') or {},
-                             condition=gate, inputs=inputs))
+                             condition=condition(group.get('settings') or {}), inputs=inputs))
     report = coverage(inventory)
     return dict(schema=SCHEMA, controller=controller, variant=variant, version=version,
                 tag=tag, sha256=hashlib.sha256(raw).hexdigest(), layers=layers, groups=compiled,

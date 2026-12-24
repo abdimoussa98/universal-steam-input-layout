@@ -23,7 +23,9 @@ without a tag is not a release (trials such as 90.53 and 90.69). Versions compar
      tag exists, no other tag has that version, and no tag of a higher version is on its history;
   5. CHANGELOG.md has a section `## <controller> <version>`;
   6. no released snapshot changed: for every tag, versions/<controller>/<version>/ is as at the tag;
-  7. a conversion (R177) is what tools.convert makes from the Ibex release its CHANGELOG section names.
+  7. a conversion (R177) is what tools.convert makes from the Ibex release its CHANGELOG section names;
+  8. the web playground can play it: every input, setting and command is one its compiler knows
+     (steam_layout/demo_coverage.py). A new one is added to the playground in the same push.
 
 Exit codes: 0 = done or check passed, 1 = check failed, 2 = invalid input.
 Plan: plans/2026-10-15-controller-dirs-and-release-pipeline.md, part 2.
@@ -455,7 +457,20 @@ def check(name, version=None, tagged=False, export_vdfs=True, warn=print):
             if not working.exists() or json.loads(working.read_text(encoding="utf-8")) != made:
                 problems.append(f"{working.relative_to(ROOT)} is not the conversion of ibex {base} (R177)")
 
-    for step in (titles, snapshots, *((exports,) if export_vdfs else ()), order, changelog, frozen, conversion):
+    def playground():                                                                       # 8
+        from steam_layout.demo_compile import compile_layout
+        for variant in controllers.VARIANTS:
+            source = controller.snapshot(variant, version)
+            if not source.exists():
+                continue                                                # step 2 already says so
+            try:
+                compile_layout(source.read_bytes(), controller=name, variant=variant, version=version,
+                               tag=f"{name}-v{version}")
+            except (ValueError, KeyError) as error:
+                problems.append(f"the web playground can't play {source.relative_to(ROOT)}: {error}")
+
+    for step in (titles, snapshots, *((exports,) if export_vdfs else ()), order, changelog, frozen, conversion,
+                 playground):
         run(step)
     return problems
 

@@ -24,7 +24,7 @@ CP = "center_trackpad"
 SWIPES = {"CTP: Escape": ("left", "dpad_west", "ESCAPE"), "CTP: Enter": ("right", "dpad_east", "RETURN"),
           "CTP: Tab": ("up", "dpad_north", "TAB"), "CTP: Backspace": ("down", "dpad_south", "BACKSPACE")}
 ARROWS = {"left": "LEFT_ARROW", "right": "RIGHT_ARROW", "up": "UP_ARROW", "down": "DOWN_ARROW"}
-HALVES = ("left_trackpad_click", "right_trackpad_click")
+HALVES = ("left_click", "right_click")          # the pad-half switches, by Steam's names since DSE 1.5
 HOMES = (None, ("Base", "Gyro"), ("Base", "Steering"), ("Base", "Cursor Gyro"))   # E2's start stacks
 
 
@@ -53,14 +53,14 @@ def let_go(pad, half):
 
 def gyro_aims(pad):
     """True if the topmost gyro group on the stack turns the gyro into mouse movement now: gyro to mouse, with
-    its enable mask, if it has one, met by what is held."""
-    for title in reversed(pad.stack):
-        group = pad.layout.active(title).get("gyro")
-        if group is not None:
-            settings = group.get("settings") or {}
-            condition = chord_condition(settings) if "gyro_ratchet_button_mask" in settings else None
-            return group["mode"] == "gyro_to_mouse" and (condition is None or condition.satisfied(pad.sim.held))
-    return False
+    its enable mask met by what is held. A group that states no mask takes the one of the next gyro group below,
+    down to Base's (A82); until 1.5 this read it as always on, which hid that `Gyro` never was."""
+    groups = [group for title in reversed(pad.stack) if (group := pad.layout.active(title).get("gyro"))]
+    if not groups or groups[0]["mode"] != "gyro_to_mouse":
+        return False
+    masks = (group["settings"] for group in groups if "gyro_ratchet_button_mask" in (group.get("settings") or {}))
+    settings = next(masks, None)
+    return settings is None or chord_condition(settings).satisfied(pad.sim.held)
 
 
 class WholePad(ScenarioCase):
@@ -142,12 +142,12 @@ class TheRest(ScenarioCase):
             self.assertEqual(pad.typed(), ["mouse_button MIDDLE"])
             pad.let_go("L1").wait(100)
 
-    @scenario("dse 1.0 E6", rules=("R185",), controller="dse")
+    @scenario("dse 1.0 E6", rules=("R185",), rests=("A82",), controller="dse")
     def test_in_gyro_the_gyro_aims_with_the_sticks_centred_and_the_gyro_off_layer_stops_it(self):
         for pad in self.each(controller="dse", start=("Base", "Gyro")):
             self.assertTrue(gyro_aims(pad), "no stick touched and no button held")
             pad.hold("L1").wait(200)
-            self.assertTrue(pad.has("Gyro | L1: Modifier 0") and gyro_aims(pad), "a modifier of Gyro: no mask either")
+            self.assertTrue(pad.has("Gyro | L1: Modifier 0") and gyro_aims(pad), "a modifier of Gyro takes its mask")
             pad.let_go("L1").wait(200)
             pad.push("RS", "right").wait(100)
             self.assertTrue(pad.has("Gyro Off Ramp Up") and not gyro_aims(pad))

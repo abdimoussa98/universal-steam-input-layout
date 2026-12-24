@@ -1,0 +1,123 @@
+Changes from 1.4 to 1.5
+Layers: 72 -> 72 (added: none; removed: none)
+
+== Base
+  center_trackpad mode shift: settings
+    before: {"deadzone": "23000", "edge_binding_invert": "1", "haptic_intensity_override": "5", "requires_click": "0"}
+    after:  {"deadzone": null, "edge_binding_invert": null, "haptic_intensity_override": null, "requires_click": null}
+  gyro: settings
+    before: {"gyro_ratchet_button_mask": "20480", "gyro_ratchet_button_requireany_or_all": null}
+    after:  {"gyro_ratchet_button_mask": "3221245952", "gyro_ratchet_button_requireany_or_all": "1"}
+  switch/left_trackpad_click: input removed
+    before: Full_Press(haptic_intensity=3): mode_shift center_trackpad center_trackpad mode shift
+  switch/right_trackpad_click: input removed
+    before: Full_Press(haptic_intensity=3): mode_shift center_trackpad center_trackpad mode shift
+  switch/left_click: input added
+    after:  Full_Press(interruptable=0): mode_shift center_trackpad center_trackpad mode shift
+  switch/right_click: input added
+    after:  Full_Press(interruptable=0): mode_shift center_trackpad center_trackpad mode shift
+  center_trackpad: settings
+    before: {"sensitivity": "50"}
+    after:  {"sensitivity": "550"}
+
+== Gyro
+  gyro: settings
+    before: {"gyro_ratchet_button_mask": null}
+    after:  {"gyro_ratchet_button_mask": "0"}
+
+== L2: Double Tap
+  center_trackpad: settings
+    before: {"sensitivity": "50"}
+    after:  {"sensitivity": "550"}
+
+== R2: Double Tap
+  center_trackpad: settings
+    before: {"sensitivity": "50"}
+    after:  {"sensitivity": "550"}
+
+== Menu Left: Entry Point
+  center_trackpad: settings
+    before: {"sensitivity": "50"}
+    after:  {"sensitivity": null}
+
+== Menu Right: Entry Point
+  center_trackpad: settings
+    before: {"sensitivity": "50"}
+    after:  {"sensitivity": null}
+
+== Menu Left: Fn Layer
+  center_trackpad: settings
+    before: {"sensitivity": "50"}
+    after:  {"sensitivity": null}
+
+== Menu Right: Fn Layer
+  center_trackpad: settings
+    before: {"sensitivity": "50"}
+    after:  {"sensitivity": null}
+
+== Menu Left: Double Tap
+  center_trackpad: settings
+    before: {"sensitivity": "50"}
+    after:  {"sensitivity": "550"}
+
+== Menu Right: Double Tap
+  center_trackpad: settings
+    before: {"sensitivity": "50"}
+    after:  {"sensitivity": "550"}
+
+== Menu Left!Right: Double Tap
+  center_trackpad: settings
+    before: {"sensitivity": "50"}
+    after:  {"sensitivity": "550"}
+
+== Menu Left!Right: Enter
+  center_trackpad: settings
+    before: {"sensitivity": "50"}
+    after:  {"sensitivity": null}
+
+== Menu Right!Left: Double Tap
+  center_trackpad: settings
+    before: {"sensitivity": "50"}
+    after:  {"sensitivity": "550"}
+
+== Menu Right!Left: Backspace
+  center_trackpad: settings
+    before: {"sensitivity": "50"}
+    after:  {"sensitivity": null}
+
+== Steering | LS: Entry Guard
+  center_trackpad: settings
+    before: {"sensitivity": "50"}
+    after:  {"sensitivity": null}
+
+== Steering | LS Up: Double Tap
+  center_trackpad: settings
+    before: {"sensitivity": "50"}
+    after:  {"sensitivity": "550"}
+
+== Steering | LS Down: Double Tap
+  center_trackpad: settings
+    before: {"sensitivity": "50"}
+    after:  {"sensitivity": "550"}
+
+== Stateful | Menu Left: Entry Point
+  center_trackpad: settings
+    before: {"sensitivity": "50"}
+    after:  {"sensitivity": null}
+
+== Stateful | Menu Right: Entry Point
+  center_trackpad: settings
+    before: {"sensitivity": "50"}
+    after:  {"sensitivity": null}
+
+== Stateful | Menu Left: Fn Layer
+  center_trackpad: settings
+    before: {"sensitivity": "50"}
+    after:  {"sensitivity": null}
+
+== Stateful | Menu Right: Fn Layer
+  center_trackpad: settings
+    before: {"sensitivity": "50"}
+    after:  {"sensitivity": null}
+
+21 layers changed, 27 changes

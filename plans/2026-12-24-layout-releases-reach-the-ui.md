@@ -1,7 +1,11 @@
 # Plan: every layout release shows in the UI by itself
 
-**Status, 2026-12-24:** plan only, nothing built. Waiting for the author's go.
-DSE 1.5 ([plan](2026-12-24-dse-gyro-mask-and-arrow-shift.md)) waits for it.
+**Status, 2026-12-24:** changes 1 to 4 are built, on the author's go ("Yeah, I
+think that's fine. This is a hobbyist thing. I don't really need like that to be
+perfect."), with DSE 1.5 ([plan](2026-12-24-dse-gyro-mask-and-arrow-shift.md)) as
+the first release through them. Change 5 is
+[written down](../overlay/deploy/README.md#let-the-server-update-itself) for the
+author to run once on the server.
 
 The author, 2026-12-24: another agent works on the UI, and "every single time we
 make an update, I want ... the layout to be in the UI. I don't want to have to

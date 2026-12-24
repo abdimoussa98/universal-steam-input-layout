@@ -8,11 +8,11 @@ that controller's rules, one function each below, and never edited by hand (Laye
     R181  dse      `swap_grips`: L4 with L5, R4 with R5
     R183  dse      `whole_pad`: the left pad's role goes to the whole touchpad, with six CTP: layers
     R183  dse      `arrow_shift`: since DSE 1.3 the click mode-shifts the whole pad to the arrow keys; the two CTP:
-                   click layers can no longer be reached and go by R178 (f)
+                   click layers can no longer be reached and go by R178 (f). `swipe_sensitivity`: since DSE 1.5 Base's
+                   swipe states the Edge's sensitivity and the layers' swipes follow it
     R182  dse      `drop_absent`: no stick touch (R178 a to e), and no right pad (R183)
     R184  dse      `mute`: the mute button is the middle mouse button
-    R185  dse      `gyro_always_on`: no gyro enable mask in `Gyro` and its modifiers; `base_gyro`: since DSE 1.3
-                   Base's mask is the old Edge layouts' (Start and Select), with Steam's default Any/All
+    R185  dse      `gyro_always_on`: `Gyro`'s enable mask is 0, no button needed, and its modifiers state none
     R178  all      `delete_unreachable`: (f) a layer the layout can no longer reach goes, with every command naming it
 
     data, report = convert.convert(ibex, "dse", "default", "1.0")          # a new dict; `ibex` is not changed
@@ -332,15 +332,16 @@ def rename_commands(data, renames):
 
 ARROWS_LAYER, CLICK_ENTRY = "CTP: Arrow Keys", "CTP: Click Entry Point"
 ARROWS = ("dpad_north", "dpad_south", "dpad_east", "dpad_west")
-HALF_CLICKS = ("left_trackpad_click", "right_trackpad_click")   # switches: on the Edge, the touchpad's two halves
-CLICK_BUMP = {"haptic_intensity": "3"}                         # the High bump CTP: Arrow Keys's click gave
+HALF_CLICKS = ("left_click", "right_click")                    # Steam's names for the switches of the touchpad's halves
+CLICK_SETTINGS = {"interruptable": "0"}                        # as in the author's 1.2.2, like all of the shift
+SHIFT_SETTINGS = {"layout": "0"}                               # four-way; Steam's default deadzone
 
 
 def arrow_shift(data, report):
-    """The arrow keys are a mode shift: Base's whole-pad mode-shift slot becomes `CTP: Arrow Keys`'s arrow D-pad,
-    with no layer command, and Base's switches bind both pad-half clicks to shift the whole pad to it. Every add of
-    `CTP: Click Entry Point` goes, so both CTP: click layers can no longer be reached and R178 (f) deletes them.
-    Returns the mode-shift group's id."""
+    """The arrow keys are a mode shift, as the author made it in Steam (1.2.2, findings/2026-12-24-dse-gyro-mask-and-arrow-shift/):
+    Base's whole-pad mode-shift slot becomes an active D-pad with `CTP: Arrow Keys`'s four arrows, and Base's switches
+    bind both pad-half clicks to shift the whole pad to it. Every add of `CTP: Click Entry Point` goes, so both CTP:
+    click layers can no longer be reached and R178 (f) deletes them. Returns the mode-shift group's id."""
     cm = data["controller_mappings"]
     names = titles(data)
     groups = {group["id"]: group for group in cm["group"]}
@@ -359,13 +360,13 @@ def arrow_shift(data, report):
         if any(COMMAND.search(a) for a in actions(press)):
             raise ValueError(f"{ARROWS_LAYER} {name}: the arrow's press has a layer command")
         arrows[name] = {"activators": {"Full_Press": copy.deepcopy(press)}, "disabled_activators": {}}
-    shift.update({"mode": model["mode"], "inputs": arrows,
-                  "settings": {k: v for k, v in (model.get("settings") or {}).items() if k != "layer"}})
+    shift.update({"mode": model["mode"], "inputs": arrows, "settings": dict(SHIFT_SETTINGS)})
+    base["group_source_bindings"][shift["id"]] = "center_trackpad active modeshift"
     (switch,) = [groups[gid] for gid, state in base["group_source_bindings"].items() if state == "switch active"]
     for name in HALF_CLICKS:
         switch.setdefault("inputs", {})[name] = {
             "activators": {"Full_Press": {"bindings": {"binding": f"mode_shift center_trackpad {shift['id']}"},
-                                          "settings": dict(CLICK_BUMP)}},
+                                          "settings": dict(CLICK_SETTINGS)}},
             "disabled_activators": {}}
     stripped = []
     for group in cm["group"]:
@@ -385,6 +386,25 @@ def arrow_shift(data, report):
     report.add("R183", f"the arrow keys are a mode shift to group {shift['id']} on {', '.join(HALF_CLICKS)}; "
                        f"{len(stripped)} adds of {CLICK_ENTRY} gone")
     return shift["id"]
+
+
+def swipe_sensitivity(data, value):
+    """Base's whole-pad swipe has the sensitivity `value`, and the layers' swipes state none, so they take Base's
+    (author's 1.2.2); the fix pipeline then gives the windows, whose swipes are copies of Base's, the same value.
+    Returns the number of layer swipes that stated one."""
+    cm = data["controller_mappings"]
+    groups = {group["id"]: group for group in cm["group"]}
+    stated = 0
+    for index, preset in enumerate(cm["preset"]):
+        for gid, state in preset["group_source_bindings"].items():
+            if state != "center_trackpad active" or groups[gid]["mode"] != "2dscroll":
+                continue
+            settings = groups[gid].setdefault("settings", {})
+            if index == 0:
+                settings["sensitivity"] = value
+            elif settings.pop("sensitivity", None) is not None:
+                stated += 1
+    return stated
 
 
 # --- R182 (R178 a to e): absent inputs ---------------------------------------------------------
@@ -448,8 +468,9 @@ def gyro_layer(title):
 
 
 def gyro_always_on(data):
-    """The enable mask comes off the gyro-to-mouse groups of `Gyro` and its four modifiers. Base keeps its own (author,
-    2026-10-15: "no does not include base"). Returns the layers whose groups lost one, by title."""
+    """`Gyro`'s enable mask is 0: no button is needed. Its four modifiers state none, so they take the 0 under them; a
+    mask `Gyro` left out would be Base's (A82). Base keeps its own (author, 2026-10-15: "no does not include base").
+    Returns the layers whose groups changed, by title."""
     names = titles(data)
     owners = {}
     for preset in data["controller_mappings"]["preset"]:
@@ -463,23 +484,13 @@ def gyro_always_on(data):
             continue
         if not all(map(gyro_layer, layers)):
             raise ValueError(f"group {group['id']} is the gyro of {layers}: a gyro layer's and another's")
-        settings.pop(MASK)
         settings.pop(ANY_OR_ALL, None)
+        if "Gyro" in layers:
+            settings[MASK] = "0"
+        else:
+            settings.pop(MASK)
         changed.extend(layers)
     return changed
-
-
-def base_gyro(data, mask):
-    """Base's gyro enable mask is `mask`, with Steam's default Any/All (no `requireany_or_all` key), as the old Edge
-    layouts had it (author, 2026-12-21). Returns the mask it replaced."""
-    base = data["controller_mappings"]["preset"][0]
-    groups = {group["id"]: group for group in data["controller_mappings"]["group"]}
-    (gid,) = [gid for gid, state in base["group_source_bindings"].items() if state == "gyro active"]
-    settings = groups[gid].setdefault("settings", {})
-    before = settings.get(MASK)
-    settings[MASK] = mask
-    settings.pop(ANY_OR_ALL, None)
-    return before
 
 
 # --- R178 (f): layers that can no longer be reached ---------------------------------------------
@@ -564,15 +575,15 @@ def convert(ibex, name, variant, version):
         whole_pad(data, report)                                                        # R183
     if controller.arrow_shift:
         arrow_shift(data, report)                                                      # R183, since DSE 1.3
+    if controller.swipe_sensitivity:
+        followed = swipe_sensitivity(data, controller.swipe_sensitivity)               # R183, since DSE 1.5
+        report.add("R183", f"Base's swipe sensitivity {controller.swipe_sensitivity}; {followed} layer swipes follow it")
     dropped = drop_absent(data, controller, report)                                    # R182, R178 (a) to (e)
     if controller.absent or controller.absent_sources:
         report.add("R182", f"{dropped} activators on absent inputs dropped")
     if controller.mute:
         mute(data, controller)                                                         # R184
     always = gyro_always_on(data) if controller.always_gyro else []                    # R185
-    if controller.base_gyro_mask:
-        replaced = base_gyro(data, controller.base_gyro_mask)                          # R185, since DSE 1.3
-        report.add("R185", f"Base's gyro mask {controller.base_gyro_mask} (was {replaced}), Steam's default Any/All")
     report.add("R179" if name == "neptune" else "R180",
                f"gyro style {controller.gyro_style} in {gyro_style(data, controller.gyro_style)} groups")
     gone = delete_unreachable(data, report)                                            # R178 (f)
@@ -580,7 +591,7 @@ def convert(ibex, name, variant, version):
     report[:] = [line for line in report                                               # not a deleted layer's mask
                  if not line.startswith(masks) or line[len(masks):].split(" / ")[0] not in gone]
     if controller.always_gyro:
-        report.add("R185", "no enable mask in the gyro of " + ", ".join(t for t in always if t not in gone))
+        report.add("R185", "no enable button for the gyro of " + ", ".join(t for t in always if t not in gone))
     before = copy.deepcopy(data)
     fixes = apply_all(data)
     if data != before:

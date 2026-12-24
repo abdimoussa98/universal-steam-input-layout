@@ -1,8 +1,7 @@
 name: Layout playground
 on:
   push:
-    # Branches only: a release tag's commit still has the previous release's catalog, which the new tag makes
-    # stale, and a tag run can't publish. The Release workflow's completion below rebuilds main instead.
+    # Branches only: a tag run can't publish. The Release workflow starts this one on main once a layout is out.
     branches: ['**']
     paths: ['overlay/**', 'steam_layout/demo_compile.py', 'steam_layout/demo_coverage.py', 'tools/compile_demo.py', 'tools/demo_traces.py', 'tools/demo_fuzz.py', 'tools/demo_labels.py', 'tools/demo_exits.py', 'steam_layout/simulator.py', 'steam_layout/overlay_profile.py', 'tools/export_overlay_profile.py', 'tests/integration/profiles/test_overlay_profile.py', 'steam_layout/model.py', 'steam_layout/flow_model.py', 'steam_layout/chains.py', 'steam_layout/covers.py', 'steam_layout/flow_config.json', 'steam_layout/exceptions.py', 'versions/**', 'steam_layout/controllers.py', 'tools/release.py', '.github/workflows/overlay.yml', '.github/dependabot.yml']
   pull_request:
@@ -13,9 +12,10 @@ on:
         description: 'Add 650 ms of browser-driver latency to stress timing checks'
         type: boolean
         default: false
-  workflow_run:
-    workflows: [Release]
-    types: [completed]
+      layouts_only:
+        description: 'A layout release: leave out the macOS and Windows helpers, which it does not change'
+        type: boolean
+        default: false
   # A finished image gets no fixes. This builds it again with the week's, and checks the dependencies again.
   schedule:
     - cron: '23 5 * * 1'
@@ -23,12 +23,12 @@ permissions:
   contents: read
 jobs:
   quality:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: '1.99.0'
@@ -38,6 +38,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python3 overlay/scripts/check_rust_size.py
+      - name: Test the latest releases, whichever ones the committed copies are of
+        run: python3 overlay/scripts/build_web.py --only references
       - run: cargo fmt --manifest-path overlay/Cargo.toml -- --check
       - run: cargo clippy --locked --manifest-path overlay/Cargo.toml --all-targets --no-default-features -- -D warnings
       - run: cargo test --locked --manifest-path overlay/Cargo.toml --no-default-features
@@ -49,7 +51,7 @@ jobs:
         run: cargo audit --file overlay/Cargo.lock
   macos:
     needs: quality
-    if: github.event_name != 'workflow_run' && github.event_name != 'schedule'
+    if: github.event_name != 'schedule' && !inputs.layouts_only
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -68,7 +70,7 @@ jobs:
           path: overlay/target/release/keybind-overlay
   windows:
     needs: quality
-    if: github.event_name != 'workflow_run' && github.event_name != 'schedule'
+    if: github.event_name != 'schedule' && !inputs.layouts_only
     runs-on: windows-latest
     env:
       RUSTFLAGS: '-C target-feature=+crt-static'
@@ -94,7 +96,6 @@ jobs:
   # The image is published as soon as it is built. The other jobs test the same files beside it and hold nothing up.
   image:
     name: Build web image
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -113,7 +114,9 @@ jobs:
         run: python3 overlay/scripts/release_manifest.py --bundle overlay/dist --revision "$GITHUB_SHA"
       - name: Build the web container
         run: |
-          docker build -f overlay/deploy/Dockerfile -t keybind-web:build --build-arg REVISION="$GITHUB_SHA" --build-arg SOURCE="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" overlay
+          layouts=$(python3 -c "import json; print(', '.join(sorted({l['controller'] + ' ' + l['version'] for l in json.load(open('overlay/dist/layouts/index.json'))['layouts']})))")
+          echo "Layouts in this image: $layouts" >> "$GITHUB_STEP_SUMMARY"
+          docker build -f overlay/deploy/Dockerfile -t keybind-web:build --build-arg REVISION="$GITHUB_SHA" --build-arg SOURCE="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --build-arg LAYOUTS="$layouts" overlay
           docker save keybind-web:build -o "$RUNNER_TEMP/keybind-web-image.tar"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -219,6 +222,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: keybind-viewer-image
@@ -230,21 +234,28 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Publish the built image
         run: |
+          # GitHub's registry sometimes loses an upload; the same push a moment later goes through.
+          upload() { for wait in 10 30 0; do docker push "$1" && return; sleep "$wait"; done; return 1; }
           docker load -i image/keybind-web-image.tar
           repository="ghcr.io/${GITHUB_REPOSITORY,,}-web"
           image="$repository:$GITHUB_SHA"
           docker tag keybind-web:build "$image"
-          docker push "$image"
+          upload "$image"
           digest=$(docker image inspect --format '{{index .RepoDigests 0}}' "$image")
           [[ "$digest" == ghcr.io/*@sha256:* ]]
           echo "Published web image: \`$digest\`" >> "$GITHUB_STEP_SUMMARY"
-          # An older, slower build must not replace a newer latest image.
-          current=$(git ls-remote origin refs/heads/main | cut -f1)
-          if [ "$current" = "$GITHUB_SHA" ]; then
+          # An older, slower build must not replace a newer latest image. What counts is the commit that image is
+          # from, not the newest commit on main: one that builds no image, such as a plan, must not hold this back.
+          current=''
+          if docker pull --quiet "$repository:latest"; then
+            current=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$repository:latest")
+            git cat-file -e "$current" 2>/dev/null || git fetch --quiet origin main
+          fi
+          if [ "$current" = "$GITHUB_SHA" ] || ! git merge-base --is-ancestor "$GITHUB_SHA" "$current" 2>/dev/null; then
             docker tag "$image" "$repository:latest"
-            docker push "$repository:latest"
+            upload "$repository:latest"
             echo "Dockge image: \`$repository:latest\`" >> "$GITHUB_STEP_SUMMARY"
             echo 'Its tests run beside this job: the result of the whole run says whether they passed.' >> "$GITHUB_STEP_SUMMARY"
           else
-            echo 'A newer main commit exists; leaving latest unchanged.' >> "$GITHUB_STEP_SUMMARY"
+            echo "The latest image is from a newer commit, $current; leaving it." >> "$GITHUB_STEP_SUMMARY"
           fi

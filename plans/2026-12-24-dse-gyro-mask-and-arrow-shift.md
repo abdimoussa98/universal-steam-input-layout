@@ -1,8 +1,8 @@
 # Plan: the Edge's gyro mask and arrow keys, from the author's 1.2.2 (DSE 1.5)
 
-**Status, 2026-12-24:** nothing built. The author said to go ahead, then to hold
-off until [layout releases reach the UI](2026-12-24-layout-releases-reach-the-ui.md)
-is settled.
+**Status, 2026-12-24:** built as DSE 1.5
+([record](../findings/2026-12-24-dse-gyro-mask-and-arrow-shift/README.md)), the
+first release through [the UI's own plan](2026-12-24-layout-releases-reach-the-ui.md).
 
 The author, 2026-12-24: the gyro mask and the mode shift of DSE 1.3 were not
 done correctly; base them on `single-set-default :: always-gyro :: 1.2.2`, an

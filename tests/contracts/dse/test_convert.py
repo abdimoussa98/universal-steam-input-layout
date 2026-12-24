@@ -62,7 +62,7 @@ class ConversionTests(unittest.TestCase):
                             for op, target in layout.layer_ops(entry):
                                 self.assertIn(target, layout.presets, f"{title} {name} names a deleted layer")
                 cm = data["controller_mappings"]
-                self.assertEqual((cm["controller_type"], cm["title"].rsplit(" :: ", 1)[-1]), ("controller_ps5_edge", "1.4"))
+                self.assertEqual((cm["controller_type"], cm["title"].rsplit(" :: ", 1)[-1]), ("controller_ps5_edge", "1.5"))
 
     def test_mute_and_gyro_on_the_edge(self):                                            # R184, R185, R180
         for variant, data in self.dse.items():
@@ -76,11 +76,13 @@ class ConversionTests(unittest.TestCase):
                          if layout.active(t).get("gyro", {}).get("mode") == "gyro_to_mouse"}
                 self.assertEqual(len(gyros), 9)                       # the two Temporary Gyro layers are gone
                 masked = {t for t, g in gyros.items() if "gyro_ratchet_button_mask" in g["settings"]}
-                self.assertEqual(masked, {"Base"})
-                # Since DSE 1.3 Base's mask is the old Edge layouts': Start and Select, Steam's default Any/All
-                # (author, 2026-12-21). Until 1.2 it was Ibex's with the stick touches dropped (R178 d).
-                self.assertEqual(gyros["Base"]["settings"]["gyro_ratchet_button_mask"], str(1 << 12 | 1 << 14))
-                self.assertNotIn("gyro_ratchet_button_requireany_or_all", gyros["Base"]["settings"])
+                self.assertEqual(masked, {"Base", "Gyro"})
+                self.assertEqual(gyros["Gyro"]["settings"]["gyro_ratchet_button_mask"], "0")       # no button needed
+                self.assertNotIn("gyro_ratchet_button_requireany_or_all", gyros["Gyro"]["settings"])
+                # Base's is Ibex's with the stick touches dropped (R178 d): both menu buttons and both sticks pushed.
+                self.assertEqual(gyros["Base"]["settings"]["gyro_ratchet_button_mask"],
+                                 str(1 << 12 | 1 << 14 | 1 << 30 | 1 << 31))
+                self.assertEqual(gyros["Base"]["settings"]["gyro_ratchet_button_requireany_or_all"], "1")
                 for g in gyros.values():
                     self.assertEqual(g["settings"]["gyro_to_2d_conversion_style"], "4")
                 self.assertEqual(layout.active("Gyro Off Ramp Up")["gyro"]["mode"], "disabled")

@@ -10,6 +10,12 @@ custom_curve_exponent deadzone_enable_type flickstick_haptic_bump_per_angle
 flickstick_rotation_sensitivity friction gyro_natural_sensitivity gyro_precision_speed
 gyro_speed_deadzone gyro_to_2d_conversion_style gyro_vertical_horizontal_ratio
 mouse_move_threshold scroll_angle scroll_friction sensitivity sensitivity_vert_scale'''.split())
+# Every input the page can press, by Steam's own name. One it doesn't know would show nothing, and may be a
+# name Steam doesn't have either: DSE 1.3 and 1.4 bound `left_trackpad_click` for `left_click`.
+INPUTS = set('''always_on_action button_a button_b button_x button_y button_back_left button_back_left_upper
+button_back_right button_back_right_upper button_capture button_escape button_menu left_bumper right_bumper
+left_click right_click left_trackpad_touch right_trackpad_touch click edge touch dpad_north dpad_east dpad_south
+dpad_west scroll_clockwise scroll_counterclockwise'''.split())
 PRESENTATION = {'button_dist', 'button_size', 'layer'}
 FEEDBACK = {'haptic_intensity', 'haptic_intensity_override'}
 ENTRY_SETTINGS = set('''activation_threshold chord_button delay_start double_tap_time
@@ -27,6 +33,10 @@ SIMPLIFIED = {
     'scroll_angle': 'Uses tenths of a degree as a demo convention; exported units need Steam verification.',
     'scroll_friction': 'A swipe fires once per touch: Steam\'s Momentum is not modeled, so 0 (Off) matches and Base\'s coasting swipe is approximated.',
 }
+
+
+def unreviewed_inputs(inputs):
+    return sorted(set(inputs) - INPUTS)
 
 
 def coverage(inventory):

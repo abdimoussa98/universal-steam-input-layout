@@ -12,6 +12,14 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / 'overlay/profiles/demo-layouts.json'
 
 
+def compile_release(name, variant, version, repo=ROOT):
+    """One released layout, read from its tag."""
+    tag = f'{name}-v{version}'
+    path = f'versions/{name}/{version}/{controllers.get(name).stem(variant)}_{version}.json'
+    raw = subprocess.run(['git', 'show', f'{tag}:{path}'], cwd=repo, check=True, capture_output=True).stdout
+    return compile_layout(raw, controller=name, variant=variant, version=version, tag=tag)
+
+
 def catalog(repo=ROOT):
     releases = tags(cwd=repo)
     result = []
@@ -19,12 +27,7 @@ def catalog(repo=ROOT):
         version = latest_release(controller.name, cwd=repo, every=releases)
         if version is None:
             raise ValueError(f'Missing release tags for {controller.name}; fetch tags first')
-        tag = f'{controller.name}-v{version}'
-        for variant in controllers.VARIANTS:
-            path = f'versions/{controller.name}/{version}/{controller.stem(variant)}_{version}.json'
-            raw = subprocess.run(['git', 'show', f'{tag}:{path}'], cwd=repo,
-                                 check=True, capture_output=True).stdout
-            result.append(compile_layout(raw, controller=controller.name, variant=variant, version=version, tag=tag))
+        result.extend(compile_release(controller.name, variant, version, repo) for variant in controllers.VARIANTS)
     return json.dumps(result, separators=(',', ':'), ensure_ascii=False) + '\n'
 
 

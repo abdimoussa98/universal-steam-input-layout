@@ -7,8 +7,7 @@ The record is findings/2026-12-21-layout-fixes/README.md; the plan is plans/2026
 - Only the Fn layers turn the gyro off: a menu button held for less than Fn's 200 ms, or tapped, leaves the gyro
   to the layer under it (R142).
 - On the Edge (D1 to D4, `controller="dse"`): the layers that changed since DSE 1.2 and that no Edge scenario put
-  on the stack (R165). In Base a menu button is the gyro's button since DSE 1.3, so a double tap and hold aims it
-  while held; a swipe in a bumper's Double Tap types its key; `Menu Keys`' clear still works without the deleted
+  on the stack (R165). A menu button's double tap leaves the gyro as it was, on in `Gyro` and off in Base; a swipe in a bumper's Double Tap types its key; `Menu Keys`' clear still works without the deleted
   click layers; a pad click during the turn assist gives the arrow, and the ramp comes back.
 
 Momentum, the right stick's sensitivity and Base's gyro speeds are settings the simulator doesn't model; the
@@ -81,11 +80,10 @@ class GyroUnderTheMenus(ScenarioCase):
 
 
 class OnTheEdge(ScenarioCase):
-    @scenario("ibex 1.3 D1", rules=("R142", "R185"), controller="dse")
-    def test_on_the_edge_a_menu_double_tap_leaves_the_gyro_and_in_base_the_held_button_aims_it(self):
-        """In `Gyro` the gyro aims all through a menu tap and a double tap and hold (R142). In Base, Start or Select
-        is the gyro's button since DSE 1.3 (R185): the tap's window has nothing held, and the second press, which
-        brings no Fn layer, aims it for as long as it is held. Until 1.2 both layers turned the gyro off."""
+    @scenario("ibex 1.3 D1", rules=("R142", "R185"), rests=("A82",), controller="dse")
+    def test_on_the_edge_a_menu_double_tap_leaves_the_gyro_as_it_was(self):
+        """In `Gyro` the gyro aims all through a menu tap and a double tap and hold (R142); until 1.2 both layers turned
+        it off. In Base it never aims: on DSE 1.3 and 1.4 Start or Select was its button, and holding one did."""
         for button, (window, second, cover, key) in SECOND_PRESS.items():
             for start in (None, ("Base", "Gyro")):
                 for pad in self.each(start=start, controller="dse"):
@@ -94,7 +92,7 @@ class OnTheEdge(ScenarioCase):
                     self.assertEqual(gyro_aims(pad), start is not None, (button, start, "the window"))
                     pad.hold(button).wait(400)
                     self.assertTrue(pad.has(second, cover), button)
-                    self.assertTrue(gyro_aims(pad), (button, start, "the second press"))
+                    self.assertEqual(gyro_aims(pad), start is not None, (button, start, "the second press"))
                     pad.let_go(button).wait(400)
                     self.assertEqual(pad.names(), start or ("Base",))
                     self.assertEqual(pad.typed(), [key])
@@ -139,7 +137,7 @@ class OnTheEdge(ScenarioCase):
             for pad in self.each(controller="dse"):
                 pad.push("RS").wait(wait)
                 self.assertEqual(pad.top, stage)
-                click(pad, "left_trackpad_click")
+                click(pad, "left_click")
                 pad.sim.press((CP, "edge"))
                 pad.sim.press((CP, DIRECTIONS["left"]))
                 pad.wait(150)
@@ -147,7 +145,7 @@ class OnTheEdge(ScenarioCase):
                 self.assertTrue(pad.has("Gyro Off Ramp Up", "Turning Ramp Up 0"), "the ramp is back")
                 pad.sim.release((CP, DIRECTIONS["left"]))
                 pad.sim.release((CP, "edge"))
-                let_go(pad, "left_trackpad_click")
+                let_go(pad, "left_click")
                 pad.recentre("RS").wait(100)
                 self.assertEqual(pad.names(), ("Base",))
                 self.assertEqual(pad.typed(), ["LEFT_ARROW"])

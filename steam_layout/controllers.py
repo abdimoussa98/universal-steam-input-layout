@@ -63,7 +63,7 @@ class Controller:
     mute: str = ""                # the input of the mute button, bound in Base (R184)
     always_gyro: bool = False     # the gyro enable masks come off (R185)
     arrow_shift: bool = False     # the whole pad's click mode-shifts it to the arrow keys; no CTP: click layers (R183)
-    base_gyro_mask: str = ""      # Base's gyro enable mask, with Steam's default Any/All (R185)
+    swipe_sensitivity: str = ""   # Base's whole-pad swipe; the layers' swipes follow it (R183)
     first_version: str = "1.0"    # the version of a controller's first layout (Ibex's and the Edge's own lines)
     built_until: str = ""         # the last version built directly, before the base layout (R177)
 
@@ -123,7 +123,7 @@ DSE = Controller(
     swaps=((("switch", "button_back_left_upper"), ("switch", "button_back_left")),
            (("switch", "button_back_right_upper"), ("switch", "button_back_right"))),
     whole_pad=True, mute="button_capture", always_gyro=True, arrow_shift=True,
-    base_gyro_mask=str(1 << 12 | 1 << 14))     # Start and Select: the old Edge layouts' mask (archived/dse/, 20480)
+    swipe_sensitivity="550")                    # the author's 1.2.2
 
 CONTROLLERS = (IBEX, NEPTUNE, DSE)
 BASE = IBEX

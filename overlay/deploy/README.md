@@ -92,7 +92,7 @@ python3 overlay/scripts/check_site_security.py https://your-hostname/
 sudo python3 check_container.py keybind-viewer-viewer-1
 ```
 
-What stays with you: pulling the new image now and then, updating the server and
+What stays with you: the new images (or [the timer](#let-the-server-update-itself)), updating the server and
 tunnel, and who may open the site. If it is only for you, put your tunnel's own login
 (Cloudflare Access, Tailscale) in front of it. Never put Dockge itself on the tunnel
 without one: it controls every container on the server.
@@ -109,9 +109,10 @@ its image is out by then, so go back to an earlier one as described below until 
 next push. CI builds Linux amd64, and publishes the very image that is tested.
 
 Each release has a full commit SHA tag and an immutable `@sha256:...` digest.
-The current `main` release also updates `:latest`; an older workflow cannot
-move that tag back over a newer release. Image references appear in the
-publish job summary.
+A build of `main` also updates `:latest`; an older workflow cannot move that tag
+back over a newer one. A layout release starts a build too, so its layouts are in
+`:latest` a few minutes after its tag. The run's summary names the image and the
+layouts in it.
 
 After publication, use Dockge's stack image update action to pull the image
 and recreate the container. **Publishing alone does not update a running
@@ -121,6 +122,43 @@ stack.** From the stack directory, the equivalent Compose commands are:
 docker compose pull
 docker compose up -d
 ```
+
+### Let the server update itself
+
+Set this up once and every new image, so every layout release, shows by itself
+within five minutes. The stack's `image:` has to end in `:latest`. As root, with
+`WorkingDirectory` set to the folder that holds the stack's compose file:
+
+```sh
+cat > /etc/systemd/system/keybind-viewer.service <<'EOF'
+[Unit]
+Description=Fetch the latest layout playground
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/stacks/keybind-viewer
+ExecStart=/usr/bin/docker compose pull --quiet
+ExecStart=/usr/bin/docker compose up --detach
+EOF
+cat > /etc/systemd/system/keybind-viewer.timer <<'EOF'
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=5min
+
+[Install]
+WantedBy=timers.target
+EOF
+systemctl daemon-reload
+systemctl enable --now keybind-viewer.timer
+systemctl start keybind-viewer.service && systemctl status --no-pager keybind-viewer.timer
+```
+
+Nothing restarts when there is no new image. `journalctl -u keybind-viewer` shows
+what it did, and `systemctl disable --now keybind-viewer.timer` ends it; do that
+before you pin an older image. Old images stay on the disk: `docker image prune`
+takes them away.
 
 The layout download panel checks GitHub releases whenever opened, independently
 of the deployed image version. It labels bundled fallback versions explicitly if

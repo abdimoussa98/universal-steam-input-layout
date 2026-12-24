@@ -199,7 +199,7 @@ def pad(sim, source):
     half = 'switch/left_trackpad_touch' if whole else f"switch/{source.split('_')[0]}_trackpad_touch"
     touch = [(0, half, True), (0, f'{source}/touch', True)]
     lift = [(TAP, f'{source}/touch', False), (0, half, False)]
-    click = ([(20, 'switch/left_trackpad_click', True)] if whole else [(20, '', False)]) + [(0, f'{source}/click', True)]
+    click = ([(20, 'switch/left_click', True)] if whole else [(20, '', False)]) + [(0, f'{source}/click', True)]
     touched, clicked = group(play(fork(sim), touch), source)[0], group(play(fork(sim), touch + click), source)[0]
     result = {}
     if touched == 'absolute_mouse':

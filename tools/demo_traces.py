@@ -39,7 +39,7 @@ def sequences():
                 (50, pad+'/touch', True), (0, pad+'/'+direction, True), (80, pad+'/'+direction, False), (0, pad+'/touch', False), (500, '', False)]
     for half in ('left', 'right'):
         # The Edge's arrow keys: Base mode-shifts the pad while a half's click switch is held (DSE 1.3).
-        click = f'switch/{half}_trackpad_click'
+        click = f'switch/{half}_click'
         yield f'center_trackpad {half} half click arrows', [(0, 'center_trackpad/touch', True), (20, click, True),
             (0, 'center_trackpad/click', True), (30, 'center_trackpad/dpad_west', True), (60, 'center_trackpad/dpad_west', False),
             (0, 'center_trackpad/click', False), (0, click, False), (0, 'center_trackpad/touch', False), (500, '', False)]

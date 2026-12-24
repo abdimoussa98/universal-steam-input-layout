@@ -7,6 +7,22 @@ Steam Deck and `dse` the DualSense Edge. Pushing the tag
 ([publishing](docs/publishing.md)). A conversion's section names the Ibex
 release it is made from, as `From ibex <version>.`
 
+## dse 1.5
+
+From ibex 1.4, as 1.4 was, with the Edge's own conversion rules corrected from
+a layout the author edited in Steam
+([record](findings/2026-12-24-dse-gyro-mask-and-arrow-shift/README.md)). Not
+yet checked on an Edge.
+
+- **The arrow keys are the author's own mode shift.** 1.3 and 1.4 bound them
+  to two switch names that no Steam layout uses. A click on either half of the
+  touchpad gives the arrow of the side the thumb is on, nothing in the dead
+  centre, and no bump.
+- **Gyro mode is always on again.** `Gyro` had no enable button of its own, so
+  it took Base's, Start or Select. It now says that none is needed.
+- **Base's gyro stays off** when Start or Select is held, as up to 1.2.
+- **The touchpad's swipes** have the author's sensitivity, 550 where it was 50.
+
 ## dse 1.4
 
 From ibex 1.4: the one change below. Not yet checked on an Edge.

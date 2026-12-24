@@ -15,7 +15,7 @@ R178 and R180 to R185 in the
 | Working layouts | `dse_single-set-default_hold-gyro_latest` and `dse_single-set-alternative_hold-gyro_latest`, JSON and VDF. Generated |
 | Snapshots | `versions/dse/<version>/`, one per release |
 | Version | Its own line from 1.0 |
-| Gyro | Player Space. Always on in Gyro mode, where the gyro off layer still turns it off; in Base, Start or Select enables it (since 1.3) |
+| Gyro | Player Space. Always on in Gyro mode, where the gyro off layer still turns it off; off in Base |
 
 What the conversion changes from Ibex:
 
@@ -28,12 +28,12 @@ What the conversion changes from Ibex:
   takes the left pad's gestures with four `CTP:` layers: swipes into Escape,
   Enter, Tab and Backspace. A click on either half is a mode shift to the
   arrow keys while it is held (since 1.3, where 1.0 to 1.2 had two click
-  layers), with nothing in the centre: no middle click or Caps Lock. Every
-  click on it is a Regular Press.
+  layers), with nothing in the dead centre: no middle click or Caps Lock.
+  Every click on it is a Regular Press. Since 1.5 the mode shift is the one
+  the author made in Steam, and so is the swipes' sensitivity.
 - **Mute is the middle mouse button.**
-- **Gyro mode has no enable button:** in `Gyro` and its modifiers the gyro is
-  always on. Base takes the old Edge layouts' enable buttons, Start or Select
-  (since 1.3); they are the menu buttons, so Base's gyro aims until their Fn
-  layer comes in, after 200 ms, or all through a double tap and hold.
+- **Gyro mode needs no button:** in `Gyro` and its modifiers the gyro is always
+  on (an enable mask of 0, since 1.5). Base's gyro asks for Start, Select and
+  both sticks at once, so it stays off.
 
 The registry entry is in [controllers.py](../steam_layout/controllers.py).

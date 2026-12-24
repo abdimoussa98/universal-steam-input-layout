@@ -53,8 +53,8 @@ for delivery, or publishing it:
 7. `python3 -m tools.release check <controller>` passes for each controller
    being released: titles, snapshot, a fresh export of each VDF, the version
    above the latest release, the CHANGELOG section, released snapshots
-   unchanged, and a conversion equal to what `tools.convert` makes from its
-   Ibex release.
+   unchanged, a conversion equal to what `tools.convert` makes from its Ibex
+   release, and a layout the web playground can play.
 8. Commit and push `main`, then tag each controller the change releases and
    push the tags in the same step. **Every push to `main` that carries a new
    version is tagged** (author, 2026-10-17): a version on `main` without its
@@ -66,16 +66,13 @@ for delivery, or publishing it:
    git push origin main ibex-v1.1 neptune-v90.77 dse-v1.1
    ```
 
-9. **Bring the web demo to the new tags before that push.** With the tags made
-   locally, run `python3 -m tools.compile_demo`,
-   `python3 overlay/scripts/demo_inheritance.py`, `python3 -m tools.demo_traces`,
-   `python3 -m tools.demo_fuzz`, `python3 -m tools.demo_labels` and
-   `python3 -m tools.demo_exits`,
-   fix what the release changed in the demo's tests and checks
-   ([overlay/AGENTS.md](../overlay/AGENTS.md)), and commit that on top of the
-   tagged commit. The [Layout playground](../.github/workflows/overlay.yml)
-   workflow compares the committed catalog with the latest tags: without that
-   commit it fails, and the web image stays on the previous release.
+   A layout release changes no file of the web playground: its workflow compiles
+   the latest tags itself, and the release workflow starts it.
+9. **Watch it reach the playground.** The
+   [Layout playground](../.github/workflows/overlay.yml) run writes the layouts in
+   its image in its summary. When `tools.release check` says that the playground
+   can't play a layout, add what is missing in the same push (its compiler and
+   inventory: `steam_layout/demo_compile.py`, `steam_layout/demo_coverage.py`).
 
 ## What the workflow does
 

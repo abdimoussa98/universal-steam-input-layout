@@ -1,5 +1,5 @@
-"""DSE 1.3 conversion steps on small layouts: the arrow keys as Base's mode shift of the whole pad (R183) and Base's
-gyro mask from the old Edge layouts (R185). The working layouts' check is tests/contracts/dse/test_arrow_shift.py.
+"""DSE 1.5 conversion steps on small layouts: the arrow keys as Base's mode shift of the whole pad, and the swipes'
+sensitivity (R183). The working layouts' check is tests/contracts/dse/test_arrow_shift.py.
 
 Fixture responsibility: unit. See docs/testing.md and tests/test-map.csv.
 """
@@ -31,11 +31,13 @@ class ArrowShiftTests(unittest.TestCase):
         gid = convert.arrow_shift(data, convert.Report())
         self.assertEqual(gid, "99")
         shift = Layout(data).groups["99"]
-        self.assertEqual((shift["mode"], shift["settings"]), ("dpad", {"deadzone": "23000"}))
+        self.assertEqual((shift["mode"], shift["settings"]), ("dpad", {"layout": "0"}))
+        self.assertEqual(data["controller_mappings"]["preset"][0]["group_source_bindings"]["99"],
+                         "center_trackpad active modeshift")
         self.assertEqual(shift["inputs"]["dpad_west"]["activators"], act("key_press LEFT_ARROW, , "))
         switches = group(data, "Base", "switch")["inputs"]
         for half in convert.HALF_CLICKS:
-            self.assertEqual(switches[half]["activators"], act("mode_shift center_trackpad 99", haptic_intensity="3"))
+            self.assertEqual(switches[half]["activators"], act("mode_shift center_trackpad 99", interruptable="0"))
         self.assertIn("button_a", switches)
 
     def test_every_add_of_the_click_entry_point_goes_and_the_rest_of_each_bind_stays(self):
@@ -48,13 +50,14 @@ class ArrowShiftTests(unittest.TestCase):
                          for a in actions(e))
         self.assertNotIn("CTP: Click Entry Point", named)
 
-    def test_bases_gyro_takes_the_old_edge_mask_with_steams_default_any_or_all(self):    # R185, since DSE 1.3
-        masked = {"gyro_ratchet_button_mask": "3221245952", "gyro_ratchet_button_requireany_or_all": "1",
-                  "gyro_natural_sensitivity": "300"}
-        data = toy({"Base": {"gyro": ("gyro_to_mouse", {}, masked)}})
-        self.assertEqual(convert.base_gyro(data, "20480"), "3221245952")
-        self.assertEqual(group(data, "Base", "gyro")["settings"],
-                         {"gyro_ratchet_button_mask": "20480", "gyro_natural_sensitivity": "300"})
+    def test_bases_swipe_states_the_sensitivity_and_the_layers_swipes_follow_it(self):    # R183, since DSE 1.5
+        swipe = lambda: ("2dscroll", {}, {"sensitivity": "50", "scroll_friction": "0"})
+        data = toy({"Base": {"center_trackpad": swipe()}, "Window": {"center_trackpad": swipe()},
+                    "Pointer": {"center_trackpad": ("absolute_mouse", {}, {"sensitivity": "50"})}})
+        self.assertEqual(convert.swipe_sensitivity(data, "550"), 1)
+        self.assertEqual(group(data, "Base", "center_trackpad")["settings"]["sensitivity"], "550")
+        self.assertEqual(group(data, "Window", "center_trackpad")["settings"], {"scroll_friction": "0"})
+        self.assertEqual(group(data, "Pointer", "center_trackpad")["settings"], {"sensitivity": "50"})
 
 
 

@@ -7,7 +7,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from steam_layout.demo_compile import compile_layout
-from tools.compile_demo import catalog, OUTPUT
+from tools.compile_demo import OUTPUT, compile_release
 from demo_inheritance import generate, OUTPUT as INHERITANCE_OUTPUT
 
 
@@ -20,8 +20,10 @@ class DemoCompilerTests(unittest.TestCase):
         return compile_layout(json.dumps(data).encode(), controller='ibex', variant='default', version='1.2', tag='ibex-v1.2')
 
     def test_reproducible_catalog_and_source_digests(self):
-        self.assertEqual(catalog(), OUTPUT.read_text())
+        # The committed copy may be of an earlier release: every build compiles the latest ones afresh. It has to be
+        # what the compiler makes of the releases it names.
         layouts = json.loads(OUTPUT.read_text())
+        self.assertEqual([compile_release(l['controller'], l['variant'], l['version']) for l in layouts], layouts)
         self.assertEqual(len(layouts), 6)
         self.assertEqual(len({(l['controller'], l['variant']) for l in layouts}), 6)
         self.assertTrue(all(len(l['sha256']) == 64 for l in layouts))
