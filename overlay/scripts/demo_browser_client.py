@@ -102,6 +102,7 @@ class Browser:
     def reload(self):
         self.request('POST', f'/session/{self.session}/refresh', {})
         self.wait(lambda: self.js('return document.body.classList.contains("ready")'), 'the page is back')
+        self.run('await demoPage.frames(2)')
 
     def fingers(self, kind, *points):
         """Real touches, through the browser's own scrolling and hit testing. A finger's number is its place in the

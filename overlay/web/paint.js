@@ -1,6 +1,6 @@
 // What the layout says, put on the drawing: the labels, what is held, how long is left, and what was just sent.
 import {animate, mark, press, put, s, width} from './dom.js';
-import {wayNames, wayOf, xy} from './art.js';
+import {compass, wayNames, wayOf, xy} from './art.js';
 
 const say = does => does ? does.text : 'nothing';
 /** Whether a control does one thing wherever it is pressed or leaned, so that saying it once will do. */
@@ -71,22 +71,27 @@ export function paintState(controller, view) {
     mark(part.node, 'data-kept', kept.has(id));
     press(part.node, held.has(id));
     const timer = due.get(id);
+    mark(part.node, 'data-timed', Boolean(timer));
     mark(part.timer, 'data-tone', timer?.family);
     mark(part.timer, 'stroke-dasharray', timer ? `${Math.max(0, 1 - timer.progress).toFixed(3)} 1` : '0 1');
   }
-  for (const source of Object.keys(controller.art.sticks)) paintLean(controller.parts.get(source), view.surfaces[source], parked.has(source), held.has(`${source}/touch`));
+  for (const source of Object.keys(controller.art.sticks)) paintLean(controller.parts.get(source), view.surfaces[source], parked.has(source), way => held.has(`${source}/${way}`));
   for (const source of Object.keys(controller.art.pads)) paintThumb(controller.parts.get(source), view.surfaces[source]);
 }
-function paintLean(part, surface, parked, touched) {
-  const {x = 0, y = 0} = surface ?? {}, far = (part.ring - part.cap) * 0.45, leaning = Boolean(x || y);
+/** Where the thumb has the stick, and the ways that the layout counts as pressed. */
+function paintLean(part, surface, parked, held) {
+  const {x = 0, y = 0} = surface ?? {}, far = (part.ring - part.cap) * 0.3, leaning = Boolean(x || y);
   mark(part.top, 'transform', `translate(${xy(x * far, y * far)})`);
   mark(part.thumb, 'cx', x * part.ring);
   mark(part.thumb, 'cy', y * part.ring);
   mark(part.node, 'data-leaning', leaning);
   mark(part.node, 'data-parked', parked);
-  mark(part.node, 'data-touched', touched || leaning || surface?.touching);
-  const reach = Math.hypot(x, y) >= part.start.getAttribute('r') / part.ring;
-  part.labels.forEach((label, i) => mark(label.node, 'data-on', leaning && reach && [y < -0.38, x > 0.38, y > 0.38, x < -0.38][i]));
+  mark(part.node, 'data-touched', held('touch') || leaning || surface?.touching);
+  part.labels.forEach((label, i) => {
+    const on = Boolean(label.node.textContent) && held(`dpad_${compass[i]}`);
+    mark(label.node, 'data-on', on);
+    mark(part.quarters[i], 'data-on', on);
+  });
 }
 /** The thumb on a pad: how far a swipe has come and which way it went, or which key a press is on. */
 function paintThumb(part, surface) {

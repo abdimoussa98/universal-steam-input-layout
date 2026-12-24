@@ -53,6 +53,65 @@ RAIL = CLOCKED % '''
 '''
 
 
+COUNTDOWN = CLOCKED % '''
+  const [controls] = args, seen = {};
+  const light = colour => {
+    const [r, g, b] = colour.match(/[\\d.]+/g).slice(0, 3).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+    return .2126 * r + .7152 * g + .0722 * b;
+  };
+  const contrast = (one, other) => { const [a, b] = [light(one), light(other)].sort((x, y) => y - x); return (a + .05) / (b + .05); };
+  for (const control of controls) {
+    demoPage.find('#reset').click(); demoPage.speed(1); await demoPage.frames(2);
+    demoPage.point('pointerdown', demoPage.at(control)); await demoPage.settle(90);
+    const part = name => getComputedStyle(demoPage.find(control).querySelector(`:scope > .${name}`)), [face, rim, timer] = ['face', 'rim', 'timer'].map(part);
+    await new Promise(done => setTimeout(done, 120));   // the colour of the key fades in
+    const bar = getComputedStyle(demoPage.find('#rail .track i')).backgroundColor;
+    seen[control] = {shown: [rim, timer].every(style => style.visibility === 'visible'), wider: parseFloat(rim.strokeWidth) - parseFloat(timer.strokeWidth),
+      line: contrast(timer.stroke, rim.stroke), key: contrast(rim.stroke, face.fill), same: [timer.stroke, bar].includes(face.fill)};
+    demoPage.point('pointerup', demoPage.at(control)); await demoPage.settle(600);
+  }
+  return seen;
+'''
+
+
+def countdown(browser):
+    """The countdown round a button stands out while the button is held and wears the colour of what it brings."""
+    for variant, controls in (('default', (L1, 'control:switch/right_bumper', SELECT)), ('alternative', ('control:left_trigger/edge', 'control:right_trigger/edge'))):
+        choose(browser, 'ibex', variant)
+        for control, seen in browser.run(COUNTDOWN, controls).items():
+            assert seen['shown'] and seen['wider'] >= 4 and seen['line'] > 7 and seen['key'] > 4.5 and not seen['same'], (control, seen)
+    choose(browser, 'ibex', 'default')
+    fresh(browser)
+    print('PASS: the countdown round a held button stands out from its colour, and so does the bar', flush=True)
+
+
+def sizing(browser):
+    """The controller is drawn as large as the visitor likes, still plays, and is as large at the next visit."""
+    def drawn():
+        return browser.js('const box = demoPage.find(".controller").getBoundingClientRect(); return [box.width, box.height]')
+    def pick(percent):
+        browser.js('const slider = demoPage.find("#size"); slider.value = arguments[0]; slider.dispatchEvent(new Event("input", {bubbles: true}))', percent)
+        browser.run('await demoPage.frames(3)')
+        assert browser.text('#size-now') == f'{percent}%', browser.text('#size-now')
+        return drawn()
+    for controller in ('ibex', 'neptune', 'dse'):
+        choose(browser, controller, 'default')
+        full = pick(100)
+        for percent in (40, 70, 160):
+            size = pick(percent)
+            assert all(abs(now / then - percent / 100) < .02 for now, then in zip(size, full)), (controller, percent, size, full)
+            fresh(browser)
+            for control, typed in ((A, 'f'), ('control:dpad/dpad_north', 'f1')):
+                browser.click(control)
+                browser.wait(lambda: engine(browser, 'output', 'text') == typed, f'{controller} at {percent}%: {control} plays')
+            assert browser.js('return document.documentElement.scrollWidth <= innerWidth'), f'{controller} at {percent}%: the page keeps its width'
+    small = pick(60)
+    browser.reload()
+    assert browser.text('#size-now') == '60%' and drawn() == small, ('the size is kept', drawn(), small)
+    pick(100)
+    print('PASS: the controller is drawn from 40% to 160% of what fits, plays at any size, and keeps it for the next visit', flush=True)
+
+
 def timing(browser):
     """The bar over the controller through a tap and a hold, at two speeds, and that its promises come true."""
     for scale in (1, 8):
@@ -71,8 +130,7 @@ def timing(browser):
 
 def speed(browser):
     """The slider starts at an eighth, in its middle, and its right end is full speed. Time runs as it says."""
-    browser.request('POST', f'/session/{browser.session}/refresh', {})
-    browser.wait(lambda: browser.js('return document.body.classList.contains("ready")'), 'the page is back')
+    browser.reload()
     def shown():
         return browser.js('const slider = demoPage.find("#speed"); return [slider.value / slider.max, demoPage.find("#speed-now").textContent]')
     def passes():
@@ -425,6 +483,12 @@ def hardware(browser):
     browser.js('fakeHid.device.frame(1)')
     browser.wait(lambda: browser.js('return demoPage.find(arguments[0]).hasAttribute("data-held")', A), 'the drawing shows what the hand holds')
     browser.js('fakeHid.device.frame(0)')
+    # A real stick never rests in its exact middle, and its words must go with the layer all the same.
+    sticks = """return ['joystick', 'right_joystick'].map(name => [...demoPage.find(`stick:${name}`).querySelectorAll(':scope > .way')].map(node => node.textContent).join(''))"""
+    drift = {'9': 120, '11': -200, '13': 90, '15': 60}
+    for buttons, words in ((0, ['WDSA', 'Mouse']), (0x4000, ['\\]/[', ";.',"]), (0, ['WDSA', 'Mouse'])):
+        browser.js('fakeHid.device.frame(arguments[0], arguments[1])', buttons, drift)
+        browser.wait(lambda: browser.js(sticks) == words, f'sticks a hair off their middle say {words}, not {browser.js(sticks)}')
     browser.js('for (const buttons of [0x4000, 0x4020, 0x4000, 0, 0x100000]) fakeHid.device.frame(buttons)')
     browser.wait(lambda: engine(browser, 'mode') == 'Cursor Gyro', 'Select and R3 bring Cursor Gyro')
     browser.js('fakeHid.device.frame(0x100000, {31: 1000, 43: 16384})')

@@ -23,8 +23,9 @@ visible behavior when reorganizing code. Keep unrelated layout files untouched.
 - All three controllers share one page and one drawing code; only `art.js` differs.
 - `style.css` picks how the drawing is laid out for a window, in the custom property
   `--form` (`whole`, `controls` without the grips, `sideways` with larger words), and
-  `sides.js` follows it. Scripts don't measure the window. Hover rules stay inside
-  `@media (hover:hover)`: after a tap they would stick.
+  `sides.js` follows it. `--size` is how large the visitor wants it, 1 where it fits:
+  every rule that sets the drawing's size multiplies by it. Scripts don't measure the
+  window. Hover rules stay inside `@media (hover:hover)`: after a tap they would stick.
 - Preserve the existing public API during refactors. Do not add blanket lint
   allowances or raise thresholds to pass. A necessary compatibility exception
   must use a narrowly scoped `#[expect(..., reason = "...")]`. The existing

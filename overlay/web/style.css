@@ -28,7 +28,7 @@ button:disabled { opacity:.42; cursor:default }
   button.main:hover:not(:disabled) { background:#fff }
   .key:hover path { fill:#282e3b }
   .control:hover > .face { fill:#303745 }
-  .stick:hover .well { fill:#14171e }
+  .stick:hover > .well { fill:#14171e }
   .surface:hover .face { fill:#161a21 }
   .chip:hover path { fill:#363d4c }
 }
@@ -48,12 +48,14 @@ button.main { background:#e9ecf2; border-color:#e9ecf2; color:#0e1014; font-weig
 #chips button[aria-pressed=true] { background:var(--tone); border-color:var(--tone); color:#0e1014 }
 #chips button[aria-pressed=true] span { color:#22262e }
 .time { display:flex; gap:6px; align-items:center }
-.speed { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px }
-#speed-now { min-width:42px; font-size:12px; font-weight:600; font-variant-numeric:tabular-nums }
-/* A dot for each of the seven speeds, where the middle of the thumb stops. */
-#speed { --thumb:14px; appearance:none; width:134px; height:22px; margin:0; background:radial-gradient(circle,#5a6478 1.6px,transparent 2.1px) calc(.6*var(--thumb) - 10%) 0 / calc((100% - var(--thumb))/6) 100%,linear-gradient(#2b313e,#2b313e) center / 100% 3px no-repeat; cursor:pointer; border-radius:8px }
-#speed::-webkit-slider-thumb { appearance:none; width:var(--thumb); height:var(--thumb); border-radius:50%; background:#e9ecf2; border:0; box-shadow:0 0 0 3px #0b0c0f }
-#speed::-moz-range-thumb { width:var(--thumb); height:var(--thumb); border-radius:50%; background:#e9ecf2; border:0; box-shadow:0 0 0 3px #0b0c0f }
+.slide { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px }
+.slide + output { min-width:42px; font-size:12px; font-weight:600; font-variant-numeric:tabular-nums }
+[type=range] { --thumb:14px; --line:linear-gradient(#2b313e,#2b313e) center / 100% 3px no-repeat; appearance:none; width:134px; height:22px; margin:0; cursor:pointer; border-radius:8px }
+/* A dot for each of the seven speeds, where the middle of the thumb stops, and one for the size that fits, in the middle. */
+#speed { background:radial-gradient(circle,#5a6478 1.6px,transparent 2.1px) calc(.6*var(--thumb) - 10%) 0 / calc((100% - var(--thumb))/6) 100%,var(--line) }
+#size { background:radial-gradient(circle,#5a6478 1.6px,transparent 2.1px),var(--line) }
+[type=range]::-webkit-slider-thumb { appearance:none; width:var(--thumb); height:var(--thumb); border-radius:50%; background:#e9ecf2; border:0; box-shadow:0 0 0 3px #0b0c0f }
+[type=range]::-moz-range-thumb { width:var(--thumb); height:var(--thumb); border-radius:50%; background:#e9ecf2; border:0; box-shadow:0 0 0 3px #0b0c0f }
 main { flex:1 0 auto; min-height:680px; height:0; display:grid; grid-template:minmax(0,1fr) / 240px minmax(0,1fr) 392px; gap:16px; padding:12px 18px 14px }
 .side { display:flex; flex-direction:column; gap:10px; min-height:0; overflow:auto }
 .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px 12px 11px; min-width:0 }
@@ -98,19 +100,23 @@ progress::-moz-progress-bar { background:var(--tone) }
 .rail p { color:var(--muted); float:right; padding-left:16px; font-variant-numeric:tabular-nums }
 .rail[data-phase=idle] p { float:none; padding:0; font-size:12.5px }
 .track { position:relative; margin-bottom:7px; height:6px; border-radius:3px; background:#1d212b; overflow:hidden }
-.track i { position:absolute; inset:0; background:#8fc1ff; transform-origin:left; transform:scaleX(0) }
+.track i { position:absolute; inset:0; background:#fff; transform-origin:left; transform:scaleX(0) }
 .rail[data-phase=ReleaseWindow] .track i { background:#ffb95e }
 .rail:is([data-phase=Held],[data-phase=Covered]) .track i { background:#3a4252 }
-.track u { position:absolute; top:0; bottom:0; width:2px; background:#fff }
+.track u { position:absolute; top:0; bottom:0; width:2px; background:#8fc1ff }
 .rail ul { display:flex; flex-wrap:wrap; gap:4px 18px }
 .rail li b { font-weight:600; margin-right:6px }
 .rail li span { color:#bcc4d2 }
 #input-status[data-error] { color:#ff9a9a }
 #trouble:not(:empty) { color:#ff9a9a; text-align:center }
-#stage { --form:whole; flex:1; min-height:0; display:grid; grid-template:minmax(0,1fr) / minmax(0,1fr); place-items:center }
-.body { position:relative; width:100%; height:100%; max-height:860px }
+/* `--size` is how large the visitor wants the drawing, and 1 is as large as fits. */
+#stage { --form:whole; --size:1; flex:1; min-height:0; display:grid; grid-template:minmax(0,1fr) / minmax(0,1fr); place-items:safe center }
+#stage[data-large] { overflow:auto }
+.body { position:relative; width:calc(100%*var(--size)); height:calc(100%*var(--size)); max-height:calc(860px*var(--size)) }
 .controller { width:100%; height:100%; display:block; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none }
+.under { display:flex; justify-content:center; align-items:center; gap:4px 24px }
 .reach { display:none; justify-content:center; gap:10px; padding:8px 0 }
+.size { display:flex; align-items:center; gap:6px }
 #sides { display:none; flex:1 }
 #sides button { flex:1 }
 .lookup { height:262px; flex:none; overflow:auto }
@@ -168,17 +174,31 @@ progress::-moz-progress-bar { background:var(--tone) }
 .control[data-kept] > .face { stroke:#fff; stroke-width:3 }
 .timer { fill:none; stroke:var(--tone); stroke-width:4.5; pointer-events:none; stroke-linecap:round }
 .timer[stroke-dasharray^="0 "],.timer:not([data-tone]) { visibility:hidden }
+.rim { fill:none; stroke:#0b0c0f; stroke-width:10; pointer-events:none; visibility:hidden }
+.control[data-held][data-timed] > .rim { visibility:visible }
+.control[data-held] > .timer { stroke:#fff }
 .glyph { fill:none; stroke:#aab3c4; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; pointer-events:none }
-.well { fill:#0d0f14; stroke:#3c4454; stroke-width:1.4 }
+.well-top { stop-color:#07080b } .well-low { stop-color:#151922 }
+.cap-top { stop-color:#4a5366 } .cap-low { stop-color:#1b1f28 }
+.hollow-top { stop-color:#171a22 } .hollow-low { stop-color:#2c3240 }
+.dark-in { stop-color:#000; stop-opacity:.5 } .dark-out { stop-color:#000; stop-opacity:0 }
+.well { fill:url(#well-shade); stroke:#3c4454; stroke-width:1.6 }
+.stick:not([data-tone=base]) > .well { stroke:var(--tone); stroke-opacity:.55 }
+.quarter { fill:#fff; opacity:.035; pointer-events:none; transition:opacity 90ms }
+.quarter[data-on] { fill:var(--tone); opacity:1 }
 .threshold { fill:none; stroke:#59647b; stroke-dasharray:2 4; opacity:0 }
 .stick[data-leaning] .threshold { opacity:1 }
-.stick[data-touched] .well { stroke:#c4cbd8 }
-.stick[data-parked] .well { stroke:#fff; stroke-width:3 }
-.cap-face { fill:#20242e; stroke:#4b5468; stroke-width:1.3; pointer-events:none }
+.stick[data-touched] > .well { stroke:#c4cbd8; stroke-opacity:1 }
+.stick[data-parked] > .well { stroke:#fff; stroke-width:3 }
+.cap-shadow { fill:url(#cap-dark); pointer-events:none }
+.cap-face { fill:url(#cap-shade); stroke:#0b0c0f; stroke-width:1; pointer-events:none }
+.grip { fill:none; stroke:#0b0c0f; stroke-width:2.6; stroke-dasharray:1.1 2.6; opacity:.55; pointer-events:none }
+.click .face { fill:url(#hollow-shade); stroke:#0b0c0f; stroke-width:1 }
 .chevron { fill:none; stroke:#7b869c; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; pointer-events:none }
-.thumb { fill:#fff; opacity:0; pointer-events:none }
+.thumb { fill:#fff; stroke:#0b0c0f; stroke-width:1.5; opacity:0; pointer-events:none }
 .stick[data-leaning] .thumb,.surface[data-held] .thumb { opacity:.95 }
 .way[data-on] { fill:#fff; stroke:#fff; stroke-width:.6 }
+.stick .way[data-on] { fill:#0d0f13; stroke:none }
 .surface .face { fill:#11141a; stroke:#3c4454; stroke-width:1.4 }
 .surface[data-held] > .face { stroke:#e9ecf2; stroke-width:2.2 }
 .surface[data-held] .chevron { stroke:#c4cbd8 }
@@ -204,6 +224,10 @@ progress::-moz-progress-bar { background:var(--tone) }
 #stage[data-live] { cursor:default }
 .shell,.panel { cursor:grab }
 .body[data-level] { transition:transform .28s ease-out }
+/* Here the page is as high as the window. The slider stands in its margin, so that the drawing keeps its room. */
+@media (min-width:1400px) {
+  .under { margin-bottom:-13px }
+}
 @media (min-width:1700px) {
   main { grid-template-columns:264px minmax(0,1fr) 480px }
 }
@@ -214,7 +238,7 @@ progress::-moz-progress-bar { background:var(--tone) }
   .centre { grid-area:1 / 1; position:sticky; top:0; align-self:start }
   #stage { flex:none; grid-template-rows:auto }
   .body { height:auto; max-height:none }
-  .controller { height:auto; max-height:max(660px,calc(100vh - 230px)) }
+  .controller { height:auto; max-height:calc(var(--size)*max(660px,100vh - 260px)) }
 }
 /* The hints on the layer buttons change length with the layer. On a second row the last would push the drawing down. */
 @media (min-width:1100px) and (max-width:1399px) {
@@ -227,13 +251,13 @@ progress::-moz-progress-bar { background:var(--tone) }
   .left { grid-area:auto; display:flex; align-items:stretch }
   .right { grid-area:auto }
   .top { flex-wrap:wrap }
-  .body { max-width:900px }
-  .controller { max-height:max(560px,calc(100dvh - 96px)) }
+  .body { max-width:calc(900px*var(--size)) }
+  .controller { max-height:calc(var(--size)*max(560px,100dvh - 96px)) }
 }
 /* A tablet on its side: the grips make way, so that everything a hand presses fits under the strip. */
 @media (max-width:1180px) and (max-height:900px) and (orientation:landscape) {
   #stage { --form:controls }
-  .controller { max-height:max(480px,calc(100dvh - 300px)) }
+  .controller { max-height:calc(var(--size)*max(480px,100dvh - 300px)) }
 }
 /* Fingers: bigger buttons, and one to keep a control held. */
 @media (pointer:coarse) {
@@ -242,7 +266,7 @@ progress::-moz-progress-bar { background:var(--tone) }
   .pick button { min-height:36px }
   #recipes { gap:6px }
   #recipes button { padding:4px 11px }
-  #speed { --thumb:24px; height:40px }
+  [type=range] { --thumb:24px; height:40px }
   .reach { display:flex }
 }
 /* A phone, either way up, or a window as small. */
@@ -274,9 +298,11 @@ progress::-moz-progress-bar { background:var(--tone) }
   .rail { order:-1; min-height:78px }
   .time { order:1; flex-wrap:wrap }
   .time button { flex:1 1 70px; padding:5px }
-  .speed { flex:1 1 calc(100% - 50px) }
-  #speed { flex:1; width:0 }
-  #speed-now { text-align:right }
+  .slide { flex:1 1 calc(100% - 50px) }
+  .slide input { flex:1; width:0 }
+  .slide + output { text-align:right }
+  .under { display:contents }
+  .size { order:1 }
   .reach { display:flex; position:sticky; bottom:0; z-index:1; margin:0 calc(-1*var(--right)) 0 calc(-1*var(--left)); padding:8px var(--right) max(8px,env(safe-area-inset-bottom)) var(--left); background:var(--bg); border-top:1px solid var(--line) }
 }
 @media (max-width:350px) {
@@ -287,12 +313,14 @@ progress::-moz-progress-bar { background:var(--tone) }
 /* Upright, one side of the controller fills the screen and the other is a swipe away. What to press next stays in reach. */
 @media (max-width:640px) and (orientation:portrait) {
   #stage { --form:controls; display:block; place-items:start; overflow-x:auto; margin:0 calc(-1*var(--right)) 0 calc(-1*var(--left)); scroll-snap-type:x mandatory; overscroll-behavior-x:contain; scrollbar-width:none }
-  .body { width:200%; max-width:none; display:flex }
+  .body { width:calc(200%*var(--size)); max-width:none; margin:auto; display:flex }
   .stop { position:absolute; inset:0 50% 0 0; scroll-snap-align:none start; pointer-events:none }
-  .stop.middle { inset:0 25% }
-  .stop.right { inset:0 0 0 50% }
-  .controller { max-height:max(460px,calc(100dvh - 180px)) }
+  .stop.middle { inset:0 25%; scroll-snap-align:none center }
+  .stop.right { inset:0 0 0 50%; scroll-snap-align:none end }
+  .controller { max-height:calc(var(--size)*max(460px,100dvh - 180px)) }
   #sides { display:flex }
+  /* Made small enough, all of it is there at once. */
+  #stage[data-fits] ~ .under #sides { display:none }
 }
 /* Sideways, all of the controller stays in view, and the page scrolls beside it. */
 @media (max-height:520px) and (max-width:1180px) and (orientation:landscape) {
@@ -305,7 +333,8 @@ progress::-moz-progress-bar { background:var(--tone) }
   .top > button { flex:1 }
   .pick { flex-wrap:wrap }
   #stage { --form:sideways; position:fixed; inset:0 auto 0 0; width:calc(100vw - var(--beside)); padding-left:env(safe-area-inset-left) }
-  .body,.controller { height:100%; max-height:none }
+  .body { height:calc(100%*var(--size)); max-height:none }
+  .controller { height:100%; max-height:none }
   .pair { grid-template-columns:minmax(0,1fr) }
   #keyboard { overflow-x:auto }
   .keyboard { min-width:400px }

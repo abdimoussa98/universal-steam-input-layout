@@ -89,7 +89,7 @@ export function legend(parent, [x, y], room, size, name, weight = 600) {
     had = space;
     put(node, text);
     // A comma as tall as a letter is a speck.
-    fit(node, text, /^[.,;'`]$/.test(text) ? Math.min(size * 1.25, Math.max(size, room)) : size, weight, space);
+    fit(node, text, /^[.,;'`]$/.test(text) ? Math.min(size * 1.45, Math.max(size, room)) : size, weight, space);
     if (text && !same) animate(node, [{opacity: 0.1}, {opacity: 1}], 160);
     return true;
   }, {node, move: (nx, ny) => { mark(node, 'x', nx); mark(node, 'y', ny); }});

@@ -37,7 +37,7 @@
       <div class="moment">
         <h2 id="rail-title" aria-live="polite"></h2>
         <div class="time" role="group" aria-label="Time">
-          <label class="speed" for="speed">Speed <input type="range" id="speed" min="0" max="6" step="1" value="3"></label>
+          <label class="slide" for="speed">Speed <input type="range" id="speed" min="0" max="6" step="1" value="3"></label>
           <output id="speed-now" for="speed"></output>
           <button type="button" id="pause" aria-pressed="false">Pause</button>
           <button type="button" id="step" title="Go to the next thing that happens">Step</button>
@@ -47,9 +47,15 @@
       </div>
       <div id="rail" class="rail"><div class="track"><i></i><u></u></div><p></p><ul></ul></div>
       <div id="stage" tabindex="-1"></div>
-      <div class="reach">
-        <div class="pick" id="sides" role="group" aria-label="Show a side"><button type="button">Left</button><button type="button">Middle</button><button type="button">Right</button></div>
-        <button type="button" id="keep" aria-pressed="false">Keep held</button>
+      <div class="under">
+        <div class="reach">
+          <div class="pick" id="sides" role="group" aria-label="Show a side"><button type="button">Left</button><button type="button">Middle</button><button type="button">Right</button></div>
+          <button type="button" id="keep" aria-pressed="false">Keep held</button>
+        </div>
+        <div class="size">
+          <label class="slide" for="size" title="How large the controller is drawn">Size <input type="range" id="size" min="40" max="160" step="10" value="100"></label>
+          <output id="size-now" for="size"></output>
+        </div>
       </div>
       <p id="trouble" role="alert"></p>
     </section>

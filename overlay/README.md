@@ -10,8 +10,8 @@ sends keys or mouse events to other applications.
   tap on the control's face, a hold under it. A label wears the colour of the
   layer it comes from. On a pad, the plain words are for touching it or swiping
   their way, and the keys are for pressing it there. L3 and R3 are on their
-  sticks. What a held button shows is what it sends now. The Deck is drawn as its
-  two halves, taken off the screen.
+  sticks. A held button shows what it sends now, and a line round it runs down with
+  its timer. The Deck is drawn as two halves. **Size** draws it smaller or larger.
 - **The strip above** has one button per layer, with the gesture that brings it.
   A click performs that gesture.
 - **The bar over the controller** shows a press as it runs: how long until a tap
@@ -127,8 +127,8 @@ any blocked request. Its parts run in parallel browsers (`--part`, `--jobs`):
 | `look` | Controls stand where they do on the real controllers; nothing overlaps, clips, is too small or too faint, at four window sizes and in a wide font too |
 | `upright`, `sideways`, `tablet` | The same on small and large phones and tablets, where every control is also big enough for a finger |
 | `touch` | Real touches: both sides, thumbs, a kept button, two at once, turning the phone; the drawing never moves under a finger |
-| `page`, `layers` | Mouse, keys, speed, timing, pause and replay, lookup, downloads, every layer and gesture, tilting |
-| `policy`, `hid` | What the page may not do; a controller over WebHID with made-up reports |
+| `page`, `layers` | Mouse, keys, speed, size, timing, pause and replay, lookup, downloads, every layer and gesture, tilting |
+| `policy`, `hid` | What the page may not do; a controller over WebHID with made-up reports, its sticks a hair off their middle |
 
 Gestures run on a clock the suite moves, so a slow machine can't turn a tap into
 a hold. A Rust test also checks inheritance against the Python layout audit for

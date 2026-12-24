@@ -1,6 +1,8 @@
 //! What stands on each control: what a tap and a hold of it do now, and what a stick or pad does in each direction.
 use super::names;
-use crate::demo::{Ahead, Engine, Input, Layout, data::number, pointer::stick_output};
+use crate::demo::{
+    Ahead, Engine, Input, Layout, analog::DIRECTIONS, data::number, pointer::stick_output,
+};
 use serde::Serialize;
 use std::collections::BTreeMap;
 
@@ -138,10 +140,11 @@ impl Labels {
             }
         }
         for source in STICKS {
-            let leaning = |s: &crate::demo::Surface| s.position != [0.; 2];
-            if !engine.surfaces.get(source).is_some_and(leaning) {
-                self.sticks.insert(source, ask.stick(source));
+            let mut stick = ask.stick(source);
+            if let Some(old) = self.sticks.get(source) {
+                stick.keep(source, old, engine);
             }
+            self.sticks.insert(source, stick);
         }
         for source in PADS.into_iter().filter(|s| has(&engine.layout, s)) {
             if !engine.surfaces.get(source).is_some_and(|s| s.touching) {
@@ -165,6 +168,22 @@ impl Button {
                 layer: names::family(title),
                 ..Default::default()
             };
+        }
+    }
+}
+impl Stick {
+    /// A way that is leaned into keeps its label as well, and the others go with the layer. Which are leaned into is the
+    /// layout's to say: a real stick never rests in its exact middle, so its position doesn't tell.
+    fn keep(&mut self, source: &str, old: &Self, engine: &Engine) {
+        let ways = self.ways.iter_mut().zip(&old.ways).zip(DIRECTIONS);
+        for ((way, was), name) in ways {
+            let control = format!("{source}/{name}");
+            if engine.held.contains(&control) {
+                let sends = engine.sending(&control).map(|(id, _)| Does::new(id));
+                if let Some(does) = sends.or_else(|| was.clone()) {
+                    *way = Some(does);
+                }
+            }
         }
     }
 }

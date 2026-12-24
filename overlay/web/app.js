@@ -7,7 +7,7 @@ import {Panels} from './panels.js';
 import {Lookup} from './lookup.js';
 import {Outputs} from './outputs.js';
 import {Tilt} from './tilt.js';
-import {Keep, Sides} from './sides.js';
+import {Keep, Sides, Size} from './sides.js';
 import {cancelSound, enableSound, tick} from './sound.js';
 
 const find = id => document.getElementById(id);
@@ -26,6 +26,7 @@ export class Page {
     this.outputs = new Outputs(find, subject => this.lookup.show(subject));
     this.stage = find('stage');
     this.sides = new Sides(find);
+    this.size = new Size(find, this.sides);
     this.keep = new Keep(find);
     this.tilt = new Tilt(find, app, () => this.wake());
     this.release = installHands(this.stage, {app, controller: () => this.controller, keeping: () => this.keep.use(), wake: () => this.wake()});

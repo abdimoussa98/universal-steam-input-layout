@@ -1,8 +1,10 @@
 //! The page's controls, used the way the page uses them, on every layout.
+use crate::demo::Input;
 use crate::playground::{Playground, gestures, labels::Does};
 
 const L1: &str = "switch/left_bumper";
 const A: &str = "button_diamond/button_a";
+const SELECT: &str = "switch/button_menu";
 
 struct Table {
     play: Playground,
@@ -202,6 +204,57 @@ fn pressing_and_swiping_a_pad_does_what_its_labels_say() {
             }
         }
     });
+}
+/// A real stick rests a hair off its middle, and one left leaning is off it by far. Its words go with the layer all the
+/// same, and the way it leans says what it sends.
+#[test]
+fn a_stick_off_its_middle_says_what_the_layer_does() {
+    let text = |ways: &[Option<Does>; 4]| ways.clone().map(|d| d.map(|d| d.id));
+    for mut table in Table::every() {
+        let goals = gestures::HOLDS.into_iter().chain(gestures::MODES);
+        for goal in ["base"].into_iter().chain(goals) {
+            table.play.reset();
+            let want = table.play.layer_labels(goal).unwrap();
+            for (source, position) in [
+                ("joystick", [0.004, -0.006]),
+                ("right_joystick", [0.003, 0.002]),
+            ] {
+                table.play.session.input(Input::Surface {
+                    source: source.into(),
+                    position,
+                    touching: false,
+                    click: false,
+                });
+            }
+            if goal != "base" {
+                table.goto(goal);
+            }
+            assert!(table.active(goal), "{goal}: {}", table.place());
+            for (source, stick) in &want.sticks {
+                let now = &table.play.labels().sticks[source];
+                let place = format!("{source} in {goal}: {}", table.place());
+                assert_eq!(text(&now.ways), text(&stick.ways), "{place}");
+                assert_eq!(now.whole, stick.whole, "{place}");
+            }
+        }
+    }
+}
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[test]
+fn a_leaning_stick_changes_its_words_with_the_layer() {
+    let mut table = Table::on(0);
+    let says = |table: &Table| {
+        let ways = table.play.labels().sticks["joystick"].ways.clone();
+        ways.map(|does| does.map(|d| d.text).unwrap_or_default())
+    };
+    table.play.latch(SELECT);
+    table.wait(600).play.park("joystick", [0.9, 0.]);
+    assert_eq!(says(table.wait(200)), ["\\", "]", "/", "["]);
+    table.play.latch(SELECT);
+    table.wait(600);
+    let down = &table.play.session.engine.output.down;
+    assert!(down.contains("D"), "it leans on in Base: {down:?}");
+    assert_eq!(says(&table), ["W", "D", "S", "A"]);
 }
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[test]

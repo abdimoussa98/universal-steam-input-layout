@@ -15,6 +15,8 @@ export const xy = (...numbers) => numbers.map(round).join(' ');
 /** Up, right, down and left, in the order the layout's labels have them. */
 export const ways = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 export const wayNames = ['up', 'right', 'down', 'left'];
+/** The same four as the layout's inputs call them. */
+export const compass = ['north', 'east', 'south', 'west'];
 /** The way a point lies from the middle. */
 export const wayOf = (x, y) => Math.abs(x) > Math.abs(y) ? (x > 0 ? 1 : 3) : y > 0 ? 2 : 0;
 
@@ -28,6 +30,12 @@ export const circle = (x, y, r) => `M${x} ${y - r}a${r} ${r} 0 1 1 -0.01 0Z`;
 export function chevron(way, size) {
   const [dx, dy] = ways[way], [a, b] = [size, size / 2];
   return `M${-dy * a - dx * b} ${-dx * a - dy * b}L${dx * b} ${dy * b}L${dy * a - dx * b} ${dx * a - dy * b}`;
+}
+/** The quarter of a ring that lies one way, from `near` to `far` out, with a gap to the next one. */
+export function quarter(way, near, far) {
+  const middle = way * Math.PI / 2 - Math.PI / 2, wide = Math.PI / 4 - 0.05;
+  const at = (r, side) => xy(r * Math.cos(middle + side * wide), r * Math.sin(middle + side * wide));
+  return `M${at(far, -1)}A${far} ${far} 0 0 1 ${at(far, 1)}L${at(near, 1)}A${near} ${near} 0 0 0 ${at(near, -1)}Z`;
 }
 /** An arrow that goes round. */
 export const spin = r => `M${r * 0.7} ${-r * 0.7}A${r} ${r} 0 1 0 ${r} ${r * 0.2}M${r * 0.75} ${-r * 1.5}V${-r * 0.65}H${-r * 0.1}`;
@@ -79,7 +87,7 @@ function diamond([x, y], reach, r, print) {
       name: {text: print?.[letter] ?? letter.toUpperCase(), at: [at[0] + (dx < 0 ? -1 : 1) * (r + 8) * 0.72, at[1] + (dy > 0 ? 1 : -1) * (r + 8) * 0.72]}};
   });
 }
-const dpad = ['north', 'east', 'south', 'west'].map((name, i) => [`dpad/dpad_${name}`, ways[i]]);
+const dpad = compass.map((name, i) => [`dpad/dpad_${name}`, ways[i]]);
 /** One arm of a D-pad cross, from the hub outwards. */
 function cross([x, y], reach, half) {
   return dpad.map(([id, [dx, dy]]) => {
@@ -121,7 +129,7 @@ const ibex = {
     ...cross([489, 288], 66, 23),
     ...diamond([1011, 288], 48, 29),
   ],
-  sticks: {joystick: {at: [627, 335], ring: 64, cap: 35, name: 'L3'}, right_joystick: {at: [873, 335], ring: 64, cap: 35, name: 'R3'}},
+  sticks: {joystick: {at: [627, 335], ring: 64, cap: 37, name: 'L3'}, right_joystick: {at: [873, 335], ring: 64, cap: 37, name: 'R3'}},
   pads: {left_trackpad: {at: [588.5, 507], size: [176, 176], angle: 9, corner: 26}, right_trackpad: {at: [911.5, 507], size: [176, 176], angle: -9, corner: 26}},
 };
 const D = 1.75;
@@ -162,7 +170,7 @@ const dse = {
     ...diamond([1113, 326], 68, 32, {y: '△', b: '○', a: '✕', x: '□'}),
     {id: 'switch/button_capture', kind: 'plate', path: box(791.5, 506, 136, 40, 18), key: {at: [812, 506], w: 70}, name: {text: 'Mute', at: [752, 506], inside: true}},
   ],
-  sticks: {joystick: {at: [630, 455], ring: 72, cap: 40, name: 'L3'}, right_joystick: {at: [953, 455], ring: 72, cap: 40, name: 'R3'}},
+  sticks: {joystick: {at: [630, 455], ring: 72, cap: 42, name: 'L3'}, right_joystick: {at: [953, 455], ring: 72, cap: 42, name: 'R3'}},
   pads: {center_trackpad: {at: [791.5, 252], size: [384, 206], angle: 0, corner: 22, taper: 0.09}},
 };
 export const controllers = {ibex, neptune, dse};

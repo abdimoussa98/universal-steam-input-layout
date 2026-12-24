@@ -35,9 +35,9 @@ PRINTED = {
     'switch/button_back_left_upper': 'L4', 'switch/button_back_left': 'L5', 'switch/button_back_right_upper': 'R4',
     'switch/button_back_right': 'R5', 'switch/button_capture': 'Mute', 'button_diamond/button_a': 'A',
     'button_diamond/button_b': 'B', 'button_diamond/button_x': 'X', 'button_diamond/button_y': 'Y',
+    'joystick/click': 'L3', 'right_joystick/click': 'R3',
 }
 SHAPES = {'button_diamond/button_a': '✕', 'button_diamond/button_b': '○', 'button_diamond/button_x': '□', 'button_diamond/button_y': '△'}
-STICK_NAMES = {'joystick': 'L3', 'right_joystick': 'R3'}
 WAYS = {'up': (0, -1), 'right': (1, 0), 'down': (0, 1), 'left': (-1, 0)}
 
 
@@ -94,9 +94,6 @@ def read(controller, words):
                 continue
             found.setdefault(owner, []).append((word['at'][1], text))
         else:
-            if kind == 'stick' and text == STICK_NAMES[source] and 'name' in word['kind']:
-                printed.append(source)
-                continue
             spots = found.setdefault(owner, {})
             spot = place(word['at'])
             spots[spot] = f'{spots[spot]} and {text}' if spot in spots else text
@@ -110,7 +107,7 @@ def compare(controller, state, words, held):
     want = expected(controller, state)
     got, strays, printed = read(controller, words)
     wrong = [f'"{text}" stands on no control' for text in strays]
-    names = {*STICK_NAMES, *(c for c in PRINTED if c != 'switch/button_capture' or controller == 'dse')}
+    names = {c for c in PRINTED if c != 'switch/button_capture' or controller == 'dse'}
     if sorted(printed) != sorted(names):
         wrong.append(f'names on the controller: {sorted(printed)}')
     for owner in sorted(set(want) | set(got)):

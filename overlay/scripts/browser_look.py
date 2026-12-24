@@ -67,7 +67,6 @@ LOOK = '''
       seen.add(`${mine} ${text}`);
       for (const [px, py] of corners) {
         const there = demoPage.owner(document.elementFromPoint(px, py));
-        // A stick's ring lies under its cap, and L3 is printed on the cap.
         if (outside ? there && there !== mine : there !== mine) { wrong.push(`${what} is over ${there ?? 'the shell'}`); break; }
       }
     }
@@ -197,7 +196,7 @@ def anatomy(browser):
             assert abs(x + rx - 2 * middle) < 1 and abs(y - ry) < 1 and abs(w - rw) < 1 and abs(h - rh) < 1, (controller, left, right, drawn[left], drawn[right])
         for source in ('joystick', 'right_joystick'):
             (x, y, w, _), (kx, ky, kw, kh) = drawn[source], drawn[f'{source}/click']
-            assert abs(kx - x) < 1 and abs(ky - y) < w * 0.06 and kw < w * 0.62 and kh < w * 0.4, f'{controller}: {source} has its click key off its cap'
+            assert abs(kx - x) < 1 and abs(ky - y) < 1 and abs(kw - kh) < 1 and kw < w * 0.62, f'{controller}: {source} has its click off its cap'
     print('PASS: controls stand where they do on the three real controllers, mirrored, with L3 and R3 on their sticks', flush=True)
 
 

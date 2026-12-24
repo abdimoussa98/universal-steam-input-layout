@@ -1,4 +1,4 @@
-// How the drawing sits on a small screen: all of it, or on a phone held upright one side at a time.
+// How the drawing sits on the screen: how large, and on a phone held upright one side at a time.
 import {glide, mark, press, put} from './dom.js';
 
 export class Sides {
@@ -13,10 +13,12 @@ export class Sides {
   /** What the style sheet has room for here: see `Controller`. */
   get form() { return getComputedStyle(this.stage).getPropertyValue('--form').trim(); }
   get spare() { return this.stage.scrollWidth - this.stage.clientWidth; }
-  /** Another controller is up, with its own places to stop. It starts on the side the last one was on. */
+  /** Another controller is up, with its own places to stop. It starts on the side the last one was on, or in the middle
+   *  where one that is larger than the window has no sides to stop at. */
   load({stops}) {
     this.buttons.forEach((button, i) => mark(button, 'hidden', !stops[i]));
-    this.stage.scrollTo({left: stops[this.at] ? this.spare * this.at / 2 : 0, behavior: 'instant'});
+    const side = getComputedStyle(this.stage).scrollSnapType === 'none' ? 1 : stops[this.at] ? this.at : 0;
+    this.stage.scrollTo({left: this.spare * side / 2, behavior: 'instant'});
     this.tell();
   }
   /** Left, middle or right: 0, 1 or 2. */
@@ -25,6 +27,7 @@ export class Sides {
   }
   tell() {
     if (this.spare > 1) this.at = Math.round(2 * this.stage.scrollLeft / this.spare);
+    mark(this.stage, 'data-fits', this.spare <= 1);
     this.buttons.forEach((button, i) => press(button, i === this.at));
   }
   /** Something is about to play on the drawing: bring it into view if most of it is off the screen. */
@@ -43,6 +46,30 @@ export class Sides {
     if (this.led === side) return;
     this.led = side;
     this.go(side);
+  }
+}
+/** The slider for how large the controller is drawn, next to the size that fits the window. It is kept for the next visit. */
+export class Size {
+  constructor(find, sides) {
+    Object.assign(this, {slider: find('size'), shown: find('size-now'), sides});
+    this.slider.addEventListener('input', () => this.set(this.slider.value));
+    let last;
+    try { last = localStorage.getItem('controller-size'); } catch { /* A browser can refuse to keep things. */ }
+    this.set(last ?? 100);
+  }
+  set(percent) {
+    const {stage} = this.sides;
+    const middle = [(stage.scrollLeft + stage.clientWidth / 2) / stage.scrollWidth, (stage.scrollTop + stage.clientHeight / 2) / stage.scrollHeight];
+    this.slider.value = percent; // It takes only what it can be set to.
+    const {value} = this.slider;
+    stage.style.setProperty('--size', value / 100);
+    mark(stage, 'data-large', value > 100);
+    put(this.shown, `${value}%`);
+    try { localStorage.setItem('controller-size', value); } catch { /* Then it is for this visit. */ }
+    // What was in the middle stays there.
+    const [left, top] = [middle[0] * stage.scrollWidth - stage.clientWidth / 2, middle[1] * stage.scrollHeight - stage.clientHeight / 2];
+    stage.scrollTo({left, top, behavior: 'instant'});
+    this.sides.tell();
   }
 }
 /** The button that keeps the next control held, for a hand with no right mouse button. */
