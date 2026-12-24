@@ -64,25 +64,27 @@ main { flex:1 0 auto; min-height:680px; height:0; display:grid; grid-template:mi
 .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:11px 15px 13px; min-width:0 }
 .fill { flex:1; min-height:70px; display:flex; flex-direction:column }
 .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--tone); flex:none }
-#stack { display:grid; gap:4px; max-height:200px; overflow:auto }
-#stack li { display:flex; align-items:center; gap:9px; padding:3px 10px; border-radius:7px; background:#181b23 }
-#stack li:first-child { background:#222734 }
-#stack b { font-weight:600; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
-#stack span { color:var(--muted); font-size:11.5px; white-space:nowrap }
-#timers { display:grid; gap:10px; max-height:150px; overflow:auto }
-#timers[data-empty] { display:none }
-h2:has(+ #timers[data-empty]) { margin:0 }
-h2:has(+ #timers[data-empty])::after { content:'Nothing is waiting'; color:var(--muted); font-weight:450 }
-#timers div { display:flex; justify-content:space-between; font-size:12px }
-#timers b { font-weight:600 }
-#timers div span { font-variant-numeric:tabular-nums; color:var(--muted) }
-#timers p { font-size:12px; color:#c6ccd8; line-height:1.35; margin:2px 0 6px }
-progress { display:block; width:100%; height:4px; appearance:none; border:0; border-radius:2px; overflow:hidden; background:#262b37; color:var(--tone) }
+#stack { display:grid; gap:4px; max-height:236px; overflow:auto }
+#stack > li { display:flex; flex-wrap:wrap; align-items:center; gap:0 9px; padding:3px 10px; border-radius:7px; background:#181b23 }
+#stack > li:first-child { background:#222734 }
+#stack b { font-weight:600; flex:1 0 auto; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#stack span { color:var(--muted); font-size:11.5px; white-space:nowrap; min-width:0; overflow:hidden; text-overflow:ellipsis }
+/* What a layer waits for, under its name. */
+#stack ul { flex-basis:100%; display:grid; gap:5px; padding-left:17px }
+#stack ul:empty { display:none }
+#stack ul li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:3px 8px; font-size:12px; color:#c6ccd8; padding:1px 0 4px }
+#stack ul span { font-variant-numeric:tabular-nums }
+progress { grid-column:1 / -1; display:block; width:100%; height:4px; appearance:none; border:0; border-radius:2px; overflow:hidden; background:#262b37; color:var(--tone) }
 progress::-webkit-progress-bar { background:#262b37 }
 progress::-webkit-progress-value { background:currentColor }
 progress::-moz-progress-bar { background:currentColor }
-#recipes { display:flex; flex-wrap:wrap; gap:6px }
-#recipes button { padding:3px 9px 4px; font-size:12px; border-radius:7px }
+#scenes { display:grid; gap:11px }
+#scenes h3 { margin:0 0 5px; font-size:12px; font-weight:560; color:#c6ccd8; display:flex; flex-wrap:wrap; gap:0 7px }
+#scenes h3 span { color:var(--muted); font-weight:450 }
+#scenes ul { display:flex; flex-wrap:wrap; gap:6px }
+#scenes button { display:flex; align-items:center; gap:6px; padding:3px 8px 4px; font-size:12px; border-radius:7px }
+#scenes button[aria-pressed=true] { background:var(--tone); border-color:var(--tone) }
+#scenes button[aria-pressed=true] .dot { background:#0e1014 }
 #log { flex:1 1 0; min-height:0; overflow:auto; font-size:12px; display:grid; gap:5px; align-content:start }
 #log li { padding:6px 10px 7px; border-radius:7px; background:#151820 }
 #log li[data-going] { background:#1f2430 }
@@ -97,18 +99,45 @@ progress::-moz-progress-bar { background:currentColor }
 #log p i { font-style:normal; font-variant-numeric:tabular-nums; margin-left:4px; color:var(--muted) }
 #log p[data-nothing]::after { content:'Nothing on this layer'; color:#8089a0 }
 .centre { display:flex; flex-direction:column; min-width:0; min-height:0 }
-.moment { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:9px }
+.moment { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:6px }
 .moment h2 { font-size:15px; line-height:1.15; font-weight:620; margin:0 }
-.rail { min-height:40px }
-.rail p { color:var(--muted); float:right; padding-left:16px; font-variant-numeric:tabular-nums }
-.rail[data-phase=idle] p { float:none; padding:0; font-size:12.5px }
-.track { position:relative; margin-bottom:7px; height:6px; border-radius:3px; background:#1d212b; overflow:hidden }
+.rail { min-height:49px }
+.told { display:grid; grid-template-columns:minmax(0,1fr) }
+.told > * { grid-area:1 / 1 }
+.left-over { color:var(--muted); float:right; padding-left:16px; font-variant-numeric:tabular-nums }
+.rail[data-phase=idle] .left-over { float:none; padding:0; font-size:12.5px }
+.rail[data-scene] .ways,.rail[data-scene][data-phase=idle] .left-over { display:none }
+.rail:not([data-scene]) #scene { visibility:hidden }
+.track { position:relative; margin-bottom:6px; height:6px; border-radius:3px; background:#1d212b; overflow:hidden }
 .track i { position:absolute; inset:0; background:var(--tone); transform-origin:left; transform:scaleX(0) }
 .rail:is([data-phase=Held],[data-phase=Covered]) .track i { background:#3a4252 }
 .track u { position:absolute; top:0; bottom:0; width:2px; background:#fff; box-shadow:0 0 0 1.5px #0b0c0f }
-.rail ul { display:flex; flex-wrap:wrap; gap:4px 18px }
-.rail li b { font-weight:600; margin-right:6px }
-.rail li span { color:#bcc4d2 }
+.ways { display:flex; flex-wrap:wrap; gap:4px 18px }
+.ways b { font-weight:600; margin-right:6px }
+.ways span { color:#bcc4d2 }
+/* The gesture that plays: where it is, what the hand does there and what comes of it, and under that the ways out. */
+#scene { --out:#ff4d5e; display:grid; grid-template-columns:auto minmax(0,1fr); gap:2px 11px; align-content:start }
+.steps { display:flex; gap:5px }
+.steps li { width:18px; height:18px; border-radius:50%; display:grid; place-items:center; font-size:11px; font-weight:600; font-variant-numeric:tabular-nums; color:var(--muted); box-shadow:inset 0 0 0 1px #3a4252 }
+.steps [data-done] { background:#2b313e; color:#c6ccd8; box-shadow:none }
+.steps [aria-current] { background:#e9ecf2; color:#0e1014; box-shadow:none }
+.steps [aria-current][data-part=leave] { background:var(--out) }
+.line,.room { grid-area:1 / 2 }
+.room { display:grid; visibility:hidden }
+.room p { grid-area:1 / 1 }
+:is(.line,.room) b { font-weight:620; margin-right:6px }
+.line span { color:#bcc4d2 }
+/* Over: all of it in one, with the room of the ways out as well. */
+.line[data-over] { grid-row-end:span 2 }
+.exits { grid-area:2 / 1 / auto / -1; display:flex; flex-wrap:wrap; gap:3px 7px; align-items:center; min-height:17px; font-size:12px; color:var(--muted); visibility:hidden }
+.rail[data-scene] .exits[data-shown] { visibility:visible }
+.exits > b { font-weight:600 }
+.exits ul { display:contents }
+.exits li { padding:0 7px; border-radius:6px; line-height:17px; box-shadow:inset 0 0 0 1px #3a4252 }
+.exits[data-open] { color:#ffc2c7 }
+.exits[data-open] > b { color:var(--out) }
+.exits[data-open] li { box-shadow:inset 0 0 0 1px var(--out) }
+.exits li[data-taken] { background:var(--out); color:#0e1014; font-weight:600 }
 #input-status[data-error] { color:#ff9a9a }
 #trouble:not(:empty) { color:#ff9a9a; text-align:center }
 /* `--size` is how large the visitor wants the drawing, and 1 is as large as fits. */
@@ -152,9 +181,11 @@ progress::-moz-progress-bar { background:currentColor }
 #gyro-thumb { white-space:normal; font-size:12px; padding:4px 9px; margin-top:7px; width:100% }
 .trail { fill:none; stroke:#5d6b86; stroke-width:1.6; stroke-linejoin:round }
 .pointer { fill:#fff }
-.gate { fill:none; stroke:#3b5a68; stroke-width:1.4 }
-.gate[data-on],.built { stroke:#5ad3e2 }
-.built { stroke-width:2.4; stroke-linecap:round }
+/* In steps: the ring is one step, the bright line is how much of it the tilt has filled, and the faint one the way the hand went. */
+.stops { stroke:#e9ecf2; stroke-width:4; stroke-linecap:round }
+.hand { fill:none; stroke:#5ad3e2; stroke-width:1.2; stroke-linejoin:round; opacity:.45 }
+.gate { fill:#5ad3e2; fill-opacity:.07; stroke:#5ad3e2; stroke-width:1.4; opacity:.8 }
+.built { fill:none; stroke:#5ad3e2; stroke-width:2.4; stroke-linecap:round }
 /* The controller */
 .shell-top { stop-color:#22262f } .shell-low { stop-color:#14161c }
 .key-top { stop-color:#262b36 } .key-low { stop-color:#1c2029 }
@@ -172,7 +203,8 @@ progress::-moz-progress-bar { background:currentColor }
 .control:not([data-tone=base],[data-tone=other]) > .face { stroke:var(--tone); stroke-opacity:.55 }
 .behind .face { stroke-dasharray:5 4; fill:#171a21 }
 .control[data-held] > .face { fill:var(--tone); stroke:var(--tone); stroke-opacity:1; stroke-dasharray:none }
-.control[data-held] > :is(.legend,.name) { fill:#0d0f13; opacity:1 }
+.control[data-held] > :is(.legend,.inside) { fill:#0d0f13; opacity:1 }
+.control[data-held] > .name:not(.inside) { fill:#e9ecf2 }
 .control[data-held] > .glyph { stroke:#0d0f13 }
 .control[data-kept] > .face { stroke:#fff; stroke-width:3 }
 .timer { fill:none; stroke:var(--tone); stroke-width:4.5; pointer-events:none; stroke-linecap:round }
@@ -232,6 +264,9 @@ progress::-moz-progress-bar { background:currentColor }
 .press:focus-visible .chip path { stroke:#8fc1ff; stroke-width:2.5; stroke-opacity:1 }
 [tabindex]:focus-visible > :is(.face,.well) { stroke:#8fc1ff; stroke-width:3.5 }
 .stick:focus-visible,.surface:focus-visible,.control:focus-visible { outline:none }
+/* What would end the layer that a gesture is in, and what the hand is about to use. */
+.control[data-exit] > .face,.stick[data-exit] > .well,.surface[data-exit] > .face { stroke:#ff4d5e; stroke-width:2.8; stroke-opacity:1 }
+:is(.control[data-exit=taken] > .face,.stick[data-exit=taken] > .well,.surface[data-exit=taken] > .face) { stroke-width:5.5 }
 .ripple { fill:none; stroke:#fff; stroke-width:2; transform-box:fill-box; transform-origin:center; pointer-events:none }
 .sent { pointer-events:none }
 .sent rect { fill:#f3f5f9 }
@@ -242,13 +277,15 @@ progress::-moz-progress-bar { background:currentColor }
 /* Here the page is as high as the window. The slider stands in its margin, so that the drawing keeps its room. */
 @media (min-width:1400px) {
   .under { margin-bottom:-13px }
+  /* Layers come and go, and what is under them stays where it is. */
+  #stack { height:141px; align-content:start }
 }
 @media (min-width:1700px) {
   main { grid-template-columns:272px minmax(0,1fr) 480px }
 }
 @media (max-width:1399px) {
   main { height:auto; min-height:0; grid-template:auto auto / minmax(0,1fr) 392px }
-  .left { grid-area:2 / 1 / 3 / 3; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); align-items:start }
+  .left { grid-area:2 / 1 / 3 / 3; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1.2fr); align-items:start }
   .left .fill { height:200px }
   .centre { grid-area:1 / 1; position:sticky; top:0; align-self:start }
   #stage { flex:none; grid-template-rows:auto }
@@ -283,8 +320,7 @@ progress::-moz-progress-bar { background:currentColor }
   button,select { min-height:40px }
   select { font-size:16px }
   .pick button { min-height:36px }
-  #recipes { gap:6px }
-  #recipes button { padding:4px 11px }
+  #scenes button { padding:4px 12px }
   [type=range] { --thumb:24px; height:40px }
   .reach { display:flex }
 }
@@ -308,13 +344,16 @@ progress::-moz-progress-bar { background:currentColor }
   main { grid-template:auto / minmax(0,1fr); gap:10px; padding-top:10px }
   .side { display:contents }
   .side > * { order:2 }
-  .side > [aria-labelledby=recipes-title] { order:1 }
-  .side > :is([aria-labelledby=stack-title],[aria-labelledby=timers-title],.fill) { order:3 }
+  .side > [aria-labelledby=scenes-title] { order:1 }
+  .side > :is([aria-labelledby=stack-title],.fill) { order:3 }
   .lookup { height:auto; min-height:230px }
   .centre { grid-area:auto; position:static }
   .moment { display:contents }
   .moment h2 { order:-2; margin-bottom:6px }
   .rail { order:-1; min-height:78px }
+  #scene { grid-template-columns:minmax(0,1fr) }
+  .line,.room { grid-area:2 / 1 }
+  .exits { grid-area:3 / 1 }
   .time { order:1; flex-wrap:wrap }
   .time button { flex:1 1 70px; padding:5px }
   .slide { flex:1 1 calc(100% - 50px) }
@@ -326,6 +365,7 @@ progress::-moz-progress-bar { background:currentColor }
 }
 @media (max-width:350px) {
   .rail { min-height:92px }
+  .moment h2 { font-size:13.5px; line-height:17px }
   .top { gap:6px; font-size:12px }
   .top > button { padding:5px 8px }
 }

@@ -1,6 +1,7 @@
 // What the game gets: a keyboard and a mouse that light up, the pointer's path, and an Xbox pad where a layout plays one.
 import {fit, mark, put, s} from './dom.js';
-import {box, xy} from './art.js';
+import {box} from './art.js';
+import {PointerBox} from './pointer.js';
 
 const letters = text => [...text].map(c => [c, c]);
 const keyRows = [
@@ -12,7 +13,6 @@ const keyRows = [
   [['LEFT_CONTROL', 'Ctrl', 1.25], ['LEFT_WINDOWS', 'Win', 1.25], ['LEFT_ALT', 'Alt', 1.25], ['SPACE', 'Space', 6.25], ['RIGHT_ALT', 'Alt', 1.5], ['RIGHT_CONTROL', 'Ctrl', 1.5], ['LEFT_ARROW', '←'], ['DOWN_ARROW', '↓'], ['RIGHT_ARROW', '→', 1.5]],
 ];
 const U = 26;
-const reach = 15; // the ring that a tilt has to fill before the pointer takes its next step
 /** The Xbox pad a game sees while the layout plays one. */
 class XboxPad {
   constructor(node) {
@@ -52,12 +52,7 @@ export class Outputs {
     this.pad = new XboxPad(find('gamepad'));
     find('keyboard').append(this.keyboard());
     find('mouse').append(this.mouse());
-    this.path = [];
-    this.trail = s('polyline', {class: 'trail'});
-    this.gate = s('circle', {class: 'gate', r: reach});
-    this.built = s('path', {class: 'built'});
-    this.pointer.append(s('svg', {viewBox: '-94 -43 188 86', role: 'img', 'aria-label': 'Where the pointer went'},
-      this.trail, this.gate, this.built, s('circle', {class: 'pointer', r: 3.5})));
+    this.way = new PointerBox(this.pointer);
   }
   key(id, text, path, at, size, room) {
     const label = s('text', {x: at[0], y: at[1]}, text);
@@ -108,18 +103,7 @@ export class Outputs {
     mark(this.pointer.parentElement, 'hidden', playing);
     mark(this.pad.node.parentElement, 'hidden', !playing);
     if (playing) this.pad.update(down, view.axes);
-    this.point(view.pointer, view.epoch);
-    this.steps(view.gyro);
-  }
-  /** Cursor Gyro moves the pointer in steps: how far the tilt has come towards the next one. */
-  steps({state, threshold, pending: [x, y], moving}) {
-    const on = state === 'on' && threshold > 0;
-    mark(this.gate, 'hidden', !on);
-    mark(this.built, 'hidden', !on);
-    if (!on) return;
-    const share = Math.min(1, Math.hypot(x, y) / threshold) * reach, turn = Math.atan2(y, x);
-    mark(this.built, 'd', `M0 0L${xy(Math.cos(turn) * share, Math.sin(turn) * share)}`);
-    mark(this.gate, 'data-on', moving);
+    this.way.update(view);
   }
   flash(id) {
     const node = this.keys.get(id);
@@ -127,16 +111,5 @@ export class Outputs {
     mark(node, 'data-sent', true);
     clearTimeout(node.fade);
     node.fade = setTimeout(() => mark(node, 'data-sent', false), 170);
-  }
-  point([x, y], epoch) {
-    if (epoch !== this.epoch) this.path = [];
-    this.epoch = epoch;
-    const last = this.path.at(-1);
-    if (last && last[0] === x && last[1] === y) return;
-    this.path.push([x, y]);
-    if (this.path.length > 160) this.path.shift();
-    // The view follows the pointer, so the path never runs off the edge.
-    const shown = this.path.map(([px, py]) => xy((px - x) / 9, (py - y) / 9));
-    mark(this.trail, 'points', shown.join(' '));
   }
 }

@@ -5,6 +5,7 @@ mod hardware;
 mod labels;
 mod names;
 mod rail;
+mod recipes;
 mod story;
 #[cfg(test)]
 mod tests;
@@ -12,11 +13,12 @@ mod view;
 
 use crate::{
     core::InputFrame,
-    demo::{Catalog, Engine, Input, Layout, Phase, Session, recipes::Recipe},
+    demo::{Catalog, Engine, Input, Layout, Phase, Session},
 };
 use gestures::{HOLDS, MODES, Plan};
 use hands::{Hands, LATCH, Move, Thumb};
 use labels::Labels;
+use recipes::{Recipe, Watched};
 use std::collections::{BTreeSet, VecDeque};
 
 /// The layouts' windows are over in a few hundred milliseconds, so the page starts slow enough to follow them.
@@ -58,7 +60,7 @@ pub struct Playground {
     chips: Vec<Chip>,
     chips_for: String,
     recipes: Vec<Recipe>,
-    recipe: Option<usize>,
+    watched: Option<Watched>,
     /// Counts fresh starts, after which the log begins again.
     epoch: u64,
     ways: rail::Ways,
@@ -84,8 +86,8 @@ impl Playground {
             revision: 0,
             chips: vec![],
             chips_for: String::new(),
-            recipes: layout.recipes(),
-            recipe: None,
+            recipes: Recipe::all(&layout),
+            watched: None,
             epoch: 0,
             ways: Default::default(),
             story: Default::default(),
@@ -99,7 +101,7 @@ impl Playground {
             return;
         };
         self.selection = index;
-        self.recipes = layout.recipes();
+        self.recipes = Recipe::all(&layout);
         let scale = self.session.scale;
         self.session = Session::new(layout);
         self.session.scale = scale;
@@ -116,7 +118,7 @@ impl Playground {
         self.queue.clear();
         self.bound.clear();
         self.physical = None;
-        self.recipe = None;
+        self.watched = None;
         self.moment = None;
         self.story = Default::default();
         self.ways = Default::default();
@@ -173,16 +175,18 @@ impl Playground {
         self.look();
     }
     pub fn replay(&mut self) {
-        let recipe = self.recipe;
+        let watched = self.watched.take();
         self.session.replay();
         self.clean();
-        self.recipe = recipe;
+        self.watched = watched;
     }
     pub fn play(&mut self, index: usize) {
         if let Some(recipe) = self.recipes.get(index) {
             self.session.play(recipe.steps.clone(), recipe.end);
+            let fresh = Engine::new(self.session.engine.layout.clone());
+            let watched = Watched::of(recipe, index, fresh);
             self.clean();
-            self.recipe = Some(index);
+            self.watched = Some(watched);
         }
     }
     /// A hand on the drawn controller ends whatever plays by itself.
@@ -190,6 +194,7 @@ impl Playground {
         if self.session.replaying {
             self.reset();
         }
+        self.watched = None;
         !self.live
     }
     fn perform(&mut self, change: Move) {

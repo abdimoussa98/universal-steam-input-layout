@@ -1,0 +1,233 @@
+"""The gestures the page plays by itself, watched as a person would: what is told of each, and the ways out in red.
+
+What ends a layer is known from tests/fixtures/demo-exits.json, which the Python simulator made. The page has to outline
+those controls and no others, while the layer is on and not a moment longer.
+"""
+import json
+from itertools import product
+from pathlib import Path
+
+from browser_labels import choose
+from browser_look import LOOK, SIDEWAYS, SIZES, TABLET, UPRIGHT
+
+EXITS = {(e['controller'], e['variant']): e['layers']
+         for e in json.loads((Path(__file__).resolve().parents[1] / 'tests/fixtures/demo-exits.json').read_text())}
+# The groups on the page and the layer, by its name in the layout, that each gesture is about.
+GROUPS = {
+    'Layers you hold': {'Mod 0': 'Modifier 0', 'Mod 1': 'Modifier 1', 'Mod 2': 'Modifier 2', 'Fn': 'Fn Layer',
+                        'Thumb gyro': 'Temporary Gyro', 'Temporary cursor gyro': 'Temp Cursor Gyro'},
+    'Stateful layers': {mode: mode for mode in ('Gyro', 'Cursor Gyro', 'Steering', 'Gamepad', 'Menu Keys')},
+    'Taps and swipes': dict.fromkeys(('Tap a modifier', 'Swipe for keys')),
+}
+# Those are about a layer too, but one that is over with the gesture: the page may sort them either way.
+LAYERS = {**GROUPS['Layers you hold'], **GROUPS['Stateful layers'], 'Tap, then hold': 'Scroll Down', 'Circle to scroll': 'Circular Scroll'}
+MODES = set(GROUPS['Stateful layers'])
+LAYOUTS = (('ibex', 'default'), ('neptune', 'default'), ('dse', 'alternative'))
+RED = 'rgb(255, 77, 94)'
+
+# Plays one gesture on a clock of its own, and returns every view of it that differs from the one before.
+WATCH = '''
+  const [index, pace] = args, {find, frames, owner, engine} = demoPage, seen = [], button = find(`[data-scene="${index}"]`), told = find('#scene');
+  const words = node => [...node.children].map(one => one.textContent);
+  const view = () => {
+    const outlined = {}, [steps, line, out] = ['.steps', '.line', '.exits'].map(name => told.querySelector(name)), {stack, error} = engine(), marks = [...steps.children];
+    for (const node of document.querySelectorAll('.controller [data-exit]')) {
+      const shape = getComputedStyle(node.querySelector(':scope > .face, :scope > .well'));
+      outlined[owner(node).replace(/^\\w+:/, '')] = [node.dataset.exit, shape.stroke, parseFloat(shape.strokeWidth)];
+    }
+    return {playing: button.getAttribute('aria-pressed') === 'true', at: marks.findIndex(node => node.hasAttribute('aria-current')),
+      steps: marks.length, done: marks.filter(node => node.hasAttribute('data-done')).length, part: steps.querySelector('[aria-current]')?.dataset.part,
+      line: words(line), exits: getComputedStyle(out).visibility === 'visible' && !out.hidden ? words(out.lastElementChild) : [], open: out.hasAttribute('data-open'),
+      taken: [...out.querySelectorAll('[data-taken]')].map(node => node.textContent), outlined, stack, error};
+  };
+  demoClock.begin();
+  try {
+    find('#reset').click(); demoPage.speed(1); await frames(2);
+    button.click(); await frames(2);
+    for (let last, i = 0; ; i++) {
+      const now = view(), text = JSON.stringify(now);
+      if (text !== last) seen.push(now);
+      last = text;
+      if (!now.playing) return seen;
+      if (i > 400) throw new Error('it never ends');
+      demoClock.advance(pace); await frames(2);
+    }
+  } finally { demoClock.end(); }
+'''
+
+
+def expected(controller, variant, layer):
+    """Every control that has a part in a way out of this layer."""
+    modifiers = ('left_trigger/edge', 'right_trigger/edge') if variant == 'alternative' else ('switch/left_bumper', 'switch/right_bumper')
+    both, found = {'sticks': ('joystick', 'right_joystick'), 'modifiers': modifiers}, set()
+    for way in EXITS[controller, variant].get(layer, ()):
+        kind, *named = way.replace('let go', 'let_go').split()
+        found.update(both.get(kind, named))
+    return found
+
+
+def scenes(browser):
+    return browser.js('return [...document.querySelectorAll("#scenes button")].map(node => [Number(node.dataset.scene), node.textContent])')
+
+
+def sorted_out(browser):
+    """Layers that need a hand on them, layers that stay, and what is no layer, each group under its own heading."""
+    for controller, variant in LAYOUTS:
+        choose(browser, controller, variant)
+        groups = browser.js('''return Object.fromEntries([...document.querySelectorAll('#scenes section')].map(section => [section.querySelector('h3').firstChild.textContent,
+          [...section.querySelectorAll('button')].map(node => [node.textContent, Boolean(node.dataset.tone), Boolean(node.querySelector('.dot')), node.title.includes('›')])]))''')
+        assert list(groups) == list(GROUPS), groups
+        for title, wanted in GROUPS.items():
+            shown = {name: rest for name, *rest in groups[title]}
+            missing = set(wanted) - set(shown) - ({'Thumb gyro'} if controller == 'dse' else set())
+            assert not missing, (controller, title, missing)
+            layered = title != 'Taps and swipes'
+            assert all(tone == dot == layered for tone, dot, _ in shown.values()), ('a dot in the colour of its layer', controller, shown)
+            assert set(shown) <= set(wanted) or not layered, (controller, title, shown)
+        assert all(how for rest in groups.values() for *_, how in rest), 'pointing at one says how it goes'
+    print('PASS: gestures are sorted into layers you hold, stateful layers, and taps and swipes', flush=True)
+
+
+def judge(case, views, layer, wanted):
+    """One gesture from its first view to its last."""
+    *playing, over = views
+    lines = [view['at'] for view in playing]
+    assert lines == sorted(lines) and set(lines) == set(range(over['steps'])), (case, 'one line after the other', lines)
+    assert all(view['done'] == view['at'] and all(view['line']) for view in playing), (case, 'what is done and what comes of it')
+    assert over['done'] == over['steps'] and over['line'][0] == 'That was it' and not over['outlined'], (case, over)
+    assert all(view['error'] is None for view in views) and over['stack'] == ['Base'], (case, 'it ends as it began', over['stack'])
+    opened = [view for view in playing if view['open']]
+    assert bool(opened) == bool(layer), (case, 'ways out are for a layer')
+    for view in playing:
+        on = view['outlined']
+        assert set(on) == (wanted if view['open'] else set()), (case, view['line'], 'outlined', sorted(on), 'not', sorted(wanted))
+        assert all(stroke == RED for _, stroke, _ in on.values()), (case, on)
+        assert not view['open'] or view['exits'], (case, 'the ways out are written too')
+    if not layer:
+        return
+    assert any(view['part'] == 'use' for view in opened), (case, 'they can be read while the layer is in use')
+    leaving = [view for view in opened if view['part'] == 'leave']
+    assert leaving, (case, 'the way out can be seen before it is taken')
+    for view in opened:
+        taken = {control for control, (state, *_) in view['outlined'].items() if state == 'taken'}
+        assert bool(taken) == (view['part'] == 'leave') == bool(view['taken']) and len(view['taken']) < 2, (case, view)
+        widths = {state: width for state, _, width in view['outlined'].values()}
+        assert 'taken' not in widths or 'open' not in widths or widths['taken'] > widths['open'] + 1, (case, 'the one it takes stands out', widths)
+
+
+def played(controller, variant):
+    """Every gesture on one layout, line by line, against the ways out that the simulator found."""
+    def part(browser):
+        choose(browser, controller, variant)
+        shown = scenes(browser)
+        for index, name in shown:
+            views, layer = browser.run(WATCH, index, 60), LAYERS.get(name)
+            judge(f'{controller} {variant}: {name}', views, layer, expected(controller, variant, layer))
+            if name in MODES:
+                assert any(name in title for view in views if view['open'] for title in view['stack']), (name, 'is on')
+        print(f'PASS: {len(shown)} gestures on {controller} are told line by line, every way out of their layer in red and the one taken marked', flush=True)
+    return part
+
+
+def put_away(browser):
+    """What is told of a gesture goes with a reset, with a hand on the controller, and with another layout."""
+    choose(browser, 'ibex', 'default')
+    index = next(index for index, name in scenes(browser) if name == 'Steering')
+    start = '''const {find, frames, settle} = demoPage; demoClock.begin();
+      try {
+        find('#reset').click(); demoPage.speed(1); await frames(2);
+        find(`[data-scene="${args[0]}"]`).click(); await frames(2);
+        for (let i = 0; i < 200 && !document.querySelector('.controller [data-exit]'); i++) await settle(30);
+        const before = document.querySelectorAll('.controller [data-exit]').length;
+        %s
+        await frames(2);
+        return [before, document.querySelectorAll('.controller [data-exit]').length, find('#scene').hidden, document.querySelectorAll('[data-scene][aria-pressed=true]').length];
+      } finally { demoClock.end(); }'''
+    hand = "demoPage.point('pointerdown', demoPage.at('control:button_diamond/button_a')); await frames(2); demoPage.point('pointerup', demoPage.at('control:button_diamond/button_a'));"
+    for what, does in (('a reset', "find('#reset').click();"), ('a hand', hand), ('another layout', "find('[data-controller=dse]').click();")):
+        before, *after = browser.run(start % does, index)
+        assert before and after == [0, True, 0], (what, before, after)
+    choose(browser, 'ibex', 'default')
+    print('PASS: a reset, a hand or another layout puts away what was told of a gesture', flush=True)
+
+
+STEPS = '''
+  const [index] = args, {find, frames, engine} = demoPage, seen = {}, box = find('#pointer svg');
+  demoClock.begin();
+  try {
+    find('#reset').click(); demoPage.speed(1); await frames(2);
+    find(`[data-scene="${index}"]`).click(); await frames(2);
+    for (let i = 0; i < 700 && find(`[data-scene="${index}"]`).getAttribute('aria-pressed') === 'true'; i++) {
+      demoClock.advance(12); await frames(1);
+      const line = find('#scene .line b').textContent, {pointer} = engine().output, one = seen[line] ??= {places: [], hands: 0};
+      if (String(one.places.at(-1)) !== String(pointer)) one.places.push(pointer);
+      const gate = box.querySelector('.gate'), dot = box.querySelector('.pointer'), {x, y, width, height} = box.viewBox.baseVal;
+      const [cx, cy, r] = ['cx', 'cy', 'r'].map(name => Number((name === 'r' ? gate : dot).getAttribute(name)));
+      Object.assign(one, {gate: !gate.hasAttribute('hidden') && getComputedStyle(gate).display !== 'none', badge: find('#gyro-state').textContent, says: find('#gyro-text').textContent,
+        stops: (box.querySelector('.stops').getAttribute('d') ?? '').split('M').length - 1});
+      one.out ||= Math.abs(cx - x - width / 2) > width / 2 || Math.abs(cy - y - height / 2) > height / 2;
+      if (one.gate) one.cut ||= cx - r < x || cx + r > x + width || cy - r < y || cy + r > y + height;
+    }
+    return seen;
+  } finally { demoClock.end(); }
+'''
+
+
+def stepping(browser):
+    """The same tilt twice: it carries the pointer along, and under the cursor gyro only from one step to the next."""
+    choose(browser, 'ibex', 'default')
+    index = next(index for index, name in scenes(browser) if name == 'Temporary cursor gyro')
+    seen = browser.run(STEPS, index)
+    free, gated = seen['Tilt a little'], seen['Same tilt again']
+    assert free['badge'] == 'Gyro on' and not free['gate'] and len(free['places']) > 40, ('it goes along', len(free['places']), free['badge'])
+    assert gated['badge'] == 'Gyro on, in steps' and gated['gate'], (gated['badge'], gated['gate'])
+    steps = len(gated['places']) - 1
+    assert 6 <= steps <= len(free['places']) / 4 and gated['stops'] == steps, ('it goes in steps, each with its mark', steps, gated['stops'])
+    assert not any(one['out'] or one.get('cut') for one in seen.values()), ('the pointer and its ring are in the box', seen.keys())
+    print(f'PASS: under the temporary cursor gyro the pointer takes {steps} steps where the same tilt had moved it {len(free["places"])} times', flush=True)
+
+
+# Goes on with a gesture until it uses its layer, or from there to its end. The page is paused in between, to be looked at.
+ALONG = '''
+  const [index, to] = args, {find, frames} = demoPage, tops = [];
+  // Sideways the drawing stays on the screen, and elsewhere in its place on the page.
+  const stays = getComputedStyle(find('#stage')).getPropertyValue('--form') === 'sideways';
+  const top = () => { tops.push(Math.round(find('#stage').getBoundingClientRect().y + (stays ? 0 : scrollY))); }, part = () => document.querySelector('#scene .steps [aria-current]')?.dataset.part;
+  demoClock.begin();
+  try {
+    if (to === 'use') { find('#reset').click(); demoPage.speed(1); await frames(2); top(); find(`[data-scene="${index}"]`).click(); }
+    else find('#pause').click();
+    await frames(2);
+    for (let i = 0; i < 200; i++) {
+      top();
+      if (to === 'use' ? part() === to && document.querySelector('.controller [data-exit]') : !part()) break;
+      demoClock.advance(60); await frames(2);
+    }
+    if (to === 'use') { find('#pause').click(); await frames(2); }
+  } finally { demoClock.end(); }
+  for (const motion of document.getAnimations()) motion.finish();
+  return tops;
+'''
+
+
+def roomy(sizes, touch=False):
+    """Nothing told of a gesture covers, clips or crowds anything, and the drawing stands still from its first line to its
+    last. On a computer it stands where it stood before, too; a phone has less room and brings it into view."""
+    def part(browser):
+        wrong, count = [], 0
+        for (width, height), controller in product(sizes, ('ibex', 'dse')):
+            browser.size(width, height, touch)
+            choose(browser, controller, 'default')
+            known = {name: index for index, name in scenes(browser)}
+            for name in ('Temporary cursor gyro', 'Menu Keys'):
+                case = f'{width}×{height} {controller} {name}'
+                idle, *tops = browser.run(ALONG, known[name], 'use')
+                # Where a page begins is for the page at rest. A gesture is brought into view.
+                wrong += [f'{case}: {line}' for line in browser.run(LOOK, False) if not (touch and 'the controller starts' in line)]
+                tops = sorted({*tops, *browser.run(ALONG, known[name], 'over')})
+                if len(tops) > 1 or width >= 1400 and tops != [idle]:
+                    wrong.append(f'{case}: the drawing moves from {idle} to {tops} px down')
+                count += 1
+        assert not wrong, f'{len(wrong)} faults:\n  ' + '\n  '.join(dict.fromkeys(wrong))
+        print(f'PASS: a gesture that plays has room on {"touch screens" if touch else "computers"}, in {count} views at {len(sizes)} sizes', flush=True)
+    return part

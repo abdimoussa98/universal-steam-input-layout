@@ -7,6 +7,7 @@ const turns = {ArrowUp: [3, 0, 0], ArrowDown: [-3, 0, 0], ArrowLeft: [0, 3, 0], 
 // How far the drawing goes with it, and at most, in degrees. It is seen from above, as when you look down at your hands.
 const lean = (degrees, share, most) => Math.max(-most, Math.min(most, degrees * share)).toFixed(2);
 const told = {on: 'Drag the controller’s body to aim', off: 'Nothing on this layer turns it on'};
+const stepped = 'Moves once a tilt fills the ring';
 const thumbs = {on: 'Lift the thumb', touch: 'Rest a thumb on a stick', tap: 'Tap a stick, then rest a thumb'};
 export class Tilt {
   constructor(find, app, wake) {
@@ -50,7 +51,7 @@ export class Tilt {
     controller.body.style.transform = level ? '' : `perspective(1500px) rotateX(${lean(-pitch, 0.7, 24)}deg) rotateY(${lean(-roll, 0.7, 24)}deg) rotateZ(${lean(-yaw, 0.5, 12)}deg)`;
     put(this.badge, state === 'on' ? cursor ? 'Gyro on, in steps' : 'Gyro on' : 'Gyro off');
     mark(this.badge, 'data-on', state === 'on');
-    put(this.text, live && state === 'on' ? 'Tilt your controller to aim' : told[state] ?? '');
+    put(this.text, state === 'on' && cursor ? stepped : live && state === 'on' ? 'Tilt your controller to aim' : told[state] ?? '');
     mark(this.text, 'hidden', !told[state]);
     const resting = latched.includes('right_joystick/touch');
     mark(this.thumb, 'hidden', !resting && !['touch', 'tap'].includes(state));

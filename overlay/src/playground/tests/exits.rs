@@ -1,0 +1,90 @@
+//! The ways out of a layer that the page outlines: that they are the layout's, and that a scene takes one of them.
+use super::on_each_layout;
+use crate::{
+    demo::Engine,
+    playground::recipes::{
+        Part, Recipe, Watched,
+        ways::{self, Way},
+    },
+};
+use serde::Deserialize;
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Deserialize)]
+struct Truth {
+    controller: String,
+    variant: String,
+    layers: BTreeMap<String, BTreeSet<String>>,
+}
+fn in_words(way: &Way) -> String {
+    match way {
+        Way::LetGo(control) => format!("let go {control}"),
+        Way::Lift(source) => format!("lift {source}"),
+        Way::Press(control) => format!("press {control}"),
+        Way::Sticks => "sticks".into(),
+        Way::Modifiers(_) => "modifiers".into(),
+        Way::Click(menu, stick) => format!("click {menu} {stick}"),
+        Way::Lean(stick, button) => format!("lean {stick} {button}"),
+    }
+}
+/// The exits against `tools/demo_exits.py`, which finds them in the reviewed Python simulator by gestures of its own.
+#[test]
+fn the_ways_out_are_those_of_the_python_simulator() {
+    let truth = include_str!("../../../tests/fixtures/demo-exits.json");
+    let truth: Vec<Truth> = serde_json::from_str(truth).unwrap();
+    on_each_layout(|index, layout| {
+        let truth = &truth[index];
+        assert_eq!(
+            (&layout.controller, &layout.variant),
+            (&truth.controller, &truth.variant)
+        );
+        let mut shown = BTreeSet::new();
+        for recipe in Recipe::all(layout) {
+            let Some(layer) = recipe.layer else { continue };
+            let ways = recipe.ways_out(Engine::new(layout.clone()));
+            let ways: BTreeSet<_> = ways.iter().map(in_words).collect();
+            assert_eq!(
+                ways,
+                truth.layers[layer],
+                "{} · {}",
+                layout.label(),
+                recipe.name
+            );
+            shown.insert(layer);
+        }
+        let known: BTreeSet<_> = truth.layers.keys().map(String::as_str).collect();
+        assert_eq!(
+            shown,
+            known,
+            "{}: every layer has its scene",
+            layout.label()
+        );
+    });
+}
+/// What is found where the scene begins to use its layer holds for as long as it does, and the scene takes one of them.
+#[test]
+fn the_ways_out_stay_the_same_until_one_is_taken() {
+    on_each_layout(|_, layout| {
+        for (index, recipe) in Recipe::all(layout).iter().enumerate() {
+            let case = format!("{} · {}", layout.label(), recipe.name);
+            let fresh = || Engine::new(layout.clone());
+            let Some(layer) = recipe.layer else {
+                assert!(recipe.ways_out(fresh()).is_empty(), "{case}");
+                assert_eq!(
+                    recipe.starts(Part::Leave),
+                    None,
+                    "{case} has nothing to leave"
+                );
+                continue;
+            };
+            let watched = Watched::of(recipe, index, fresh());
+            assert!(watched.taken.is_some(), "{case}: {:?}", watched.exits);
+            let leave = recipe.starts(Part::Leave).unwrap();
+            let before = recipe.until(fresh(), leave);
+            let (first, last) = (recipe.ways_out(fresh()), ways::of(&before, layer));
+            // A thumb that came to rest since can lift, which is one way more.
+            let lost: Vec<_> = first.iter().filter(|way| !last.contains(way)).collect();
+            assert!(lost.is_empty(), "{case}: {lost:?}");
+        }
+    });
+}

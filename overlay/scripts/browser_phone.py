@@ -121,8 +121,8 @@ def watching(browser):
     choose(browser, 'ibex', 'default')
     side(browser, 'Left')
     fresh(browser)
-    recipe = browser.js('return [...document.querySelectorAll("#recipes button")].findIndex(node => node.textContent === "Circle to scroll")')
-    browser.tap(f'[data-recipe="{recipe}"]')
+    scene = browser.js('return [...document.querySelectorAll("#scenes button")].findIndex(node => node.textContent === "Circle to scroll")')
+    browser.tap(f'[data-scene="{scene}"]')
     browser.wait(lambda: seen(browser, 'pad:right_trackpad'), 'the right pad comes into view as it is played')
     print('PASS: a gesture that plays by itself brings its side of the drawing into view', flush=True)
 

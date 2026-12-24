@@ -69,7 +69,8 @@ for delivery, or publishing it:
 9. **Bring the web demo to the new tags before that push.** With the tags made
    locally, run `python3 -m tools.compile_demo`,
    `python3 overlay/scripts/demo_inheritance.py`, `python3 -m tools.demo_traces`,
-   `python3 -m tools.demo_fuzz` and `python3 -m tools.demo_labels`,
+   `python3 -m tools.demo_fuzz`, `python3 -m tools.demo_labels` and
+   `python3 -m tools.demo_exits`,
    fix what the release changed in the demo's tests and checks
    ([overlay/AGENTS.md](../overlay/AGENTS.md)), and commit that on top of the
    tagged commit. The [Layout playground](../.github/workflows/overlay.yml)

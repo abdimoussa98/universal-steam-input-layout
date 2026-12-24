@@ -2,7 +2,7 @@
 //!
 //! The engine logs every step, and one press can be a dozen of them. Here they are gathered under the hand's act that
 //! caused them, a repeated output is counted, and the layers the layout only uses to keep time stay out.
-use super::names;
+use super::{gestures::MODES, names};
 use crate::demo::{Engine, Event, presentation::Role};
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -24,6 +24,9 @@ struct Came {
     count: u32,
     /// Still down, or still on.
     on: bool,
+    /// A mode that ended.
+    #[serde(skip)]
+    off: bool,
     #[serde(skip)]
     id: String,
     #[serde(skip)]
@@ -126,7 +129,12 @@ impl Story {
                 Role::Switch => self.output(event, "Let go to switch".into(), true),
                 Role::Helper => {}
             },
-            "remove" if layer() != Role::Helper => self.off(event),
+            "remove" if layer() != Role::Helper => {
+                self.off(event);
+                if MODES.iter().any(|m| names::named(m) == Some(&event.detail)) {
+                    self.left(event);
+                }
+            }
             "pointer" => self.pointer(event),
             _ => {}
         }
@@ -185,7 +193,7 @@ impl Story {
             act.ended = Some(event.at);
             act.changed = event.sequence;
             if act.brief() {
-                act.came.retain(|c| c.on || c.tone.is_empty());
+                act.came.retain(|c| c.on || c.off || c.tone.is_empty());
             }
         }
     }
@@ -214,6 +222,7 @@ impl Story {
             tone: "",
             count: 1,
             on,
+            off: false,
             id: event.detail.clone(),
             at: event.at,
         });
@@ -241,12 +250,16 @@ impl Story {
             act.came
                 .retain(|c| c.tone.is_empty() || c.at != event.at || c.id == event.detail);
         }
-        act.came.retain(|c| c.id != event.detail);
+        // A modifier in another mode is another layer, and to a player the same one.
+        let text = names::layer(&event.detail).0;
+        act.came
+            .retain(|c| c.tone.is_empty() || (c.text != text && c.id != event.detail));
         act.came.push(Came {
-            text: names::layer(&event.detail).0,
+            text,
             tone: names::family(&event.detail),
             count: 1,
             on: true,
+            off: false,
             id: event.detail.clone(),
             at: event.at,
         });
@@ -259,10 +272,31 @@ impl Story {
             };
             act.changed = event.sequence;
             act.came[at].on = false;
-            if act.brief() && !act.came[at].tone.is_empty() {
+            // What came as the tap ended is what it switched on, however long ago that is.
+            let switched = act.ended.is_some_and(|end| act.came[at].at >= end);
+            if act.brief() && !switched && !act.came[at].tone.is_empty() {
                 act.came.remove(at);
             }
         }
+    }
+    /// A mode that ended: it is told with the act that ended it, which seldom is the one that brought it.
+    fn left(&mut self, event: &Event) {
+        let Some(act) = self.cause(event) else {
+            return;
+        };
+        if act.came.iter().any(|c| c.id == event.detail) {
+            return;
+        }
+        act.changed = event.sequence;
+        act.came.push(Came {
+            text: format!("{} off", names::layer(&event.detail).0),
+            tone: names::family(&event.detail),
+            count: 1,
+            on: false,
+            off: true,
+            id: event.detail.clone(),
+            at: event.at,
+        });
     }
     /// The pointer moves under a pad's thumb, or because the controller turns.
     fn pointer(&mut self, event: &Event) {
@@ -286,6 +320,7 @@ impl Story {
                 tone: "",
                 count: 1,
                 on: false,
+                off: false,
                 id: "pointer".into(),
                 at: event.at,
             });

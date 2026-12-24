@@ -1,3 +1,5 @@
+#[cfg(any(feature = "web", test))]
+use super::presentation::own_name;
 use super::{Entry, Gyro, Layout, Output, Surface};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -131,6 +133,12 @@ impl Engine {
             .iter()
             .map(|i| self.layout.layers[*i].title.as_str())
             .collect()
+    }
+    /// Whether a layer of this name is on, whichever button it belongs to.
+    #[cfg(any(feature = "web", test))]
+    pub(crate) fn wears(&self, name: &str) -> bool {
+        let titles = self.stack_titles();
+        titles.into_iter().any(|title| own_name(title) == name)
     }
     pub fn mode(&self) -> &str {
         self.stack_titles()

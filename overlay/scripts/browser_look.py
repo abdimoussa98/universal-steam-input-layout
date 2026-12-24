@@ -101,7 +101,8 @@ LOOK = '''
     return gradient ? getComputedStyle(document.getElementById(gradient[1]).firstElementChild).stopColor : fill;
   };
   for (const node of svg.querySelectorAll('text')) {
-    if (!node.textContent || !node.checkVisibility()) continue;
+    // Words that rise from a control fade as they go.
+    if (!node.textContent || !node.checkVisibility() || node.closest('.flights')) continue;
     const [a, b] = [light(getComputedStyle(node).fill), light(under(node))].sort((x, y) => y - x), ratio = (a + .05) / (b + .05);
     if (ratio < 4.5) wrong.push(`"${node.textContent}" has contrast ${ratio.toFixed(1)}`);
   }

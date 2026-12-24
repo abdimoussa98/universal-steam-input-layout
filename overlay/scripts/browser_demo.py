@@ -9,6 +9,7 @@ import browser_labels
 import browser_look
 import browser_page as page
 import browser_phone
+import browser_scenes as scenes
 
 
 def policy(browser):
@@ -54,6 +55,11 @@ PARTS = {
     'policy': policy,
     'page': each(page.layouts, page.speed, page.timing, page.countdown, page.pace, page.sizing, page.clock, page.slow, page.hands, page.lookup, page.downloads),
     'layers': each(page.layers, page.tilt),
+    'scenes': each(scenes.sorted_out, scenes.put_away, scenes.stepping),
+    **{f'scenes-{controller}': scenes.played(controller, variant) for controller, variant in scenes.LAYOUTS},
+    'scenes-room': scenes.roomy((*scenes.SIZES, (1400, 800))),
+    'scenes-upright': scenes.roomy(scenes.UPRIGHT, touch=True),
+    'scenes-sideways': scenes.roomy((*scenes.SIDEWAYS, *scenes.TABLET), touch=True),
     'pads': each(page.pads, page.double_tap, page.rings),
     'truth': browser_labels.truth,
     'presses': browser_labels.presses,

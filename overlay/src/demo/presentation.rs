@@ -74,8 +74,12 @@ pub(crate) fn friendly(value: &str) -> String {
     .replace("xinput_button ", "Pad ")
     .replace("Modifier ", "Mod ")
 }
+/// A layer's name without the button it belongs to: `L1: Tap Cover` is Tap Cover.
+pub(crate) fn own_name(title: &str) -> &str {
+    title.rsplit_once(": ").map_or(title, |(_, name)| name)
+}
 pub(crate) fn layer_label(title: &str) -> String {
-    friendly(title.rsplit_once(": ").map_or(title, |(_, name)| name))
+    friendly(own_name(title))
 }
 /// What a layer is to someone playing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -91,7 +95,7 @@ pub(crate) enum Role {
 }
 impl Role {
     pub fn of(title: &str) -> Self {
-        match title.rsplit_once(": ").map_or(title, |(_, name)| name) {
+        match own_name(title) {
             "Base" | "Fn Layer" | "Menu Keys" | "Gyro" | "Cursor Gyro" | "Steering" | "Gamepad" => {
                 Self::Place
             }

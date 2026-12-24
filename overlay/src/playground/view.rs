@@ -4,19 +4,14 @@ use crate::demo::{Countdown, Engine, Event, Wait};
 use serde_json::{Value, json};
 
 impl Playground {
-    /// The layouts to choose from, and the recipes of the chosen one.
+    /// The layouts to choose from, and the scenes of the chosen one.
     pub fn catalog(&self) -> Value {
         let layouts: Vec<_> = self
             .catalog
             .iter()
             .map(|l| json!({"controller": l.controller, "variant": l.variant, "version": l.version, "tag": l.tag}))
             .collect();
-        let recipes: Vec<_> = self
-            .recipes
-            .iter()
-            .map(|r| json!({"name": r.name, "how": r.how}))
-            .collect();
-        json!({"layouts": layouts, "selection": self.selection, "recipes": recipes})
+        json!({"layouts": layouts, "selection": self.selection, "scenes": self.scenes()})
     }
     /// Every label of one layer, for looking a binding up without going there.
     pub fn layer_labels(&self, goal: &str) -> Option<Labels> {
@@ -36,7 +31,7 @@ impl Playground {
         let changed = (labels != self.revision).then_some(&self.labels);
         json!({
             "epoch": self.epoch, "now": engine.now, "paused": self.session.paused, "scale": self.session.scale,
-            "replaying": self.session.replaying, "recipe": self.recipe.filter(|_| self.session.replaying), "recorded": self.session.recording.len(),
+            "replaying": self.session.replaying, "scene": self.scene(), "recorded": self.session.recording.len(),
             "busy": !self.queue.is_empty(), "still": self.still(), "live": self.live, "error": engine.error,
             "revision": self.revision, "labels": changed, "mode": engine.mode(), "chips": self.chips(),
             "stack": stack(engine), "timers": timers(engine, self.session.moment()), "rail": self.rail(),

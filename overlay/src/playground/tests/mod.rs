@@ -1,5 +1,21 @@
+mod exits;
 mod hands;
 mod hardware;
 mod labels;
 mod rail;
+mod recipes;
 mod story;
+
+use crate::demo::Layout;
+use std::sync::Arc;
+
+/// The same check on every layout, each on a thread of its own: playing every scene takes a while.
+fn on_each_layout(check: impl Fn(usize, &Arc<Layout>) + Sync) {
+    let layouts = Layout::catalog().unwrap();
+    std::thread::scope(|scope| {
+        for (index, layout) in layouts.iter().enumerate() {
+            let check = &check;
+            scope.spawn(move || check(index, layout));
+        }
+    });
+}

@@ -55,7 +55,7 @@ def build_bundle():
 def build_references():
     """What the tests compare with. They belong to the same releases, or the tests would compare two versions."""
     subprocess.run(['python3', str(ROOT / 'scripts/demo_inheritance.py')], cwd=ROOT.parent, check=True)
-    for module in ('tools.demo_traces', 'tools.demo_fuzz', 'tools.demo_labels'):
+    for module in ('tools.demo_traces', 'tools.demo_fuzz', 'tools.demo_labels', 'tools.demo_exits'):
         run(module)
 
 

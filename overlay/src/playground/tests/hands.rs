@@ -329,7 +329,7 @@ fn a_hand_takes_over_from_a_recipe_and_stepping_finishes_a_gesture() {
     assert!(table.play.session.replaying);
     table.play.hold(A, "mouse");
     assert!(!table.play.session.replaying);
-    assert_eq!(table.play.recipe, None);
+    assert!(table.play.watched.is_none());
     assert_eq!(table.play.session.engine.output.text, "f");
     table.play.reset();
     table.play.goto("gyro");

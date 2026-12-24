@@ -41,7 +41,7 @@ def layouts(browser):
 RAIL = CLOCKED % '''
   const [scale] = args, seen = [], node = demoPage.find('control:switch/left_bumper'), rail = demoPage.find('#rail');
   demoPage.find('#reset').click(); demoPage.speed(scale);
-  const look = () => seen.push({phase: rail.dataset.phase, ways: [...rail.querySelectorAll('li')].map(li => [...li.children].map(n => n.textContent)),
+  const look = () => seen.push({phase: rail.dataset.phase, ways: [...rail.querySelectorAll('.ways li')].map(li => [...li.children].map(n => n.textContent)),
     share: Number(/[\\d.]+/.exec(rail.querySelector('i').style.transform)[0]), left: rail.querySelector('p').textContent,
     ring: node.querySelector('.timer').getAttribute('stroke-dasharray'), wheel: demoPage.engine().output.wheel});
   for (const [wait, type] of [[0, 'pointerdown'], [150], [0, 'pointerup'], [50], [0, 'pointerdown'], [160], [0, 'pointerup'], [500]]) {
@@ -72,7 +72,7 @@ COUNTDOWN = CLOCKED % '''
     demoPage.point('pointerdown', demoPage.at(control)); await demoPage.settle(90); await faded();
     const [key, under, line] = [face, rim, timer].map(one => getComputedStyle(one)).map(({fill, stroke, visibility, strokeWidth}) => ({fill, stroke, visibility, width: parseFloat(strokeWidth)}));
     const bar = getComputedStyle(demoPage.find('#rail .track i')).backgroundColor;
-    const card = [...document.querySelectorAll('#timers progress')].map(one => getComputedStyle(one).color);
+    const card = [...document.querySelectorAll('#stack progress')].map(one => getComputedStyle(one).color);
     // How much of the line is behind something else, from the end it leaves by.
     timer.style.pointerEvents = 'stroke'; timer.setAttribute('stroke-dasharray', '1 1');
     const place = timer.getScreenCTM(), length = timer.getTotalLength();
@@ -466,20 +466,13 @@ def layers(browser):
         browser.wait(lambda: browser.js('return demoPage.find("layer:" + arguments[0]).getAttribute("aria-pressed")', goal) == 'true', f'{goal} is on')
         assert engine(browser, 'error') is None
     fresh(browser)
-    reached = {'Modifier + button': lambda e: e['output']['text'] == 'g', 'Cursor Gyro': lambda e: e['mode'] == 'Cursor Gyro',
-               'Steering': lambda e: e['mode'] == 'Steering', 'Gamepad': lambda e: e['mode'] == 'Gamepad', 'Circle to scroll': lambda e: e['output']['wheel'] > 2}
     browser.js(RISING)
-    for index, title in enumerate(browser.js('return [...document.querySelectorAll("[data-recipe]")].map(node => node.textContent)')):
-        browser.click(f'[data-recipe="{index}"]')
-        browser.wait(lambda: browser.js('return demoPage.find(arguments[0]).getAttribute("aria-pressed")', f'[data-recipe="{index}"]') == 'true', f'{title} plays')
-        browser.wait(lambda: browser.js('return !document.querySelector("[data-recipe][aria-pressed=true]")'), f'{title} ends')
+    for index, title in enumerate(browser.js('return [...document.querySelectorAll("[data-scene]")].map(node => node.textContent)')):
+        browser.click(f'[data-scene="{index}"]')
+        browser.wait(lambda: browser.js('return demoPage.find(arguments[0]).getAttribute("aria-pressed")', f'[data-scene="{index}"]') == 'true', f'{title} plays')
+        browser.wait(lambda: browser.js('return !document.querySelector("[data-scene][aria-pressed=true]")'), f'{title} ends')
         state = browser.snapshot()
-        assert state['error'] is None and reached.pop(title, lambda e: True)(state), (title, state['mode'], state['output'])
-        told = browser.js('return [...document.querySelectorAll("#log li")].map(li => li.firstChild.firstChild.textContent)')
-        assert 1 <= len(told) <= 4, f'{title} is told in {len(told)} rows: {told}'
-        if title == 'Both modifiers':
-            assert told == ['L1 + R1 + A', 'L1 + R1', 'L1'], told
-    assert not reached, f'the page no longer shows {list(reached)}'
+        assert state['error'] is None and state['stack'] == ['Base'], (title, state['stack'])
     seen, most, wrong = browser.js('return [rising.seen, rising.most, [...rising.wrong]]')
     assert seen and most > 5 and not wrong, f'{seen} words rose, repeated up to {most} times: {wrong}'
     print(f'PASS: {len(goals)} layers are reached by their own gestures, and every gesture on show plays out', flush=True)

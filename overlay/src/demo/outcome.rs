@@ -2,7 +2,7 @@
 //!
 //! Every label on the page is made this way. It is the layout answering, not a description kept beside it, so it can't
 //! disagree with what the press then does. `tools/demo_labels.py` asks the Python simulator the same questions.
-use super::{Engine, Input};
+use super::{Engine, Input, presentation::own_name};
 use std::collections::BTreeSet;
 
 const TAP_MS: u64 = 60;
@@ -157,10 +157,7 @@ impl Engine {
             .iter()
             .rev()
             .filter(|l| !ahead.stack.contains(l));
-        let names = titles.map(|layer| {
-            let title = &self.layout.layers[*layer].title;
-            title.rsplit_once(": ").map_or(title.as_str(), |(_, n)| n)
-        });
+        let names = titles.map(|layer| own_name(&self.layout.layers[*layer].title));
         let mut names =
             names.filter(|n| n.starts_with("Modifier ") || matches!(*n, "Fn Layer" | "Menu Keys"));
         holding.then(|| names.next().map(String::from)).flatten()

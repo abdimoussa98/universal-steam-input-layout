@@ -16,8 +16,8 @@ sends keys or mouse events to other applications.
   A click performs that gesture.
 - **The bar over the controller** shows a press as it runs: how long until a tap
   becomes a hold, the window for a second tap, and what each way on would do.
-- **Left**: the layers on now, top first; the timers that are running; gestures to
-  watch; and what happened, one row for each press.
+- **Left**: the layers on now, top first, each with what it is about to do by itself;
+  gestures to watch; and what happened, one row for each press.
 - **Right**: the control you point at, on every layer; the keyboard, mouse, pointer
   and Xbox pad that the game sees. Click a key for the ways to press it.
 
@@ -47,6 +47,9 @@ Start it with `python3 overlay/scripts/serve_web.py --open` (see
   slows the layout and its timers together; the slider's right end is full speed.
   Times are the layout's own at any speed. Pause, Step and Replay go through it
   moment by moment.
+- **Watch a gesture** gets into a layer, uses it and leaves it, line by line, with
+  every way out of that layer in red. *Temporary cursor gyro* does one tilt twice:
+  freely, and then in steps, each once the tilt has filled the ring round the pointer.
 - **Gyro**: the pointer's box says whether tilting aims now, and offers the thumb
   on a stick that the layout waits for.
 
@@ -77,6 +80,7 @@ It is checked against the Python simulator, natively, in WASM and on the page:
 - **Labels** (`tools/demo_labels.py`): the simulator taps and holds every control
   in 69 to 77 states of each layout, with each other button held too. The words
   read off the drawing in a real browser, by where they stand, must say the same.
+- **Ways out** (`tools/demo_exits.py`): what ends each layer, by trying every control.
 - **Written traces** of each gesture (`tools/demo_traces.py`).
 - **Random play** (`tools/demo_fuzz.py`): seeded sessions of presses, touches and
   waits, comparing stack, held outputs and events after every step.
@@ -100,14 +104,13 @@ python3 -m tools.compile_demo --check     # reject stale generated data
 python3 -m tools.demo_traces              # regenerate Python reference traces
 python3 -m tools.demo_fuzz                # regenerate the random-play fixture
 python3 -m tools.demo_labels              # regenerate what every control does in every state
+python3 -m tools.demo_exits               # regenerate the ways out of every layer
 python3 overlay/scripts/build_web.py     # compile releases, Rust/WASM and downloads
 python3 overlay/scripts/serve_web.py --open   # run it here, under the container's headers
 ```
 
-Full Git history/tags and the existing Rust/WASM toolchain are required. Unknown
-commands, modes, activators and setting names fail compilation. The web build compiles
-the same releases it bundles for downloads. The download dialog can offer a newer
-release, and says so.
+Full Git history/tags and the Rust/WASM toolchain are required. Unknown commands, modes,
+activators and setting names fail compilation. The download dialog can offer a newer release.
 
 Run the checks in [AGENTS.md](AGENTS.md), including the packaged browser suite:
 
@@ -128,6 +131,7 @@ any blocked request. Its parts run in parallel browsers (`--part`, `--jobs`):
 | `upright`, `sideways`, `tablet` | The same on small and large phones and tablets, where every control is also big enough for a finger |
 | `touch` | Real touches: both sides, thumbs, a kept button, two at once, turning the phone; the drawing never moves under a finger |
 | `page`, `layers` | Mouse, keys, speed, size, timing, pause and replay, lookup, downloads, every layer and gesture, tilting |
+| `scenes` and `scenes-…` | Every gesture line by line, its outlines against the simulator's ways out, and its room at every size |
 | `policy`, `hid` | What the page may not do; a controller over WebHID with made-up reports, its sticks a hair off their middle |
 
 Gestures run on a clock the suite moves, so a slow machine can't turn a tap into
@@ -138,13 +142,9 @@ To host the page, and what keeps the server safe: [deploy/README.md](deploy/READ
 
 ## Desktop overlay deprecation
 
-The desktop HUD, click-through window and global mode hotkeys are deprecated.
-Windows and macOS executables now start the input-only companion. CI retains
-both native adapter checks and publishes helper binaries, without desktop HUD
-packaging. Historical UI/gesture code remains for compatibility and regression
-tests; [README.legacy.md](README.legacy.md) and `scripts/browser_legacy.py` record
-the retired manual-reference product.
+The desktop HUD, click-through window and global mode hotkeys are deprecated. Windows
+and macOS executables now start the input-only companion, which CI checks and publishes.
+Historical UI/gesture code remains for regression tests; [README.legacy.md](README.legacy.md)
+and `scripts/browser_legacy.py` record the retired manual-reference product.
 
-The `overlay/`, executable, WASM and container identifiers remain compatible with
-existing deployments. Renaming them is a separate migration, not a prerequisite
-for using the browser product.
+The `overlay/`, executable, WASM and container names stay, for existing deployments.

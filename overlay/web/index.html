@@ -29,8 +29,7 @@
   <main>
     <section class="side left">
       <section class="card" aria-labelledby="stack-title"><h2 id="stack-title">Layers on now <span>top first</span></h2><ol id="stack"></ol></section>
-      <section class="card" aria-labelledby="timers-title"><h2 id="timers-title">Timers</h2><ul id="timers"></ul></section>
-      <section class="card" aria-labelledby="recipes-title"><h2 id="recipes-title">Watch a gesture</h2><ul id="recipes"></ul></section>
+      <section class="card" aria-labelledby="scenes-title"><h2 id="scenes-title">Watch a gesture</h2><div id="scenes"></div></section>
       <section class="card fill" aria-labelledby="log-title"><h2 id="log-title">What happened</h2><ol id="log"></ol></section>
     </section>
     <section class="centre">
@@ -45,7 +44,13 @@
           <button type="button" id="reset">Reset</button>
         </div>
       </div>
-      <div id="rail" class="rail"><div class="track"><i></i><u></u></div><p></p><ul></ul></div>
+      <div id="rail" class="rail">
+        <div class="track"><i></i><u></u></div>
+        <div class="told">
+          <div><p class="left-over"></p><ul class="ways"></ul></div>
+          <div id="scene" hidden><ol class="steps"></ol><div class="room" aria-hidden="true"></div><p class="line" aria-live="polite"><b></b> <span></span></p><div class="exits"><b>Ways out</b><ul></ul></div></div>
+        </div>
+      </div>
       <div id="stage" tabindex="-1"></div>
       <div class="under">
         <div class="reach">

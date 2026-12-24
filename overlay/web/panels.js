@@ -1,4 +1,4 @@
-// The left side and the strip over the controller: the layers that are on, what is timed, and what happened.
+// The left side and the strip over the controller: the layers that are on, each with what it waits for, and what happened.
 import {animate, h, mark, put, touch} from './dom.js';
 import {paintTimer} from './paint.js';
 
@@ -31,7 +31,6 @@ const nth = (items, by) => {
 export class Panels {
   constructor(find) {
     this.stack = find('stack');
-    this.timers = find('timers');
     this.rail = find('rail');
     this.headline = find('rail-title');
     this.log = find('log');
@@ -40,25 +39,27 @@ export class Panels {
   }
   update(view, controller) {
     rows(this.stack, view.stack, layer => layer.title,
-      () => h('li', {}, h('i', {class: 'dot'}), h('b'), h('span')),
-      (node, {name, owner, kind}) => {
+      () => h('li', {}, h('i', {class: 'dot'}), h('b'), h('span'), h('ul')),
+      (node, {title, name, owner, kind}) => {
         mark(node, 'data-tone', kind);
         put(node.children[1], name);
         put(node.children[2], owner);
+        this.waits(node.children[3], view.timers.filter(timer => timer.layer === title), view.now, controller);
       });
-    rows(this.timers, nth(view.timers, t => `${t.owner} ${t.layer} ${t.start} ${t.due}`), t => t.key,
-      () => h('li', {}, h('div', {}, h('b'), h('span')), h('p'), h('progress', {max: 1})),
-      (node, timer) => {
-        const [head, what, bar] = node.children;
-        paintTimer(node, controller, timer.controls.at(-1), timer.family);
-        put(head.children[0], timer.owner || 'Layout');
-        put(head.children[1], seconds(timer.due - view.now));
-        put(what, timer.outcome);
-        bar.value = timer.progress;
-      });
-    mark(this.timers, 'data-empty', !view.timers.length);
     this.updateRail(view.rail, controller);
     this.tell(view);
+  }
+  /** What a layer will do by itself, and how long until it does. */
+  waits(list, timers, now, controller) {
+    rows(list, nth(timers, t => `${t.owner} ${t.start} ${t.due}`), t => t.key,
+      () => h('li', {}, h('p'), h('span'), h('progress', {max: 1})),
+      (node, timer) => {
+        const [what, left, bar] = node.children;
+        paintTimer(node, controller, timer.controls.at(-1), timer.family);
+        put(what, timer.outcome);
+        put(left, `in ${seconds(timer.due - now)}`);
+        bar.value = timer.progress;
+      });
   }
   /** The acts that changed take the place of what was said of them before. */
   tell({epoch, acts}) {
@@ -85,7 +86,7 @@ export class Panels {
       });
   }
   updateRail(rail, controller) {
-    const [bar, note, ways] = this.rail.children;
+    const [bar, note, ways] = ['.track', '.left-over', '.ways'].map(name => this.rail.querySelector(name));
     mark(this.rail, 'data-phase', rail?.phase ?? 'idle');
     paintTimer(this.rail, controller, rail?.owner);
     put(this.headline, rail?.headline ?? 'Nothing is held');

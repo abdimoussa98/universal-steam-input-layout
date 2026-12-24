@@ -32,7 +32,7 @@ impl Playground {
         let thumb = thumb.and_then(|control| names::thumb_on(control, !gone));
         let headline = match (lifecycle.phase, &thumb) {
             (LifecyclePhase::ReleaseWindow, Some(thumb)) => {
-                format!("{thumb}. Touch again in time?")
+                format!("{thumb}. Touch again?")
             }
             (LifecyclePhase::SecondHold, Some(thumb)) => format!("{thumb} again"),
             (_, Some(thumb)) => thumb.clone(),

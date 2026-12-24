@@ -1,8 +1,11 @@
 //! What the page says happened: one row for each act, read back against what was done.
+use super::on_each_layout;
 use crate::playground::{
     Playground,
+    gestures::modifiers,
     labels::{BUTTONS, PADS, STICKS, has},
     names,
+    recipes::Recipe,
 };
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -49,56 +52,47 @@ fn line(act: &Value) -> String {
         came.join(", ")
     )
 }
-/// Each gesture the page can show, and all that may be said of it. `{l}` and `{r}` are the modifiers' buttons.
-const TOLD: [(&str, &[&str]); 11] = [
-    ("Tap a modifier", &["{l} | tap | Scroll down"]),
+/// Each scene the page can show, and all that may be said of it. `{l}` and `{r}` are the modifiers' buttons.
+const TOLD: [(&str, &[&str]); 16] = [
     (
-        "Modifier + button",
+        "Mod 0",
         &["{l} | held | Mod 0, Cursor gyro", "{l} + A | tap | G"],
     ),
     (
-        "Both modifiers",
+        "Mod 1",
+        &["{r} | held | Mod 1, Cursor gyro", "{r} + A | tap | H"],
+    ),
+    (
+        "Mod 2",
         &[
             "{l} | held | Mod 0",
             "{l} + {r} | held | Mod 2",
             "{l} + {r} + A | tap | M",
         ],
     ),
+    ("Fn", &["Select | held | Fn", "Select + A | tap | F3"]),
     (
-        "Tap, then hold",
-        &["{l} | tap | Scroll down", "{l} | held | Scroll down ×10"],
-    ),
-    (
-        "Cursor Gyro",
+        "Temporary cursor gyro",
         &[
-            "Select | held | Fn, Cursor Gyro (on)",
-            "Select + R3 | tap | Let go to switch",
+            "Right stick | held | Temporary Gyro, Moves the pointer",
             "Tilt |  | Moves the pointer",
+            "{l} | held | Mod 0, Cursor gyro",
+            "{l} + Tilt |  | Moves the pointer",
+            "{l} + Left stick | held | A",
         ],
     ),
     (
-        "Steering",
+        "Temporary cursor gyro, Edge",
         &[
-            "Start | held | Fn, Steering (on)",
-            "Start + L3 | tap | Let go to switch",
-            "Left stick | held | D, A",
-        ],
-    ),
-    (
-        "Gamepad",
-        &[
-            "Start | held | Fn, Gamepad (on)",
-            "Start + R3 | tap | Let go to switch",
-            "A | tap | Xbox A",
-        ],
-    ),
-    (
-        "Menu Keys",
-        &[
-            "Select | held | ",
-            "Select + Start | held | Fn, Menu Keys (on)",
-            "D-pad down | tap | ↓",
-            "A | tap | Enter",
+            "{l} | tap | Mod 0, Scroll down",
+            "{l} + {r} | tap | Gyro",
+            "Tilt |  | Moves the pointer",
+            "{l} | held | Mod 0, Cursor gyro",
+            "{l} + Tilt |  | Moves the pointer",
+            "{l} + Right stick | held | Moves the pointer",
+            "{l} + Left stick | held | A",
+            "{l} | tap | Mod 0, Scroll down",
+            "{l} + {r} | tap | Gyro off",
         ],
     ),
     (
@@ -109,8 +103,66 @@ const TOLD: [(&str, &[&str]); 11] = [
         ],
     ),
     (
+        "Gyro",
+        &[
+            "{l} | tap | Mod 0, Scroll down",
+            "{l} + {r} | tap | Gyro",
+            "Tilt |  | Moves the pointer",
+            "{l} | tap | Mod 0, Scroll down",
+            "{l} + {r} | tap | Gyro off",
+        ],
+    ),
+    (
+        "Cursor Gyro",
+        &[
+            "Select | held | Fn, Cursor Gyro",
+            "Select + R3 | tap | Let go to switch",
+            "Right stick | held | Moves the pointer",
+            "Tilt |  | Moves the pointer",
+            "Left stick | held | A, Cursor Gyro off",
+            "{l} | tap | Mod 0, Scroll down",
+            "{l} + {r} | tap | Gyro off",
+        ],
+    ),
+    (
+        "Steering",
+        &[
+            "Start | held | Fn, Steering",
+            "Start + L3 | tap | Let go to switch",
+            "Left stick | held | D, A",
+            "Start | held | Fn",
+            "Start + L3 | tap | Steering off, Let go to switch",
+        ],
+    ),
+    (
+        "Gamepad",
+        &[
+            "Start | held | Fn, Gamepad",
+            "Start + R3 | tap | Let go to switch",
+            "A | tap | Xbox A",
+            "Start | held | ",
+            "Start + R3 | tap | Gamepad off, Let go to switch",
+        ],
+    ),
+    (
+        "Menu Keys",
+        &[
+            "Select | held | ",
+            "Select + Start | held | Fn, Menu Keys",
+            "D-pad down | tap | ↓",
+            "A | tap | Enter",
+            "Left stick | held | A, Menu Keys off",
+            "Right stick | held | Moves the pointer",
+        ],
+    ),
+    ("Tap a modifier", &["{l} | tap | Scroll down"]),
+    (
+        "Tap, then hold",
+        &["{l} | tap | Scroll down", "{l} | held | Scroll down ×11"],
+    ),
+    (
         "Circle to scroll",
-        &["Right pad | held | Circular Scroll, Scroll down ×26"],
+        &["Right pad | held | Circular Scroll, Scroll down ×27"],
     ),
     (
         "Swipe for keys",
@@ -119,31 +171,38 @@ const TOLD: [(&str, &[&str]); 11] = [
 ];
 // Native only: all of these tests together have 20 seconds in a browser. The browser suite plays each gesture too.
 #[test]
-fn each_gesture_is_told_in_a_few_rows_on_every_layout() {
-    for layout in 0..Playground::new().catalog.len() {
-        let mut play = Playground::new();
-        play.choose(layout);
-        let chosen = &play.session.engine.layout;
-        // One variant has its modifiers on the bumpers, the other on the triggers. The recipe says which.
-        let bumpers = play.recipes[0].how.contains("L1");
-        let (l, r) = if bumpers { ("L1", "R1") } else { ("L2", "R2") };
-        let edge = chosen.controller == "dse";
+fn each_scene_is_told_in_a_few_rows_on_every_layout() {
+    on_each_layout(|index, layout| {
+        let [l, r] = modifiers(layout).map(names::control);
+        let edge = layout.controller == "dse";
         let pad = if edge { "Touchpad" } else { "Left pad" };
-        for recipe in &play.recipes {
-            let (_, rows) = TOLD.iter().find(|(n, _)| *n == recipe.name).unwrap();
+        for recipe in Recipe::all(layout) {
+            let own = edge && recipe.name == "Temporary cursor gyro";
+            let name = format!("{}{}", recipe.name, if own { ", Edge" } else { "" });
+            let (_, rows) = TOLD.iter().find(|(n, _)| *n == name).unwrap();
             let named = |row: &&str| {
-                let row = row.replace("{l}", l).replace("{r}", r);
+                let row = row.replace("{l}", &l).replace("{r}", &r);
                 row.replace("{pad}", pad)
             };
             let mut want: Vec<_> = rows.iter().map(named).collect();
-            if edge && recipe.name == "Steering" {
-                // It can't feel a thumb on a stick, so there each lean is an act.
-                want.pop();
-                want.extend(["D", "A"].map(|key| format!("Left stick | held | {key}")));
+            if edge {
+                unfelt(recipe.name, &mut want);
             }
-            let told = told(layout, recipe.name);
-            assert_eq!(told, want, "{} · {}", chosen.label(), recipe.name);
+            let told = told(index, recipe.name);
+            assert_eq!(told, want, "{} · {name}", layout.label());
         }
+    });
+}
+/// The Edge can't feel a thumb that rests on a stick: only a lean begins an act there.
+fn unfelt(name: &str, rows: &mut Vec<String>) {
+    match name {
+        "Steering" => {
+            let ways = ["D", "A"].map(|key| format!("Left stick | held | {key}"));
+            rows.splice(2..3, ways);
+        }
+        "Cursor Gyro" => rows.swap(2, 3),
+        "Menu Keys" => rows.swap(4, 5),
+        _ => {}
     }
 }
 /// The rows of a hand that is still at it: what goes on is marked, and what another button types is not its doing.
@@ -253,6 +312,10 @@ fn random_play_is_told_in_full() {
 }
 fn check(play: &Playground, place: &str) {
     let engine = &play.session.engine;
+    for timer in engine.countdowns() {
+        let on = engine.stack_titles().contains(&timer.layer.as_str());
+        assert!(on, "{place}: {} runs in no layer that is on", timer.layer);
+    }
     assert!(engine.error.is_none(), "{place}: {:?}", engine.error);
     let events = engine.output.events.iter();
     let sent = events.filter(|e| matches!(e.kind.as_str(), "down" | "tap") && !e.from.is_empty());

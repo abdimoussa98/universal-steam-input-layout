@@ -27,8 +27,6 @@ pub(crate) mod pointer;
 #[cfg(test)]
 mod position_tests;
 pub(crate) mod presentation;
-#[cfg(any(feature = "web", test))]
-pub(crate) mod recipes;
 mod resolve;
 mod session;
 mod soft;
@@ -50,6 +48,8 @@ pub(crate) use outcome::Ahead;
 #[cfg(any(feature = "web", test))]
 pub(crate) use output::Event;
 pub(crate) use output::Output;
+#[cfg(any(feature = "web", test))]
+pub(crate) use session::RecordedInput;
 pub use session::Session;
 #[cfg(any(feature = "web", test))]
 pub(crate) use watch::Gesture;

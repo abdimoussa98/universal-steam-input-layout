@@ -1,52 +1,7 @@
-use super::{Engine, Gesture, Layout, Session, watch::Wait};
+use super::{Engine, Gesture, Layout, watch::Wait};
 
 fn engine(index: usize) -> Engine {
     Engine::new(Layout::catalog().unwrap()[index].clone())
-}
-/// Every recipe on every layout, with the mode it ends in, its text and its wheel.
-#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
-#[test]
-fn recipes_reach_what_their_names_say() {
-    for layout in Layout::catalog().unwrap() {
-        for recipe in layout.recipes() {
-            let mut session = Session::new(layout.clone());
-            session.play(recipe.steps, recipe.end);
-            session.tick(0.);
-            session.tick(recipe.end as f64 + 1.);
-            let engine = &session.engine;
-            let case = format!("{} · {}", layout.label(), recipe.name);
-            assert_eq!(engine.error, None, "{case}");
-            assert!(!recipe.how.is_empty(), "{case}");
-            assert!(!session.replaying, "{case}");
-            assert!(engine.held.is_empty(), "{case}: {:?}", engine.held);
-            let typed = |key: &str| {
-                let mut events = engine.output.events.iter();
-                events.any(|e| matches!(e.kind.as_str(), "down" | "tap") && e.detail == key)
-            };
-            let reached = match recipe.name {
-                "Tap a modifier" => engine.output.wheel == 1 && engine.mode() == "Base",
-                "Modifier + button" => engine.output.text == "g" && engine.mode() == "Base",
-                "Both modifiers" => engine.output.text.len() == 1 && engine.mode() == "Base",
-                "Tap, then hold" => engine.output.wheel != 0 && engine.stack == [0],
-                "Cursor Gyro" => engine.mode() == "Cursor Gyro" && engine.output.pointer != [0.; 2],
-                "Thumb gyro" => engine.mode() == "Base" && engine.output.pointer != [0.; 2],
-                "Steering" => engine.mode() == "Steering" && typed("A") && typed("D"),
-                "Gamepad" => engine.mode() == "Gamepad" && typed("xinput_button A"),
-                "Menu Keys" => engine.mode() == "Menu Keys",
-                "Circle to scroll" => engine.output.wheel > 2 && engine.stack == [0],
-                "Swipe for keys" => typed("RETURN") && typed("TAB"),
-                name => panic!("no check for {name}"),
-            };
-            assert!(
-                reached,
-                "{case}: {} {:?} {:?} {}",
-                engine.mode(),
-                engine.stack_titles(),
-                engine.output.text,
-                engine.output.wheel
-            );
-        }
-    }
 }
 /// A forecast is the layout run ahead, so doing the gesture must give the same answer and change nothing now.
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]

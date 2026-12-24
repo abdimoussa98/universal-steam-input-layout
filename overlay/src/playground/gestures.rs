@@ -4,16 +4,16 @@ use super::{
     hands::{Hands, LATCH, Move, Thumb},
     names::named,
 };
-use crate::demo::{Engine, Layout};
+use crate::demo::{Engine, Layout, presentation::own_name};
 
 pub(super) const HOLDS: [&str; 4] = ["mod0", "mod1", "mod2", "fn"];
 pub(super) const MODES: [&str; 5] = ["gyro", "cursor", "steering", "gamepad", "menu"];
 /// The hand that does a gesture for you.
 pub(super) const AUTO: &str = "auto";
-const SELECT: &str = "switch/button_menu";
-const START: &str = "switch/button_escape";
-const L3: &str = "joystick/click";
-const R3: &str = "right_joystick/click";
+pub(super) const SELECT: &str = "switch/button_menu";
+pub(super) const START: &str = "switch/button_escape";
+pub(super) const L3: &str = "joystick/click";
+pub(super) const R3: &str = "right_joystick/click";
 pub(super) const THUMB: &str = "right_joystick/touch";
 
 /// Moves with the time between them, tried out as they are written.
@@ -102,17 +102,11 @@ impl Plan {
 /// Whether a layer a chip stands for is up. Of the modifiers and Fn, only the topmost counts, and Base only alone.
 pub(super) fn active(engine: &Engine, goal: &str) -> bool {
     let titles = engine.stack_titles();
-    let name = |title: &&str| {
-        title
-            .rsplit_once(": ")
-            .map_or(*title, |(_, n)| n)
-            .to_owned()
-    };
-    let mut held = titles.iter().rev().map(name);
-    let top = held.find(|n| HOLDS.iter().any(|h| named(h) == Some(n.as_str())));
+    let mut held = titles.iter().rev().map(|title| own_name(title));
+    let top = held.find(|n| HOLDS.iter().any(|h| named(h) == Some(n)));
     match goal {
         "base" => engine.mode() == "Base" && top.is_none(),
-        _ if HOLDS.contains(&goal) => top.as_deref() == named(goal),
+        _ if HOLDS.contains(&goal) => top == named(goal),
         _ => named(goal) == Some(engine.mode()),
     }
 }

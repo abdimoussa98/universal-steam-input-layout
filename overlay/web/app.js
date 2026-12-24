@@ -5,6 +5,7 @@ import {paintEvents, paintLabels, paintState} from './paint.js';
 import {installHands} from './hands.js';
 import {Panels} from './panels.js';
 import {Lookup} from './lookup.js';
+import {Scenes} from './scenes.js';
 import {Outputs} from './outputs.js';
 import {Tilt} from './tilt.js';
 import {Keep, Sides, Size} from './sides.js';
@@ -22,6 +23,7 @@ export class Page {
     this.frame = this.frame.bind(this);
     this.seen = {labels: -1, event: 0, epoch: -1};
     this.panels = new Panels(find);
+    this.scenes = new Scenes(find, index => { this.sides.look(); this.act('play', index); });
     this.lookup = new Lookup(find, app);
     this.outputs = new Outputs(find, subject => this.lookup.show(subject));
     this.stage = find('stage');
@@ -46,7 +48,7 @@ export class Page {
   /** The chosen layout is another one: draw its controller and read its labels afresh. */
   load() {
     this.catalog = JSON.parse(this.app.catalog());
-    const {layouts, selection, recipes} = this.catalog, layout = layouts[selection];
+    const {layouts, selection, scenes} = this.catalog, layout = layouts[selection];
     this.seen = {labels: -1, event: 0, epoch: -1};
     this.base = JSON.parse(this.app.layer_labels('base'));
     this.draw();
@@ -55,7 +57,7 @@ export class Page {
     for (const node of find('controllers').children) press(node, node.dataset.controller === layout.controller);
     for (const node of find('variants').children) press(node, node.dataset.variant === layout.variant);
     put(find('version'), layout.tag);
-    find('recipes').replaceChildren(...recipes.map(({name, how}, i) => h('li', {}, h('button', {type: 'button', 'data-recipe': i, title: how, onclick: () => { this.sides.look(); this.act('play', i); }}, name))));
+    this.scenes.load(scenes);
   }
   /** Put up the drawing for this controller and this screen, unless it is up already. */
   draw() {
@@ -144,6 +146,7 @@ export class Page {
     paintState(this.controller, view);
     paintEvents(this.controller, view.events);
     this.panels.update(view, this.controller);
+    this.scenes.update(view, this.controller);
     this.outputs.update(view);
     this.tilt.update(this.controller, view);
     this.sides.follow(view);
@@ -171,7 +174,6 @@ export class Page {
     press(find('pause'), view.paused);
     put(find('pause'), view.paused ? 'Resume' : 'Pause');
     find('replay').disabled = !view.recorded || view.live;
-    for (const node of find('recipes').children) press(node.firstChild, view.recipe === Number(node.firstChild.dataset.recipe));
     const {source, devices, remote, status, reporting, error} = view.input, device = find('device');
     put(find('connect'), source ? 'Disconnect' : 'Connect a controller');
     // A phone has no way to read a controller's own reports, so there is nothing to connect there.

@@ -52,6 +52,8 @@ run `wasm-pack test --headless --chrome overlay --no-default-features`, then
 The library's tests share 20 seconds in the browser, on a machine half as fast as
 yours: keep a broad search native only, with a plain `#[test]`.
 A new control or word must pass the suite's phone parts too: `upright`, `sideways`, `tablet` and `touch`.
+A gesture to watch is a scene in `src/playground/recipes/list.rs`: a script of inputs with a line for each act. Give it a row
+in the tables of `tests/recipes.rs` and `tests/story.rs`. Its ways out are found by trying them, never written down.
 Companion tests and browser checks need loopback networking. Browser checks need
 matching Chrome/ChromeDriver; the smoke script accepts explicit executable paths.
 

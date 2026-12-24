@@ -1,5 +1,5 @@
 //! The bar over the controller and the line round a held button: when they start, how fast they run, what they promise.
-use crate::playground::Playground;
+use crate::playground::{Playground, recipes::Recipe};
 
 const L1: &str = "switch/left_bumper";
 const R1: &str = "switch/right_bumper";
@@ -55,7 +55,7 @@ fn a_fresh_start_forgets_what_the_last_button_promised() {
 #[test]
 fn what_plays_by_itself_begins_at_once() {
     for layout in &Playground::new().catalog {
-        for recipe in layout.recipes() {
+        for recipe in Recipe::all(layout) {
             assert_eq!(recipe.steps[0].at, 0, "{}", recipe.name);
         }
     }

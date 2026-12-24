@@ -5,6 +5,7 @@ export class Sides {
   constructor(find) {
     this.stage = find('stage');
     this.title = find('rail-title');
+    this.told = find('rail');
     this.buttons = [...find('sides').children];
     this.at = 0;
     this.buttons.forEach((button, i) => button.addEventListener('click', () => this.go(i)));
@@ -30,14 +31,17 @@ export class Sides {
     mark(this.stage, 'data-fits', this.spare <= 1);
     this.buttons.forEach((button, i) => press(button, i === this.at));
   }
-  /** Something is about to play on the drawing: bring it into view if most of it is off the screen. */
+  /** Something is about to play on the drawing: bring that and what is told of it into view, if most of either is off the screen. */
   look() {
-    const {top, bottom, height} = this.stage.getBoundingClientRect(), seen = Math.min(bottom, innerHeight) - Math.max(top, 0);
-    if (seen < Math.min(height, innerHeight) * 0.8) this.title.scrollIntoView({block: 'start', behavior: glide()});
+    const off = node => {
+      const {top, bottom, height} = node.getBoundingClientRect(), seen = Math.min(bottom, innerHeight) - Math.max(top, 0);
+      return seen < Math.min(height, innerHeight) * 0.8;
+    };
+    if (off(this.stage) || off(this.told)) this.title.scrollIntoView({block: 'start', behavior: glide()});
   }
   /** Go where a gesture that plays by itself is pressing, if none of it is on the side that is up. */
   follow(view) {
-    if (view.recipe === null || this.spare <= 1) return void (this.led = null);
+    if (!view.scene?.playing || this.spare <= 1) return void (this.led = null);
     const pressed = this.stage.querySelectorAll('[data-control][data-held],[data-pad][data-held],[data-stick][data-leaning]');
     const {left, right, width} = this.stage.getBoundingClientRect();
     const middles = [...pressed].map(node => node.getBoundingClientRect()).map(box => box.x + box.width / 2);
