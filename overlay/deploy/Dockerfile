@@ -10,13 +10,13 @@ RUN set -eu; \
   apk info -v | sort; \
   nginx -t; \
   find /out -type f \( -name '*.wasm' -o -name '*.js' -o -name '*.css' -o -name '*.vdf' -o -name '*.txt' \) -exec gzip -9 -k {} \; ; \
+  chmod -R a=rX /out; \
   for file in /usr/sbin/nginx $(/lib/ld-musl-*.so.1 --list /usr/sbin/nginx | grep -o '/[^ ]*'); do \
     install -D -m 555 "$file" "/out$file"; \
   done; \
   for file in nginx.conf security-headers.conf mime.types; do \
     install -D -m 444 "/etc/nginx/$file" "/out/etc/nginx/$file"; \
   done; \
-  chmod -R a=rX /out; \
   install -d -m 1777 /out/tmp
 
 # No shell, package manager or downloader: whoever broke into Nginx would find nothing to go on with.
@@ -29,6 +29,8 @@ LABEL org.opencontainers.image.revision=$REVISION
 LABEL org.opencontainers.image.source=$SOURCE
 COPY --from=server /out/ /
 USER 101:101
+# An image whose Nginx can't start is never finished, so it can't replace one that works.
+RUN ["/usr/sbin/nginx", "-v"]
 EXPOSE 8080
 STOPSIGNAL SIGQUIT
 ENTRYPOINT ["/usr/sbin/nginx", "-e", "stderr", "-g", "daemon off;"]
