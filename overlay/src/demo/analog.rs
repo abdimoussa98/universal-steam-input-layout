@@ -11,8 +11,6 @@ pub(crate) const DIRECTIONS: [&str; 4] = ["dpad_north", "dpad_east", "dpad_south
 pub(crate) struct Surface {
     pub position: [f64; 2],
     pub touching: bool,
-    /// The layout doesn't feel the thumb that is on it, until that lifts: see `Input::Feel`.
-    pub numb: bool,
     pub click: bool,
     pub mode: String,
     pub angle: Option<f64>,
@@ -121,11 +119,9 @@ impl Engine {
         if pad && touching && !old.touching {
             self.center_contact(source);
         }
-        if old.numb {
-            self.leave_unfelt(source, old.touching && !touching);
-        } else {
-            self.touch_switch(source, position[0], touching);
-            self.touch(source, touching);
+        self.touch_switch(source, position[0], touching);
+        if self.feels(source) {
+            self.button(&format!("{source}/touch"), touching, false);
         }
         if click && !old.click {
             self.half_click(source, position[0], true);
@@ -148,27 +144,6 @@ impl Engine {
         self.glide_contact(source, &mode, &old);
         if let Some(surface) = self.surfaces.get_mut(source) {
             surface.mode = mode;
-            surface.numb &= touching;
-        }
-    }
-    fn touch(&mut self, source: &str, down: bool) {
-        if self.feels(source) {
-            self.button(&format!("{source}/touch"), down, false);
-        }
-    }
-    /// Whether the layout feels the thumb on a stick or pad, from now until that lifts.
-    pub(crate) fn feel(&mut self, source: &str, on: bool) {
-        self.enable_analog(source);
-        let surface = self.surfaces.get_mut(source).unwrap();
-        surface.numb = !on;
-        let (x, touching) = (surface.position[0], surface.touching);
-        self.touch_switch(source, x, touching && on);
-        self.touch(source, touching && on);
-    }
-    /// A touch that wasn't felt ends all the same: the layout puts away what a click brought when the thumb leaves.
-    fn leave_unfelt(&mut self, source: &str, lifted: bool) {
-        if lifted && self.feels(source) {
-            self.release(&format!("{source}/touch"));
         }
     }
     /// A pad's touch is also a switch input, which Base uses to mode-shift the D-pad and face buttons. The
