@@ -83,7 +83,7 @@ const faces = {y: [0, -1], b: [1, 0], a: [0, 1], x: [-1, 0]};
 function diamond([x, y], reach, r, print) {
   return Object.entries(faces).map(([letter, [dx, dy]]) => {
     const at = [x + dx * reach, y + dy * reach];
-    return {id: `button_diamond/button_${letter}`, kind: 'face', path: circle(...at, r), key: {at, w: r * 1.44},
+    return {id: `button_diamond/button_${letter}`, kind: 'face', path: circle(...at, r), key: {at, w: r * 1.38},
       name: {text: print?.[letter] ?? letter.toUpperCase(), at: [at[0] + (dx < 0 ? -1 : 1) * (r + 8) * 0.72, at[1] + (dy > 0 ? 1 : -1) * (r + 8) * 0.72]}};
   });
 }

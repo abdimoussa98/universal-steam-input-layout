@@ -8,8 +8,9 @@ from browser_labels import TRUTH, choose
 SIZES = ((1920, 1080), (1440, 800), (1280, 760), (700, 900))
 # With the browser's own bars up: iPhones upright and sideways, each a usual one and a small old one, and an iPad both ways.
 UPRIGHT, SIDEWAYS, TABLET = ((390, 664), (320, 460)), ((844, 340), (667, 331)), ((820, 1100), (1180, 740))
-# Fonts as wide as a visitor could have: macOS and Windows have the first, bare Linux the second.
-WIDE = "Verdana,'DejaVu Sans'"
+# Fonts that visitors have. The first is a little wider than a Mac's own, and Linux has its twin. The second is as wide
+# as one could be: macOS and Windows have it, and bare Linux has the other.
+PLAIN, WIDE = "Arial,'Liberation Sans'", "Verdana,'DejaVu Sans'"
 STATES = ('Base', 'Base + mod0', 'Base + mod2', 'Base + fn', 'Base + fn start', 'Gamepad', 'Menu Keys', 'Steering')
 # Half way into Gamepad: R3 has been clicked, and Start is still held.
 HALFWAY = [[0, 'switch/button_escape', True], [400, 'right_joystick/click', True], [64, 'right_joystick/click', False]]
@@ -225,8 +226,8 @@ def anatomy(browser):
 def wear(browser, font):
     """Give the page a font before it starts, as another machine would. The page's own policy stays on."""
     browser.cdp('Page.enable', {})
-    browser.cdp('Page.addScriptToEvaluateOnNewDocument', {'source': """const sheet = new CSSStyleSheet();
-      sheet.replaceSync(`body { font-family:%s !important }`); document.adoptedStyleSheets = [sheet];""" % font})
+    browser.cdp('Page.addScriptToEvaluateOnNewDocument', {'source': """{ const sheet = new CSSStyleSheet();
+      sheet.replaceSync(`body { font-family:%s !important }`); document.adoptedStyleSheets = [sheet]; }""" % font})
     browser.reload()
 
 
@@ -235,15 +236,17 @@ def look(browser, sizes=SIZES, touch=False):
     wrong, count = [], 0
     # They float over the drawing for a moment on a phone, and would be what is found under a point.
     browser.cdp('Emulation.setScrollbarsHidden', {'hidden': True})
-    # How wide the page's font is, next to the wide one. On bare Linux they are the same.
+    # How wide the page's font is, next to another. On Linux it is often one of these two.
     measure = """const pen = document.createElement('canvas').getContext('2d');
       const [own, wide] = [getComputedStyle(document.body).fontFamily, arguments[0]].map(font => { pen.font = `600 100px ${font}`; return pen.measureText('Middle Gamepad').width; });
       return own / wide"""
-    for font in ('this font', 'a wide font'):
-        if font != 'this font':
-            wear(browser, WIDE)
-        wide = browser.js(measure, WIDE) > .97
-        assert wide or font == 'this font', 'the wide font is on'
+    like = lambda font: abs(browser.js(measure, font) - 1) < .03
+    fonts = [('this font', None), *([] if like(PLAIN) else [('Arial', PLAIN)]), ('a wide font', WIDE)]
+    for font, family in fonts:
+        if family:
+            wear(browser, family)
+        wide = like(WIDE)
+        assert not family or like(family), f'{font} is on'
         for width, height in sizes:
             browser.size(width, height, touch)
             for controller, states in default.items():
@@ -257,7 +260,7 @@ def look(browser, sizes=SIZES, touch=False):
                 if (width >= 1400 or touch) and len(places) > 1:
                     wrong.append(f'{font} {width}×{height} {controller}: the drawing moves between {sorted(places)} px down')
     assert not wrong, f'{len(wrong)} faults:\n  ' + '\n  '.join(dict.fromkeys(wrong))
-    print(f'PASS: nothing overlaps, clips, shrinks or fades out in {count} views at {len(sizes)} {"touch screen" if touch else "window"} sizes, in this font and a wide one', flush=True)
+    print(f'PASS: nothing overlaps, clips, shrinks or fades out in {count} views at {len(sizes)} {"touch screen" if touch else "window"} sizes, in {", ".join(font for font, _ in fonts)}', flush=True)
 
 
 def steady(browser):

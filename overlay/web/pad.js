@@ -76,14 +76,16 @@ class Place {
     const {way: [dx, dy], half: [x, y], size} = this, both = touched && pressed;
     const arrow = dx && touched ? size(12) : 0; // the room an arrow takes beside a word
     const long = touched ? Math.min(room - arrow, width(touched, this.sizes[0], 600)) : 0;
-    const wide = pressed ? Math.min(room, Math.max(size(30), width(pressed, this.sizes[1], 600) + size(14))) : 0;
+    // Where the words are large, the keys keep less room beside theirs.
+    const air = Math.min(size(14), x * 0.16);
+    const wide = pressed ? Math.min(room, Math.max(size(30), width(pressed, this.sizes[1], 600) + air)) : 0;
     // Three keys stand over each other, each with its word. Large words must leave them apart.
     const tall = Math.min(size(22.5), y / 4), step = Math.min(size(11.5), y * 0.13);
     const all = Math.max(wide, long + arrow), apart = both ? dy > 0 ? -step : step : 0;
     const [cx, cy] = [dx * (x - all / 2 - size(7)), dy * (y - size(34))];
     this.word(touched, room - arrow);
     this.word.move(cx - dx * arrow / 2, cy - apart);
-    this.press(pressed, wide - size(12));
+    this.press(pressed, wide - air * 0.85);
     this.press.move(cx, cy + apart);
     mark(this.key, 'hidden', !pressed);
     mark(this.cap, 'd', pressed && box(cx, cy + apart, wide, tall, size(7)));
