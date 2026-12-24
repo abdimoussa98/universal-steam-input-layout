@@ -106,25 +106,26 @@ const ibex = {
   maps: {left_trackpad: {at: [642, 742], size: [164, 144], corner: 22}, right_trackpad: {at: [858, 742], size: [164, 144], corner: 22}},
 };
 const D = 1.75;
+// The Deck is drawn at its real width, and its screen shows what the game gets.
 const neptune = {
-  title: 'Steam Deck', view: [-10, -112, 1182, 830], unit: 1.28, axis: 581,
-  shell: 'M581 14L215 14C120 14 72 16 34 44C10 62 5 96 5 150L9 400C10 520 12 590 48 644C90 700 150 708 320 708L581 708Z',
-  screen: [581, 350, 378, 610],
-  dots: [{pill: [314, 506, 84, 34]}, {pill: [848, 506, 84, 34]}],
+  title: 'Steam Deck', view: [-10, -112, 1812, 830], unit: 1.42, axis: 896,
+  shell: 'M896 14L215 14C120 14 72 16 34 44C10 62 5 96 5 150L9 400C10 520 12 590 48 644C90 700 150 708 320 708L896 708Z',
+  screen: [896, 350, 1022, 610],
+  dots: [{pill: [314, 678, 84, 26]}, {pill: [1478, 678, 84, 26]}],
   buttons: [
     ...mirror([
       shoulder('left_trigger/edge', 'L2', 'M286 0V-88Q286 -104 270 -104H150C100 -104 64 -94 42 -70C26 -52 18 -30 14 0L60 20Z', [178, -71, 180], [62, -56]),
       shoulder('switch/left_bumper', 'L1', 'M286 40V-24Q286 -40 270 -40H130C80 -40 42 -30 18 -2C4 16 -5 44 -6 78Q-6 94 10 94L60 70Z', [172, -13, 180], [40, 12]),
       {id: 'switch/button_menu', kind: 'plate', path: box(242, 50, 136, 54, 24), key: {at: [256, 50], w: 86, middle: 242, wide: 116}, glyph: {kind: 'view', at: [202, 50]}, name: {text: 'Select', hidden: true, at: [232, 52]}},
-      {...plate('switch/button_back_left_upper', 'L4', 82, 474, 130, 50), behind: true},
-      {...plate('switch/button_back_left', 'L5', 82, 536, 130, 50), behind: true},
-    ], 581),
+      {...plate('switch/button_back_left_upper', 'L4', 82, 504, 130, 52), behind: true},
+      {...plate('switch/button_back_left', 'L5', 82, 570, 130, 52), behind: true},
+    ], 896),
     ...cross([67 * D, 74 * D], 66, 23),
-    ...diamond([1162 - 67 * D + 2, 74 * D], 51, 31),
+    ...diamond([1792 - 67 * D + 2, 74 * D], 51, 31),
   ],
-  sticks: {joystick: {at: [286, 161], ring: 68, cap: 41, name: 'L3'}, right_joystick: {at: [876, 161], ring: 68, cap: 41, name: 'R3'}},
-  pads: {left_trackpad: {at: [267, 355], size: [188, 188], angle: 0, corner: 24}, right_trackpad: {at: [895, 355], size: [188, 188], angle: 0, corner: 24}},
-  maps: {left_trackpad: {at: [581, 231], size: [250, 212], corner: 24}, right_trackpad: {at: [581, 499], size: [250, 212], corner: 24}},
+  sticks: {joystick: {at: [286, 161], ring: 69, cap: 40, name: 'L3'}, right_joystick: {at: [1506, 161], ring: 69, cap: 40, name: 'R3'}},
+  pads: {left_trackpad: {at: [267, 355], size: [188, 188], angle: 0, corner: 24}, right_trackpad: {at: [1525, 355], size: [188, 188], angle: 0, corner: 24}},
+  maps: {left_trackpad: {at: [267, 568], size: [204, 168], corner: 24}, right_trackpad: {at: [1525, 568], size: [204, 168], corner: 24}},
 };
 const dse = {
   title: 'DualSense Edge', view: [270, 18, 1043, 806], unit: 1.18, axis: 791.5,

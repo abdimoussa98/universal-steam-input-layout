@@ -8,6 +8,8 @@ each control the reviewed simulator then really taps it and really holds it. The
 output names: `F`, `mouse_button LEFT`, `Modifier 0`. The Rust labels and the text on the rendered page are both
 compared with it, so a label that is missing, misplaced or invented fails.
 
+`sending` is what the buttons held in that state keep down by then, which is their label for as long as they are held.
+
 A label is one of:
   an output      the key, mouse button, wheel step or gamepad button it sends
   a layer        what holding it opens: `Modifier 0`, `Fn Layer`
@@ -21,7 +23,7 @@ from pathlib import Path
 
 from steam_layout.flow_model import resolve
 from steam_layout.simulator import Simulator
-from tools.demo_fuzz import layouts, presses
+from tools.demo_fuzz import layouts
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / 'overlay/tests/fixtures/demo-labels.json'
@@ -68,13 +70,45 @@ def states(variant):
     for mode, enter in modes.items():
         for name, buttons in held.items():
             yield f'{mode} + {name}' if name else mode, enter + buttons
+    # Any other button held: every one of them on Base, and in each mode a trigger and a face button.
+    for mode, enter in modes.items():
+        for control in BUTTONS if mode == 'Base' else ('left_trigger/edge', 'button_diamond/button_a'):
+            if control not in (left, right, SELECT, START):
+                yield f'{mode} + {control}', enter + [(0, control, True)]
+    # A button that was held before the layer came, and may send that layer's key now.
+    for control in ('left_trigger/edge', 'right_trigger/edge', 'button_diamond/button_a', 'dpad/dpad_north', BUMPERS[1]):
+        if control not in (left, right):
+            yield f'Base + {control}, mod0', [(0, control, True), (300, left, True)]
+            yield f'Base + {control}, fn', [(0, control, True), (300, SELECT, True)]
 
 
-def play(sim, events):
+class Watched(Simulator):
+    """The simulator, keeping beside its log which control's binding wrote each line."""
+    def __init__(self, layout):
+        self.cause, self.causes = None, []
+        super().__init__(layout)
+
+    def _note(self, what, detail):
+        super()._note(what, detail)
+        self.causes.append(self.cause)
+
+    def _run(self, entry, **how):
+        self.cause = '/'.join(entry.control)
+        super()._run(entry, **how)
+
+    def _fire(self, key, act):
+        self.cause = '/'.join(act.entry.control)
+        super()._fire(key, act)
+
+
+def play(sim, events, full=True):
     for wait, control, down in events:
         sim.wait(wait)
-        if control:
-            (sim.press if down else sim.release)(tuple(control.split('/')))
+        parts = [tuple(control.split('/'))] if control else []
+        if control in TRIGGERS and full:                  # a pull all the way presses the edge and then the click
+            parts.insert(len(parts) if down else 0, (parts[0][0], 'click'))
+        for part in parts:
+            (sim.press if down else sim.release)(part)
     return sim
 
 
@@ -87,13 +121,19 @@ def mode(sim):
     return next((title for title in reversed(sim.stack) if title in MODES), 'Base')
 
 
-def outcome(before, events, settle=SETTLE):
-    """What a gesture sends from here, else the layer it opens, else the mode it leaves the layout in."""
+def outcome(before, events, settle=SETTLE, full=True):
+    """What a gesture sends from here, else the layer it opens, else the mode it leaves the layout in.
+
+    Opening a layer can make a button that was held already send something else, such as F12 from a trigger under Fn.
+    That is the trigger's doing, and no reason to write F12 on the menu button. The other way round, a control still
+    does its own output while another one holds the same key down.
+    """
     sim = fork(before)
+    others = {'/'.join(control) for control in before.held} - {control for _, control, _ in events}
     start = len(sim.log)
-    play(sim, events).wait(settle)
-    held = [event for event in sim.log[:start] if event[1] in ('down', 'up', 'handover')]
-    typed = list(dict.fromkeys(presses(held + sim.log[start:])[len(presses(held)):]))
+    play(sim, events, full).wait(settle)
+    log = list(zip(sim.log, sim.causes))[start:]
+    typed = list(dict.fromkeys(line[2] for line, cause in log if line[1] in ('down', 'tap') and cause not in others))
     if typed:
         return ' + '.join(typed)
     opened = [title.split(': ')[-1] for title in sim.stack if title not in before.stack]
@@ -104,6 +144,17 @@ def outcome(before, events, settle=SETTLE):
         sim.release(control)
     sim.wait(400)
     return f'mode {mode(sim)}' if mode(sim) != mode(before) else None
+
+
+def sending(sim):
+    """What each held button keeps down at this moment. A layer that came up since can have given it another key."""
+    found = {}
+    for act in sim.acts.values():
+        control = '/'.join(act.entry.control)
+        control = control.replace('_trigger/click', '_trigger/edge')
+        if act.down and control in BUTTONS:
+            found.setdefault(control, set()).update(act.down)
+    return {control: ' + '.join(sorted(outputs)) for control, outputs in sorted(found.items())}
 
 
 def group(sim, source):
@@ -118,12 +169,8 @@ def group(sim, source):
 
 
 def button(sim, control):
-    parts = [control]
-    if control in TRIGGERS:                               # a pull all the way presses the edge and then the click
-        parts.append(control.replace('/edge', '/click'))
-    down = [(0, part, True) for part in parts]
-    up = [(TAP if i == 0 else 0, part, False) for i, part in enumerate(reversed(parts))]
-    tap, hold = outcome(sim, down + up), outcome(sim, down)
+    down = [(0, control, True)]
+    tap, hold = outcome(sim, down + [(TAP, control, False)]), outcome(sim, down)
     result = dict(tap=tap)
     if hold != tap:
         result['hold'] = hold
@@ -132,7 +179,7 @@ def button(sim, control):
         if kind == 'trigger' and tap is None and settings.get('output_trigger', '0') != '0':
             result['tap'] = f"trigger {settings['output_trigger']}"
             result.pop('hold', None)
-        elif tap and outcome(sim, [(0, control, True)]) is None:
+        elif tap and outcome(sim, down, full=False) is None:
             result['full'] = True
     return {name: value for name, value in result.items() if value}
 
@@ -177,9 +224,11 @@ def survey(layout, variant):
              for name in own.get('inputs', {})}
     pads = [s for s in ('left_trackpad', 'right_trackpad', 'center_trackpad') if any(c.startswith(s) for c in known)]
     for name, gesture in states(variant):
-        sim = play(Simulator(layout), gesture)
+        if gesture and gesture[-1][1] and gesture[-1][1] not in known:
+            continue
+        sim = play(Watched(layout), gesture)
         sim.wait(600)
-        yield dict(state=name, gesture=gesture, stack=list(sim.stack), mode=mode(sim),
+        yield dict(state=name, gesture=gesture, stack=list(sim.stack), mode=mode(sim), sending=sending(sim),
                    buttons={c: button(sim, c) for c in BUTTONS if c in known and tuple(c.split('/')) not in sim.held},
                    sticks={s: stick(sim, s) for s in ('joystick', 'right_joystick')}, pads={s: pad(sim, s) for s in pads})
 

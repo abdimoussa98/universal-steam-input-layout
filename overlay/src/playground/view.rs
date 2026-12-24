@@ -44,6 +44,7 @@ impl Playground {
             "parked": self.hands.parked().collect::<Vec<_>>(), "surfaces": surfaces(engine),
             "triggers": engine.trigger_values, "down": down, "pointer": output.pointer, "wheel": output.wheel,
             "axes": output.axes, "text": output.text, "sequence": output.sequence, "events": events,
+            "acts": self.story.since(event),
             "gyro": self.gyro(),
         })
     }

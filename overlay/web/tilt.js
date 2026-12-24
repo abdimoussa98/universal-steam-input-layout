@@ -56,8 +56,8 @@ export class Tilt {
   }
   update(controller, {gyro: {state, cursor, pose: [pitch, yaw, roll]}, latched, live}) {
     const level = live || !(pitch || yaw || roll);
-    mark(controller.node, 'data-level', level);
-    controller.node.style.transform = level ? '' : `perspective(1500px) rotateX(${lean(-pitch, 0.7, 24)}deg) rotateY(${lean(-roll, 0.7, 24)}deg) rotateZ(${lean(-yaw, 0.5, 12)}deg)`;
+    mark(controller.body, 'data-level', level);
+    controller.body.style.transform = level ? '' : `perspective(1500px) rotateX(${lean(-pitch, 0.7, 24)}deg) rotateY(${lean(-roll, 0.7, 24)}deg) rotateZ(${lean(-yaw, 0.5, 12)}deg)`;
     put(this.badge, state === 'on' ? cursor ? 'Gyro on, in steps' : 'Gyro on' : 'Gyro off');
     mark(this.badge, 'data-on', state === 'on');
     put(this.text, live && state === 'on' ? 'Tilt your controller to aim' : told[state] ?? '');

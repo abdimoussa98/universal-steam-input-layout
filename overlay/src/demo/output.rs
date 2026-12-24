@@ -1,3 +1,4 @@
+use super::engine::FRAME;
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
@@ -14,6 +15,9 @@ pub(crate) struct Output {
     /// When a covered binding last let go of an output, for A37 within one instant.
     #[serde(skip)]
     pub handed: BTreeMap<String, u64>,
+    /// Log a press even of a key that another binding holds down already: this is a copy that asks what a control does.
+    #[serde(skip)]
+    pub probing: bool,
     /// The controls whose binding is running now.
     #[serde(skip)]
     pub cause: Vec<String>,
@@ -44,17 +48,32 @@ impl Output {
             feedback: self.feedback,
             handed: self.handed.clone(),
             cause: self.cause.clone(),
+            probing: false,
         }
     }
     /// Press an output. A key handed over and back within one instant carries on; it isn't typed again.
     pub fn press(&mut self, at: u64, output: &str) {
-        if !self.down.insert(output.into()) {
+        if !self.down.insert(output.into()) && !self.probing {
             return;
         }
         let carried = self.handed.remove(output) == Some(at);
         self.note(at, if carried { "carry" } else { "down" }, output.into());
     }
+    /// A layer that has gone on and off twice within three frames goes on doing so. Every further turn would push the
+    /// rest out of the log.
+    fn flickers(&self, at: u64, kind: &str, detail: &str) -> bool {
+        let last: Vec<_> = self.events.iter().rev().take(4).collect();
+        let turn = |e: &&Event| matches!(e.kind.as_str(), "add" | "remove") && e.detail == detail;
+        matches!(kind, "add" | "remove")
+            && last.len() == 4
+            && last.iter().all(turn)
+            && last[0].at - last[3].at <= 3 * FRAME
+            && at - last[0].at < 500
+    }
     pub fn note(&mut self, at: u64, kind: &str, detail: String) {
+        if self.flickers(at, kind, &detail) {
+            return;
+        }
         if matches!(kind, "down" | "tap") {
             self.apply_key(&detail);
         }
@@ -76,8 +95,9 @@ impl Output {
     }
     /// One event per stretch of motion. One per frame would push every key and layer out of the log.
     pub fn pointer_moved(&mut self, at: u64, source: &str) {
-        let same = |e: &Event| e.kind == "pointer" && e.detail == source && at - e.at < 500;
-        if !self.events.back().is_some_and(same) {
+        let recent = self.events.iter().rev().take_while(|e| at - e.at < 500);
+        let mut stretch = recent.take_while(|e| e.kind != "press" || !e.detail.starts_with(source));
+        if !stretch.any(|e| e.kind == "pointer" && e.detail == source) {
             self.note(at, "pointer", source.into());
         }
     }

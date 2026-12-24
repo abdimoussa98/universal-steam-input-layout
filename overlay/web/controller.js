@@ -1,5 +1,5 @@
 // The controller, drawn. Every word on it comes from the running layout, except a control's own name.
-import {animate, fit, mark, put, s, width} from './dom.js';
+import {animate, fit, h, mark, put, s, width} from './dom.js';
 import {box, circle, controllers, padPath, whole} from './art.js';
 
 const ways = [[0, -1], [1, 0], [0, 1], [-1, 0]];
@@ -15,7 +15,7 @@ function legend(parent, [x, y], room, size, name, weight = 600) {
     had = space;
     put(node, text);
     // A comma as tall as a letter is a speck.
-    fit(node, text, /^[.,;'`]$/.test(text) ? size * 1.25 : size, weight, space);
+    fit(node, text, /^[.,;'`]$/.test(text) ? Math.min(size * 1.25, Math.max(size, room)) : size, weight, space);
     if (text && !same) animate(node, [{opacity: 0.1}, {opacity: 1}], 160);
     return true;
   }, {node, move: (nx, ny) => { mark(node, 'x', nx); mark(node, 'y', ny); }});
@@ -41,6 +41,16 @@ export class Controller {
     for (const [source, stick] of Object.entries(this.art.sticks)) this.stick(source, stick);
     for (const [source, pad] of Object.entries(this.art.pads)) this.pad(source, pad, this.art.maps[source]);
     this.node.append(this.flights);
+    this.body = h('div', {class: 'body'}, this.node);
+    if (this.art.screen) this.glass();
+  }
+  /** Room in the drawn screen for the page's own cards, over the drawing. */
+  glass() {
+    const [x, y, w, hh] = this.art.view, [sx, sy, sw, sh] = this.art.screen;
+    this.screen = h('div', {class: 'glass'});
+    const share = {left: (sx - sw / 2 - x) / w, top: (sy - sh / 2 - y) / hh, width: sw / w, height: sh / hh};
+    for (const [name, part] of Object.entries(share)) this.screen.style[name] = `${(part * 100).toFixed(3)}%`;
+    this.body.append(this.screen);
   }
   /** A size chosen for the Steam Controller 2, on this controller. */
   size(n) { return n * this.art.unit; }
@@ -98,9 +108,9 @@ export class Controller {
     const [start, edge] = [s('circle', {class: 'threshold'}), s('circle', {class: 'threshold'})];
     lean.append(s('circle', {class: 'well', r: ring}), start, edge);
     const gap = (ring + cap) / 2;
-    const labels = ways.map(([dx, dy]) => legend(lean, [dx * gap, dy * gap], (ring - cap) * 0.92, this.size(17), 'way', 650));
+    const labels = ways.map(([dx, dy]) => legend(lean, [dx * gap, dy * gap], (ring - cap) * 0.92, Math.min(this.size(17), (ring - cap) * 0.78), 'way', 650));
     const arrows = ways.map(([dx, dy], i) => s('path', {class: 'chevron', d: chevron(i, this.size(4.5)), transform: `translate(${dx * gap} ${dy * gap})`}));
-    const label = legend(lean, [0, gap], ring * 0.92, this.size(13.2), 'way', 600);
+    const label = legend(lean, [0, gap], ring * 0.92, Math.min(this.size(13.2), (ring - cap) * 0.58), 'way', 600);
     const top = s('g', {class: 'cap'});
     top.append(s('circle', {class: 'cap-face', r: cap}));
     const thumb = s('circle', {class: 'thumb', r: this.size(5)});
@@ -194,7 +204,7 @@ export class Controller {
     });
     part.middle = legend(part.node, [0, 0], w, u(15), 'way');
     part.none = legend(part.node, [0, 0], w, u(12.7), 'hint', 500);
-    part.label = value => part.middle(value, w - 2 * Math.max(part.chips[1].width, part.chips[3].width) - u(14));
+    part.label = value => part.middle(value, w - 2 * Math.max(part.chips[1].width, part.chips[3].width) - u(11));
     part.node.append(...part.chips.map(chip => chip.node));
     part.node.append(part.thumb);
   }

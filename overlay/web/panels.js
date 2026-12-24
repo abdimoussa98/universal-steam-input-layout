@@ -50,15 +50,37 @@ export class Panels {
         const [head, what, bar] = node.children;
         mark(node, 'data-tone', timer.family);
         put(head.children[0], timer.owner || 'Layout');
-        put(head.children[1], seconds((timer.due - view.now) * view.scale));
+        put(head.children[1], seconds(timer.due - view.now));
         put(what, timer.outcome);
         bar.value = timer.progress;
       });
     mark(this.timers, 'data-empty', !view.timers.length);
     this.updateRail(view.rail);
-    if (view.epoch !== this.epoch) this.log.replaceChildren();
-    this.epoch = view.epoch;
-    for (const event of view.events) this.note(event);
+    this.tell(view);
+  }
+  /** The acts that changed take the place of what was said of them before. */
+  tell({epoch, acts}) {
+    if (epoch !== this.epoch) this.acts = new Map();
+    else if (!acts.length) return;
+    this.epoch = epoch;
+    for (const act of acts) this.acts.set(act.id, act);
+    const told = [...this.acts.values()].sort((a, b) => b.id - a.id).slice(0, 50);
+    this.acts = new Map(told.map(act => [act.id, act]));
+    rows(this.log, told, act => act.id,
+      () => h('li', {}, h('div', {}, h('b'), h('span')), h('p')),
+      (node, {name, how, going, came, nothing}) => {
+        const [head, what] = node.children;
+        mark(node, 'data-going', going);
+        put(head.children[0], name);
+        put(head.children[1], how);
+        rows(what, came, one => one.text, () => h('span', {}, h('b'), h('i')), (bit, {text, tone, count, on}) => {
+          mark(bit, 'data-tone', tone || null);
+          mark(bit, 'data-on', on);
+          put(bit.children[0], text);
+          put(bit.children[1], count > 1 ? `×${count}` : '');
+        });
+        mark(what, 'data-nothing', nothing);
+      });
   }
   updateRail(rail) {
     const [bar, note, ways] = this.rail.children;
@@ -72,16 +94,5 @@ export class Panels {
       put(node.firstChild, how);
       put(node.lastChild, what);
     });
-  }
-  note({kind, text, at, what, from, level}) {
-    const line = {press: '●', release: '○', add: '+', remove: '−', down: '↧', up: '↥', tap: '↧', carry: '↷'}[kind];
-    if (!line) return;
-    const said = {press: text, release: text, add: `${text} on`, remove: `${text} off`,
-      down: `${text} down`, up: `${text} up`, tap: text, carry: `${text} stays down`}[kind];
-    const quiet = ['release', 'up', 'remove'].includes(kind);
-    const layer = ['add', 'remove'].includes(kind);
-    this.log.prepend(h('li', {class: quiet ? 'quiet' : '', 'data-tone': layer ? what : '', 'data-kind': kind, title: from.length ? `From ${from.join(' + ')}` : ''},
-      h('time', {}, (at / 1000).toFixed(2)), h('i', {}, line), h('span', {}, said)));
-    while (this.log.children.length > 80) this.log.lastChild.remove();
   }
 }

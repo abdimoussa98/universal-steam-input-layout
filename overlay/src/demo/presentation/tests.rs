@@ -23,7 +23,7 @@ fn executed_lifecycle_survives_hold_and_tracks_release_windows() {
         let due = t.deadline.expect("hold deadline");
         e.advance_to(due / 2);
         assert_eq!(e.lifecycle().unwrap().progress(e.now), 0.5);
-        assert_eq!(t.remaining(e.now, 10), Some((due - e.now) * 10));
+        assert_eq!(t.remaining(e.now), Some(due - e.now));
         e.advance_to(due);
         assert_eq!(
             e.lifecycle().unwrap().phase,

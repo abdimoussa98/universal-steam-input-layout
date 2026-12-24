@@ -11,6 +11,7 @@ struct Table {
 impl Table {
     fn on(layout: usize) -> Self {
         let mut play = Playground::new();
+        play.scale(1);
         play.choose(layout);
         play.tick(0.);
         Self { play, wall: 0. }

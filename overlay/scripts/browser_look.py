@@ -10,20 +10,20 @@ SIZES = ((1920, 1080), (1440, 800), (1280, 760), (820, 1180), (390, 844))
 WIDE = "Verdana,'DejaVu Sans'"
 STATES = ('Base', 'Base + mod0', 'Base + mod2', 'Base + fn', 'Base + fn start', 'Gamepad', 'Menu Keys', 'Steering')
 # Where the middles of the controls are on the real controllers, measured from photographs (Steam Controller 2 and
-# DualSense Edge, in pixels of the photograph) and from Valve's published drawing (Steam Deck, left and right half
-# apart, since the page leaves out most of the screen). Each is compared after the best fit in place and size.
+# DualSense Edge, in pixels of the photograph) and from Valve's published drawing (Steam Deck). Each is compared after
+# the best fit in place and size.
 MEASURED = {
-    'ibex': [{'joystick': (627, 335), 'right_joystick': (873, 335), 'left_trackpad': (588, 507), 'right_trackpad': (912, 507),
+    'ibex': {'joystick': (627, 335), 'right_joystick': (873, 335), 'left_trackpad': (588, 507), 'right_trackpad': (912, 507),
               'dpad/dpad_north': (489, 243), 'dpad/dpad_south': (489, 333), 'dpad/dpad_west': (444, 288), 'dpad/dpad_east': (535, 288),
               'button_diamond/button_y': (1010, 241), 'button_diamond/button_x': (962, 286), 'button_diamond/button_b': (1060, 289),
-              'button_diamond/button_a': (1012, 333)}],
-    'neptune': [{'joystick': (163.7, 90), 'left_trackpad': (152.6, 203), 'dpad/dpad_north': (67, 47), 'dpad/dpad_south': (67, 101),
-                 'dpad/dpad_west': (40, 74), 'dpad/dpad_east': (94, 74)},
-                {'right_joystick': (859.9, 90.5), 'right_trackpad': (871.8, 203), 'button_diamond/button_y': (959.5, 44),
-                 'button_diamond/button_x': (929.4, 74), 'button_diamond/button_b': (989, 74), 'button_diamond/button_a': (959.5, 104)}],
-    'dse': [{'joystick': (630, 447), 'right_joystick': (951.5, 447), 'center_trackpad': (791, 252), 'dpad/dpad_north': (478, 257),
+              'button_diamond/button_a': (1012, 333)},
+    'neptune': {'joystick': (163.7, 90), 'left_trackpad': (152.6, 203), 'dpad/dpad_north': (67, 47), 'dpad/dpad_south': (67, 101),
+                 'dpad/dpad_west': (40, 74), 'dpad/dpad_east': (94, 74),
+                'right_joystick': (859.9, 90.5), 'right_trackpad': (871.8, 203), 'button_diamond/button_y': (959.5, 44),
+                 'button_diamond/button_x': (929.4, 74), 'button_diamond/button_b': (989, 74), 'button_diamond/button_a': (959.5, 104)},
+    'dse': {'joystick': (630, 447), 'right_joystick': (951.5, 447), 'center_trackpad': (791, 252), 'dpad/dpad_north': (478, 257),
              'dpad/dpad_south': (478, 367), 'dpad/dpad_west': (423, 312), 'dpad/dpad_east': (533, 312), 'button_diamond/button_y': (1104, 238),
-             'button_diamond/button_x': (1030, 312), 'button_diamond/button_b': (1177, 312), 'button_diamond/button_a': (1104, 386)}],
+             'button_diamond/button_x': (1030, 312), 'button_diamond/button_b': (1177, 312), 'button_diamond/button_a': (1104, 386)},
 }
 PAIRS = [('left', 'right'), ('switch/button_menu', 'switch/button_escape'), ('joystick', 'right_joystick')]
 
@@ -31,7 +31,7 @@ STATE = '''
   const [moves] = args;
   demoClock.begin();
   try {
-    demoPage.find('#reset').click();
+    demoPage.find('#reset').click(); demoPage.speed(1);
     await demoPage.gesture(moves);
     await demoPage.settle(500);
     await demoPage.frames(2);
@@ -108,12 +108,26 @@ LOOK = '''
     if (side.scrollHeight > side.clientHeight + 1) wrong.push(`the right side needs ${side.scrollHeight} px and has ${side.clientHeight}`);
     if (document.documentElement.scrollHeight > innerHeight + 1) wrong.push('the page scrolls');
   }
+  // The Deck's screen holds the cards, all of each.
+  const glass = document.querySelector('.glass')?.getBoundingClientRect();
+  if (Boolean(glass) !== svg.classList.contains('neptune')) wrong.push('the outputs are on the wrong side of a screen');
+  for (const card of glass ? document.querySelectorAll('.glass .card') : []) {
+    if (!card.checkVisibility()) continue;
+    const box = card.getBoundingClientRect(), what = card.getAttribute('aria-labelledby');
+    if (box.x < glass.x || box.y < glass.y || box.right > glass.right || box.bottom > glass.bottom) wrong.push(`${what} leaves the screen`);
+    if (card.scrollHeight > card.clientHeight + 1) wrong.push(`${what} needs ${card.scrollHeight} px and has ${card.clientHeight}`);
+  }
+  for (const node of glass ? document.querySelectorAll('.glass .key text') : []) {
+    const size = parseFloat(getComputedStyle(node).fontSize) * node.getScreenCTM().a;
+    if (size < 7.6) wrong.push(`the key ${node.textContent} is ${size.toFixed(1)} px`);
+  }
   scrollTo(0, 0);
   await demoPage.frames(1);
   // Whatever the screen, the controller is what you see first.
   if (svg.getBoundingClientRect().y > innerHeight * .55) wrong.push(`the controller starts ${Math.round(svg.getBoundingClientRect().y)} px down`);
   const cards = [...document.querySelectorAll('.card, #stage, .moment, .rail, header, nav')].filter(node => node.checkVisibility());
   cards.forEach((node, i) => cards.slice(0, i).forEach(other => {
+    if (node.contains(other) || other.contains(node)) return;
     const [a, b] = [node.getBoundingClientRect(), other.getBoundingClientRect()];
     if (Math.min(a.right, b.right) - Math.max(a.x, b.x) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.y, b.y) > 1) {
       const name = one => one.id || one.getAttribute('aria-labelledby') || one.className;
@@ -147,12 +161,11 @@ def fit(real, drawn):
 
 def anatomy(browser):
     """The controls stand where they do on the real thing, and the halves mirror each other."""
-    for controller, halves in MEASURED.items():
+    for controller, real in MEASURED.items():
         choose(browser, controller, 'default')
         drawn = browser.run(PLACES)
-        for half in halves:
-            off = {n: round(v, 3) for n, v in fit(half, drawn).items() if v > 0.04}
-            assert not off, f'{controller}: off by this share of its width: {off}'
+        off = {n: round(v, 3) for n, v in fit(real, drawn).items() if v > 0.04}
+        assert not off, f'{controller}: off by this share of its width: {off}'
         middle = (drawn['joystick'][0] + drawn['right_joystick'][0]) / 2
         for left in drawn:
             right = next((left.replace(a, b, 1) for a, b in PAIRS if left.startswith(a) or left == a or (a in left and 'button_back' in left)), None)

@@ -5,25 +5,31 @@ mod hardware;
 mod labels;
 mod names;
 mod rail;
+mod story;
 #[cfg(test)]
 mod tests;
 mod view;
 
 use crate::{
     core::InputFrame,
-    demo::{Catalog, Engine, Input, Layout, Session, recipes::Recipe},
+    demo::{Catalog, Engine, Input, Layout, Phase, Session, recipes::Recipe},
 };
 use gestures::{HOLDS, MODES, Plan};
 use hands::{Hands, LATCH, Move, Thumb};
 use labels::Labels;
 use std::collections::{BTreeSet, VecDeque};
 
+/// The layouts' windows are over in a few hundred milliseconds, so the page starts slow enough to follow them.
+const SLOW: u8 = 8;
+const SLOWEST: u8 = 64;
+
 /// What the labels depend on. While it stays the same, so do they.
 #[derive(PartialEq)]
 struct Moment {
     stack: Vec<usize>,
     held: BTreeSet<String>,
-    acts: Vec<u64>,
+    /// Which binds run, not their turn: one that comes again every frame changes nothing.
+    binds: Vec<(usize, Phase, bool)>,
 }
 /// A layer the page can bring up for you, and how you would do it yourself.
 struct Chip {
@@ -42,6 +48,8 @@ pub struct Playground {
     bias: [i32; 3],
     /// A real controller plays, so the drawn one only shows.
     live: bool,
+    /// How many times slower than life the drawn controller plays.
+    slow: u8,
     labels: Labels,
     moment: Option<Moment>,
     revision: u64,
@@ -52,6 +60,7 @@ pub struct Playground {
     /// Counts fresh starts, after which the log begins again.
     epoch: u64,
     ways: rail::Ways,
+    story: story::Story,
 }
 impl Playground {
     pub fn new() -> Self {
@@ -66,6 +75,7 @@ impl Playground {
             physical: None,
             bias: [0; 3],
             live: false,
+            slow: SLOW,
             labels: Labels::default(),
             moment: None,
             revision: 0,
@@ -75,7 +85,9 @@ impl Playground {
             recipe: None,
             epoch: 0,
             ways: Default::default(),
+            story: Default::default(),
         };
+        playground.scale(SLOW);
         playground.look();
         playground
     }
@@ -102,13 +114,15 @@ impl Playground {
         self.physical = None;
         self.recipe = None;
         self.moment = None;
+        self.story = Default::default();
         self.epoch += 1;
         self.look();
     }
-    /// A real controller takes over from the drawn one, or gives it back.
+    /// A real controller takes over from the drawn one, or gives it back. A real hand plays at full speed.
     pub fn set_live(&mut self, live: bool) {
         if self.live != live {
             self.live = live;
+            self.session.scale = if live { 1 } else { self.slow };
             self.reset();
         }
     }
@@ -133,7 +147,10 @@ impl Playground {
         self.session.wake();
     }
     pub fn scale(&mut self, scale: u8) {
-        self.session.scale = scale.clamp(1, 20);
+        self.session.scale = scale.clamp(1, SLOWEST);
+        if !self.live {
+            self.slow = self.session.scale;
+        }
     }
     pub fn pause(&mut self, paused: bool) {
         self.session.paused = paused;
@@ -275,10 +292,11 @@ impl Playground {
     /// Bring the labels and the chips up to date with the layout, if anything they depend on moved.
     fn look(&mut self) {
         let engine = &self.session.engine;
+        self.story.read(engine);
         let moment = Moment {
             stack: engine.stack.clone(),
             held: engine.held.clone(),
-            acts: engine.acts.keys().copied().collect(),
+            binds: engine.running(),
         };
         if self.moment.as_ref() == Some(&moment) {
             return;

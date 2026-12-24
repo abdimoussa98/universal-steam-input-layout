@@ -11,7 +11,9 @@ import {cancelSound, enableSound, tick} from './sound.js';
 
 const find = id => document.getElementById(id);
 const titles = {ibex: 'Steam Controller', neptune: 'Steam Deck', dse: 'DualSense Edge'};
-const speeds = [[1, '1×'], [4, '¼'], [10, '⅒']];
+/** The slider's right end is full speed, and each step to the left is half as fast. */
+const FULL = 6;
+const fraction = scale => scale === 1 ? '1×' : `1/${scale}×`;
 
 export class Page {
   constructor(app) {
@@ -21,6 +23,7 @@ export class Page {
     this.lookup = new Lookup(find, app);
     this.outputs = new Outputs(find, subject => this.lookup.show(subject));
     this.stage = find('stage');
+    this.outputSide = document.querySelector('.side.right');
     this.tilt = new Tilt(find, app, () => this.wake());
     this.release = installHands(this.stage, {app, controller: () => this.controller, labels: () => this.labels, wake: () => this.wake()});
     this.pickers();
@@ -42,8 +45,9 @@ export class Page {
     const {layouts, selection, recipes} = this.catalog, layout = layouts[selection];
     if (this.controller?.name !== layout.controller) {
       this.controller = new Controller(layout.controller);
-      this.stage.replaceChildren(this.controller.node);
+      this.stage.replaceChildren(this.controller.body);
       mark(this.stage, 'data-controller', layout.controller);
+      this.settle();
     }
     this.seen = {labels: -1, event: 0, epoch: -1};
     this.base = JSON.parse(this.app.layer_labels('base'));
@@ -53,6 +57,18 @@ export class Page {
     for (const node of find('variants').children) mark(node, 'aria-pressed', node.dataset.variant === layout.variant ? 'true' : 'false');
     put(find('version'), layout.tag);
     find('recipes').replaceChildren(...recipes.map(({name, how}, i) => h('li', {}, h('button', {type: 'button', 'data-recipe': i, title: how, onclick: () => this.act('play', i)}, name))));
+  }
+  /** What the game gets stands beside the controller, or in its screen where it has one. */
+  settle() {
+    const {screen, body} = this.controller, room = document.querySelector('main');
+    mark(room, 'data-screen', Boolean(screen));
+    mark(body, 'data-screen', Boolean(screen));
+    this.sizing?.disconnect();
+    this.outputSide.style.transform = '';
+    (screen ?? room).append(this.outputSide);
+    if (!screen) return;
+    this.sizing = new ResizeObserver(() => { this.outputSide.style.transform = `scale(${screen.clientWidth / this.outputSide.offsetWidth})`; });
+    this.sizing.observe(screen);
   }
   choose(change) {
     const {layouts, selection} = this.catalog, wanted = {...layouts[selection], ...change};
@@ -72,11 +88,11 @@ export class Page {
     const each = name => [...new Set(layouts.map(l => l[name]))];
     find('controllers').append(...each('controller').map(name => h('button', {type: 'button', 'data-controller': name, onclick: () => this.choose({controller: name})}, titles[name] ?? name)));
     find('variants').append(...each('variant').map(name => h('button', {type: 'button', 'data-variant': name, onclick: () => this.choose({variant: name})}, name[0].toUpperCase() + name.slice(1))));
-    find('speeds').append(...speeds.map(([scale, text]) => h('button', {type: 'button', 'data-scale': scale, 'aria-label': scale === 1 ? 'Full speed' : `${scale} times slower`, onclick: () => this.act('scale', scale)}, text)));
   }
   buttons() {
     const on = (id, act) => find(id).addEventListener('click', act);
     on('pause', () => { cancelSound(); this.act('pause', !this.view.paused); });
+    find('speed').addEventListener('input', event => this.act('scale', 2 ** (FULL - event.target.value)));
     on('step', () => this.act('step'));
     on('replay', () => this.act('replay'));
     on('reset', () => { cancelSound(); this.release(); this.act('reset'); });
@@ -157,7 +173,9 @@ export class Page {
     });
   }
   controls(view) {
-    for (const node of find('speeds').children) mark(node, 'aria-pressed', Number(node.dataset.scale) === view.scale ? 'true' : 'false');
+    find('speed').value = FULL - Math.log2(view.scale);
+    mark(find('speed'), 'aria-valuetext', view.scale === 1 ? 'Full speed' : `${view.scale} times slower`);
+    put(find('speed-now'), fraction(view.scale));
     mark(find('pause'), 'aria-pressed', view.paused ? 'true' : 'false');
     put(find('pause'), view.paused ? 'Resume' : 'Pause');
     find('replay').disabled = !view.recorded || view.live;

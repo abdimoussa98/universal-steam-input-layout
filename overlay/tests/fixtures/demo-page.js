@@ -83,6 +83,12 @@
     demoClock.advance(ms);
     await frames(2);
   };
+  /** Move the speed slider to so many times slower than life. */
+  const speed = scale => {
+    const slider = find('#speed');
+    slider.value = slider.max - Math.log2(scale);
+    slider.dispatchEvent(new Event('input', {bubbles: true}));
+  };
   const engine = () => JSON.parse(keybindApp.diagnostic_snapshot());
-  window.demoPage = {find, at, words, frames, point, press, gesture, settle, engine};
+  window.demoPage = {find, at, words, frames, point, press, gesture, settle, speed, engine};
 })();

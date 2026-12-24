@@ -23,12 +23,15 @@ pub(crate) struct Ahead {
     sent: Vec<Sent>,
     /// What is held down already; a layer that comes or goes can press it again.
     down: BTreeSet<String>,
+    /// The buttons that are held already. A layer can make them send something else, which is their doing.
+    held: BTreeSet<String>,
     stack: Vec<usize>,
     mode: String,
 }
 
 impl Ahead {
-    /// What a gesture sent: the outputs its own controls caused, else any that weren't coming by themselves.
+    /// What a gesture sent: the outputs its own controls caused, else any that weren't coming by themselves and that
+    /// no other held button caused.
     fn beyond(&self, sent: &[Sent], steps: &[Step]) -> Vec<String> {
         let own = |s: &&Sent| {
             s.from
@@ -38,7 +41,8 @@ impl Ahead {
         let times = |all: &[Sent], id: &str| all.iter().filter(own).filter(|s| s.id == id).count();
         let caused = |s: &&Sent| times(sent, &s.id) > times(&self.sent, &s.id);
         let coming = |id: &String| self.down.contains(id) || self.sent.iter().any(|s| s.id == *id);
-        let fresh = |s: &&Sent| !coming(&s.id);
+        let others = |s: &&Sent| s.from.iter().any(|c| self.held.contains(c));
+        let fresh = |s: &&Sent| !coming(&s.id) && !others(s);
         let mut found: Vec<_> = sent.iter().filter(own).filter(caused).collect();
         if found.is_empty() {
             found = sent.iter().filter(fresh).collect();
@@ -63,21 +67,20 @@ fn touches(input: &Input, control: &str) -> bool {
 }
 impl Engine {
     pub(crate) fn ahead(&self) -> Ahead {
-        if self.next_deadline().is_none() {
-            return Ahead {
-                sent: vec![],
-                down: self.output.down.clone(),
-                stack: self.stack.clone(),
-                mode: self.mode().into(),
-            };
-        }
-        let after = self.attempt(&[], SETTLE_MS + TAP_MS);
-        Ahead {
-            sent: after.sent(),
+        let mut ahead = Ahead {
+            sent: vec![],
             down: self.output.down.clone(),
-            stack: self.stack.iter().chain(&after.stack).copied().collect(),
-            mode: after.released().mode().into(),
+            held: self.held.clone(),
+            stack: self.stack.clone(),
+            mode: self.mode().into(),
+        };
+        if self.next_deadline().is_some() {
+            let after = self.attempt(&[], SETTLE_MS + TAP_MS);
+            ahead.sent = after.sent();
+            ahead.stack.extend(&after.stack);
+            ahead.mode = after.released().mode().into();
         }
+        ahead
     }
     /// Press a control all the way, hold it for a moment if it is a tap, and say what came of it.
     pub(crate) fn outcome_of(&self, ahead: &Ahead, control: &str, tap: bool) -> Option<String> {
@@ -110,15 +113,36 @@ impl Engine {
         });
         sent.collect()
     }
-    /// The inputs on a copy, and the time after them.
+    /// The inputs on a copy, and the time after them. A key that is down already still shows as sent: another button
+    /// can have the same one.
     pub(crate) fn attempt(&self, steps: &[Step], settle: u64) -> Self {
         let mut copy = self.fork();
+        copy.output.probing = true;
         for (wait, input) in steps {
             copy.advance_to(copy.now + wait);
             copy.input(input);
         }
         copy.advance_to(copy.now + settle);
         copy
+    }
+    /// What a held button keeps down at this moment, and the layer that has it do so.
+    pub(crate) fn sending(&self, control: &str) -> Option<(String, &str)> {
+        let ours = |own: &str| match control.strip_suffix("_trigger/edge") {
+            Some(side) => own
+                .strip_prefix(side)
+                .is_some_and(|c| c.starts_with("_trigger/")),
+            None => own == control,
+        };
+        let acts = self.acts.values().filter(|a| ours(&a.binding.control));
+        let acts: Vec<_> = acts.filter(|a| !a.down.is_empty()).collect();
+        let layer = acts.last()?.binding.layer;
+        let down: BTreeSet<&str> = acts
+            .iter()
+            .flat_map(|a| &a.down)
+            .map(String::as_str)
+            .collect();
+        let down: Vec<_> = down.into_iter().collect();
+        Some((down.join(" + "), &self.layout.layers[layer].title))
     }
     /// A layer that is there for as long as something is held.
     fn opened(&self, ahead: &Ahead, after: &Self, steps: &[Step]) -> Option<String> {

@@ -77,6 +77,31 @@ pub(crate) fn friendly(value: &str) -> String {
 pub(crate) fn layer_label(title: &str) -> String {
     friendly(title.rsplit_once(": ").map_or(title, |(_, name)| name))
 }
+/// What a layer is to someone playing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Role {
+    /// Somewhere to be: a modifier, a mode, Base.
+    Place,
+    /// Something extra that is on for a while.
+    Feature,
+    /// A mode that is on its way, and comes when the menu button is let go.
+    Switch,
+    /// The layout keeping time or covering a button for itself.
+    Helper,
+}
+impl Role {
+    pub fn of(title: &str) -> Self {
+        match title.rsplit_once(": ").map_or(title, |(_, name)| name) {
+            "Base" | "Fn Layer" | "Menu Keys" | "Gyro" | "Cursor Gyro" | "Steering" | "Gamepad" => {
+                Self::Place
+            }
+            "Temp Cursor Gyro" | "Temporary Gyro" | "Circular Scroll" => Self::Feature,
+            name if name.starts_with("Modifier ") => Self::Place,
+            name if name.starts_with("Transition Set") => Self::Switch,
+            _ => Self::Helper,
+        }
+    }
+}
 impl Layout {
     fn entries(&self, layer: usize) -> impl Iterator<Item = (String, &Arc<Entry>)> {
         self.layers[layer].sources.iter().flat_map(|(source, gid)| {

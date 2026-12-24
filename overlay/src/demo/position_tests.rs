@@ -196,3 +196,25 @@ fn a_flicked_trackball_rolls_on_and_a_resting_thumb_leaves_it_still() {
     let (lifted, end, _) = flick(300);
     assert_eq!(lifted, end);
 }
+/// Just inside the rim, with a trigger held after a modifier, Base brings the first gyro ramp and the ramp takes itself
+/// off, at once and for ever. The Python simulator gives up there. Here it takes a frame a turn, and ends with the hand.
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[test]
+fn a_layer_that_takes_itself_off_flickers_and_stops_nothing() {
+    for layout in [0, 2, 4] {
+        let mut t = Thumbs::on(layout);
+        t.button("switch/right_bumper", true).wait(50);
+        t.button("switch/right_bumper", false);
+        t.put(RIGHT, [-0.6, 0.6]).wait(250);
+        t.button("right_trigger/edge", true).wait(1000);
+        t.settled();
+        assert_eq!(t.down(), ["mouse_button RIGHT"]);
+        let ramp = |e: &&crate::demo::Event| e.detail == "Turning Ramp Up 0";
+        let turns = t.0.output.events.iter().filter(ramp).count();
+        assert!((4..=20).contains(&turns), "logged {turns} times a second");
+        assert!(t.0.countdowns().iter().all(|c| c.due > c.start + 8));
+        t.button("right_trigger/edge", false).lift(RIGHT).wait(1000);
+        t.settled();
+        assert_eq!(t.0.stack_titles(), ["Base"]);
+    }
+}

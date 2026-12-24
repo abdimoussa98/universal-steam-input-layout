@@ -1,7 +1,13 @@
 use super::{Engine, Entry, Layout, Operation};
 use crate::demo::Binding;
 use serde::Serialize;
-use std::collections::BTreeMap;
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+};
+
+/// A control and its bind that times a hold.
+type Hold<'a> = (String, &'a Arc<Entry>);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub(crate) enum LifecyclePhase {
@@ -54,9 +60,8 @@ impl Lifecycle {
             .clamp(0., 1.)
     }
     #[cfg(any(feature = "web", test))]
-    pub fn remaining(&self, now: u64, scale: u8) -> Option<u64> {
-        self.deadline
-            .map(|d| d.saturating_sub(now) * u64::from(scale))
+    pub fn remaining(&self, now: u64) -> Option<u64> {
+        self.deadline.map(|d| d.saturating_sub(now))
     }
 }
 #[derive(Clone, Default)]
@@ -65,8 +70,10 @@ pub(crate) struct Presentation {
     serial: u64,
 }
 impl Layout {
-    fn hold_entry(&self, layer: usize) -> Option<(String, &std::sync::Arc<Entry>)> {
-        self.entries(layer).find(|(control, e)| {
+    /// The bind of a layer that times a hold. A layer can time one for each of several buttons, so the button that is
+    /// held comes first, and of two that are held the one that brought the layer.
+    fn hold_entry(&self, layer: usize, held: &BTreeSet<String>, by: &str) -> Option<Hold<'_>> {
+        let holds = self.entries(layer).filter(|(control, e)| {
             !control.ends_with("/always_on_action")
                 && e.kind != "release"
                 && e.value("delay_start") > 0
@@ -74,7 +81,8 @@ impl Layout {
                 && e.commands
                     .iter()
                     .any(|op| matches!(op, Operation::AddLayer { .. }))
-        })
+        });
+        holds.min_by_key(|(control, _)| (!held.contains(control), control != by))
     }
     fn window_duration(&self, layer: usize) -> Option<u64> {
         self.entries(layer)
@@ -105,7 +113,8 @@ impl Engine {
         target: usize,
         parent: Option<&Lifecycle>,
     ) {
-        let hold = self.layout.hold_entry(target);
+        let by = &binding.control;
+        let hold = self.layout.hold_entry(target, &self.held, by);
         let window = self.layout.window_duration(target);
         let mut owners = parent.map_or_else(|| vec![binding.control.clone()], |p| p.owners.clone());
         if let Some((control, entry)) = &hold {

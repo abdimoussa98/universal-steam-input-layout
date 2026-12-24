@@ -108,6 +108,11 @@ class Browser:
                       {'type': 'pointerDown', 'button': button}, {'type': 'pause', 'duration': 50},
                       {'type': 'pointerUp', 'button': button}])
 
+    def keys(self, *keys):
+        """Real key presses, to whatever has the focus."""
+        moves = [{'type': kind, 'value': key} for key in keys for kind in ('keyDown', 'keyUp')]
+        self.request('POST', f'/session/{self.session}/actions', {'actions': [{'type': 'key', 'id': 'keys', 'actions': moves}]})
+
     def text(self, target):
         return self.js('return demoPage.find(arguments[0]).textContent', target)
 

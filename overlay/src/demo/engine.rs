@@ -26,6 +26,11 @@ impl Binding {
         self.entry.kind == "chord" && self.entry.flag("edge_binding_invert")
     }
 }
+/// The controller reports this often, in milliseconds.
+pub(crate) const FRAME: u64 = 8;
+fn next_frame(now: u64) -> u64 {
+    (now / FRAME + 1) * FRAME
+}
 #[derive(Clone)]
 pub(crate) struct Act {
     pub binding: Binding,
@@ -161,7 +166,7 @@ impl Engine {
             let due = due.max(self.now);
             self.integrate_sticks(due);
             self.now = due;
-            self.next_motion = (due / 8 + 1) * 8;
+            self.next_motion = next_frame(due);
             self.drain();
             if self.error.is_some() {
                 return;
@@ -175,10 +180,22 @@ impl Engine {
         let moving = |s: &Surface| s.touching || s.glide.rolling || s.position != [0.; 2];
         self.next_deadline().is_none() && !self.surfaces.values().any(moving)
     }
+    /// The binds that run, each with whether it still waits.
+    #[cfg(any(feature = "web", test))]
+    pub(crate) fn running(&self) -> Vec<(usize, Phase, bool)> {
+        let bind = |a: &Act| (Arc::as_ptr(&a.binding.entry) as usize, a.phase, a.first);
+        let mut binds: Vec<_> = self.acts.values().map(bind).collect();
+        binds.sort_unstable();
+        binds
+    }
     pub fn next_deadline(&self) -> Option<u64> {
         self.acts.values().filter_map(|a| a.due).min()
     }
+    /// Run everything that is due. A bind runs once in an instant. Where one layer brings another that takes itself
+    /// off again, as the gyro ramps do under a stick held near its edge, the bind is due again at once, for ever. Steam
+    /// works in frames, so there the next round waits for the next frame.
     pub(crate) fn drain(&mut self) {
+        let mut ran = vec![];
         for _ in 0..10_000 {
             let next = self
                 .acts
@@ -190,6 +207,13 @@ impl Engine {
                 self.end_handover();
                 return;
             };
+            let act = self.acts.get_mut(&id).expect("it was just found");
+            let bind = Arc::as_ptr(&act.binding.entry);
+            if ran.contains(&bind) {
+                act.due = Some(next_frame(self.now));
+                continue;
+            }
+            ran.push(bind);
             self.fire(id);
         }
         self.error = Some(format!("Layout did not settle at {} ms", self.now));

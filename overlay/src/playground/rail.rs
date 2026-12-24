@@ -19,21 +19,23 @@ impl Playground {
     pub(super) fn rail(&self) -> Option<serde_json::Value> {
         let engine = &self.session.engine;
         let lifecycle = engine.lifecycle()?;
-        let owner = last_pressed(engine, &lifecycle)?;
-        let names: Vec<_> = lifecycle.owners.iter().map(|c| names::control(c)).collect();
+        let mut owners: Vec<_> = lifecycle.owners.iter().collect();
+        owners.sort_by_key(|c| pressed(engine, c));
+        let names: Vec<_> = owners.iter().map(|c| names::control(c)).collect();
         let names = names.join(" + ");
+        let owner = *owners.last()?;
         let gone = lifecycle.phase == LifecyclePhase::ReleaseWindow;
         let thumb = lifecycle
             .owners
             .first()
             .filter(|_| lifecycle.owners.len() == 1);
         let thumb = thumb.and_then(|control| names::thumb_on(control, !gone));
-        let headline = match (lifecycle.phase, thumb) {
+        let headline = match (lifecycle.phase, &thumb) {
             (LifecyclePhase::ReleaseWindow, Some(thumb)) => {
                 format!("{thumb}. Touch again in time?")
             }
             (LifecyclePhase::SecondHold, Some(thumb)) => format!("{thumb} again"),
-            (_, Some(thumb)) => thumb,
+            (_, Some(thumb)) => thumb.clone(),
             (LifecyclePhase::InitialHold, _) => format!("Holding {names}"),
             (LifecyclePhase::ReleaseWindow, _) => format!("{names} let go. Press again in time?"),
             (LifecyclePhase::SecondHold, _) => format!("{names} pressed again"),
@@ -49,7 +51,7 @@ impl Playground {
             });
         Some(serde_json::json!({
             "headline": headline, "phase": lifecycle.phase, "owners": lifecycle.owners,
-            "progress": lifecycle.progress(now), "remaining_ms": lifecycle.remaining(now, self.session.scale),
+            "progress": lifecycle.progress(now), "remaining_ms": lifecycle.remaining(now),
             "marker": marker, "ways": self.ways_on(&lifecycle, owner),
         }))
     }
@@ -62,18 +64,7 @@ impl Playground {
         {
             return ways.clone();
         }
-        let ways: &[(&'static str, Gesture)] = match lifecycle.phase {
-            LifecyclePhase::ReleaseWindow => &[
-                ("Tap again", Gesture::Tap),
-                ("Press and hold", Gesture::Hold),
-                ("Wait", Gesture::Wait),
-            ],
-            LifecyclePhase::InitialHold | LifecyclePhase::SecondHold => &[
-                ("Let go now", Gesture::Release),
-                ("Keep holding", Gesture::Wait),
-            ],
-            _ => &[("Let go", Gesture::Release)],
-        };
+        let ways = ways_from(lifecycle.phase, owner);
         let ways = ways.iter().map(|(how, gesture)| Way {
             how,
             what: engine.forecast(owner, *gesture),
@@ -83,12 +74,37 @@ impl Playground {
         ways
     }
 }
-/// The control pressed last leads a combination.
-fn last_pressed<'a>(engine: &Engine, lifecycle: &'a Lifecycle) -> Option<&'a String> {
-    let pressed = |control: &&String| {
-        let mut events = engine.output.events.iter().rev();
-        let press = events.find(|e| e.kind == "press" && e.detail == **control);
-        press.map_or(0, |e| e.sequence)
-    };
-    lifecycle.owners.iter().max_by_key(pressed)
+/// What a hand can do from here.
+fn ways_from(phase: LifecyclePhase, owner: &str) -> &'static [(&'static str, Gesture)] {
+    let window = phase == LifecyclePhase::ReleaseWindow;
+    let holding = matches!(
+        phase,
+        LifecyclePhase::InitialHold | LifecyclePhase::SecondHold
+    );
+    match owner.strip_suffix("/touch") {
+        None if window => &[
+            ("Tap again", Gesture::Tap),
+            ("Press and hold", Gesture::Hold),
+            ("Wait", Gesture::Wait),
+        ],
+        None if holding => &[
+            ("Let go now", Gesture::Release),
+            ("Keep holding", Gesture::Wait),
+        ],
+        None => &[("Let go", Gesture::Release)],
+        Some(pad) if window && pad.ends_with("trackpad") => &[
+            ("Touch the middle", Gesture::Hold),
+            ("Touch the edge", Gesture::Edge),
+            ("Wait", Gesture::Wait),
+        ],
+        Some(_) if window => &[("Touch and stay", Gesture::Hold), ("Wait", Gesture::Wait)],
+        Some(_) if holding => &[("Lift now", Gesture::Release), ("Stay", Gesture::Wait)],
+        Some(_) => &[("Lift", Gesture::Release)],
+    }
+}
+/// When a control was last pressed, to name a combination in the order it was pressed. The last one leads it.
+fn pressed(engine: &Engine, control: &str) -> u64 {
+    let mut events = engine.output.events.iter().rev();
+    let press = events.find(|e| e.kind == "press" && e.detail == control);
+    press.map_or(0, |e| e.sequence)
 }

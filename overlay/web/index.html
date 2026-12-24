@@ -35,7 +35,8 @@
     <section class="centre">
       <div class="moment"><h2 id="rail-title" aria-live="polite"></h2>
     <div class="time" role="group" aria-label="Time">
-        <div class="pick" id="speeds" role="group" aria-label="Speed"></div>
+        <label class="speed" for="speed">Speed <input type="range" id="speed" min="0" max="6" step="1" value="3"></label>
+        <output id="speed-now" for="speed"></output>
         <button type="button" id="pause" aria-pressed="false">Pause</button>
         <button type="button" id="step" title="Go to the next thing that happens">Step</button>
         <button type="button" id="replay" title="Play what you just did again">Replay</button>

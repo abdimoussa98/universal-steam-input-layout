@@ -16,6 +16,7 @@ struct State {
     state: String,
     gesture: Vec<(u64, String, bool)>,
     mode: String,
+    sending: BTreeMap<String, String>,
     buttons: BTreeMap<String, Said>,
     sticks: BTreeMap<String, Said>,
     pads: BTreeMap<String, Said>,
@@ -96,6 +97,15 @@ fn labels_say_what_the_simulator_did() {
             let engine = reach(layout, state);
             assert_eq!(engine.mode(), state.mode, "{}", state.state);
             let [mut buttons, sticks, pads] = said(&Labels::of(&engine));
+            for (control, output) in &state.sending {
+                if buttons[control].get("tap") != Some(&output.as_str().into()) {
+                    let place = format!("{} {}", layout.label(), state.state);
+                    wrong.push(format!(
+                        "{place}: held {control} sends {output}, says {:?}",
+                        buttons[control]
+                    ));
+                }
+            }
             buttons.retain(|control, _| !engine.held.contains(control));
             let place = format!("{} {} {}", survey.controller, survey.variant, state.state);
             for (want, got) in [

@@ -39,18 +39,25 @@ button.main:hover { background:#fff }
 #chips button[aria-pressed=true] { background:var(--tone); border-color:var(--tone); color:#0e1014 }
 #chips button[aria-pressed=true] span { color:#22262e }
 .time { display:flex; gap:6px; align-items:center }
+.speed { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px }
+#speed-now { min-width:42px; font-size:12px; font-weight:600; font-variant-numeric:tabular-nums }
+#speed { appearance:none; width:134px; height:22px; margin:0; background:radial-gradient(circle,#5a6478 1.6px,transparent 2.1px) -3px 0 / 20px 100%,linear-gradient(#2b313e,#2b313e) center / 100% 3px no-repeat; cursor:pointer; border-radius:8px }
+#speed::-webkit-slider-thumb { appearance:none; width:14px; height:14px; border-radius:50%; background:#e9ecf2; border:0; box-shadow:0 0 0 3px #0b0c0f }
+#speed::-moz-range-thumb { width:14px; height:14px; border-radius:50%; background:#e9ecf2; border:0; box-shadow:0 0 0 3px #0b0c0f }
 main { flex:1 0 auto; min-height:680px; height:0; display:grid; grid-template:minmax(0,1fr) / 240px minmax(0,1fr) 392px; gap:16px; padding:12px 18px 14px }
 .side { display:flex; flex-direction:column; gap:10px; min-height:0; overflow:auto }
 .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px 12px 11px; min-width:0 }
 .fill { flex:1; min-height:70px; display:flex; flex-direction:column }
 .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--tone); flex:none }
-#stack { display:grid; gap:3px; max-height:192px; overflow:auto }
-#stack li { display:flex; align-items:center; gap:8px; padding:3px 8px; border-radius:6px; background:#181b23 }
+#stack { display:grid; gap:2px; max-height:186px; overflow:auto }
+#stack li { display:flex; align-items:center; gap:8px; padding:1px 8px; border-radius:6px; background:#181b23 }
 #stack li:first-child { background:#222734 }
 #stack b { font-weight:600; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 #stack span { color:var(--muted); font-size:11.5px; white-space:nowrap }
 #timers { display:grid; gap:7px; max-height:150px; overflow:auto }
-#timers[data-empty]::after { content:'Nothing is waiting'; color:var(--muted); font-size:12px }
+#timers[data-empty] { display:none }
+h2:has(+ #timers[data-empty]) { margin:0 }
+h2:has(+ #timers[data-empty])::after { content:'Nothing is waiting'; color:var(--muted); font-weight:450 }
 #timers div { display:flex; justify-content:space-between; font-size:12px }
 #timers b { font-weight:600 }
 #timers div span { font-variant-numeric:tabular-nums; color:var(--muted) }
@@ -59,13 +66,21 @@ progress { display:block; width:100%; height:4px; appearance:none; border:0; bor
 progress::-webkit-progress-bar { background:#262b37 }
 progress::-webkit-progress-value { background:var(--tone) }
 progress::-moz-progress-bar { background:var(--tone) }
-#recipes { display:flex; flex-wrap:wrap; gap:5px }
-#recipes button { padding:2px 8px; font-size:12px }
-#log { flex:1 1 0; min-height:0; overflow:auto; font-size:12px }
-#log li { display:flex; gap:7px; padding:1px 0 }
-#log time { color:#8089a0; font-variant-numeric:tabular-nums; min-width:34px; text-align:right }
-#log i { font-style:normal; width:10px; text-align:center; color:var(--tone) }
-#log .quiet { color:#98a1b3 }
+#recipes { display:flex; flex-wrap:wrap; gap:4px }
+#recipes button { padding:1px 7px; font-size:12px; border-radius:7px }
+#log { flex:1 1 0; min-height:0; overflow:auto; font-size:12px; display:grid; gap:5px; align-content:start }
+#log li { padding:3px 8px 4px; border-radius:6px; background:#151820 }
+#log li[data-going] { background:#1f2430 }
+#log div { display:flex; justify-content:space-between; gap:8px }
+#log div b { font-weight:600 }
+#log div span { color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap }
+#log p { display:flex; flex-wrap:wrap; gap:2px 10px; color:#c6ccd8 }
+#log p span { color:var(--tone) }
+#log p span:not([data-tone]) { color:#c6ccd8 }
+#log p b { font-weight:500 }
+#log p [data-on] b { font-weight:650 }
+#log p i { font-style:normal; font-variant-numeric:tabular-nums; margin-left:4px; color:var(--muted) }
+#log p[data-nothing]::after { content:'Nothing on this layer'; color:#8089a0 }
 .centre { display:flex; flex-direction:column; min-width:0; min-height:0 }
 .moment { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:9px }
 .moment h2 { font-size:15px; font-weight:620; margin:0 }
@@ -81,9 +96,22 @@ progress::-moz-progress-bar { background:var(--tone) }
 .rail li b { font-weight:600; margin-right:6px }
 .rail li span { color:#bcc4d2 }
 #trouble:not(:empty) { color:#ff9a9a; text-align:center }
-#stage { flex:1; min-height:0; display:grid; place-items:center }
-.controller { width:100%; height:100%; max-height:860px; display:block; user-select:none; -webkit-user-select:none }
-.slide { display:none }
+#stage { flex:1; min-height:0; display:grid; grid-template:minmax(0,1fr) / minmax(0,1fr); place-items:center }
+.body { position:relative; width:100%; height:100%; max-height:860px }
+.controller { width:100%; height:100%; display:block; user-select:none; -webkit-user-select:none }
+/* A controller with a screen has the width to itself, and what the game gets is on the screen. */
+main[data-screen] .centre { grid-column:2 / 4 }
+main[data-screen] #stage { container-type:size }
+.body[data-screen] { width:min(100cqw,100cqh * 1812 / 830); height:auto; max-height:none; aspect-ratio:1812 / 830 }
+.glass { position:absolute }
+.glass .side { width:648px; height:386px; padding:10px; transform-origin:0 0; display:grid; grid-template:auto minmax(0,1fr) / minmax(0,1fr) 384px; gap:8px; overflow:hidden }
+.glass .card { background:#101218; border-color:#1d212b; padding:8px 11px 9px }
+.glass h2 { margin-bottom:6px }
+.glass .lookup { grid-area:1 / 1 / 3 / 2; height:auto; font-size:12px }
+.glass .lookup table { line-height:1.22 }
+.glass .pair { grid-template-columns:128px 1fr; gap:8px }
+.glass .xbox { height:140px }
+.slide { display:none; justify-content:space-between; padding:8px 0 }
 .lookup { height:262px; flex:none; overflow:auto }
 .lookup table { width:100%; border-collapse:collapse; line-height:1.32 }
 .lookup th { width:1%; text-align:left; font-weight:550; padding:1px 12px 1px 0; white-space:nowrap; vertical-align:top }
@@ -173,7 +201,7 @@ progress::-moz-progress-bar { background:var(--tone) }
 .sent { fill:#fff; paint-order:stroke; stroke:#0b0c0f; stroke-width:5px; stroke-linejoin:round }
 #stage[data-live] { cursor:default }
 .shell,.panel { cursor:grab }
-.controller[data-level] { transition:transform .28s ease-out }
+.body[data-level] { transition:transform .28s ease-out }
 @media (min-width:1700px) {
   main { grid-template-columns:264px minmax(0,1fr) 480px }
 }
@@ -182,8 +210,12 @@ progress::-moz-progress-bar { background:var(--tone) }
   .left { grid-area:2 / 1 / 3 / 3; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); align-items:start }
   .left .fill { height:200px }
   .centre { grid-area:1 / 1; position:sticky; top:0; align-self:start }
-  #stage { flex:none }
+  #stage { flex:none; grid-template-rows:auto }
+  .body { height:auto; max-height:none }
   .controller { height:auto; max-height:max(660px,calc(100vh - 230px)) }
+  main[data-screen] .centre { grid-column:1 / 3; position:static }
+  main[data-screen] #stage { container-type:inline-size }
+  .body[data-screen] { width:max(1150px,min(100cqw,(100vh - 230px) * 1812 / 830)) }
 }
 @media (max-width:1180px) {
   main { grid-template:auto / minmax(0,1fr) minmax(0,1fr) }
@@ -191,7 +223,11 @@ progress::-moz-progress-bar { background:var(--tone) }
   .left { grid-area:auto; display:flex; align-items:stretch }
   .right { grid-area:auto }
   .top { flex-wrap:wrap }
-  .controller { height:auto; max-height:none; max-width:900px }
+  .body:not([data-screen]) { max-width:900px }
+  .controller { max-height:none }
+  main[data-screen] #stage { display:block; justify-items:start; overflow-x:auto; overscroll-behavior-x:contain }
+  main[data-screen] .left { grid-column:1 / 3; display:grid; grid-template-columns:1fr 1fr }
+  main[data-screen] .slide { display:flex }
 }
 @media (max-width:760px) {
   .top,.strip,main { padding-left:14px; padding-right:14px }
@@ -202,8 +238,10 @@ progress::-moz-progress-bar { background:var(--tone) }
   #chips { flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; margin-right:-14px }
   #chips button { flex:none }
   #stage { display:block; justify-items:start; overflow-x:auto; margin:0 -14px; overscroll-behavior-x:contain }
-  .controller { width:860px; max-width:none }
-  .slide { display:flex; justify-content:space-between; padding:8px 0 }
+  .body:not([data-screen]) { width:860px; max-width:none }
+  main[data-screen] :is(.centre,.left) { grid-column:auto }
+  main[data-screen] .left { display:flex }
+  .slide { display:flex }
   .moment,.time { flex-wrap:wrap }
   button { min-height:34px }
 }

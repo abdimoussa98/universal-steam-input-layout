@@ -14,8 +14,9 @@ def engine(browser, *path):
 
 
 def fresh(browser):
+    """Nothing held, at full speed."""
     browser.click('#reset')
-    browser.click('[data-scale="1"]')
+    browser.js('demoPage.speed(1)')
     browser.wait(lambda: engine(browser, 'held') == [] and engine(browser, 'output', 'events') == [], 'a fresh start')
 
 
@@ -39,7 +40,7 @@ def layouts(browser):
 
 RAIL = CLOCKED % '''
   const [scale] = args, seen = [], node = demoPage.find('control:switch/left_bumper'), rail = demoPage.find('#rail');
-  demoPage.find('#reset').click(); demoPage.find(`[data-scale="${scale}"]`).click();
+  demoPage.find('#reset').click(); demoPage.speed(scale);
   const look = () => seen.push({phase: rail.dataset.phase, ways: [...rail.querySelectorAll('li')].map(li => [...li.children].map(n => n.textContent)),
     share: Number(/[\\d.]+/.exec(rail.querySelector('i').style.transform)[0]), left: rail.querySelector('p').textContent,
     ring: node.querySelector('.timer').getAttribute('stroke-dasharray'), wheel: demoPage.engine().output.wheel});
@@ -54,26 +55,53 @@ RAIL = CLOCKED % '''
 
 def timing(browser):
     """The bar over the controller through a tap and a hold, at two speeds, and that its promises come true."""
-    for scale in (1, 10):
+    for scale in (1, 8):
         seen = browser.run(RAIL, scale)
         phases = [s['phase'] for s in seen]
         assert phases == ['InitialHold', 'InitialHold', 'ReleaseWindow', 'ReleaseWindow', 'SecondHold', 'Covered', phases[6], 'idle'], phases
         assert abs(seen[1]['share'] - .5) < .02, seen[1]
-        said = '150 ms left' if scale == 1 else '1.5 s left'
-        assert seen[1]['left'] == said, seen[1]
+        assert seen[1]['left'] == '150 ms left', ('in the layout\'s own time at any speed', seen[1])
         assert abs(float(seen[1]['ring'].split()[0]) - .5) < .02, ('the ring round L1', seen[1]['ring'])
         ways = dict(seen[3]['ways'])
         assert set(ways) == {'Tap again', 'Press and hold', 'Wait'} and ways['Press and hold'].startswith('Scroll down'), ways
         assert seen[7]['wheel'] > seen[3]['wheel'], 'it said a hold scrolls down'
     fresh(browser)
-    print('PASS: the bar shows a hold, the window after it and the second press at 1x and 10x, and does what it said', flush=True)
+    print('PASS: the bar shows a hold, the window after it and the second press at full speed and at an eighth, and does what it said', flush=True)
+
+
+def speed(browser):
+    """The slider starts at an eighth, in its middle, and its right end is full speed. Time runs as it says."""
+    browser.request('POST', f'/session/{browser.session}/refresh', {})
+    browser.wait(lambda: browser.js('return document.body.classList.contains("ready")'), 'the page is back')
+    def shown():
+        return browser.js('const slider = demoPage.find("#speed"); return [slider.value / slider.max, demoPage.find("#speed-now").textContent]')
+    def passes():
+        return browser.run(CLOCKED % """
+          const place = demoPage.at('control:button_diamond/button_a');
+          demoPage.find('#reset').click(); demoPage.point('pointerdown', place); await demoPage.frames(2);
+          const before = demoPage.engine().now;
+          demoClock.advance(1600);
+          demoPage.point('pointerup', place); await demoPage.frames(2);
+          return demoPage.engine().now - before;""")
+    assert shown() == [.5, '1/8×'] and passes() == 200, (shown(), passes())
+    browser.click('#speed', x=.97)
+    assert shown() == [1, '1×'] and passes() == 1600, (shown(), passes())
+    browser.js('demoPage.find("#speed").focus()')
+    for pressed, left in (('\ue012', '1/2×'), ('\ue012', '1/4×'), ('\ue011', '1/64×')):  # Left, Left, Home
+        browser.keys(pressed)
+        browser.wait(lambda: shown()[1] == left, f'the slider goes to {left} by the keyboard')
+    assert passes() == 25, passes()
+    browser.click('#speed', x=0)
+    assert shown() == [.5, '1/8×'], shown()
+    fresh(browser)
+    print('PASS: the speed slider starts at 1/8 in its middle, ends at full speed, and time runs as it says', flush=True)
 
 
 def clock(browser):
     """Pause, step, replay and reset."""
     browser.run(CLOCKED % '''
       const page = demoPage, check = (truth, what) => { if (!truth) throw new Error(what); };
-      page.find('#reset').click(); await page.frames(2);
+      page.find('#reset').click(); page.speed(1); await page.frames(2);
       page.point('pointerdown', page.at('control:switch/left_bumper'), 2); await page.frames(2);
       page.find('#pause').click(); await page.frames(2);
       const [due] = page.engine().timers.map(t => t.due), before = page.engine().now;
@@ -103,10 +131,10 @@ def clock(browser):
 
 def slow(browser):
     """A page that draws five frames a second must still time every touch by when it happened."""
-    for scale, delay in ((1, 0), (10, 0), (1, 200)):
+    for scale, delay in ((1, 0), (8, 0), (1, 200)):
         state = browser.run('''
           const [scale, delay] = args, page = demoPage;
-          page.find('#reset').click(); page.find(`[data-scale="${scale}"]`).click(); await page.frames(2);
+          page.find('#reset').click(); page.speed(scale); await page.frames(2);
           demoClock.begin(delay);
           try {
             const go = async (wait, type, x, y) => { demoClock.advance(wait * scale); page.point(type, page.at('pad:right_trackpad', x, y)); await page.frames(2); };
@@ -119,20 +147,22 @@ def slow(browser):
         edges = [e['at'] for e in state['output']['events'] if e['detail'] == 'right_trackpad/touch' and e['kind'] in ('press', 'release')]
         assert abs(edges[1] - edges[0] - 60) <= 1 and abs(edges[2] - edges[1] - 50) <= 1, edges
     fresh(browser)
-    print('PASS: circling a pad after a tap scrolls at 1x and 10x, and touches keep their times at five frames a second', flush=True)
+    print('PASS: circling a pad after a tap scrolls at full speed and at an eighth, and touches keep their times at five frames a second', flush=True)
 
 
 def phone(browser):
     """On a phone the drawing is wider than the screen: both halves can be reached and played."""
     browser.size(390, 844)
-    for side, control, typed in (('right', A, 'f'), ('left', 'control:dpad/dpad_north', '1')):
-        browser.click(f'[data-scroll="{side}"]')
-        browser.wait(lambda: browser.js('''const [x, y] = demoPage.at(arguments[0]), stage = demoPage.find('#stage').getBoundingClientRect();
-          return x > stage.x + 10 && x < stage.right - 10 && Boolean(document.elementFromPoint(x, y)?.closest('.controller'));''', control), f'the {side} side slides in')
-        browser.click('#reset')
-        finger(browser, 'pointerdown', control, 2)
-        finger(browser, 'pointerup', control, 2)
-        browser.wait(lambda: engine(browser, 'output', 'text') == typed, f'{control} plays on a phone')
+    for controller in ('neptune', 'ibex'):
+        choose(browser, controller, 'default')
+        for side, control, typed in (('right', A, 'f'), ('left', 'control:dpad/dpad_north', '1')):
+            browser.click(f'[data-scroll="{side}"]')
+            browser.wait(lambda: browser.js('''const [x, y] = demoPage.at(arguments[0]), stage = demoPage.find('#stage').getBoundingClientRect();
+              return x > stage.x + 10 && x < stage.right - 10 && Boolean(document.elementFromPoint(x, y)?.closest('.controller'));''', control), f'the {side} side slides in')
+            browser.click('#reset')
+            finger(browser, 'pointerdown', control, 2)
+            finger(browser, 'pointerup', control, 2)
+            browser.wait(lambda: engine(browser, 'output', 'text') == typed, f'{control} plays on a phone')
     browser.size(1440, 900)
     print('PASS: both halves slide into view on a phone and play', flush=True)
 
@@ -209,6 +239,10 @@ def layers(browser):
         browser.wait(lambda: browser.js('return !document.querySelector("[data-recipe][aria-pressed=true]")'), f'{title} ends')
         state = browser.snapshot()
         assert state['error'] is None and reached.pop(title, lambda e: True)(state), (title, state['mode'], state['output'])
+        told = browser.js('return [...document.querySelectorAll("#log li")].map(li => li.firstChild.firstChild.textContent)')
+        assert 1 <= len(told) <= 4, f'{title} is told in {len(told)} rows: {told}'
+        if title == 'Both modifiers':
+            assert told == ['L1 + R1 + A', 'L1 + R1', 'L1'], told
     assert not reached, f'the page no longer shows {list(reached)}'
     print(f'PASS: {len(goals)} layers are reached by their own gestures, and every gesture on show plays out', flush=True)
 
@@ -219,9 +253,9 @@ def drag(browser, target, dx, dy):
     browser.actions([{'type': 'pointerMove', 'x': round(x), 'y': round(y), 'duration': 0}, {'type': 'pointerDown', 'button': 0},
                      {'type': 'pointerMove', 'x': round(x + dx), 'y': round(y + dy), 'duration': 200}])
     browser.run('await demoPage.frames(2)')
-    lean = browser.js('return document.querySelector(".controller").style.transform')
+    lean = browser.js('return document.querySelector(".body").style.transform')
     browser.actions([{'type': 'pointerUp', 'button': 0}])
-    browser.wait(lambda: browser.js('return document.querySelector(".controller").style.transform') == '', 'the drawing settles')
+    browser.wait(lambda: browser.js('return document.querySelector(".body").style.transform') == '', 'the drawing settles')
     return lean
 
 
@@ -309,9 +343,11 @@ def downloads(browser):
 
 
 def hardware(browser):
-    """A controller over WebHID: reports in, the layout's answer out."""
+    """A controller over WebHID: reports in, the layout's answer out. A real hand plays at full speed."""
+    assert browser.text('#speed-now') == '1/8×', 'the drawn controller starts slow'
     browser.click('#connect')
     browser.wait(lambda: browser.text('#connect') == 'Disconnect', 'the controller is connected')
+    browser.wait(lambda: browser.text('#speed-now') == '1×', 'full speed for a real hand')
     # Two reports in one task must both reach the layout.
     browser.js('fakeHid.device.frame(1); fakeHid.device.frame(0)')
     browser.wait(lambda: engine(browser, 'output', 'text') == 'f', 'a press and a release in one task')
@@ -322,8 +358,9 @@ def hardware(browser):
     browser.wait(lambda: engine(browser, 'mode') == 'Cursor Gyro', 'Select and R3 bring Cursor Gyro')
     browser.js('fakeHid.device.frame(0x100000, {31: 1000, 43: 16384})')
     browser.wait(lambda: engine(browser, 'gyro', 'motion', 'ticks') > 0, 'its gyro moves the pointer')
-    assert browser.js('return document.querySelector(".controller").style.transform') == '', 'the drawing stays level: the real one is in the hand'
+    assert browser.js('return document.querySelector(".body").style.transform') == '', 'the drawing stays level: the real one is in the hand'
     browser.click('#connect')
     browser.wait(lambda: browser.text('#connect') == 'Connect a controller', 'it is disconnected')
     browser.wait(lambda: engine(browser, 'output', 'down') == [] and held(browser) == [], 'nothing stays held')
+    browser.wait(lambda: browser.text('#speed-now') == '1/8×', 'and the drawn one is slow again')
     print('PASS: a controller over WebHID plays the layout, and leaves nothing held', flush=True)

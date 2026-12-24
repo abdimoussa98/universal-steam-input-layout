@@ -9,16 +9,17 @@ sends keys or mouse events to other applications.
 - **The controller** in the middle says on each control what it does right now: a
   tap on the control's face, a hold under it. A label wears the colour of the
   layer it comes from. A pad has two drawings, because it has two layers of its
-  own: what a touch does, and beside or below it what a press does, by where the
-  thumb is. L3 and R3 are on their sticks.
+  own: what a touch does, and below it what a press does, by where the thumb is.
+  L3 and R3 are on their sticks. What a held button shows is what it sends now.
 - **The strip above** has one button per layer, with the gesture that brings it.
   A click performs that gesture.
 - **The bar over the controller** shows a press as it runs: how long until a tap
   becomes a hold, the window for a second tap, and what each way on would do.
 - **Left**: the layers on now, top first; the timers that are running; gestures to
-  watch; and what happened.
-- **Right**: the control you point at, on every layer; the keyboard, mouse,
-  pointer and Xbox pad that the game sees. Click a key for the ways to press it.
+  watch; and what happened, one row for each press with all it brought about.
+- **Right**, or in the Steam Deck's own screen: the control you point at, on every
+  layer; the keyboard, mouse, pointer and Xbox pad that the game sees. Click a key
+  for the ways to press it.
 
 Every label and forecast is made by doing that press on a copy of the engine that
 runs your input, not by a table.
@@ -39,16 +40,18 @@ Start it with `python3 overlay/scripts/serve_web.py --open` (see
 
 - On a touch screen several fingers play at once, so chords need no latching.
 - **Tap a modifier** and watch the bar: the window for a double tap runs down
-  while you can still use it. ¼ and ⅒ slow the layout and its timers together;
-  Pause, Step and Replay go through it moment by moment.
+  while you can still use it. The page starts at an eighth of full speed, which
+  slows the layout and its timers together; the slider's right end is full speed.
+  Times are the layout's own at any speed. Pause, Step and Replay go through it
+  moment by moment.
 - **Gyro**: the pointer's box says whether tilting aims now, and offers the thumb
   on a stick that the layout waits for.
 
 ## Controller input
 
 **Connect a controller** plays the layout with a real Steam Controller 2, wired or
-wireless, or the Steam Deck's own controls, over WebHID. The drawing then shows
-what your hands do; the list beside the button gives the mouse its turn back.
+wireless, or the Steam Deck's own controls, over WebHID, at full speed. The drawing
+then shows what your hands do; the list beside the button gives the mouse its turn back.
 It needs HTTPS or localhost and a browser with WebHID. Other gamepads can be
 chosen too, but browsers don't pass on their pads, stick touches, grips or gyro.
 
@@ -69,8 +72,8 @@ the layout's own thresholds.
 It is checked against the Python simulator, natively, in WASM and on the page:
 
 - **Labels** (`tools/demo_labels.py`): the simulator taps and holds every control
-  in 42 states of each layout. The words read off the drawing in a real browser,
-  by where they stand, must say the same.
+  in 69 to 77 states of each layout, with each other button held too. The words
+  read off the drawing in a real browser, by where they stand, must say the same.
 - **Written traces** of each gesture (`tools/demo_traces.py`).
 - **Random play** (`tools/demo_fuzz.py`): seeded sessions of presses, touches and
   waits, comparing stack, held outputs and events after every step.
@@ -78,6 +81,8 @@ It is checked against the Python simulator, natively, in WASM and on the page:
 Both share the simulator's assumptions about Steam, listed in
 [Steam Behaviour Assumptions](<../resources/Steam Behaviour Assumptions.md>). Agreement proves
 the playground plays what the simulator plays, not what a real controller does.
+One case the simulator can't play: a layer that takes itself off at once, as the
+gyro ramps do just inside the right stick's edge. Here that takes a frame a turn.
 
 Sticks, pads, gliding and gyro are a **model**: the layout file doesn't say how
 Steam turns a movement into pixels, or how large a gyro step is. Directions follow
@@ -118,7 +123,7 @@ any blocked request. Its parts run in parallel browsers (`--part`, `--jobs`):
 | `truth` | Every word on the drawing, in every state of every layout. Faults planted on the page must be reported. |
 | `presses` | A click on each word in the main layers sends what the word says |
 | `look` | Controls stand where they do on the real controllers; nothing overlaps, clips, is too small or too faint, at five sizes and in a wide font too |
-| `page`, `layers` | Mouse, fingers, keys, timing, pause and replay, lookup, downloads, every layer and gesture, tilting |
+| `page`, `layers` | Mouse, fingers, keys, speed, timing, pause and replay, lookup, downloads, every layer and gesture, tilting |
 | `policy`, `hid` | What the page may not do; a controller over WebHID with made-up reports |
 
 Gestures run on a clock the suite moves, so a slow machine can't turn a tap into

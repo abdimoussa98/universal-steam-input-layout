@@ -109,7 +109,8 @@ impl Labels {
         labels.refresh(engine);
         labels
     }
-    /// Ask again for everything a hand could still do. What is held keeps the label it was pressed under.
+    /// Ask again for everything a hand could still do. What is held keeps the label it was pressed under, unless a
+    /// layer that came up since has it send something else.
     ///
     /// For a moment after a tap a layout ignores some presses. A label is what a press does now, or if that is nothing,
     /// what it does once the timers that are running have run out.
@@ -124,7 +125,11 @@ impl Labels {
         }
         let found: Vec<_> = self.buttons.keys().copied().collect();
         for control in &found {
-            if !engine.held.contains(*control) {
+            if engine.held.contains(*control) {
+                if let Some((id, title)) = engine.sending(control) {
+                    self.buttons.entry(control).or_default().sends(id, title);
+                }
+            } else {
                 let mut button = ask.button(control);
                 if let Some(later) = later.as_ref().filter(|_| button.tap.is_none()) {
                     button = later.button(control);
@@ -147,6 +152,19 @@ impl Labels {
                 }
                 self.pads.insert(source, pad);
             }
+        }
+    }
+}
+impl Button {
+    /// It is held, and this is what it keeps down.
+    fn sends(&mut self, id: String, title: &str) {
+        let says = |does: &Maybe| does.as_ref().is_some_and(|d| d.id == id);
+        if !says(&self.tap) && !says(&self.hold) {
+            *self = Self {
+                tap: Some(Does::new(id)),
+                layer: names::family(title),
+                ..Default::default()
+            };
         }
     }
 }
