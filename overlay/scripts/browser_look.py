@@ -9,6 +9,8 @@ SIZES = ((1920, 1080), (1440, 800), (1280, 760), (820, 1180), (390, 844))
 # Fonts as wide as a visitor could have: macOS and Windows have the first, bare Linux the second.
 WIDE = "Verdana,'DejaVu Sans'"
 STATES = ('Base', 'Base + mod0', 'Base + mod2', 'Base + fn', 'Base + fn start', 'Gamepad', 'Menu Keys', 'Steering')
+# Half way into Gamepad: R3 has been clicked, and Start is still held.
+HALFWAY = [[0, 'switch/button_escape', True], [400, 'right_joystick/click', True], [64, 'right_joystick/click', False]]
 # Where the middles of the controls are on the real controllers, measured from photographs (Steam Controller 2 and
 # DualSense Edge, in pixels of the photograph) and from Valve's published drawing (Steam Deck). Each is compared after
 # the best fit in place and size.
@@ -101,6 +103,10 @@ LOOK = '''
     const side = document.querySelector('.side.right');
     if (side.scrollHeight > side.clientHeight + 1) wrong.push(`the right side needs ${side.scrollHeight} px and has ${side.clientHeight}`);
     if (document.documentElement.scrollHeight > innerHeight + 1) wrong.push('the page scrolls');
+  }
+  for (const sign of svg.querySelectorAll('.glyph')) {
+    const word = sign.parentNode.querySelector('.tap'), [a, b] = [sign.getBoundingClientRect(), word.getBoundingClientRect()];
+    if (word.textContent && a.x < b.right && b.x < a.right && a.y < b.bottom && b.y < a.bottom) wrong.push(`"${word.textContent}" touches its sign`);
   }
   // On a pad: words, keys and arrows, each clear of the others and inside its edge.
   for (const pad of svg.querySelectorAll('[data-pad]')) {
@@ -206,9 +212,13 @@ def look(browser):
             browser.size(width, height)
             for controller, states in default.items():
                 choose(browser, controller, 'default')
-                for state in STATES:
-                    browser.run(STATE, states[state])
+                places = set()
+                for state, moves in [(state, states[state]) for state in STATES] + [('Half way', HALFWAY)]:
+                    browser.run(STATE, moves)
                     wrong += [f'{font} {width}×{height} {controller} {state}: {line}' for line in browser.run(LOOK)]
+                    places.add(browser.js('scrollTo(0, 0); return document.querySelector("#stage").getBoundingClientRect().y'))
                     count += 1
+                if width >= 1400 and len(places) > 1:
+                    wrong.append(f'{font} {width}×{height} {controller}: the drawing moves between {sorted(places)} px down')
     assert not wrong, f'{len(wrong)} faults:\n  ' + '\n  '.join(dict.fromkeys(wrong))
     print(f'PASS: nothing overlaps, clips, shrinks or fades out in {count} views at {len(SIZES)} sizes, in this font and a wide one', flush=True)

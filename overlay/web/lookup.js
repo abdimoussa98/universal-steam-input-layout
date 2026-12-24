@@ -1,6 +1,7 @@
 // One control on every layer, and every way to press one key. Both read the same labels the drawing uses.
 import {wayNames} from './art.js';
 import {h, put} from './dom.js';
+import {same} from './paint.js';
 
 const arrows = ['↑', '→', '↓', '←'];
 const list = ways => ways.every((does, i) => does?.cap === arrows[i]) ? 'arrow keys'
@@ -14,13 +15,13 @@ function describe(labels, id) {
   }
   if (labels.sticks[source]) {
     const {ways, whole} = labels.sticks[source];
-    return whole?.text ?? list(ways);
+    return whole?.text ?? (same(ways) ? ways[0].text : list(ways));
   }
   const pad = labels.pads[source];
   if (!pad) return '';
   if (input !== 'press') return [pad.touch?.text, pad.circle && 'circle to scroll', list(pad.swipe) && `swipe ${list(pad.swipe)}`].filter(Boolean).join(', ');
   const all = [pad.centre, ...pad.ring];
-  if (all.every(d => d && d.id === all[0]?.id)) return all[0].text;
+  if (same(all)) return all[0].text;
   return [pad.centre && `• ${pad.centre.cap}`, list(pad.ring)].filter(Boolean).join('   ');
 }
 /** Every place in one layer that sends an output, in words. */

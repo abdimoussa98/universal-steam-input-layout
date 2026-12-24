@@ -3,7 +3,6 @@ import {h, legend, mark, s, width} from './dom.js';
 import {box, chevron, circle, controllers, wayNames, ways} from './art.js';
 import {Pad} from './pad.js';
 
-export const say = does => does ? does.text : 'nothing';
 /** What on the drawing a node belongs to: a button, a stick, a pad, or the keys on a pad. `id` is its name in `parts`. */
 export function ownerOf(node) {
   const own = node.closest?.('[data-control],[data-stick],[data-pad],[data-map]');

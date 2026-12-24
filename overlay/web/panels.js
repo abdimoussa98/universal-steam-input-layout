@@ -34,7 +34,7 @@ export class Panels {
     this.rail = find('rail');
     this.headline = find('rail-title');
     this.log = find('log');
-    this.idle = 'Click a control, or right-click to keep it held. Drag a stick, or the body to tilt it. Swipe a pad for its words; its keys are for pressing it.';
+    this.idle = 'Click a control; right-click keeps it held. Drag a stick or the body. Swipe a pad, or click its keys.';
   }
   update(view) {
     rows(this.stack, view.stack, layer => layer.title,

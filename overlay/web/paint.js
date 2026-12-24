@@ -1,8 +1,10 @@
 // What the layout says, put on the drawing: the labels, what is held, how long is left, and what was just sent.
 import {animate, mark, press, put, s, width} from './dom.js';
 import {wayNames, wayOf, xy} from './art.js';
-import {say} from './controller.js';
 
+const say = does => does ? does.text : 'nothing';
+/** Whether a control does one thing wherever it is pressed or leaned, so that saying it once will do. */
+export const same = all => all.every(does => does && does.id === all[0].id);
 const list = parts => parts.filter(Boolean).join(', ');
 const each = ways => ways.map((does, i) => `${wayNames[i]} ${say(does)}`).join(', ');
 const layers = {'Modifier 0': 'mod0', 'Modifier 1': 'mod1', 'Modifier 2': 'mod2', 'Fn Layer': 'fn', 'Menu Keys': 'menu', 'mode Gyro': 'gyro',
@@ -30,17 +32,17 @@ function paintButton(part, {tap, hold, full, layer}, base) {
   mark(part.node, 'aria-label', `${part.title}: ${list([say(tap), hold && `hold for ${hold.text}`])}`);
 }
 function paintStick(part, {ways, whole, rings, layer}, base) {
-  const four = ways.some(Boolean);
-  part.labels.forEach((label, i) => label(ways[i]?.cap ?? ''));
-  part.arrows.forEach((arrow, i) => mark(arrow, 'hidden', four || !whole || i === 2));
-  part.label(four ? '' : whole?.cap ?? '');
+  const all = whole ?? (same(ways) ? ways[0] : null), four = !all && ways.some(Boolean);
+  part.labels.forEach((label, i) => label(four ? ways[i]?.cap ?? '' : ''));
+  part.arrows.forEach((arrow, i) => mark(arrow, 'hidden', !all || i === 2));
+  part.label(all?.cap ?? '');
   [part.start, part.edge].forEach((circle, i) => mark(circle, 'r', rings[i] * part.ring));
   mark(part.node, 'data-tone', tone([ways, whole], [base.ways, base.whole], layer));
-  mark(part.node, 'aria-label', `${part.title}: ${four ? each(ways) : say(whole)}`);
+  mark(part.node, 'aria-label', `${part.title}: ${four ? each(ways) : say(all)}`);
 }
 /** What touching or swiping a pad does, in plain words, and what pressing it does, on keys. */
 function paintPad(part, {touch, swipe, circle, centre, ring, inner, outer, touch_layer, press_layer}, base) {
-  const swipes = swipe.some(Boolean), all = [...ring, centre], one = all.every(does => does && does.id === centre?.id);
+  const swipes = swipe.some(Boolean), all = [...ring, centre], one = same(all);
   const words = [...swipe, touch].map(does => does?.cap ?? ''), keys = all.map(does => does && !(one && does !== centre) ? does.cap : '');
   if (circle) words[0] = 'Scroll';
   const idle = !words.some(Boolean) && !keys.some(Boolean), hint = idle ? 'nothing' : swipes && !touch ? 'swipe' : '';
