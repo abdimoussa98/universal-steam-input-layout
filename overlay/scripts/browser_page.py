@@ -220,6 +220,26 @@ def hands(browser):
     print('PASS: mouse, two fingers and keys hold, chord, lean and let go, and nothing stays held when the page is left', flush=True)
 
 
+# Looks at the words that rise from the controls, at every frame. One from a bumper or a trigger covers nothing written.
+RISING = """window.rising = {seen: 0, most: 0, wrong: new Set()};
+  const look = () => {
+    const svg = document.querySelector('.controller'), up = [...svg.querySelectorAll('.flights .sent')], said = up.map(node => node.sentBy.node.dataset.control + node.says);
+    rising.seen += up.length;
+    if (new Set(said).size < said.length) rising.wrong.add(`twice at once: ${said}`);
+    for (const node of up) {
+      rising.most = Math.max(rising.most, node.times);
+      if (!/bumper|trigger/.test(node.sentBy.node.dataset.control)) continue;
+      const a = node.getBoundingClientRect();
+      for (const text of svg.querySelectorAll('text')) {
+        const b = text.getBoundingClientRect();
+        if (!text.closest('.flights') && text.textContent && b.width && a.x < b.right && b.x < a.right && a.y < b.bottom && b.y < a.bottom) rising.wrong.add(`${node.says} covers ${text.textContent}`);
+      }
+    }
+    requestAnimationFrame(look);
+  };
+  look();"""
+
+
 def layers(browser):
     """Every layer's button, and every gesture the page can show."""
     fresh(browser)
@@ -233,6 +253,7 @@ def layers(browser):
     fresh(browser)
     reached = {'Modifier + button': lambda e: e['output']['text'] == 'g', 'Cursor Gyro': lambda e: e['mode'] == 'Cursor Gyro',
                'Steering': lambda e: e['mode'] == 'Steering', 'Gamepad': lambda e: e['mode'] == 'Gamepad', 'Circle to scroll': lambda e: e['output']['wheel'] > 2}
+    browser.js(RISING)
     for index, title in enumerate(browser.js('return [...document.querySelectorAll("[data-recipe]")].map(node => node.textContent)')):
         browser.click(f'[data-recipe="{index}"]')
         browser.wait(lambda: browser.js('return demoPage.find(arguments[0]).getAttribute("aria-pressed")', f'[data-recipe="{index}"]') == 'true', f'{title} plays')
@@ -244,6 +265,8 @@ def layers(browser):
         if title == 'Both modifiers':
             assert told == ['L1 + R1 + A', 'L1 + R1', 'L1'], told
     assert not reached, f'the page no longer shows {list(reached)}'
+    seen, most, wrong = browser.js('return [rising.seen, rising.most, [...rising.wrong]]')
+    assert seen and most > 5 and not wrong, f'{seen} words rose, repeated up to {most} times: {wrong}'
     print(f'PASS: {len(goals)} layers are reached by their own gestures, and every gesture on show plays out', flush=True)
 
 

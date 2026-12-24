@@ -102,6 +102,35 @@ fn chips_go_straight_from_one_layer_to_any_other() {
         assert_eq!(table.play.session.engine.stack, [0]);
     }
 }
+/// Somebody in a hurry: buttons are clicked while the last one's gesture still goes on. A click on a lit one takes the
+/// layer away, and a second click changes nothing about the first.
+#[test]
+fn a_chip_clicked_early_still_brings_its_layer() {
+    let mut seed = 3_u64;
+    let mut roll = |most: usize| {
+        seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+        (seed >> 33) as usize % most
+    };
+    for turn in 0..60 {
+        let mut table = Table::on(turn % 6);
+        let (mut clicks, mut on, mut last) = (vec![], true, "base");
+        for click in 0..9 {
+            last = match click % 2 {
+                0 => gestures::MODES[roll(gestures::MODES.len())],
+                _ => "base",
+            };
+            if table.play.queue.is_empty() || table.play.bound != last {
+                on = last == "base" || !table.active(last);
+            }
+            table.play.goto(last);
+            let ms = [16, 60, 150, 400][roll(4)];
+            table.wait(ms);
+            clicks.push(format!("{last} for {ms}"));
+        }
+        table.finish();
+        assert_eq!(table.active(last), on, "{clicks:?}: {}", table.place());
+    }
+}
 // Native only, as above. The browser suite clicks every word on the page.
 #[test]
 fn pressing_a_button_does_what_its_label_says() {

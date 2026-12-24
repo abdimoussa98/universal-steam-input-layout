@@ -44,6 +44,8 @@ pub struct Playground {
     hands: Hands,
     /// Moves still to come, by the layout's clock.
     queue: VecDeque<(u64, Move)>,
+    /// The layer those moves bring up, or nothing where they do something else.
+    bound: String,
     physical: Option<InputFrame>,
     bias: [i32; 3],
     /// A real controller plays, so the drawn one only shows.
@@ -72,6 +74,7 @@ impl Playground {
             selection: 0,
             hands: Hands::default(),
             queue: VecDeque::new(),
+            bound: String::new(),
             physical: None,
             bias: [0; 3],
             live: false,
@@ -111,6 +114,7 @@ impl Playground {
     fn clean(&mut self) {
         self.hands = Hands::default();
         self.queue.clear();
+        self.bound.clear();
         self.physical = None;
         self.recipe = None;
         self.moment = None;
@@ -239,9 +243,14 @@ impl Playground {
     }
     /// Bring a layer up, or take it away if it is up, by the gesture a hand would do.
     pub fn goto(&mut self, goal: &str) {
+        if self.bound == goal && !self.queue.is_empty() {
+            return; // It is on its way.
+        }
+        let lit = gestures::active(&self.session.engine, goal);
         if self.start_plan() {
-            let plan = gestures::reach(&self.session.engine, &self.hands, goal);
+            let plan = gestures::reach(&self.session.engine, &self.hands, goal, lit);
             self.schedule(plan);
+            self.bound = goal.into();
         }
     }
     /// Rest a thumb on the right stick, after a tap if the gyro needs one, or lift it again.
@@ -267,6 +276,7 @@ impl Playground {
             self.pause(false);
         }
         self.queue.clear();
+        self.bound.clear();
         self.let_go(gestures::AUTO);
         free
     }
@@ -319,7 +329,10 @@ impl Playground {
         let chip = |goal| Chip {
             goal,
             how: gestures::how(&engine.layout, engine.mode(), goal),
-            possible: gestures::reach(engine, &self.hands, goal).is_some(),
+            possible: {
+                let lit = gestures::active(engine, goal);
+                gestures::reach(engine, &self.hands, goal, lit).is_some()
+            },
         };
         goals.map(chip).collect()
     }
@@ -329,7 +342,7 @@ impl Playground {
             return None;
         }
         let engine = Engine::new(self.session.engine.layout.clone());
-        let plan = gestures::reach(&engine, &Hands::default(), goal);
+        let plan = gestures::reach(&engine, &Hands::default(), goal, false);
         let settled = plan.map(|plan| plan.settled(600));
         match goal {
             "base" => Some(Labels::of(&engine)),

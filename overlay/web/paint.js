@@ -1,5 +1,5 @@
 // What the layout says, put on the drawing: the labels, what is held, how long is left, and what was just sent.
-import {animate, mark, put, s} from './dom.js';
+import {animate, mark, put, s, width} from './dom.js';
 import {say} from './controller.js';
 
 const words = parts => parts.filter(Boolean).join(', ');
@@ -132,18 +132,43 @@ function ripple(controller, {at}) {
   const ring = s('circle', {class: 'ripple', cx: at[0], cy: at[1], r: controller.size(26)});
   play(controller, ring, [{transform: 'scale(.7)', opacity: 0.8}, {transform: 'scale(1.6)', opacity: 0}], 380);
 }
+const RISE_MS = 900;
+/** One word at a time per control. A scroll that repeats keeps its word up, and counts. */
 function rise(controller, part, {text}) {
-  // One word at a time per control: a scroll that repeats would lay the same one over itself.
-  const u = n => controller.size(n), [x, y] = part.at, flying = [...controller.flights.children].filter(node => node.sentBy === part);
-  if (flying.length > 3 || flying.some(node => node.textContent === text)) return;
-  const above = (part.half ? part.half[1] : u(24)) + u(part.map ? 30 : 16);
-  const node = s('text', {class: 'sent', x, y: y - above - flying.length * u(18), 'font-size': u(15), 'font-weight': 700}, text);
-  node.sentBy = part;
-  play(controller, node, [{transform: `translateY(${u(8)}px)`, opacity: 0}, {opacity: 1, offset: 0.15}, {opacity: 1, offset: 0.65}, {transform: `translateY(${u(-10)}px)`, opacity: 0}], 760);
+  const up = [...controller.flights.children].filter(node => node.sentBy === part), same = up.find(node => node.says === text);
+  if (same) {
+    write(controller, same, `${text} ×${same.times += 1}`);
+    same.motion.currentTime = RISE_MS * 0.15;
+    return;
+  }
+  if (up.length > 2) return;
+  const u = n => controller.size(n), node = s('g', {class: 'sent'}, [s('rect', {height: u(24), y: u(-12), rx: u(7)}), s('text', {'font-size': u(14)})]);
+  Object.assign(node, {sentBy: part, says: text, times: 1});
+  const [x, y] = part.at, step = up.length * u(28), id = part.node.dataset.control ?? '';
+  if (/_(bumper|trigger)/.test(id)) {
+    // Above one of these is the next. Between the two sides nothing is written.
+    const key = part.node.getBBox(), left = x < controller.art.axis;
+    node.beside = left ? 1 : -1;
+    node.spot = [left ? key.x + key.width + u(10) : key.x - u(10), y - step];
+  } else {
+    // A stick pressed in has the stick's own words around it.
+    const half = part.half?.[1] ?? controller.parts.get(id.split('/')[0])?.ring ?? u(24);
+    node.spot = [x, y - half - u(part.map ? 34 : 20) - step];
+  }
+  write(controller, node, text);
+  play(controller, node, [{transform: `translateY(${u(8)}px)`, opacity: 0}, {opacity: 1, offset: 0.15}, {opacity: 1, offset: 0.7}, {transform: `translateY(${u(-10)}px)`, opacity: 0}], RISE_MS);
+}
+function write(controller, node, text) {
+  const [back, word] = node.children, wide = width(text, controller.size(14), 700) + controller.size(18), [x, y] = node.spot;
+  put(word, text);
+  mark(back, 'width', wide.toFixed(1));
+  mark(back, 'x', (-wide / 2).toFixed(1));
+  for (const child of [back, word]) mark(child, 'transform', `translate(${(x + (node.beside ?? 0) * wide / 2).toFixed(1)} ${y.toFixed(1)})`);
 }
 function play(controller, node, frames, ms) {
   controller.flights.append(node);
   const motion = animate(node, frames, ms);
+  node.motion = motion;
   if (motion) motion.onfinish = () => node.remove();
   else node.remove();
 }

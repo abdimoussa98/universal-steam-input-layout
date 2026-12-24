@@ -154,7 +154,7 @@ main[data-screen] #stage { container-type:size }
 .panel { fill:#0f1116; opacity:.55 }
 .screen { fill:#0b0c10; stroke:#2c323f }
 .plain { fill:#171a21; stroke:#343b49 }
-.legend,.name,.title,.sent { text-anchor:middle; dominant-baseline:central; pointer-events:none }
+.legend,.name,.title,.sent text { text-anchor:middle; dominant-baseline:central; pointer-events:none }
 .name { fill:#8f98ab; font-weight:550 }
 .title { fill:#98a1b3; font-weight:550 }
 .control,.stick,.surface { cursor:pointer; touch-action:none; outline:none }
@@ -198,7 +198,9 @@ main[data-screen] #stage { container-type:size }
 [tabindex]:focus-visible > :is(.face,.well) { stroke:#8fc1ff; stroke-width:3.5 }
 .stick:focus-visible,.surface:focus-visible,.control:focus-visible { outline:none }
 .ripple { fill:none; stroke:#fff; stroke-width:2; transform-box:fill-box; transform-origin:center; pointer-events:none }
-.sent { fill:#fff; paint-order:stroke; stroke:#0b0c0f; stroke-width:5px; stroke-linejoin:round }
+.sent { pointer-events:none }
+.sent rect { fill:#f3f5f9 }
+.sent text { fill:#0e1014; font-weight:700 }
 #stage[data-live] { cursor:default }
 .shell,.panel { cursor:grab }
 .body[data-level] { transition:transform .28s ease-out }

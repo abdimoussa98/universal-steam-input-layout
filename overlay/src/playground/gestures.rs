@@ -23,6 +23,8 @@ pub(super) struct Plan {
     began: u64,
     pub steps: Vec<(u64, Move)>,
 }
+/// Longer than any window a layer closes behind it.
+const SETTLED_MS: u64 = 500;
 impl Plan {
     pub fn new(engine: &Engine, hands: &Hands) -> Self {
         Self {
@@ -122,10 +124,21 @@ pub(super) fn modifiers(layout: &Layout) -> [&'static str; 2] {
         ["switch/left_bumper", "switch/right_bumper"]
     }
 }
-/// The moves that bring a layer up from here, or take it away if it is up.
-pub(super) fn reach(engine: &Engine, hands: &Hands, goal: &str) -> Option<Plan> {
+/// The moves that bring a layer up from here, or take it away if it is lit. While another is still on its way out none
+/// may do: then they wait for that first.
+pub(super) fn reach(engine: &Engine, hands: &Hands, goal: &str, lit: bool) -> Option<Plan> {
+    moves(engine, hands, goal, lit).or_else(|| {
+        engine.next_deadline()?;
+        let mut later = engine.fork();
+        later.advance_to(engine.now + SETTLED_MS);
+        let mut plan = moves(&later, hands, goal, lit)?;
+        plan.steps.iter_mut().for_each(|(at, _)| *at += SETTLED_MS);
+        Some(plan)
+    })
+}
+fn moves(engine: &Engine, hands: &Hands, goal: &str, lit: bool) -> Option<Plan> {
     let sides = modifiers(&engine.layout);
-    let toggled = goal != "base" && active(engine, goal);
+    let toggled = goal != "base" && lit;
     if HOLDS.contains(&goal) && !toggled {
         return hold_plans(engine, hands, goal, sides);
     }
