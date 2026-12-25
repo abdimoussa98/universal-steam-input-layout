@@ -48,6 +48,12 @@ def policy(browser):
     print('PASS: the page runs inside its policy, which stops inline code, other sites and unused powers', flush=True)
 
 
+def faultless(browser):
+    """The page itself reported no error, whatever the checks saw."""
+    faults = browser.js('return sessionStorage.demoFaults')
+    assert not faults, f'an error on the page: {faults}'
+
+
 def each(*checks):
     def part(browser):
         for check in checks:
@@ -57,7 +63,7 @@ def each(*checks):
 
 PARTS = {
     'policy': policy,
-    'page': each(page.layouts, page.speed, page.timing, page.countdown, page.pace, page.sizing, page.clock, page.slow, page.hands, page.lookup),
+    'page': each(page.layouts, page.speed, page.timing, page.one_ring, page.countdown, page.pace, page.sizing, page.clock, page.slow, page.hands, page.lookup),
     'files': files.downloads,
     'sensitivity': browser_sensitivity.section,
     'layers': each(page.layers, page.clicking, page.touching, page.resting, page.aiming, page.tilt),
@@ -90,6 +96,7 @@ def check(name, args):
     try:
         browser.start()
         PARTS[name](browser)
+        faultless(browser)
         if args.coverage:
             browser.covered()
             browser.coverage.save(args.coverage / f'{name}.json')
@@ -100,6 +107,7 @@ def check(name, args):
         report = [f'FAIL: {name}', ''.join(traceback.format_exception(type(error), error, error.__traceback__))]
         if browser.session:
             report.append(f'The layout then: {browser.snapshot()}')
+            report.append(f'The page reported: {browser.js("return sessionStorage.demoFaults")}')
             if args.screenshot:
                 browser.screenshot(args.screenshot)
         return '\n'.join(report)

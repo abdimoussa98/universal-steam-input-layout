@@ -129,33 +129,47 @@ fn stack(engine: &Engine) -> Vec<Value> {
         })
         .collect()
 }
+/// What the layout waits for. Timers that one layer starts together are one wait: it lasts as long as the last of them, and
+/// the others are steps on its way.
 fn timers(engine: &Engine, now: f64) -> Vec<Value> {
-    let timer = |c: Countdown| {
-        let names: Vec<_> = c.controls.iter().map(|c| names::control(c)).collect();
-        json!({"controls": c.controls, "owner": names.join(" + "), "layer": c.layer, "kind": c.kind,
-            "family": names::family(&c.layer), "start": c.start, "due": c.due,
-            "progress": c.progress(now), "outcome": c.outcome})
-    };
     let hand = |c: &Countdown| c.kind != Wait::Setup || !c.controls.is_empty();
-    engine
-        .countdowns()
-        .into_iter()
-        .filter(hand)
-        .map(timer)
-        .collect()
-}
-/// Some controls only repeat what another says: a pad's touch as a switch, a stick's edge, a trigger's click.
-fn worth_showing(event: &Event) -> bool {
-    if !matches!(event.kind.as_str(), "press" | "release") {
-        return true;
+    let mut waits: Vec<Vec<Countdown>> = vec![];
+    for timer in engine.countdowns().into_iter().filter(hand) {
+        let with = |w: &&mut Vec<Countdown>| w[0].start == timer.start && w[0].layer == timer.layer;
+        match waits.iter_mut().find(with) {
+            Some(wait) => wait.push(timer),
+            None => waits.push(vec![timer]),
+        }
     }
-    let (source, input) = event.detail.split_once('/').unwrap_or(("", ""));
-    let echo = source == "switch" && input.contains("trackpad");
-    let edge = input == "edge" && !source.ends_with("_trigger");
-    !(echo || edge || (input == "click" && source.ends_with("_trigger")))
+    let told = |wait: Vec<Countdown>| {
+        let last = wait.last()?;
+        let names: Vec<_> = last.controls.iter().map(|c| names::control(c)).collect();
+        let steps: Vec<_> = wait
+            .iter()
+            .map(|c| json!({"due": c.due, "outcome": c.outcome}))
+            .collect();
+        let mark = last.midway.map(|at| last.progress(at as f64));
+        Some(
+            json!({"controls": last.controls, "owner": names.join(" + "), "layer": last.layer, "kind": last.kind,
+            "family": names::family(&last.layer), "start": last.start, "due": last.due,
+            "progress": last.progress(now), "mark": mark, "steps": steps}),
+        )
+    };
+    waits.into_iter().filter_map(told).collect()
+}
+/// Whether this is more than another control says already.
+fn worth_showing(event: &Event) -> bool {
+    let (control, moved) = (
+        &event.detail,
+        matches!(event.kind.as_str(), "press" | "release"),
+    );
+    let says_nothing = names::echo(control) || names::half(control);
+    !(moved && (says_nothing || control.ends_with("_trigger/click")))
 }
 fn shown(event: &Event) -> Value {
     let from: Vec<_> = event.from.iter().map(|c| names::control(c)).collect();
+    // On the drawing a press on the touchpad is on the touchpad, whichever half Steam says.
+    let causes: Vec<_> = event.from.iter().map(|c| names::drawn(c)).collect();
     let (text, kind) = match event.kind.as_str() {
         "press" | "release" => (
             names::moved(&event.detail, event.kind == "press"),
@@ -167,5 +181,5 @@ fn shown(event: &Event) -> Value {
         _ => (event.detail.clone(), "pointer"),
     };
     json!({"sequence": event.sequence, "at": event.at, "kind": event.kind, "id": event.detail, "text": text,
-        "what": kind, "from": from, "causes": event.from, "level": event.level})
+        "what": kind, "from": from, "causes": causes, "level": event.level})
 }

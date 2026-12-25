@@ -26,6 +26,8 @@ pub(crate) struct Countdown {
     pub kind: Wait,
     pub start: u64,
     pub due: u64,
+    /// When the layer does something else before its window closes, done by now or not: a tap types its key.
+    pub midway: Option<u64>,
     pub outcome: String,
 }
 impl Countdown {
@@ -77,18 +79,32 @@ impl Engine {
         let leaves = commands.any(
             |op| matches!(op, Operation::RemoveLayer { target, .. } if *target == binding.layer),
         );
+        let kind = match (always_on, leaves) {
+            (true, true) => Wait::Window,
+            (true, false) => Wait::Setup,
+            _ => Wait::Hold,
+        };
+        let window = act.due.filter(|_| kind == Wait::Window);
         Countdown {
             controls: self.origin(binding),
             layer: self.layout.layers[binding.layer].title.clone(),
-            kind: match (always_on, leaves) {
-                (true, true) => Wait::Window,
-                (true, false) => Wait::Setup,
-                _ => Wait::Hold,
-            },
+            kind,
+            midway: window.and_then(|due| self.midway(binding.layer, act.began, due)),
             start: act.began,
             due: act.due.unwrap_or(self.now),
             outcome: self.comes_to(&binding.entry.commands, leaves),
         }
+    }
+    /// The first thing a layer does by itself after it came at `start` and before it goes at `due`.
+    fn midway(&self, layer: usize, start: u64, due: u64) -> Option<u64> {
+        let sources = self.layout.layers[layer].sources.values();
+        let inputs = sources.filter_map(|gid| {
+            let inputs = &self.layout.groups[*gid].inputs;
+            inputs.get("always_on_action")
+        });
+        let once = inputs.flatten().filter(|e| e.repeat().is_none());
+        let at = once.map(|e| start + e.value("delay_start"));
+        at.filter(|at| *at > start + FRAME && *at < due).min()
     }
     /// The commands of a bind in a few words: what it types, else the layer it brings, else what its end means.
     fn comes_to(&self, commands: &[Operation], leaves: bool) -> String {

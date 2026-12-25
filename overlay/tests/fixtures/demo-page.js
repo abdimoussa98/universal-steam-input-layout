@@ -1,6 +1,10 @@
 // Browser-test reader of the page: what a person sees on it, and where. It knows the drawing's ids and nothing about
 // how labels are made, and it hands the layout no input except pointer events at a point on the screen.
 (() => {
+  // What went wrong on the page, for the end of a part. It outlives a reload.
+  const fault = what => { sessionStorage.demoFaults = `${sessionStorage.demoFaults ?? ''}${what?.stack ?? what}\n`; };
+  addEventListener('error', event => fault(event.error ?? event.message));
+  addEventListener('unhandledrejection', event => fault(event.reason));
   const selectors = {
     control: name => `[data-control="${name}"]`, stick: name => `[data-stick="${name}"]`, pad: name => `[data-pad="${name}"]`,
     map: name => `[data-map="${name}"]`, layer: name => `[data-goal="${name}"]`, key: name => `[data-key="${name}"]`,

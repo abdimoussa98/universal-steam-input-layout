@@ -1,5 +1,5 @@
-:root { --bg:#0b0c0f; --panel:#12141a; --line:#232732; --text:#e9ecf2; --muted:#98a1b3; --tone:#e9ecf2; --gyro:#a9bdd6; color-scheme:dark }
-/* A layer's colour. */
+:root { --bg:#0b0c0f; --panel:#12141a; --line:#232732; --text:#e9ecf2; --muted:#98a1b3; --tone:#e9ecf2; --gyro:#a9bdd6; --back:.27; color-scheme:dark }
+/* A layer's colour. `--back` is how much is left of what a stick or a pad does in the way that nobody uses now. */
 [data-tone=base],[data-held][data-brings=base] { --tone:#e9ecf2 }
 [data-tone=mod0],[data-held][data-brings=mod0] { --tone:#7fb3ff }
 [data-tone=mod1],[data-held][data-brings=mod1] { --tone:#ffb95e }
@@ -10,9 +10,6 @@
 [data-tone=steering],[data-held][data-brings=steering] { --tone:#ff9a7d }
 [data-tone=gamepad],[data-held][data-brings=gamepad] { --tone:#f58bba }
 [data-tone=menu],[data-held][data-brings=menu] { --tone:#dcd37a }
-/* The same colour stepped back, for what a stick or a pad does in the way that nobody uses now. */
-[data-tone] { --dim:#8c95ab; --dim:color-mix(in srgb,var(--tone) 40%,#8089a0) }
-[data-tone=base] { --dim:#8c95ab }
 * { box-sizing:border-box }
 [hidden] { display:none !important }
 html,body { margin:0; min-height:100%; height:100% }
@@ -40,8 +37,8 @@ button:disabled { opacity:.42; cursor:default }
   .stick:hover > .band { stroke:#232a35 }
   .chip:hover path { fill:#232a35 }
   /* A mouse that clicks is about to use the keys. */
-  #stage[data-pointer=click]:not([data-live]) .surface[data-clicks]:not([data-held]):hover .press .way { fill:var(--tone); font-weight:650 }
-  #stage[data-pointer=click]:not([data-live]) .surface[data-clicks]:not([data-held]):hover .says .way { fill:var(--dim); font-weight:500 }
+  #stage[data-pointer=click]:not([data-live]) .surface[data-clicks]:not([data-held]):hover .press .way { opacity:1; font-weight:650 }
+  #stage[data-pointer=click]:not([data-live]) .surface[data-clicks]:not([data-held]):hover .says .way { opacity:var(--back); font-weight:500 }
 }
 button[aria-pressed=true] { background:#e9ecf2; border-color:#e9ecf2; color:#0e1014 }
 button.main { background:#e9ecf2; border-color:#e9ecf2; color:#0e1014; font-weight:600 }
@@ -97,10 +94,7 @@ main { flex:1 0 auto; min-height:680px; height:0; display:grid; grid-template:mi
 #stack ul:empty { display:none }
 #stack ul li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:3px 8px; font-size:12px; color:#c6ccd8; padding:1px 0 4px }
 #stack ul span { font-variant-numeric:tabular-nums }
-progress { grid-column:1 / -1; display:block; width:100%; height:4px; appearance:none; border:0; border-radius:2px; overflow:hidden; background:#262b37; color:var(--tone) }
-progress::-webkit-progress-bar { background:#262b37 }
-progress::-webkit-progress-value { background:currentColor }
-progress::-moz-progress-bar { background:currentColor }
+#stack .track { grid-column:1 / -1; margin:0; height:4px; border-radius:2px; background:#262b37 }
 #scenes { display:grid; gap:11px }
 #scenes h3 { margin:0 0 5px; font-size:12px; font-weight:560; color:#c6ccd8; display:flex; flex-wrap:wrap; gap:0 7px }
 #scenes h3 span { color:var(--muted); font-weight:450 }
@@ -137,8 +131,9 @@ progress::-moz-progress-bar { background:currentColor }
 .rail[data-scene] .ways,.rail[data-scene][data-phase=idle] :is(.left-over,#put-down) { display:none }
 .rail:not([data-scene]) #scene { visibility:hidden }
 .track { position:relative; margin-bottom:6px; height:6px; border-radius:3px; background:#1d212b; overflow:hidden }
-.track i { position:absolute; inset:0; background:var(--tone); transform-origin:left; transform:scaleX(0) }
-.rail:is([data-phase=Held],[data-phase=Covered]) .track i { background:#3a4252 }
+.track :is(i,b) { position:absolute; inset:0; background:var(--tone); transform-origin:left; transform:scaleX(0) }
+.track b { background:#fff }
+.rail:is([data-phase=Held],[data-phase=Covered]) .track :is(i,b) { background:#3a4252 }
 .track u { position:absolute; top:0; bottom:0; width:2px; background:#fff; box-shadow:0 0 0 1.5px #0b0c0f }
 .ways { display:flex; flex-wrap:wrap; gap:4px 18px }
 .ways b { font-weight:600; margin-right:6px }
@@ -238,10 +233,10 @@ progress::-moz-progress-bar { background:currentColor }
 .tag .name { fill:#b4bdcc; font-weight:650 }
 .control,.stick,.surface { cursor:pointer; touch-action:none; outline:none }
 .control .face { fill:url(#key-shade); stroke:#3c4454; stroke-width:1.4; transition:fill 90ms }
-.control .tap,.stick .way,.surface .way,.felt { fill:var(--tone); transition:fill .14s }
+.control .tap,.stick .way,.surface .way,.felt { fill:var(--tone); transition:fill .14s,opacity .14s }
 /* A stick and a pad say at once what touching does and what pressing does. The brighter is the one in use, or the one that a
    thumb reaches first: the touch of a pad, the clicks and keys of a stick. */
-.stick[data-lead=touch] :is(.way,.tap),.stick[data-lead=click] .felt,.surface[data-lead=touch] .press .way,.surface[data-lead=click] .says .way { fill:var(--dim); font-weight:500 }
+.stick[data-lead=touch] :is(.way,.tap),.stick[data-lead=click] .felt,.surface[data-lead=touch] .press .way,.surface[data-lead=click] .says .way { opacity:var(--back); font-weight:500 }
 .stick[data-lead=touch] .tag .name { fill:#8c95ab }
 .stick[data-lead=touch] .tag rect { stroke:#3c4454 }
 .control .hold { fill:var(--tone) }
@@ -257,8 +252,11 @@ progress::-moz-progress-bar { background:currentColor }
 .control[data-held] > .tag .name { fill:#e9ecf2 }
 .control[data-held] > .tag .glyph { stroke:#e9ecf2 }
 .control[data-kept] > .face { stroke:#fff; stroke-width:3 }
-.timer { fill:none; stroke:var(--tone); stroke-width:4.5; pointer-events:none; stroke-linecap:round }
-.timer[stroke-dasharray^="0 "],.timer:not([data-tone]) { visibility:hidden }
+.timer,.until,.split { fill:none; stroke:var(--tone); stroke-width:4.5; pointer-events:none; stroke-linecap:round }
+.timer[stroke-dasharray^="0 "],.timer:not([data-tone]),:is(.until,.split)[stroke-dasharray="0 1"] { visibility:hidden }
+/* White until the key is typed. A line parts that from the time in which a second press counts. */
+.until { stroke:#fff }
+.split { stroke:#0b0c0f; stroke-width:7; stroke-linecap:butt }
 .rim { fill:none; stroke:#0b0c0f; stroke-width:9; pointer-events:none; stroke-linecap:round; visibility:hidden }
 .control[data-held][data-timed] > .rim { visibility:visible }
 /* While it is timed a held key has its layer's colour at half strength, with the full colour running round it. It lights up when the time is up. */
@@ -295,9 +293,13 @@ progress::-moz-progress-bar { background:currentColor }
 .surface > .thumb { fill-opacity:.1; stroke:#e9ecf2; stroke-width:2 }
 .surface[data-lead=click] > .thumb { display:none }
 .orbit { fill:none; stroke:var(--tone); stroke-width:2.4; stroke-dasharray:1 7; stroke-linecap:round; opacity:0; transition:opacity 90ms; pointer-events:none }
-.surface[data-open] > .orbit { opacity:.55 }
-.surface[data-circling] > .orbit { opacity:.9 }
-.surface:is([data-circling],[data-open]) .felt:not([data-way="2"]) { fill:var(--dim) }
+.surface[data-open] .orbit { opacity:.55 }
+.surface[data-open] .felt:not([data-way="2"]) { opacity:var(--back) }
+/* While a thumb goes round there is nothing on the pad but that. */
+.round text { fill:var(--tone); opacity:0; transition:opacity 90ms; pointer-events:none }
+.round .turns { fill:#e9ecf2 }
+.surface[data-circling] :is(.orbit,.round text) { opacity:1 }
+.surface[data-circling] :is(.press,.says) { opacity:0 }
 .ghost { fill:#fff; opacity:0; pointer-events:none }
 .surface { --felt:var(--tone) }
 .says { pointer-events:none }

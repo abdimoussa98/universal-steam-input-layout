@@ -20,8 +20,7 @@ pub(super) fn control(control: &str) -> String {
         "button_y" => "Y",
         "left_trackpad_touch" => "Left pad",
         "right_trackpad_touch" => "Right pad",
-        "left_click" => "Left half press",
-        "right_click" => "Right half press",
+        "left_click" | "right_click" => "Touchpad press",
         "click" if source == "joystick" => "L3",
         "click" if source == "right_joystick" => "R3",
         _ => "",
@@ -59,6 +58,25 @@ pub(super) fn control(control: &str) -> String {
         .replace('_', " ")
         .trim()
         .to_owned()
+}
+/// Some controls only repeat what another says: a pad's touch as a switch, the edge of a stick or a pad.
+pub(super) fn echo(control: &str) -> bool {
+    let (source, input) = control.split_once('/').unwrap_or((control, ""));
+    match source {
+        "switch" => input.contains("trackpad"),
+        _ => input == "edge" && !source.ends_with("_trigger"),
+    }
+}
+/// Steam has the half of the Edge's touchpad that is under a press as an input of its own. To a hand it is the press.
+pub(super) fn half(control: &str) -> bool {
+    matches!(control, "switch/left_click" | "switch/right_click")
+}
+/// The control on the drawing that this one is.
+pub(super) fn drawn(control: &str) -> &str {
+    match half(control) {
+        true => "center_trackpad/click",
+        false => control,
+    }
 }
 /// A control pressed or let go, as someone watching the hand would say it.
 pub(super) fn moved(id: &str, down: bool) -> String {

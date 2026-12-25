@@ -28,6 +28,14 @@ const nth = (items, by) => {
     return {...item, key: n ? `${id} ${n}` : id};
   });
 };
+/** A bar that fills once. Until something happens on its way it is white, as the ring is, and a line shows where. */
+function runBar(bar, progress, at) {
+  const [fill, until, line] = bar.children, parted = at > 0 && at < 1;
+  fill.style.transform = `scaleX(${progress})`;
+  until.style.transform = `scaleX(${parted ? Math.min(progress, at) : 0})`;
+  mark(line, 'hidden', !parted);
+  line.style.left = `${100 * (parted ? at : 0)}%`;
+}
 export class Panels {
   constructor(find) {
     this.stack = find('stack');
@@ -51,13 +59,13 @@ export class Panels {
   /** What a layer will do by itself, and how long until it does. */
   waits(list, timers, now, controller) {
     rows(list, nth(timers, t => `${t.owner} ${t.start} ${t.due}`), t => t.key,
-      () => h('li', {}, h('p'), h('span'), h('progress', {max: 1})),
+      () => h('li', {}, h('p'), h('span'), h('div', {class: 'track'}, h('i'), h('b'), h('u'))),
       (node, timer) => {
-        const [what, left, bar] = node.children;
+        const [what, left, bar] = node.children, [next] = timer.steps;
         paintTimer(node, controller, timer.controls.at(-1), timer.family);
-        put(what, timer.outcome);
-        put(left, `in ${seconds(timer.due - now)}`);
-        bar.value = timer.progress;
+        put(what, next.outcome);
+        put(left, `in ${seconds(next.due - now)}`);
+        runBar(bar, timer.progress, timer.mark);
       });
   }
   /** The acts that changed take the place of what was said of them before. */
@@ -90,9 +98,7 @@ export class Panels {
     paintTimer(this.rail, controller, rail?.owner);
     put(this.headline, rail?.headline ?? 'Nothing is held');
     put(note, !rail ? idle : rail.remaining_ms === null ? '' : `${seconds(rail.remaining_ms)} left`);
-    bar.firstElementChild.style.transform = `scaleX(${rail?.progress ?? 0})`;
-    mark(bar.lastElementChild, 'hidden', !(rail?.marker > 0 && rail.marker < 1));
-    bar.lastElementChild.style.left = `${100 * (rail?.marker ?? 0)}%`;
+    runBar(bar, rail?.progress ?? 0, rail?.marker);
     rows(ways, rail?.ways ?? [], way => way.how, () => h('li', {}, h('b'), h('span')), (node, {how, what}) => {
       put(node.firstChild, how);
       put(node.lastChild, what);

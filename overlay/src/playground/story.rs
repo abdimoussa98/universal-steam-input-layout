@@ -81,18 +81,13 @@ pub(super) struct Story {
 }
 /// The act a control belongs to: a stick's ways and its touch are one thumb, and pressing it in is another act.
 fn key(control: &str) -> &str {
+    let control = names::drawn(control);
     let (source, input) = control.split_once('/').unwrap_or((control, ""));
     let thumb = source.ends_with("joystick") || source.ends_with("trackpad");
     if source.ends_with("_trigger") || (thumb && input != "click") {
         return source;
     }
     control
-}
-/// Some controls only repeat what another says: a pad's touch as a switch, a stick's edge.
-fn echo(control: &str) -> bool {
-    let (source, input) = control.split_once('/').unwrap_or((control, ""));
-    let thumb = source.ends_with("joystick") || source.ends_with("trackpad");
-    (source == "switch" && input.contains("trackpad")) || (thumb && input == "edge")
 }
 
 impl Story {
@@ -113,7 +108,7 @@ impl Story {
     fn event(&mut self, event: &Event) {
         let layer = || Role::of(&event.detail);
         match event.kind.as_str() {
-            "press" if !echo(&event.detail) => self.press(event),
+            "press" if !names::echo(&event.detail) => self.press(event),
             "release" => self.release(event),
             "down" | "tap" => {
                 let text = match names::output(&event.detail) {
@@ -141,9 +136,14 @@ impl Story {
     }
     fn press(&mut self, event: &Event) {
         let key = key(&event.detail);
-        let open = self.acts.iter().rev();
-        let mut open = open.filter(|a| a.ended.is_none() && a.key == key);
-        let id = open.next().map(|a| a.id);
+        let open = |key: &str| {
+            let mut acts = self.acts.iter().rev();
+            let act = acts.find(|a| a.ended.is_none() && a.key == key);
+            act.map(|a| a.id)
+        };
+        // A key of a pad is the press that is on it. With none there it is a swipe, which is the thumb's.
+        let press = key.ends_with("trackpad").then(|| format!("{key}/click"));
+        let id = press.and_then(|press| open(&press)).or_else(|| open(key));
         let id = id.unwrap_or_else(|| self.begin(key, event));
         self.down.push((event.detail.clone(), id));
     }
@@ -200,7 +200,8 @@ impl Story {
     /// The act behind an event: the newest of those that caused it, one that still goes on before one that is over.
     fn cause(&mut self, event: &Event) -> Option<&mut Act> {
         let (from, at) = (&event.from, event.at);
-        let ours = |a: &&mut Act| from.iter().any(|c| key(c) == a.key);
+        let down = |c: &String, id| self.down.iter().any(|(d, of)| d == c && *of == id);
+        let ours = |a: &&mut Act| from.iter().any(|c| key(c) == a.key || down(c, a.id));
         let live = |a: &Act| a.ended.is_none_or(|end| end == at);
         self.acts
             .iter_mut()

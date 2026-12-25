@@ -8,6 +8,7 @@ mod labels;
 mod rail;
 mod recipes;
 mod story;
+mod waits;
 
 use crate::demo::Layout;
 use std::sync::Arc;

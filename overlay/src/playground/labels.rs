@@ -37,6 +37,8 @@ const RING: f64 = 0.86;
 /// Longer than any window or chain of delays in the layouts.
 const SETTLE: u64 = 900;
 const SWIPE: f64 = 0.7;
+/// Far enough round a pad for a few steps of its wheel: an eighth of a turn.
+const TURN: f64 = std::f64::consts::FRAC_PI_4;
 const WAYS: [[f64; 2]; 4] = [[0., -1.], [1., 0.], [0., 1.], [-1., 0.]];
 
 /// One thing a control does: the layout's own name for it, and how the page says it.
@@ -90,8 +92,8 @@ pub struct Stick {
 pub struct Pad {
     pub touch: Maybe,
     pub swipe: [Maybe; 4],
-    /// A second touch at the top or bottom scrolls in a circle.
-    pub circle: bool,
+    /// What a second touch at the top or bottom does as it goes round, clockwise and back.
+    pub circle: Option<[Maybe; 2]>,
     pub centre: Maybe,
     pub ring: [Maybe; 4],
     /// How far out the centre reaches and the ring begins, as shares of the pad's half.
@@ -198,7 +200,7 @@ impl Pad {
         }
         self.centre = self.centre.take().or(other.centre);
         self.touch = self.touch.take().or(other.touch);
-        self.circle |= other.circle;
+        self.circle = self.circle.take().or(other.circle);
         if !pressed {
             self.press_layer = other.press_layer;
             [self.inner, self.outer] = [other.inner, other.outer];
@@ -294,7 +296,8 @@ impl<'a> Ask<'a> {
                 (60, lift(source, [0.; 2])),
                 (50, thumb(source, at(0, RING), false)),
             ];
-            label.circle = engine.attempt(&again, 0).effective(source).0 == "scrollwheel";
+            let round = engine.attempt(&again, 0).effective(source).0 == "scrollwheel";
+            label.circle = round.then(|| [TURN, -TURN].map(|by| self.round(&again, source, by)));
         }
         for way in 0..4 {
             if touched == "2dscroll" {
@@ -305,6 +308,15 @@ impl<'a> Ask<'a> {
         }
         label.centre = self.press(source, [0.; 2]);
         label
+    }
+    /// What going round a pad does, after the touches that begin it. The first step only says where the thumb is.
+    fn round(&self, begun: &[(u64, Input)], source: &str, by: f64) -> Maybe {
+        let to = |angle: f64| {
+            let at = [RING * angle.sin(), -RING * angle.cos()];
+            (20, thumb(source, at, false))
+        };
+        let steps = begun.iter().cloned().chain([to(by), to(2. * by)]);
+        self.does(&steps.collect::<Vec<_>>())
     }
     fn press(&self, source: &str, position: [f64; 2]) -> Maybe {
         self.does(&[

@@ -95,8 +95,19 @@ export function fit(node, text, size, weight, room) {
   mark(node, 'lengthAdjust', squeeze < 1 && 'spacingAndGlyphs');
   mark(node, 'textLength', squeeze < 1 && (fitted * natural * squeeze).toFixed(1));
 }
-/** The line that runs down round a shape while it is timed. Under it goes a dark one, which sets it off from the shape's colour. */
-export const countdown = d => ['rim', 'timer'].map(kind => s('path', {class: kind, d, pathLength: 1}));
+/** The line that runs down round a shape while it is timed. Under it goes a dark one, which sets it off from the shape's colour.
+ *  On it goes what is left until its key is typed, where that comes before the end, and a mark where it is. */
+export const countdown = d => ['rim', 'timer', 'until', 'split'].map(kind => s('path', {class: kind, d, pathLength: 1}));
+/** How much of the line is left, and of the part of it before the mark. It runs down from its end, so the mark is met first. */
+export function countDown([rim, line, until, split], timer) {
+  const left = timer ? Math.max(0, 1 - timer.progress) : 0, at = timer?.mark ? 1 - timer.mark : 1, some = n => n.toFixed(5);
+  for (const whole of [rim, line]) mark(whole, 'stroke-dasharray', left ? `${some(left)} 1` : '0 1');
+  mark(until, 'stroke-dasharray', left > at ? `${some(left - at)} 2` : '0 1');
+  mark(split, 'stroke-dasharray', left > at ? `${SPLIT} 2` : '0 1');
+  if (left > at) [[until, at], [split, at - SPLIT / 2]].forEach(([node, from]) => mark(node, 'stroke-dashoffset', some(-from)));
+  for (const node of [line, until]) mark(node, 'data-tone', timer?.family);
+}
+const SPLIT = 0.016; // how long the mark is, of the whole way round
 /** One line of SVG text that fits itself to the room it has. Returns how to change it. */
 export function legend(parent, [x, y], room, size, name, weight = 600) {
   const node = s('text', {x, y, class: `legend ${name}`, 'font-weight': weight, 'font-size': size});
@@ -109,7 +120,7 @@ export function legend(parent, [x, y], room, size, name, weight = 600) {
     put(node, text);
     // A comma as tall as a letter is a speck.
     fit(node, text, /^[.,'`]$/.test(text) ? Math.min(tall * 1.35, Math.max(tall, room)) : tall, weight, space);
-    if (text && !same) animate(node, [{opacity: 0.1}, {opacity: 1}], 160);
+    if (text && !same) animate(node, [{opacity: 0.1}], 160);
     return true;
   }, {node, move: (nx, ny) => { mark(node, 'x', nx); mark(node, 'y', ny); }});
 }

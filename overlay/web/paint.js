@@ -1,5 +1,5 @@
 // What the layout says, put on the drawing: the labels, what is held, how long is left, and what was just sent.
-import {animate, mark, press, put, s, width} from './dom.js';
+import {animate, countDown, mark, press, put, s, width} from './dom.js';
 import {compass, wayNames, wayOf, ways as out, xy} from './art.js';
 
 const say = does => does ? does.text : 'nothing';
@@ -65,10 +65,6 @@ export function paintState(controller, view, mode) {
   for (const timer of view.timers) for (const control of timer.controls) {
     if (!due.has(control) || due.get(control).due > timer.due) due.set(control, timer);
   }
-  const run = (lines, timer) => {
-    for (const line of lines) mark(line, 'stroke-dasharray', timer ? `${Math.max(0, 1 - timer.progress).toFixed(5)} 1` : '0 1');
-    mark(lines[1], 'data-tone', timer?.family);
-  };
   for (const [id, part] of controller.parts) {
     if (!part.timer) continue;
     mark(part.node, 'data-held', held.has(id));
@@ -76,7 +72,7 @@ export function paintState(controller, view, mode) {
     press(part.node, held.has(id));
     const timer = due.get(id);
     mark(part.node, 'data-timed', Boolean(timer));
-    run(part.lines, timer);
+    countDown(part.lines, timer);
   }
   const swiping = Object.keys(controller.art.pads).some(source => view.surfaces[source]?.touching);
   for (const source of Object.keys(controller.art.sticks)) {
@@ -90,7 +86,7 @@ export function paintState(controller, view, mode) {
   for (const source of Object.keys(controller.art.pads)) {
     const part = controller.parts.get(source), timer = due.get(`${source}/touch`);
     paintThumb(part, view.surfaces[source], parked.has(source));
-    run(part.lines, timer);
+    countDown(part.lines, timer);
     // Where the second touch of a double tap counts, for as long as it does.
     const open = part.circle && timer?.kind === 'window';
     mark(part.node, 'data-open', open);

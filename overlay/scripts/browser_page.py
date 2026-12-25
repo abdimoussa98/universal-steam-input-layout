@@ -3,7 +3,7 @@ import re
 
 from browser_labels import TRUTH, WAYS, choose, name
 
-L1, SELECT, A, Y = 'control:switch/left_bumper', 'control:switch/button_menu', 'control:button_diamond/button_a', 'control:button_diamond/button_y'
+L1, SELECT, START, A, Y = 'control:switch/left_bumper', 'control:switch/button_menu', 'control:switch/button_escape', 'control:button_diamond/button_a', 'control:button_diamond/button_y'
 # Everything that waits for the layout does so on a clock this suite moves, so a slow machine can't turn a tap to a hold.
 CLOCKED = 'demoClock.begin(); try { %s } finally { demoClock.end(); }'
 
@@ -79,7 +79,7 @@ COUNTDOWN = CLOCKED % '''
     demoPage.point('pointerdown', demoPage.at(control)); await demoPage.settle(90); await faded();
     const [key, under, line] = [face, rim, timer].map(one => getComputedStyle(one)).map(({fill, stroke, visibility, strokeWidth}) => ({fill, stroke, visibility, width: parseFloat(strokeWidth)}));
     const bar = getComputedStyle(demoPage.find('#rail .track i')).backgroundColor;
-    const card = [...document.querySelectorAll('#stack progress')].map(one => getComputedStyle(one).color);
+    const card = [...document.querySelectorAll('#stack .track i')].map(one => getComputedStyle(one).backgroundColor);
     // How much of the line is behind something else, from the end it leaves by.
     timer.style.pointerEvents = 'stroke'; timer.setAttribute('stroke-dasharray', '1 1');
     const place = timer.getScreenCTM(), length = timer.getTotalLength();
@@ -163,6 +163,46 @@ def sizing(browser):
     assert browser.text('#size-now') == '60%' and drawn() == small, ('the size is kept', drawn(), small)
     pick(100)
     print('PASS: the controller is drawn from 40% to 160% of what fits, plays at any size, and keeps it for the next visit', flush=True)
+
+
+def one_ring(browser):
+    """A tap on a button that waits for two things has one line, which empties once: white until the key is typed, then in the
+    layer's colour for as long as a second press counts. The bar under the layer runs with it."""
+    count = 0
+    for variant, controls in (('default', (START, SELECT, L1, 'control:switch/right_bumper')), ('alternative', ('control:left_trigger/edge', 'control:right_trigger/edge'))):
+        choose(browser, 'ibex', variant)
+        for control in controls:
+            for scale in (1, 8, 64):
+                seen, typed = browser.run(CLOCKED % """
+                  const [control, scale] = args, node = demoPage.find(control), seen = [], line = kind => node.querySelector(`:scope > .${kind}`);
+                  const long = kind => getComputedStyle(line(kind)).visibility === 'visible' ? parseFloat(line(kind).getAttribute('stroke-dasharray')) : 0;
+                  const sent = () => demoPage.engine().output.events.filter(e => ['down', 'tap'].includes(e.kind)).length;
+                  demoPage.find('#reset').click(); demoPage.speed(scale); await demoPage.frames(2);
+                  demoPage.point('pointerdown', demoPage.at(control)); await demoPage.settle(48 * scale);
+                  demoPage.point('pointerup', demoPage.at(control)); await demoPage.frames(1);
+                  const before = sent(); let typed;
+                  for (let at = 0; at < 170; at += 5) {
+                    const bar = document.querySelector('#stack .track'), [fill, until, mark] = bar?.children ?? [], share = one => Number(/[\\d.]+/.exec(one.style.transform)[0]);
+                    if (typed === undefined && sent() > before) typed = seen.length;
+                    seen.push({left: long('timer'), white: long('until'), split: long('split') > 0, colours: ['timer', 'until'].map(kind => getComputedStyle(line(kind)).stroke),
+                      bars: document.querySelectorAll('#stack .track').length, bar: bar && [share(fill), share(until), parseFloat(mark.style.left) / 100]});
+                    await demoPage.settle(5 * scale);
+                  }
+                  await demoPage.settle(600 * scale);
+                  return [seen, typed];""", control, scale)
+                place, lefts = (variant, control, scale), [one['left'] for one in seen]
+                going = [one for one in seen if one['left']]
+                assert len(going) > 25 and lefts[0] > .95 and all(a > b for a, b in zip(lefts, lefts[1:]) if a) and not lefts[-1], (*place, 'empties once', lefts)
+                white = [bool(one['white']) for one in seen]
+                assert typed and white == [i < typed for i in range(len(seen))] and all(one['split'] == bool(one['white']) for one in seen), (*place, 'white until the key is typed', typed, white)
+                assert going[0]['colours'][1] == 'rgb(255, 255, 255)' != going[0]['colours'][0], (*place, going[0])
+                for one in going:
+                    full, until, mark = one['bar']
+                    assert one['bars'] == 1 and abs(full + one['left'] - 1) < .002 and abs(until - min(full, mark)) < .002 and abs(max(0, mark - full) - one['white']) < .002, (*place, one)
+                count += 1
+    choose(browser, 'ibex', 'default')
+    fresh(browser)
+    print(f'PASS: a tap has one line that empties once, white until its key is typed, {count} times on six buttons at three speeds, and the bar runs with it', flush=True)
 
 
 def timing(browser):
@@ -391,7 +431,7 @@ def pads(browser):
 BRIGHTER = """
   for (const motion of document.getAnimations()) motion.finish();
   const dot = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
-  const light = node => { dot.fillStyle = getComputedStyle(node).fill; dot.fillRect(0, 0, 1, 1); const [r, g, b] = dot.getImageData(0, 0, 1, 1).data; return .3 * r + .6 * g + .1 * b; };
+  const light = node => { const {fill, opacity} = getComputedStyle(node); dot.fillStyle = fill; dot.fillRect(0, 0, 1, 1); const [r, g, b] = dot.getImageData(0, 0, 1, 1).data; return opacity * (.3 * r + .6 * g + .1 * b); };
   return Object.fromEntries([...document.querySelectorAll('.stick,.surface')].map(node => {
     const words = [...node.querySelectorAll('.felt,.way,.tap')].filter(word => word.textContent && word.checkVisibility() && !word.closest('[data-swiped]'));
     const [touch, click] = [true, false].map(felt => words.filter(word => word.matches('.felt') === felt).map(light));
@@ -403,6 +443,15 @@ def brighter(browser, want, why):
     browser.wait(lambda: browser.js(BRIGHTER) == want, f'{why}: {browser.js(BRIGHTER)}, not {want}')
 
 
+def faded(browser):
+    """How strong the words of the set nobody uses now are, on the sticks and the pads: far back, and still there."""
+    seen = browser.js("""for (const motion of document.getAnimations()) motion.finish();
+      return [...document.querySelectorAll('.stick[data-lead],.surface[data-lead]')].flatMap(node => {
+        const back = node.matches('.stick') === (node.dataset.lead === 'touch') ? '.way,.tap' : '.felt', words = [...node.querySelectorAll(node.matches('.stick') ? back : node.dataset.lead === 'touch' ? '.press .way' : '.says .way')];
+        return words.filter(word => word.textContent && word.checkVisibility()).map(word => Number(getComputedStyle(word).opacity)); });""")
+    assert len(seen) > 6 and all(.2 < one < .34 for one in seen), seen
+
+
 def brightness(browser):
     """What touching and what clicking does is there at once, and the brighter is what a thumb does, or what it reaches first:
     the touch of a pad and the clicks of a stick. A click anywhere on a pad presses the key that is there."""
@@ -412,6 +461,7 @@ def brightness(browser):
     rest = {'joystick': 'click', 'right_joystick': 'click', 'left_trackpad': 'touch', 'right_trackpad': 'touch'}
     left = 'pad:left_trackpad'
     brighter(browser, rest, 'with nothing on it')
+    faded(browser)
     x, y = browser.at(left, .7, 0)
     browser.cdp('Input.dispatchMouseEvent', {'type': 'mouseMoved', 'x': x, 'y': y})
     brighter(browser, {**rest, 'left_trackpad': 'click'}, 'a mouse that clicks is over a pad')
@@ -427,6 +477,7 @@ def brightness(browser):
     browser.run('demoPage.point("pointerup", demoPage.at(...args)); await demoPage.frames(2)', 'stick:joystick', .8, 0)
     mode(browser, 'touch')
     brighter(browser, dict.fromkeys(rest, 'touch'), 'to touch')
+    faded(browser)
     for goal, does in (('mod0', 'click'), ('gamepad', 'click')):  # There a stick does nothing to touch, and in Gamepad no pad does.
         fresh(browser)
         browser.click(f'layer:{goal}')
@@ -463,8 +514,9 @@ def double_tap(browser):
             for y in (.84, -.84, .95, -.72, 0):
                 seen = browser.run(CLOCKED % """
                   const [scale, pointerType, far] = args, name = 'pad:right_trackpad', pad = demoPage.find(name);
-                  const shown = () => (document.getAnimations().forEach(motion => motion.finish()), {open: pad.hasAttribute('data-open'), lead: pad.dataset.lead, bright: [...pad.querySelectorAll('.says > .way')].filter(word => word.textContent && getComputedStyle(word).fill === getComputedStyle(document.body).color).map(word => word.textContent), timed: getComputedStyle(pad.querySelector(':scope > .timer')).visibility === 'visible',
-                    track: pad.hasAttribute('data-circling') && getComputedStyle(pad.querySelector('.orbit')).opacity > .8, wheel: demoPage.engine().output.wheel, stack: demoPage.engine().stack.length});
+                  const shown = () => (document.getAnimations().forEach(motion => motion.finish()), {open: pad.hasAttribute('data-open'), lead: pad.dataset.lead, bright: [...pad.querySelectorAll('.says > .way')].filter(word => word.textContent && getComputedStyle(word).fill === getComputedStyle(document.body).color && getComputedStyle(word).opacity === "1").map(word => word.textContent), timed: getComputedStyle(pad.querySelector(':scope > .timer')).visibility === 'visible',
+                    track: pad.hasAttribute('data-circling') && getComputedStyle(pad.querySelector('.orbit')).opacity > .8,
+                    under: ['.press', '.says'].map(part => Number(getComputedStyle(pad.querySelector(part)).opacity)), says: [...pad.querySelectorAll('.round text')].filter(word => getComputedStyle(word).opacity === '1').map(word => word.textContent), wheel: demoPage.engine().output.wheel, stack: demoPage.engine().stack.length});
                   const go = async (type, x, y, wait) => { demoPage.point(type, demoPage.at(name, x, y), 0, {pointerType, ...(type === 'pointerdown' ? {} : {target: pad})}); await demoPage.settle(wait * scale); };
                   demoPage.find('#reset').click(); demoPage.speed(scale); await demoPage.settle(50 * scale);
                   await go('pointerdown', -.3, far || -.7, 60); await go('pointerup', -.3, far || -.7, 60);
@@ -478,6 +530,8 @@ def double_tap(browser):
                   return [between, after, turned, shown()];""", scale, pointer, y)
                 between, after, turned, end = seen
                 assert between['open'] and between['timed'] and not between['track'] and (between['lead'], between['bright']) == ('touch', ['double tap: Scroll']), (controller, scale, y, 'after one tap', between)
+                clean = (turned['under'], turned['says']) == ([0, 0], ['Scroll', 'turn ↓ · back ↑'])
+                assert clean == bool(y) and (between['under'], between['says'], end['under'], end['says']) == ([1, 1], [], [1, 1], []), (controller, scale, y, 'nothing under a circle', seen)
                 assert after['track'] == bool(y) and not (y and after['open']), (controller, scale, y, 'at the second', after)
                 assert (turned['wheel'] > 5) == bool(y) and end['stack'] == 1 and not end['track'], (controller, scale, y, turned, end)
                 count += 1

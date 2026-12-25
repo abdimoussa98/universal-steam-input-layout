@@ -76,7 +76,11 @@ fn said(labels: &Labels) -> [BTreeMap<String, Said>; 3] {
                 label.ring[index].as_ref(),
             );
         }
-        if label.circle {
+        if let Some(circle) = &label.circle {
+            let ways = circle
+                .each_ref()
+                .map(|w| w.as_ref().map_or("nothing", |w| &w.cap));
+            assert_eq!(ways, ["Scroll ↓", "Scroll ↑"], "{source}, on and back");
             said.insert("circle".into(), "scroll".into());
         }
         (source.to_string(), said)
