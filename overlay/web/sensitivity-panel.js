@@ -1,6 +1,6 @@
-// The sensitivity section under the playground: the numbers to choose, what they come to, and where Steam has them.
-import {glide, h, mark, put, remember, remembered} from './dom.js';
-import {GAMES, LIMITS, Sensitivity, dotsFor, mixed, sensFor} from './sensitivity.js';
+// The page Sensitivity: the numbers to choose, what they come to, and where Steam has them.
+import {h, mark, put, remember, remembered} from './dom.js';
+import {LIMITS, Sensitivity, mixed} from './sensitivity.js';
 import {Dial, ZoneLine} from './sensitivity-pictures.js';
 
 /** RWS from one end of its slider to the other. Each step is as large a change as the next, so that the usual ones have the most room. */
@@ -11,22 +11,23 @@ const slide = {
 };
 const plain = hundredths => String(Number((hundredths / 100).toFixed(2)));
 const both = (rws, mixer) => mixed(mixer).map(share => (rws * share / 100).toFixed(2));
+/** Steam's 3DOF to 2D Conversion Styles, by their numbers in the layout. */
+const STYLES = [['Yaw', 'only turning aims sideways'], ['Roll', 'only leaning aims sideways'], ['Yaw + Roll', 'turning and leaning both aim sideways, and add up'],
+  ['Local Space', 'all of it goes by the controller, however it is held'], ['Player Space', 'turning and leaning both aim sideways, measured from gravity'], ['World Space', 'all of it is measured from gravity'],
+  ['Laser Pointer', 'the controller points at the screen']];
 const times = n => `${Number(n.toFixed(2))}×`;
 
 export class SensitivityPanel {
   constructor(find, download) {
     this.find = name => find(`sens-${name}`);
-    this.node = find('sensitivity');
     this.chosen = JSON.parse(remembered('sensitivity') ?? '{}');
     this.dials = [new Dial(this.find('across'), false), new Dial(this.find('up'), true)];
     this.line = new ZoneLine(find);
-    this.find('game').append(...Object.entries(GAMES).map(([id, [name]]) => h('option', {value: id}, name)), h('option', {value: 'other'}, 'Another game'));
-    this.find('reset').addEventListener('click', () => { this.chosen = {}; this.load(this.sens.own); });
+    this.find('reset').addEventListener('click', () => { this.chosen = {}; this.begin(this.sens.own); });
     this.find('download').addEventListener('click', download);
     this.find('suggest').addEventListener('click', () => this.change('zone', this.sens.suggested));
     this.find('keep').addEventListener('change', event => this.change('keep', event.target.checked));
-    this.find('game').addEventListener('change', event => this.change('game', event.target.value));
-    this.number('sens', value => value > 0 && this.change('dots', dotsFor(this.sens.game, value)));
+    this.number('sens', value => value > 0 && this.change('sens', value));
     this.number('dots', value => this.change('dots', value));
     for (const kind of ['rws', 'zone']) {
       this.number(kind, value => this.change(kind, value * 100));
@@ -40,28 +41,36 @@ export class SensitivityPanel {
     field.addEventListener('input', () => { if (field.value !== '') use(Number(field.value)); });
     field.addEventListener('change', () => this.show(true));
   }
-  load(own) {
-    this.sens = new Sensitivity(own, this.chosen);
+  /** `styles` has a name, a variant and the conversion style of each layout. */
+  load(own, styles) {
     for (const kind of ['rws', 'zone']) this.find(`${kind}-slide`).style.setProperty('--own', slide[kind].from(own[kind]).toFixed(4));
+    this.styles(styles);
+    this.begin(own);
+  }
+  begin(own) {
+    this.sens = new Sensitivity(own, this.chosen);
     this.show(true);
+  }
+  /** Which controllers turn by which style, and which variant where a controller's two differ. */
+  styles(all) {
+    const by = new Map();
+    for (const [name, variant, style] of all) {
+      const both = all.every(other => other[0] !== name || other[2] === style);
+      by.set(style, (by.get(style) ?? new Set()).add(both ? name : `${name} (${variant})`));
+    }
+    this.find('styles').replaceChildren(...[...by].map(([style, names]) => h('li', {}, h('b', {}, STYLES[style][0]), ` on ${[...names].join(' and ')}: ${STYLES[style][1]}.`)));
   }
   change(kind, value) {
     this.sens.set(kind, value);
     this.show();
   }
   get values() { return this.sens.values; }
-  look() {
-    this.node.focus({preventScroll: true});
-    this.node.scrollIntoView({block: 'start', behavior: glide()});
-  }
   /** `all` puts even the field that is being typed in as it is kept. */
   show(all = false) {
     const {sens, find} = this, {own, stick} = sens;
     const field = (name, value) => { const node = find(name); if (all || node !== document.activeElement) node.value = value; };
     remember('sensitivity', JSON.stringify(sens.chosen));
-    find('game').value = sens.game;
-    mark(find('sens').parentNode, 'hidden', !GAMES[sens.game]);
-    if (GAMES[sens.game]) field('sens', sensFor(sens.game, sens.dots));
+    field('sens', sens.sens);
     field('dots', sens.dots);
     for (const kind of ['rws', 'zone']) {
       field(kind, kind === 'rws' ? (sens.rws / 100).toFixed(2) : plain(sens.zone));
@@ -77,20 +86,26 @@ export class SensitivityPanel {
     both(sens.rws, own.mixer).forEach((rws, i) => this.dials[i].update(rws * 100));
     this.line.update(sens);
   }
-  notes({own, rws, dots, zone, suggested, capped}) {
+  notes({own, rws, dots, zone, suggested, capped, stick}) {
     const {find} = this, [across, up] = both(rws, own.mixer), pointer = rws * dots / own.rws / own.dots;
-    put(find('dots-note'), dots === LIMITS.dots[1] ? 'Steam stops at 32,000 dots, so a lower sens can’t be matched.' : 'The two are one number: how many mouse counts, or dots, the game takes for a full turn.');
+    put(find('dots-note'), dots === LIMITS.dots[1] ? 'Steam stops at 32,000 dots, so a lower sens can’t be matched.' : 'The two are one number. Dots are the mouse counts that a full turn takes.');
     put(find('rws-note'), `${across} sideways, ${up} up and down.`);
     mark(find('suggest'), 'hidden', suggested === zone);
     put(find('suggest'), `Use ${plain(suggested)} °/s, which goes with RWS ${plain(rws)}`);
     mark(find('capped'), 'hidden', !capped);
+    // Up and down is a share of the number above it, and in the layout it comes to the same in all three.
+    const vertical = stick.map((value, i) => Math.round(value * own.vertical[i] / 100));
+    vertical.forEach((value, i) => put(find(`vertical-${i}`), `Vertical ${own.vertical[i]}%: ${value}`));
+    put(find('stick-note'), vertical.every(value => Math.abs(value - vertical[0]) <= 1) ? 'A ramp-up turns faster sideways only. Up and down stays the same.' : 'Each vertical is Steam’s Vertical Scale, a share of the number above it.');
     put(find('zone-key'), `Aiming, full from ${plain(zone)} °/s`);
     put(find('cursor-key'), `Cursor Gyro, always ${plain(own.cursor)} °/s`);
     put(find('cursor-note'), `The pointer in Cursor Gyro goes by the same RWS and dots${Math.abs(pointer - 1) < 0.005 ? '' : `, so with these it is ${times(pointer)} as fast`}. Its zone and its small steps never change.`);
   }
   /** Where Steam has each of them, with what is chosen now. */
-  steps({own, rws, dots, stick}) {
-    const {find} = this, told = {built: both(own.rws, own.mixer)[0], 'built-up': both(own.rws, own.mixer)[1], 'at-dots': dots, 'at-rws': (rws / 100).toFixed(2), 'at-mixer': `${(own.mixer - 400) / 4}%`.replace('-', '−')};
+  steps({own, built, rws, dots, stick}) {
+    const {find} = this, told = {'built-sens': built, built: both(own.rws, own.mixer)[0], 'built-up': both(own.rws, own.mixer)[1], 'at-dots': dots, 'at-rws': (rws / 100).toFixed(2), 'at-mixer': `${(own.mixer - 400) / 4}%`.replace('-', '−')};
+    const [across, up] = mixed(own.mixer);
+    told['at-share'] = `${Math.round(up / across * 100)}%`;
     for (const [name, text] of Object.entries(told)) put(find(name), String(text));
     stick.forEach((value, i) => put(find(`at-stick-${i}`), i ? `${value}, ${times(value / stick[0])} Base` : String(value)));
     put(find('at-vertical'), own.vertical.slice(1).join(' and '));

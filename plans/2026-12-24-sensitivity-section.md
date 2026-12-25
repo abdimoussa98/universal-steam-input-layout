@@ -3,8 +3,23 @@
 **Status, 2026-12-24:** built, on the author's go ("go ahead and start implementing
 this"): Ibex 1.6, Neptune 90.82 and DSE 1.7
 ([record](../findings/2026-12-24-gyro-rws-and-dots/README.md)), the demo's vertical, and
-the page's section with its downloads. **Left:** the checks on a device and Aimlabs
+the page's section with its downloads. **Left:** the checks on a device
 ([Checks](#checks)).
+
+**Changed by the author the same day, after using it.** Where this differs from the
+rest of the plan, this counts:
+
+- **Sensitivity is a page of its own**, not a section under the playground. Two tabs lead
+  to the two pages, and each has an address (`#sensitivity`).
+- **One game, Aimlabs**, and no list of games. The layout stays as it is: its 2479 dots
+  are Aimlabs at **2.90**. Three converters give 0.05° a count for Aimlabs' own game
+  profile ([1](https://sensitivitymatch.com/methodology/),
+  [2](https://findmymouse.com/convert/valorant/aim-lab),
+  [3](https://sensconverters.com/aimlabs-sens-converter/)), and 360 ÷ (0.05 × 2479) is 2.904.
+- **Called out, not to be set:** the vertical share of Base and both ramp-ups (100%, 75%
+  and 60%, so 150 up and down in all three), and the gyro's 3D-to-2D conversion. The page
+  reads both from the layouts. The conversion goes by controller, the same in both variants:
+  Player Space on the Steam Controller and the Edge, Yaw + Roll on the Deck.
 
 Built a little differently from what is written below:
 
@@ -39,7 +54,7 @@ Two terms:
 | **Is vertical double, or half?** | **Half, as you want it. The layout is right and our demo is wrong** (below) |
 | The precision zone's curve | The gyro's strength climbs evenly from zero and is full at 3 °/s, as our demo has it |
 | Overwatch, Valorant, CS2 and Apex | 2479 dots is 22, 2.07, 6.6 and 6.6. Several converter sites agree on the numbers behind these |
-| Aimlabs | Not settled. The 2.90 was from memory; no source had it, and one suggests another number |
+| Aimlabs | 2479 dots is 2.90, as the author remembered it. Settled later the same day (above) |
 
 **The vertical.** Steam's slider is called **Vertical/Horizontal Output Mixer**. It runs
 from −100% to 100%, and 0% is equal. The file stores that as 0 to 800, so our 200 is
@@ -163,8 +178,8 @@ Each step is pushed by itself:
 - **On any device:** Base's mixer says −50% in Steam. If it doesn't, the plan's
   "vertical is half" is wrong, and the ratio joins the release.
 - **After the release:** aiming feels exactly as before.
-- **Aimlabs:** bind **Turn Camera 360°**, set a known Aimlabs sens, and adjust the dots
-  until one press turns exactly once. That gives its number for every sens.
+- **Aimlabs at 2.90, with its game profile on Aimlabs:** bind **Turn Camera 360°**. One
+  press should turn exactly once.
 - **Not known:** Steam's text says movement lost in the zone "will be recovered when
   moving the controller at high speeds". I didn't find how much, so the line leaves it out.
 

@@ -1,7 +1,8 @@
-"""The sensitivity section: its numbers go together, its pictures follow them, and it says where Steam has them."""
+"""The page Sensitivity: its numbers go together, its pictures follow them, and it says where Steam has them."""
 from browser_labels import choose
 from browser_look import SIDEWAYS, WIDE, wear
 from browser_phone import UPRIGHT
+from browser_players import BUTTON, EDGE, does, plug, pull, up
 
 FIELDS = ('sens', 'dots', 'rws', 'zone', 'stick-0', 'stick-1', 'stick-2')
 
@@ -31,28 +32,31 @@ def own(browser):
 
 
 def together(browser):
-    """A game's sens and the dots are one number, the stick goes with the gyro, and Reset brings the layout's own back."""
+    """Aimlabs' sens and the dots are one number, the stick goes with the gyro, and Reset brings the layout's own back."""
     aim = own(browser)
     opened = [aim['dots'], aim['rws'] / 100, aim['zone'] / 100, *aim['stick']]
     assert numbers(browser, *FIELDS[1:]) == opened, ('it opens with what the layout has', opened)
     assert browser.js('return document.querySelector("#sens-reset").disabled'), 'nothing to reset'
-    give(browser, 'game', 'cs2', 'change')
-    assert numbers(browser, *FIELDS[1:]) == opened, 'another game is the same until its sens is another'
-    give(browser, 'sens', 3)
-    turn = 5455 / aim['dots']
-    assert numbers(browser, 'dots', 'stick-0', 'stick-1', 'stick-2') == [5455, *(round(v * turn) for v in aim['stick'])], numbers(browser)
+    said = f"{7200 / aim['dots']:.2f}"
+    assert browser.js('return document.querySelector("#sens-sens").value') == said == words(browser, 'built-sens'), said
+    vertical = lambda: [words(browser, f'vertical-{i}') for i in range(3)]
+    shares = [f'Vertical {share}%: {round(value * share / 100)}' for value, share in zip(aim['stick'], aim['vertical'])]
+    assert vertical() == shares and 'sideways only' in words(browser, 'stick-note'), vertical()
+    give(browser, 'sens', 1.25)
+    turn = 5760 / aim['dots']
+    assert numbers(browser, 'dots', 'stick-0', 'stick-1', 'stick-2') == [5760, *(round(v * turn) for v in aim['stick'])], numbers(browser)
+    assert vertical()[1] == f"Vertical {aim['vertical'][1]}%: {round(round(aim['stick'][1] * turn) * aim['vertical'][1] / 100)}", vertical()
     give(browser, 'sens', '')
     give(browser, 'sens', 0)
-    assert numbers(browser, 'dots') == [5455], 'a field that is empty, or none at all, changes nothing'
+    assert numbers(browser, 'dots') == [5760], 'a field that is empty, or none at all, changes nothing'
     leave(browser)
-    assert numbers(browser, 'sens') == [3], 'and says again what counts'
-    assert words(browser, 'at-dots') == '5455' and words(browser, 'at-stick-1').endswith('1.33× Base'), 'the steps for Steam have the same numbers'
+    assert numbers(browser, 'sens') == [1.25], 'and says again what counts'
+    assert words(browser, 'at-dots') == '5760' and words(browser, 'at-stick-1').endswith('1.33× Base'), 'the steps for Steam have the same numbers'
     assert f'{turn * 1:.2f}'.rstrip('0') + '×' in words(browser, 'cursor-note'), words(browser, 'cursor-note')
     give(browser, 'dots', 32000)
     assert 'Steam stops at 32,000' in words(browser, 'dots-note')
-    give(browser, 'game', 'other', 'change')
-    assert browser.js('return document.querySelector("#sens-sens").parentNode.hidden'), 'a game it does not know has only dots'
-    give(browser, 'dots', aim['dots'])
+    give(browser, 'sens', float(said))
+    assert numbers(browser, *FIELDS[1:]) == opened, 'the sens it was built with is the layout’s own dots'
     give(browser, 'rws', aim['rws'] / 200)
     assert numbers(browser, 'stick-0') == [round(aim['stick'][0] / 2)], 'half the RWS, half the stick'
     give(browser, 'keep', None)
@@ -64,6 +68,7 @@ def together(browser):
     leave(browser)
     give(browser, 'keep', None)
     assert numbers(browser, 'stick-0') == [60], 'and what was typed stays when the stick goes with the RWS again'
+    assert 'sideways only' not in words(browser, 'stick-note')
     browser.click('#sens-reset')
     assert numbers(browser, *FIELDS[1:]) == opened and browser.js('return document.querySelector("#sens-keep").checked'), 'all of it is the layout’s own again'
 
@@ -114,23 +119,97 @@ def picture(browser):
     browser.click('#sens-reset')
 
 
+def styles(browser):
+    """How a turn becomes a movement in two dimensions, for every controller, by the name that Steam has for it."""
+    lines = browser.js('return [...document.querySelectorAll("#sens-styles li")].map(node => node.textContent)')
+    assert len(lines) == 2 and lines[0].startswith('Player Space on Steam Controller and DualSense Edge: ') and lines[1].startswith('Yaw + Roll on Steam Deck: '), lines
+    told = browser.run("""const {SensitivityPanel} = await import(document.querySelector('script[type=module]').src.replace('start.js', 'sensitivity-panel.js'));
+      const list = document.createElement('ul');
+      SensitivityPanel.prototype.styles.call({find: () => list}, [['Deck', 'default', 2], ['Deck', 'alternative', 0], ['Edge', 'default', 2], ['Edge', 'alternative', 2]]);
+      return [...list.children].map(node => node.textContent.split(':')[0])""")
+    assert told == ['Yaw + Roll on Deck (default) and Edge', 'Yaw on Deck (alternative)'], told
+
+
+def shown(browser):
+    """Which page is open: the playground, Sensitivity, or by mistake both or neither."""
+    return browser.js('return [".play", "#sensitivity"].filter(name => document.querySelector(name).checkVisibility()).concat(document.title)')
+
+
+PLAYGROUND, SENSITIVITY = ['.play', 'Layout playground'], ['#sensitivity', 'Sensitivity']
+
+
+def pages(browser):
+    """Each of the two is a page of its own, with an address. The playground lets go and is quiet meanwhile, and is right again after."""
+    assert shown(browser) == SENSITIVITY
+    browser.click('#sensitivity .pages a')
+    browser.wait(lambda: shown(browser) == PLAYGROUND, 'the tab goes to the playground')
+    held = lambda: browser.js('return document.querySelectorAll("#stage [data-held]").length')
+    x, y = browser.at('control:button_diamond/button_a')
+    browser.mouse('Moved', x, y)
+    browser.mouse('Pressed', x, y)
+    browser.wait(held, 'a button is held')
+    browser.js('location.hash = "sensitivity"')
+    browser.wait(lambda: shown(browser) == SENSITIVITY, 'the address goes to Sensitivity')
+    assert browser.js('return scrollY === 0 && document.activeElement.id === "sensitivity"')
+    browser.mouse('Released', x, y)
+    browser.size(820, 1100)
+    browser.request('POST', f'/session/{browser.session}/back', {})
+    browser.wait(lambda: shown(browser) == PLAYGROUND, 'Back goes back')
+    browser.wait(lambda: not held(), 'and nothing is held any more')
+    assert browser.js('const {width, height} = document.querySelector(".controller").getBoundingClientRect(); return width > 300 && height > 150'), 'the controller fits the window that changed meanwhile'
+    browser.size(1440, 900)
+    browser.click('.play .pages [href="#sensitivity"]')
+    browser.wait(lambda: shown(browser) == SENSITIVITY, 'and so does the tab there')
+    # A controller that is used meanwhile brings its own screen, which is there on the way back.
+    plug(browser, EDGE)
+    does(browser, BUTTON)
+    assert shown(browser) == SENSITIVITY, 'it takes nobody away from here'
+    browser.click('#sensitivity .pages a')
+    up(browser, 'dse default', 'the controller that was used')
+    browser.wait(held, 'and what it holds')
+    assert browser.js('return document.querySelector(".controller").getBoundingClientRect().width') > 300, 'drawn at its size'
+    does(browser)
+    pull(browser)
+    choose(browser, 'ibex', 'default')
+    browser.js('location.hash = "sensitivity"')
+    browser.wait(lambda: shown(browser) == SENSITIVITY, 'and on')
+
+
+def paired(browser):
+    """A pairing link starts the page anew, and going to Sensitivity and back keeps the pairing."""
+    ready = 'return window.stays === undefined && document.body.classList.contains("ready")'
+    link = f'#companion={"a" * 64}&port=9'
+    browser.covered()
+    browser.js('window.stays = true; location.hash = arguments[0]', link)
+    browser.wait(lambda: browser.js(ready), 'a pairing link is a new start')
+    browser.js('window.stays = true; location.hash = "sensitivity"')
+    browser.wait(lambda: shown(browser) == SENSITIVITY, 'Sensitivity opens beside a pairing')
+    browser.click('#sensitivity .pages a')
+    browser.wait(lambda: shown(browser) == PLAYGROUND, 'and closes')
+    assert browser.js('return window.stays && location.hash') == link, 'with the same pairing, and without a new start'
+    browser.covered()
+    browser.js('location.hash = ""')
+    browser.wait(lambda: browser.js(ready), 'without the link it starts anew, unpaired')
+    browser.js('location.hash = "sensitivity"')
+    browser.wait(lambda: shown(browser) == SENSITIVITY, 'and on')
+
+
 def kept(browser):
-    """What was chosen is there on the next visit and on every controller, and the header's button goes to it."""
+    """What was chosen is there on the next visit, which opens on the same page, and on every controller."""
     give(browser, 'rws', 3.5)
     browser.reload()
-    assert numbers(browser, 'rws') == [3.5]
+    assert shown(browser) == SENSITIVITY and numbers(browser, 'rws') == [3.5]
+    browser.click('#sensitivity .pages a')
     choose(browser, 'neptune', 'alternative')
     assert numbers(browser, 'rws') == [3.5]
-    browser.js('scrollTo(0, 0)')
-    browser.click('#aim')
-    browser.wait(lambda: browser.js('return Math.abs(document.querySelector("#sensitivity").getBoundingClientRect().y) < 40 && document.activeElement.id === "sensitivity"'), 'the section comes into view')
-    browser.run('let y; do { y = scrollY; await demoPage.frames(6); } while (scrollY !== y)')   # It glides there.
-    browser.click('#sens-reset')
     choose(browser, 'ibex', 'default')
+    browser.js('location.hash = "sensitivity"')
+    browser.wait(lambda: shown(browser) == SENSITIVITY, 'back on the page')
+    browser.click('#sens-reset')
 
 
 def fits(browser):
-    """Nothing in it is cut off, runs over or lies on something else, in any window, and it starts where the playground ends."""
+    """Nothing in it is cut off, runs over or lies on something else, in any window."""
     windows = [(1920, 1080), (1440, 900), (1440, 620), (1280, 720), (1100, 900), (760, 900), (320, 460)]
     phones = [UPRIGHT, *SIDEWAYS, (820, 1100), (320, 460)]
     for font, touch, sizes in ((None, False, windows), (None, True, phones), (WIDE, True, phones), (None, False, windows)):
@@ -141,8 +220,7 @@ def fits(browser):
             wrong = browser.run("""const section = document.querySelector('#sensitivity'), wrong = [], box = node => node.getBoundingClientRect();
               await demoPage.frames(3);
               if (document.documentElement.scrollWidth > innerWidth || innerWidth > args[0]) wrong.push(`the page is ${innerWidth} wide`);
-              const main = document.querySelector('main'), above = box(main).top + main.scrollHeight;
-              if (box(section).top < above - 1) wrong.push(`it starts ${above - box(section).top} px too high`);
+              if (box(section).x || box(section).y || box(section).right < document.documentElement.clientWidth) wrong.push('it does not have the window to itself');
               for (const node of section.querySelectorAll('*')) {
                 const {width, x, right} = box(node);
                 if (!width) continue;
@@ -157,6 +235,10 @@ def fits(browser):
 
 
 def section(browser):
-    for check in (together, zone, picture, kept, fits):
+    browser.js('location.hash = "sensitivity"')
+    browser.wait(lambda: shown(browser) == SENSITIVITY, 'the page opens')
+    for check in (together, zone, picture, styles, pages, paired, kept, fits):
         check(browser)
-    print('PASS: a sensitivity is chosen by game, dots, RWS, zone and stick, and its pictures, words and limits go with it, in windows and on phones', flush=True)
+    browser.js('location.hash = ""')
+    browser.wait(lambda: shown(browser) == PLAYGROUND, 'the playground is back')
+    print('PASS: Sensitivity is a page of its own: Aimlabs’ sens, dots, RWS, zone and stick go together, and its pictures, words and limits with them, in windows and on phones', flush=True)

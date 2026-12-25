@@ -9,10 +9,11 @@ const assetUrl = path => {
   return url;
 };
 // Opening a pairing link in an already-open viewer changes only the fragment.
-// Recreate the Rust client so the new session/port takes effect.
-const initiallyPaired = location.hash.startsWith('#companion=');
+// Recreate the Rust client so the new session/port takes effect. Sensitivity is only the page's other half: app.js turns to it.
+const pairing = () => location.hash.startsWith('#companion=') ? location.hash : '';
+const paired = pairing();
 window.addEventListener('hashchange', () => {
-  if (initiallyPaired || location.hash.startsWith('#companion=')) location.reload();
+  if (location.hash !== '#sensitivity' && pairing() !== paired) location.reload();
 });
 try {
   const { installDownloads } = await import(assetUrl('./downloads.js').href);

@@ -1,22 +1,20 @@
-// What a sensitivity comes to: a game's own number in the dots Steam asks for, and the stick beside the gyro. Only sums,
+// What a sensitivity comes to: Aimlabs' own number in the dots Steam asks for, and the stick beside the gyro. Only sums,
 // in the units of the layout files: RWS and the zone in hundredths, the stick in percent.
 
-/** How many degrees each game turns for one count of a mouse, at an in-game sensitivity of 1. */
-export const GAMES = {overwatch: ['Overwatch', 0.0066], valorant: ['Valorant', 0.07], cs2: ['Counter-Strike 2', 0.022], apex: ['Apex Legends', 0.022]};
-/** The one the layout was built with. */
-const FIRST = 'overwatch';
+/** How many degrees Aimlabs turns for one count of a mouse, at a sensitivity of 1 and with the game profile Aimlabs. */
+const YAW = 0.05;
 /** As far as Steam's own sliders go. */
 export const LIMITS = {rws: [0, 3000], dots: [1, 32000], zone: [0, 1500], stick: [10, 10000]};
 const within = (kind, value) => Math.min(LIMITS[kind][1], Math.max(LIMITS[kind][0], Math.round(value)));
 
-/** The mouse counts of a full turn, from what the game's own menu says. */
-export const dotsFor = (game, sens) => 360 / (GAMES[game][1] * sens);
-/** The shortest number to type into that game's menu that comes to these dots. */
-export function sensFor(game, dots) {
-  const exact = dotsFor(game, 1) / dots;
+/** The mouse counts of a full turn, from what the menu of Aimlabs says. */
+export const dotsFor = sens => 360 / (YAW * sens);
+/** The shortest number to type into that menu that comes to these dots. */
+export function sensFor(dots) {
+  const exact = dotsFor(1) / dots;
   for (let digits = 0; digits < 6; digits++) {
     const short = Number(exact.toFixed(digits));
-    if (short && Math.round(dotsFor(game, short)) === dots) return short;
+    if (short && Math.round(dotsFor(short)) === dots) return short;
   }
   return Number(exact.toPrecision(6));
 }
@@ -28,16 +26,19 @@ export class Sensitivity {
   constructor(own, chosen = {}) {
     Object.assign(this, {own, chosen});
   }
-  get game() { return this.chosen.game ?? FIRST; }
   get dots() { return this.chosen.dots ?? this.own.dots; }
+  /** The layout's own dots as Aimlabs says them. In two digits, since what that leaves out is less than a hand can feel. */
+  get built() { return (dotsFor(1) / this.own.dots).toFixed(2); }
+  get sens() { return this.dots === this.own.dots ? this.built : String(sensFor(this.dots)); }
   get rws() { return this.chosen.rws ?? this.own.rws; }
   get zone() { return this.chosen.zone ?? this.own.zone; }
-  /** Whether the stick goes with the gyro. It goes with the dots either way, or a new game would change how fast it turns. */
+  /** Whether the stick goes with the gyro. It goes with the dots either way, or another sens would change how fast it turns. */
   get keep() { return this.chosen.keep ?? true; }
   set(kind, value) {
-    const next = kind === 'game' || kind === 'keep' ? value : within(kind, value);
-    if (kind === 'keep') return this.follow(next);
-    if (next === (kind === 'game' ? FIRST : this.own[kind])) delete this.chosen[kind];
+    if (kind === 'keep') return this.follow(value);
+    if (kind === 'sens') return this.set('dots', value === Number(this.built) ? this.own.dots : dotsFor(value));
+    const next = within(kind, value);
+    if (next === this.own[kind]) delete this.chosen[kind];
     else this.chosen[kind] = next;
   }
   /** How much faster than the layout's own the stick has to be. */

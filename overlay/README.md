@@ -18,7 +18,7 @@ sends keys or mouse events to other applications.
   gestures to watch; and what happened, one row for each press.
 - **Right**: the control you point at, on every layer; the keyboard, mouse and Xbox pad
   that the game sees; and the controller's motion. Click a key for the ways to press it.
-- **Under it all, Sensitivity**: your game, RWS, precision zone and stick, what they come to, and where Steam has them.
+- **Sensitivity**, the other tab: Aimlabs sens, RWS, precision zone and stick, what they come to, and where Steam has them.
   They go into the layouts you download, under a name and title of their own. Nothing changed gives the original.
 
 Every label and forecast is made by doing that press on a copy of the engine that

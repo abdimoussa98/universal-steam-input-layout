@@ -17,12 +17,12 @@
 [hidden] { display:none !important }
 html,body { margin:0; min-height:100%; height:100% }
 html { -webkit-text-size-adjust:100%; -webkit-tap-highlight-color:transparent; touch-action:manipulation }
-/* The playground fills the window, and what is under it comes with the scrolling. */
 .play { display:flex; flex-direction:column; height:100%; min-height:min-content }
 body { background:var(--bg); color:var(--text); font:13px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Noto Sans',Arial,sans-serif; -webkit-font-smoothing:antialiased }
 body:not(.ready) > :is(.play,section) { visibility:hidden }
 h1,h2,p,ul,ol { margin:0; padding:0; list-style:none }
-h1 { font-size:15px; font-weight:650; letter-spacing:-.01em; margin-right:10px; white-space:nowrap }
+/* The tabs say it to the eye. */
+h1 { position:absolute; clip-path:inset(50%); font-size:15px; white-space:nowrap }
 h2 { font-size:12px; font-weight:600; color:var(--text); margin-bottom:8px; display:flex; gap:8px; align-items:baseline }
 h2 b { font-weight:650 }
 h2 span,.quiet { color:var(--muted); font-weight:450; font-size:12px }
@@ -33,6 +33,7 @@ button:disabled { opacity:.42; cursor:default }
   button:hover:not(:disabled),#downloads :is(button,a):hover { background:#242936 }
   #chips button:hover:not(:disabled,[aria-pressed=true]) { background:#1d212b }
   button.main:hover:not(:disabled) { background:#fff }
+  .pages a:hover:not([aria-current]) { background:#242936 }
   .key:hover path { fill:#282e3b }
   .control:hover > .face,.control:hover > .face[stroke-dasharray] { fill:#303745 }
   .stick:hover > .quarter:not([data-on]) { fill:#232a35 }
@@ -50,6 +51,9 @@ button.main { background:#e9ecf2; border-color:#e9ecf2; color:#0e1014; font-weig
 .pick { display:flex; background:#14171d; border:1px solid var(--line); border-radius:9px; padding:2px }
 .pick button { border-color:transparent; background:none; border-radius:7px; padding:5px 13px; color:#c2c9d6 }
 .pick button[aria-pressed=true] { background:#2b313e; border-color:#3a4150; color:#fff }
+.pages { margin-right:6px }
+.pages a { display:grid; place-items:center; padding:5px 13px; border:1px solid transparent; border-radius:7px; color:#c2c9d6; font-weight:550; text-decoration:none; white-space:nowrap }
+.pages [aria-current] { background:#2b313e; border-color:#3a4150; color:#fff }
 #pointer button { display:flex; align-items:center; gap:6px; padding:4px 12px 4px 9px }
 #pointer svg { width:15px; height:15px; flex:none; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; opacity:.85 }
 .strip { padding:6px 18px 0 }
@@ -327,13 +331,11 @@ progress::-moz-progress-bar { background:currentColor }
 #stage[data-live] { cursor:default }
 .shell,.panel { cursor:grab }
 .body[data-level] { transition:transform .28s ease-out }
-/* The sensitivity section, under the window that the playground fills. */
-#sensitivity { padding:14px 18px 24px; border-top:1px solid var(--line); container-type:inline-size; outline:none }
-#sensitivity > header { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin-bottom:12px }
-#sensitivity > header h2 { flex:1; flex-wrap:wrap; gap:0 12px; margin:0; font-size:15px; font-weight:650 }
-.sens-parts { display:grid; gap:12px; align-items:start }
+/* The page Sensitivity. */
+#sensitivity { outline:none }
+.sens-parts { display:grid; gap:12px; align-items:start; padding:12px 18px 24px }
 #sensitivity .card { padding:14px 18px 18px }
-#sensitivity :is(p,.keys) { color:#b3bbca; font-size:12.5px; line-height:1.5; text-wrap:pretty }
+#sensitivity :is(p,.keys,#sens-styles) { color:#b3bbca; font-size:12.5px; line-height:1.5; text-wrap:pretty }
 #sensitivity .card > p { margin-top:6px }
 #sensitivity h3 { display:flex; align-items:baseline; flex-wrap:wrap; gap:0 8px; margin:18px 0 6px; font-size:12.5px; font-weight:600 }
 #sensitivity h3 label span { margin-left:4px }
@@ -341,9 +343,8 @@ progress::-moz-progress-bar { background:currentColor }
 #sensitivity :is([type=number],select) { width:100%; min-width:0; min-height:32px; padding:5px 9px; border:1px solid #323947; border-radius:8px; background:#0e1015; color:var(--text); font:inherit; font-size:13px; font-variant-numeric:tabular-nums }
 #sensitivity [type=number] { appearance:textfield }
 #sensitivity [type=number]::-webkit-inner-spin-button { display:none }
-:is(.game,.sticks) { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px }
-:is(.game,.sticks) label { display:grid; gap:4px; align-content:end; color:var(--muted); font-size:12px }
-.game { grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr) }
+:is(.game,.sticks) { display:grid; grid-auto-columns:minmax(0,1fr); grid-auto-flow:column; gap:10px }
+:is(.game,.sticks) label { display:grid; gap:4px; align-content:start; color:var(--muted); font-size:12px }
 .set { display:grid; grid-template-columns:minmax(0,1fr) 76px; gap:14px; align-items:center }
 /* A dot where the layout has it. */
 .set [type=range] { width:100%; background:radial-gradient(circle at calc(var(--thumb)/2 + var(--own)*(100% - var(--thumb))) 50%,#8a94a8 2.2px,transparent 2.8px),var(--line) }
@@ -389,32 +390,17 @@ progress::-moz-progress-bar { background:currentColor }
 #sensitivity dl { display:grid; grid-template-columns:auto 1fr; gap:3px 14px; margin:6px 0 0; font-size:12.5px; font-variant-numeric:tabular-nums }
 #sensitivity dt { color:var(--muted) }
 #sensitivity dd { margin:0; font-weight:600 }
+#sens-styles { display:grid; gap:6px; margin-top:6px }
 .tips ul { display:grid; gap:14px 26px }
-@container (min-width:640px) { .tips ul { grid-template-columns:1fr 1fr } }
-@container (min-width:760px) and (max-width:1139px) {
+@media (min-width:676px) { .tips ul { grid-template-columns:1fr 1fr } }
+@media (min-width:796px) and (max-width:1175px) {
   .sens-parts { grid-template-columns:1fr 1fr }
   .sens-parts > :nth-child(n+3) { grid-column:1 / -1 }
 }
-@container (min-width:1140px) {
+@media (min-width:1176px) {
   .sens-parts { grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr); align-items:stretch }
   .tips { grid-column:1 / -1 }
   .tips ul { grid-template-columns:repeat(4,1fr) }
-}
-@container (max-width:460px) {
-  #sensitivity > header h2 { flex-basis:100% }
-  #sensitivity > header button { flex:1; white-space:normal }
-  .game > :first-child { grid-column:1 / -1 }
-  .game { grid-template-columns:1fr 1fr }
-}
-/* Beside the drawing on a small phone on its side. */
-@container (max-width:290px) {
-  .sticks { grid-template-columns:minmax(0,1fr) }
-  .dials figure { grid-template-columns:minmax(0,1fr); gap:8px }
-  .dials svg { width:92px }
-  #sensitivity .card { padding-inline:12px }
-  #sensitivity table { font-size:11px }
-  /* Every other step. */
-  #sens-steps td:nth-child(even) { display:none }
 }
 @media (pointer:coarse) { #sensitivity :is([type=number],select) { min-height:40px; font-size:16px } .tick { gap:2px; margin-left:-8px } .tick input { width:40px; height:40px } .tick input::before { width:22px; height:22px; font-size:16px } }
 /* Here the page is as high as the window. The slider stands in its margin, so that the drawing keeps its room. */
@@ -451,8 +437,7 @@ progress::-moz-progress-bar { background:currentColor }
 @media (min-width:1181px) and (max-width:1279px) {
   .kind em { display:none }
   .top { gap:8px }
-  .top h1 { margin-right:4px }
-  .top :is(button,.pick button) { padding-inline:9px }
+  .top :is(button,a) { padding-inline:9px }
 }
 @media (max-width:1180px) {
   main { grid-template:auto / minmax(0,1fr) minmax(0,1fr) }
@@ -474,6 +459,7 @@ progress::-moz-progress-bar { background:currentColor }
 /* Fingers: bigger buttons, and one to keep a control held. */
 @media (pointer:coarse) {
   button,select { min-height:40px }
+  .pages a { min-height:36px }
   select { font-size:16px }
   .pick button { min-height:36px }
   #scenes button { padding:4px 12px }
@@ -486,17 +472,20 @@ progress::-moz-progress-bar { background:currentColor }
   html { scroll-padding:8px 0 }
   .body { width:calc(100%*var(--size)) }
   main { overflow-x:clip }
-  .top,.strip,main,#sensitivity { padding-left:var(--left); padding-right:var(--right) }
-  .top h1 { overflow:hidden; text-overflow:ellipsis }
+  .top,.strip,main,.sens-parts { padding-left:var(--left); padding-right:var(--right) }
   .top { gap:8px; padding-top:max(8px,env(safe-area-inset-top)); padding-bottom:8px }
-  .top h1 { flex:1; margin:0 }
+  /* No higher than a title, so that the controller stays in view, and larger than that to press. */
+  .pages { flex:1; margin:0; padding:0; border:0; background:none }
+  .pages a.tab { position:relative; flex:none; min-height:24px; padding:0 9px }
+  .pages a.tab::after { content:''; position:absolute; inset:-8px 0 }
   .top > * { order:3 }
-  .top > :is(h1,#version) { order:1 }
+  .top > :is(.pages,#version) { order:1 }
+  #sensitivity .quiet { order:2; width:100% }
   .top > #controllers { order:2; width:100% }
   .top > #variants { flex:1 }
   .top > .gap { display:none }
   .top > button { flex:1 0 auto }
-  .pick button { flex:1; padding:3px 6px; white-space:normal; line-height:1.15 }
+  .pick :is(button,a) { flex:1; padding:3px 6px; white-space:normal; line-height:1.15 }
   .strip { padding-top:8px }
   /* Five to a row, by name alone: how each is reached is told below, by the gestures to watch. */
   #chips { display:grid; grid-template-columns:repeat(auto-fill,minmax(max(52px,20% - 2px),1fr)); gap:2px }
@@ -552,10 +541,11 @@ progress::-moz-progress-bar { background:currentColor }
   :root { --beside:max(200px,calc(100vw - 142dvh)); --left:12px }
   :root:has([data-controller=dse]#stage) { --beside:max(200px,calc(100vw - 160dvh)) }
   body { padding-left:calc(100vw - var(--beside)) }
+  body:has(.play[hidden]) { padding-left:0 }
   body,.play { height:auto }
+  main { padding-bottom:112px }
   .top { font-size:12px }
   #chips b { font-size:10.5px }
-  .top > h1 { position:absolute; clip-path:inset(50%) }
   .top > #version { display:none }
   .top > button { flex:1 }
   .pick { flex-wrap:wrap }
@@ -566,7 +556,6 @@ progress::-moz-progress-bar { background:currentColor }
   #keep { flex:1 0 auto; padding:7px 10px }
   /* What says how a finger presses stays in reach, under the page. */
   .reach { flex-wrap:wrap; position:fixed; right:0; bottom:0; z-index:1; width:var(--beside); padding:8px var(--right) max(8px,env(safe-area-inset-bottom)) var(--left); background:var(--bg); border-top:1px solid var(--line) }
-  #sensitivity { padding-bottom:112px }
   #stage { --form:controls; grid-template-rows:minmax(0,1fr); position:fixed; inset:0 auto 0 0; width:calc(100vw - var(--beside)); padding-left:env(safe-area-inset-left) }
   .body { height:calc(100%*var(--size)); max-height:none }
   .controller { height:100%; max-height:none }

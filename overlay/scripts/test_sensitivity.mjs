@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {GAMES, Sensitivity, dotsFor, mixed, sensFor} from '../web/sensitivity.js';
+import {Sensitivity, dotsFor, mixed, sensFor} from '../web/sensitivity.js';
 import {places, renamed, rewritten, written} from '../web/sensitivity-file.js';
 
 const OWN = {rws: 466, dots: 2479, mixer: 200, zone: 300, stick: [150, 200, 250], vertical: [100, 75, 60], cursor: 750};
@@ -12,15 +12,22 @@ const FILES = Object.entries(CONTROLLERS).flatMap(([controller, prefix]) => ['de
 const file = name => readFileSync(new URL(`../../${name}`, import.meta.url));
 const near = (found, wanted) => assert(Math.abs(found - wanted) < 0.006, `${found}, not ${wanted}`);
 
-test('a game and its sensitivity are the dots of a full turn, and the other way round', () => {
-  assert.equal(Math.round(dotsFor('overwatch', 22)), 2479);
-  assert.equal(Math.round(dotsFor('cs2', 3)), 5455);
-  assert.deepEqual(['overwatch', 'cs2', 'apex'].map(game => sensFor(game, 2479)), [22, 6.6, 6.6]);
-  for (const game of Object.keys(GAMES)) for (const dots of [1, 700, 2479, 5455, 32000]) assert.equal(Math.round(dotsFor(game, sensFor(game, dots))), dots, `${game} ${dots}`);
+test('a sensitivity of Aimlabs is the dots of a full turn, and the other way round', () => {
+  assert.deepEqual([1, 0.5, 3].map(sens => Math.round(dotsFor(sens))), [7200, 14400, 2400]);
+  assert.deepEqual([2400, 7200, 14400].map(sensFor), [3, 1, 0.5]);
+  for (const dots of [1, 700, 2479, 5455, 27058, 32000]) assert.equal(Math.round(dotsFor(sensFor(dots))), dots, String(dots));
+});
+test('the layout’s own dots are 2.90 in Aimlabs, and 2.90 is the layout’s own dots', () => {
+  const sens = own();
+  assert.equal(sens.sens, '2.90');
+  sens.set('sens', 3);
+  assert.deepEqual([sens.dots, sens.sens, sens.stick], [2400, '3', [145, 194, 242]]);
+  sens.set('sens', 2.9);
+  assert.deepEqual([sens.dots, sens.sens, sens.values], [2479, '2.90', null]);
 });
 test('it opens with what the layout has, and then there is nothing to write', () => {
   const sens = own();
-  assert.deepEqual([sens.rws, sens.dots, sens.zone, sens.stick, sens.game, sens.keep], [466, 2479, 300, [150, 200, 250], 'overwatch', true]);
+  assert.deepEqual([sens.rws, sens.dots, sens.zone, sens.stick, sens.keep], [466, 2479, 300, [150, 200, 250], true]);
   assert.equal(sens.values, null);
   for (const [kind, value] of [['rws', 350], ['dots', 5455], ['zone', 130]]) {
     sens.set(kind, value);
@@ -28,8 +35,6 @@ test('it opens with what the layout has, and then there is nothing to write', ()
     sens.set(kind, OWN[kind]);
     assert.equal(sens.values, null, `${kind} back where it was`);
   }
-  sens.set('game', 'cs2');
-  assert.equal(sens.values, null, 'another game with the same dots is the same file');
 });
 test('the stick goes with the gyro, and only with the dots where it is let go', () => {
   const sens = own({dots: 5455});

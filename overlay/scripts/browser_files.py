@@ -39,16 +39,15 @@ def loaded(browser, *scripts):
 
 
 def chosen(browser):
-    """What the visitor set in the sensitivity section is in the files, under names of their own, and the originals stay a click away."""
+    """What the visitor set under Sensitivity is in the files, under names of their own, and the originals stay a click away."""
     line = lambda: browser.text('#downloads .yours')
     assert line() == 'With the layout’s own sensitivity.' and browser.js('return document.querySelector("#download-mine").parentNode.hidden')
     browser.click('#download-change')
-    browser.wait(lambda: browser.js('return !document.querySelector("#downloads").open && document.activeElement.id === "sensitivity" && Math.abs(document.querySelector("#sensitivity").getBoundingClientRect().y) < 40'), 'Change it goes to the section')
-    browser.run('let y; do { y = scrollY; await demoPage.frames(6); } while (scrollY !== y)')   # It glides there.
+    browser.wait(lambda: browser.js('return !document.querySelector("#downloads").open && document.activeElement.id === "sensitivity" && document.querySelector(".play").hidden'), 'Change it goes to the page')
     browser.js("const field = document.querySelector('#sens-rws'); field.value = 3.5; field.dispatchEvent(new Event('input'))")
     browser.js('saved = {}')
     browser.click('#sens-download')
-    browser.wait(lambda: browser.js('return document.querySelector("#downloads").open'), 'the section has a way to the downloads as well')
+    browser.wait(lambda: browser.js('return document.querySelector("#downloads").open'), 'that page has a way to the downloads as well')
     said(browser, '6 loose VDF files')
     assert line().startswith('Your sensitivity: RWS 3.50, '), line()
     browser.click('#save-layouts')
@@ -72,6 +71,7 @@ def chosen(browser):
     assert browser.js('TextDecoder.prototype.decode = decode; return Object.keys(saved).length') == 0, 'nothing is saved then'
     browser.click('.close-downloads')
     browser.wait(lambda: browser.js('return document.activeElement.id === "sens-download"'), 'closing gives the focus back to what opened it')
+    browser.js('location.hash = ""')
 
 
 def downloads(browser):

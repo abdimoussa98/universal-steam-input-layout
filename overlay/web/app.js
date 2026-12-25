@@ -45,8 +45,9 @@ export class Page {
     this.buttons();
     this.looking();
     this.load();
+    this.pages();
     addEventListener('blur', () => { this.release(); this.wake(); });
-    addEventListener('resize', () => this.draw());
+    addEventListener('resize', () => { if (!this.away) this.draw(); });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.release();
       else this.app.wake();
@@ -67,7 +68,7 @@ export class Page {
     for (const node of find('controllers').children) press(node, node.dataset.controller === layout.controller);
     for (const node of find('variants').children) press(node, node.dataset.variant === layout.variant);
     put(find('version'), layout.tag);
-    this.sensitivity.load(layout.aim);
+    this.sensitivity.load(layout.aim, this.catalog.layouts.map(({controller, variant, aim}) => [titles[controller] ?? controller, variant, aim.style]));
     this.scenes.load(scenes);
   }
   /** What the layout says, in the names that are printed on this controller. */
@@ -125,11 +126,30 @@ export class Page {
       enableSound(next);
     });
     on('download', () => this.download());
-    on('aim', () => this.sensitivity.look());
   }
   /** The layouts to download, with the visitor's sensitivity in them where that isn't the layout's own. */
   download() {
-    window.openLayoutDownloads({chosen: this.sensitivity.values, change: () => this.sensitivity.look()});
+    window.openLayoutDownloads({chosen: this.sensitivity.values, change: () => { location.hash = 'sensitivity'; find('sensitivity').focus(); }});
+  }
+  /** Two pages, the playground and Sensitivity. The address says which one is open, so each can be linked to, and Back works. */
+  pages() {
+    // The way back is to a paired companion as well, where the page was opened with one.
+    if (location.hash.startsWith('#companion=')) for (const link of document.querySelectorAll('.pages [href="#"]')) link.href = location.hash;
+    const turn = () => {
+      this.away = location.hash === '#sensitivity';
+      document.title = this.away ? 'Sensitivity' : 'Layout playground';
+      mark(document.querySelector('.play'), 'hidden', this.away);
+      mark(find('sensitivity'), 'hidden', !this.away);
+      scrollTo({top: 0, behavior: 'instant'});
+      if (this.away) {
+        cancelSound();
+        this.release();
+        find('sensitivity').focus({preventScroll: true});
+      } else this.draw();
+      this.wake();
+    };
+    addEventListener('hashchange', turn);
+    turn();
   }
   /** Point at a control to read it on every layer. */
   looking() {
@@ -149,6 +169,12 @@ export class Page {
   frame() {
     this.coming = 0;
     let view = this.next();
+    // Nobody sees or hears the playground now. It only has to keep up with a controller that is connected.
+    if (this.away) {
+      this.seen.event = view.sequence;
+      this.sleeping = setTimeout(() => this.wake(), 200);
+      return;
+    }
     // A controller that is connected or used brings its own screen.
     if (view.selection !== this.catalog.selection) {
       this.load();

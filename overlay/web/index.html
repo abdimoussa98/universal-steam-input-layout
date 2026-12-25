@@ -13,6 +13,7 @@
   <div class="play">
   <header class="top">
     <h1>Layout playground</h1>
+    <nav class="pick pages" aria-label="Pages"><a class="tab" href="#" aria-current="page">Playground</a><a class="tab" href="#sensitivity">Sensitivity</a></nav>
     <div class="pick" id="controllers" role="group" aria-label="Controller"></div>
     <div class="pick" id="variants" role="group" aria-label="Variant"></div>
     <span id="version" class="quiet"></span>
@@ -20,7 +21,6 @@
     <span id="input-status" class="quiet" role="status"></span>
     <button type="button" id="connect">Connect a controller</button>
     <button type="button" id="sound" aria-pressed="false">Sound</button>
-    <button type="button" id="aim">Sensitivity</button>
     <button type="button" id="download" class="main">Download</button>
   </header>
   <nav class="strip" aria-label="Layers">
@@ -83,9 +83,12 @@
     </section>
   </main>
   </div>
-  <section id="sensitivity" aria-labelledby="sensitivity-title" tabindex="-1">
-    <header>
-      <h2 id="sensitivity-title">Sensitivity <span>What you set here goes into the layouts you download</span></h2>
+  <section id="sensitivity" aria-labelledby="sensitivity-title" tabindex="-1" hidden>
+    <header class="top">
+      <h1 id="sensitivity-title">Sensitivity</h1>
+      <nav class="pick pages" aria-label="Pages"><a class="tab" href="#">Playground</a><a class="tab" href="#sensitivity" aria-current="page">Sensitivity</a></nav>
+      <span class="quiet">What you set here goes into the layouts you download</span>
+      <span class="gap"></span>
       <button type="button" id="sens-reset">Reset to the layout’s own</button>
       <button type="button" id="sens-download" class="main">Download with this</button>
     </header>
@@ -93,8 +96,7 @@
       <section class="card" aria-labelledby="sens-yours">
         <h2 id="sens-yours">Your numbers</h2>
         <div class="game">
-          <label>Game<select id="sens-game"></select></label>
-          <label>In-game sens<input type="number" id="sens-sens" min="0" step="any" inputmode="decimal"></label>
+          <label>Aimlabs sens<input type="number" id="sens-sens" min="0" step="any" inputmode="decimal"></label>
           <label>Dots per 360°<input type="number" id="sens-dots" min="1" max="32000" step="1" inputmode="numeric"></label>
         </div>
         <p id="sens-dots-note"></p>
@@ -107,10 +109,11 @@
         <h3>Right stick <span>Steam’s Mouse Sensitivity, %</span></h3>
         <label class="tick"><input type="checkbox" id="sens-keep">Keep it relative to the gyro</label>
         <div class="sticks">
-          <label>Base<input type="number" id="sens-stick-0" min="10" max="10000" step="1" inputmode="numeric"></label>
-          <label>Ramp Up 0<input type="number" id="sens-stick-1" min="10" max="10000" step="1" inputmode="numeric"></label>
-          <label>Ramp Up 1<input type="number" id="sens-stick-2" min="10" max="10000" step="1" inputmode="numeric"></label>
+          <label>Base<input type="number" id="sens-stick-0" min="10" max="10000" step="1" inputmode="numeric"><span id="sens-vertical-0"></span></label>
+          <label>Ramp Up 0<input type="number" id="sens-stick-1" min="10" max="10000" step="1" inputmode="numeric"><span id="sens-vertical-1"></span></label>
+          <label>Ramp Up 1<input type="number" id="sens-stick-2" min="10" max="10000" step="1" inputmode="numeric"><span id="sens-vertical-2"></span></label>
         </div>
+        <p id="sens-stick-note"></p>
         <p id="sens-capped">Steam’s stick goes from 10 to 10,000, so not all of this fits.</p>
         <p>The right trackpad has no sensitivity of its own. It follows the game’s, as a real mouse does.</p>
       </section>
@@ -133,13 +136,14 @@
       </section>
       <section class="card" aria-labelledby="sens-steam">
         <h2 id="sens-steam">Change it in Steam</h2>
-        <p>Built for RWS <b id="sens-built"></b> sideways and <b id="sens-built-up"></b> up and down. Sideways is double on purpose.</p>
+        <p>Built for Aimlabs at <b id="sens-built-sens"></b>, with its game profile on Aimlabs, and for RWS <b id="sens-built"></b> sideways and <b id="sens-built-up"></b> up and down. Sideways is double on purpose.</p>
         <ol>
-          <li><b>New game, or new in-game sens</b><p>Change <em>Dots Per 360°</em>, now <b id="sens-at-dots"></b>. Steam’s <em>Turn Camera 360°</em> action shows whether it is right: one press turns exactly once.</p></li>
+          <li><b>Another sens in Aimlabs</b><p>Change <em>Dots Per 360°</em>, now <b id="sens-at-dots"></b>. Steam’s <em>Turn Camera 360°</em> action shows whether it is right: one press turns exactly once.</p></li>
           <li><b>Faster or slower gyro</b><p>Change <em>Gyro ° Sensitivity</em>, now <b id="sens-at-rws"></b>. That is the RWS.</p></li>
           <li><b>After either one, the stick</b><p>Change <em>Mouse Sensitivity</em> of the right stick by as much, in Base and in two layers. Keep their <em>Vertical Scale</em> at <span id="sens-at-vertical"></span>.</p>
             <dl><dt>Base</dt><dd id="sens-at-stick-0"></dd><dt>Turning Ramp Up 0</dt><dd id="sens-at-stick-1"></dd><dt>Turning Ramp Up 1</dt><dd id="sens-at-stick-2"></dd></dl></li>
-          <li><b>Up and down against sideways</b><p>Change <em>Vertical/Horizontal Output Mixer</em>, <span id="sens-at-mixer"></span> here.</p></li>
+          <li><b>Up and down against sideways</b><p>Change <em>Vertical/Horizontal Output Mixer</em>, <span id="sens-at-mixer"></span> here: up and down is <span id="sens-at-share"></span> of sideways.</p></li>
+          <li><b>From a turn in 3D to the screen</b><p>That is <em>3DOF to 2D Conversion Style</em>. It goes with the controller, and the numbers above don’t change it.</p><ul id="sens-styles"></ul></li>
         </ol>
       </section>
       <section class="card tips" aria-labelledby="sens-tips">
