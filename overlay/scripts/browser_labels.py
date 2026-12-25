@@ -121,9 +121,8 @@ def compare(controller, state, words, held):
     return wrong
 
 
-VISIT = '''
-  const [states] = args, seen = [];
-  // What the drawing says to click, and what the pads say to touch.
+# What the drawing says to click, and what the pads say to touch.
+WORDS = '''
   const settled = () => { for (const motion of document.getAnimations()) motion.finish(); };
   const words = async () => {
     settled();
@@ -136,6 +135,10 @@ VISIT = '''
     if (both.length) throw new Error(`A pad shows both its faces: ${both}`);
     return [...said, ...touched.filter(on('pad:'))];
   };
+'''
+
+VISIT = WORDS + '''
+  const [states] = args, seen = [];
   demoClock.begin();
   try {
     for (const moves of states) {
@@ -156,36 +159,40 @@ def choose(browser, controller, variant):
     browser.run('await demoPage.frames(3)')
 
 
+# Each fault, where the check has to report it, and how it is put there.
 PLANTED = {
-    'an invented key on a bumper': """const [svg] = document.querySelectorAll('[data-control="switch/left_bumper"]'), more = svg.querySelector('.tap').cloneNode();
-        more.textContent = 'O'; more.setAttribute('y', Number(more.getAttribute('y')) + 14); svg.append(more);""",
-    'a wrong letter': "demoPage.find('control:button_diamond/button_y').querySelector('.tap').textContent = 'T';",
-    'a missing label': "demoPage.find('control:dpad/dpad_west').querySelector('.tap').textContent = '';",
-    'two directions swapped': """const ways = [...demoPage.find('stick:joystick').querySelectorAll('.way')].filter(n => n.textContent), [a, b] = ways;
-        [a.textContent, b.textContent] = [b.textContent, a.textContent];""",
-    'a word on nothing': "const word = document.querySelector('.name').cloneNode(); word.textContent = 'H'; document.querySelector('.controller').append(word);",
-    'a swipe written as a press': "demoPage.find('map:left_trackpad').append([...demoPage.find('pad:left_trackpad').querySelectorAll(':scope > .way')].find(n => n.textContent));",
-    'a missing key on a pad': "demoPage.find('map:right_trackpad').querySelector('[data-way]').remove();",
-    'a stick click off its stick': "demoPage.find('control:right_joystick/click').querySelector('.tap').remove();",
+    'an invented key on a bumper': ('control:switch/left_bumper', """const [svg] = document.querySelectorAll('[data-control="switch/left_bumper"]'), more = svg.querySelector('.tap').cloneNode();
+        more.textContent = 'O'; more.setAttribute('y', Number(more.getAttribute('y')) + 14); svg.append(more);"""),
+    'a wrong letter': ('control:button_diamond/button_y', "demoPage.find('control:button_diamond/button_y').querySelector('.tap').textContent = 'T';"),
+    'a missing label': ('control:dpad/dpad_west', "demoPage.find('control:dpad/dpad_west').querySelector('.tap').textContent = '';"),
+    'two directions swapped': ('stick:joystick', """const ways = [...demoPage.find('stick:joystick').querySelectorAll('.way')].filter(n => n.textContent), [a, b] = ways;
+        [a.textContent, b.textContent] = [b.textContent, a.textContent];"""),
+    'a word on nothing': ('"H"', "const word = document.querySelector('.name').cloneNode(); word.textContent = 'H'; document.querySelector('.controller').append(word);"),
+    'a swipe written as a press': ('map:left_trackpad', """const pad = demoPage.find('pad:left_trackpad');
+        pad.querySelector('.press').append([...pad.querySelectorAll('.says > .way')].find(n => n.textContent).cloneNode(true));"""),
+    'a missing swipe': ('pad:left_trackpad', "[...demoPage.find('pad:left_trackpad').querySelectorAll('.says > .way')].find(n => n.textContent).remove();"),
+    'a missing key on a pad': ('map:right_trackpad', "demoPage.find('map:right_trackpad').querySelector('[data-way]').remove();"),
+    'a stick click off its stick': ('control:right_joystick/click', "demoPage.find('control:right_joystick/click').querySelector('.tap').remove();"),
 }
 
 
 def planted(browser):
-    """The check has to notice what it is there for: each fault is put on the page, and must be reported."""
+    """The check has to notice what it is there for: each fault is put on the page, and must be reported where it is, and
+    nothing else with it."""
     layout = TRUTH[0]
     base = next(s for s in layout['states'] if s['state'] == 'Base')
-    def clean():
-        browser.request('POST', f'/session/{browser.session}/refresh', {})
-        browser.wait(lambda: browser.js('return document.body.classList.contains("ready")'), 'the page is back')
+    def reported(script=''):
+        words = browser.run(script + WORDS + 'return words();')
+        return compare(layout['controller'], base, words, [])
 
-    for what, script in PLANTED.items():
-        clean()
-        view = browser.run(VISIT, [base['gesture']])[0]
-        assert not compare(layout['controller'], base, view['words'], view['held']), 'Base reads right before anything is planted'
-        words = browser.js(script + ' return demoPage.words();')
-        assert compare(layout['controller'], base, words, []), f'{what} went unnoticed'
-    clean()
-    print(f'PASS: the label check reports each of {len(PLANTED)} faults planted on the page', flush=True)
+    for what, (where, script) in PLANTED.items():
+        browser.reload()
+        browser.run(VISIT, [base['gesture']])
+        assert not (wrong := reported()), f'Base reads right before anything is planted: {wrong}'
+        wrong = reported(script)
+        assert len(wrong) == 1 and wrong[0].startswith(where), f'{what} is reported as {wrong}'
+    browser.reload()
+    print(f'PASS: the label check reports each of {len(PLANTED)} faults planted on the page, where it is', flush=True)
 
 
 def truth(browser):

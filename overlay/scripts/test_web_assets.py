@@ -39,6 +39,11 @@ class WebAssetTests(unittest.TestCase):
                     self.assertNotEqual(updated, previous)
                     previous = updated
 
+    def test_the_desktop_app_serves_the_same_scripts(self):
+        server = (Path(__file__).resolve().parents[1] / 'src/platform/server/request.rs').read_text()
+        served = re.search(r'const SCRIPTS: &\[&str\] = &\[(.*?)\];', server, re.S).group(1)
+        self.assertEqual(sorted(re.findall(r'"([^"]+)"', served)), sorted(SCRIPTS))
+
     def test_every_script_is_shipped_and_asked_for_by_version(self):
         web = Path(__file__).resolve().parents[1] / 'web'
         self.assertEqual(sorted(SCRIPTS), sorted(path.name for path in web.glob('*.js')))
