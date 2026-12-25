@@ -93,13 +93,12 @@ export class SensitivityPanel {
     mark(find('suggest'), 'hidden', suggested === zone);
     put(find('suggest'), `Use ${plain(suggested)} °/s, which goes with RWS ${plain(rws)}`);
     mark(find('capped'), 'hidden', !capped);
+    mark(find('cursor-note'), 'hidden', Math.abs(pointer - 1) < 0.005);
+    put(find('cursor-note'), `Cursor Gyro goes by the same RWS and dots, so with these its pointer is ${times(pointer)} as fast.`);
     // Vertical is a share of the number above it, and in the layout it comes to the same in all three.
     const vertical = stick.map((value, i) => Math.round(value * own.vertical[i] / 100));
     vertical.forEach((value, i) => put(find(`vertical-${i}`), `Vertical ${own.vertical[i]}%: ${value}`));
     put(find('stick-note'), vertical.every(value => Math.abs(value - vertical[0]) <= 1) ? 'A ramp-up is faster horizontally only. Vertical stays the same.' : 'Each vertical is Steam’s Vertical Scale, a share of the number above it.');
-    put(find('zone-key'), `Aiming, full from ${plain(zone)} °/s`);
-    put(find('cursor-key'), `Cursor Gyro, always ${plain(own.cursor)} °/s`);
-    put(find('cursor-note'), `The pointer in Cursor Gyro goes by the same RWS and dots${Math.abs(pointer - 1) < 0.005 ? '' : `, so with these it is ${times(pointer)} as fast`}. Its zone and its small steps never change.`);
   }
   /** Where Steam has each of them, with what is chosen now. */
   steps({own, built, rws, dots, stick}) {

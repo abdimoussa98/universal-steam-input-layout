@@ -20,6 +20,9 @@ rest of the plan, this counts:
   and 60%, so 150 up and down in all three), and the gyro's 3D-to-2D conversion. The page
   reads both from the layouts. The conversion goes by controller, the same in both variants:
   Player Space on the Steam Controller and the Edge, Yaw + Roll on the Deck.
+- **Horizontal and vertical** are the page's words, and RWS is spelled out.
+- **Cursor Gyro's precision zone isn't on the page**: no line in the graph and no words. Only
+  where other RWS or dots change how fast its pointer is does the page say so.
 
 Built a little differently from what is written below:
 

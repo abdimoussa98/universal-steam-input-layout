@@ -335,7 +335,7 @@ progress::-moz-progress-bar { background:currentColor }
 #sensitivity { outline:none }
 .sens-parts { display:grid; gap:12px; align-items:start; padding:12px 18px 24px }
 #sensitivity .card { padding:14px 18px 18px }
-#sensitivity :is(p,.keys,#sens-styles) { color:#b3bbca; font-size:12.5px; line-height:1.5; text-wrap:pretty }
+#sensitivity :is(p,#sens-styles) { color:#b3bbca; font-size:12.5px; line-height:1.5; text-wrap:pretty }
 #sensitivity .card > p { margin-top:6px }
 #sensitivity .card > header { display:flex; align-items:center; justify-content:space-between; margin:-4px 0 6px }
 #sensitivity .card > header h2 { margin:0 }
@@ -367,10 +367,6 @@ p + .set { margin-top:10px }
 .dials .hand { fill:#e9ecf2 }
 .dials figcaption { font-size:12.5px; line-height:1.45; color:#b3bbca }
 .dials b { display:block; color:var(--text); font-weight:600 }
-.keys { display:flex; flex-wrap:wrap; gap:2px 16px }
-.keys li { display:flex; align-items:center; gap:7px }
-.keys li::before { content:''; width:16px; height:2px; border-radius:1px; background:#e9ecf2 }
-.keys .of-cursor::before { background:#5ad3e2; opacity:.7 }
 #sens-line { height:178px; margin-top:6px }
 #sens-line svg { display:block; width:100%; height:178px; touch-action:pan-y; cursor:crosshair }
 #sens-line path { fill:none; stroke-width:2; stroke-linejoin:round; stroke-linecap:round }
@@ -378,7 +374,6 @@ p + .set { margin-top:10px }
 #sens-line text { fill:var(--muted); font-size:11px; font-variant-numeric:tabular-nums }
 #sens-line .full { fill:var(--text); font-size:12px; font-weight:600 }
 #sens-line .of-aim { stroke:#e9ecf2 }
-#sens-line .of-cursor { stroke:#5ad3e2; opacity:.55 }
 #sens-line .knee { stroke:#5a6478; stroke-width:1 }
 #sens-line .dots circle,#sens-line .over circle { fill:#e9ecf2; stroke:var(--panel); stroke-width:2 }
 #sens-line .hair { stroke:#8a94a8; stroke-width:1 }

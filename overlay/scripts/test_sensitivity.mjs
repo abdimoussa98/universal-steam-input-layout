@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {Sensitivity, dotsFor, mixed, sensFor} from '../web/sensitivity.js';
 import {places, renamed, rewritten, written} from '../web/sensitivity-file.js';
 
-const OWN = {rws: 466, dots: 2479, mixer: 200, zone: 300, stick: [150, 200, 250], vertical: [100, 75, 60], cursor: 750};
+const OWN = {rws: 466, dots: 2479, mixer: 200, zone: 300, stick: [150, 200, 250], vertical: [100, 75, 60]};
 const own = (chosen = {}) => new Sensitivity(OWN, chosen);
 const CONTROLLERS = {ibex: 'ibex_', neptune: '', dse: 'dse_'};
 const FILES = Object.entries(CONTROLLERS).flatMap(([controller, prefix]) => ['default', 'alternative'].map(variant =>

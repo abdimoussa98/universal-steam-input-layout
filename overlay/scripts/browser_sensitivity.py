@@ -1,4 +1,5 @@
 """The page Sensitivity: its numbers go together, its pictures follow them, and it says where Steam has them."""
+import re
 from browser_labels import choose
 from browser_look import SIDEWAYS, WIDE, wear
 from browser_phone import UPRIGHT
@@ -87,13 +88,12 @@ def zone(browser):
     steps = browser.js('return [...document.querySelectorAll("#sens-steps tr")].map(row => [...row.querySelectorAll("td")].map(cell => cell.textContent))')
     assert steps[1][2] == '1.00' and steps[1][5] == '2.00' and steps[2][5] == '1.00' and steps[0][5].endswith('+'), ('half way up is half of it', steps)
     line = lambda name: browser.js('return document.querySelector(`#sens-line .${arguments[0]}`).getAttribute("d")', name)
-    cursor, before = line('of-cursor'), line('of-aim')
+    before = line('of-aim')
     give(browser, 'zone-slide', 0)
     assert numbers(browser, 'zone') == [0] and 'full strength at any speed' in words(browser, 'said') and line('of-aim') != before
     give(browser, 'zone-slide', 600)
     assert numbers(browser, 'zone') == [9]
     give(browser, 'zone', 3)
-    assert line('of-cursor') == cursor and f"always {aim['cursor'] / 100:g} °/s" in words(browser, 'cursor-key'), 'the one of Cursor Gyro never moves'
     give(browser, 'rws-slide', 1000)
     give(browser, 'dots', 32000)
     assert numbers(browser, 'rws') == [30] and shown('capped'), 'a stick that Steam cuts short is said to be'
@@ -105,6 +105,7 @@ def picture(browser):
     rws = own(browser)['rws'] / 100
     assert words(browser, 'rws-note') == f'{rws:.2f} horizontal, {rws / 2:.2f} vertical.', words(browser, 'rws-note')
     page = browser.text('#sensitivity')
+    assert not re.search('cursor gyro', browser.js('return document.querySelector("#sensitivity").innerText'), re.I), 'nothing of Cursor Gyro while its pointer is as the layout has it'
     assert 'Real World Sensitivity' in page and not [word for word in ('ideways', 'p and down') if word in page], 'it says what RWS is, and has one pair of words for the two ways'
     assert f'the game {rws * 10:g}°' in browser.text('#sens-across figcaption') and f'the game {rws * 5:g}°' in browser.text('#sens-up figcaption')
     give(browser, 'rws', 30)
@@ -116,7 +117,7 @@ def picture(browser):
     browser.js('document.querySelector("#sens-line").scrollIntoView({block: "center", behavior: "instant"})')
     x, y, width = browser.js('const box = document.querySelector("#sens-line svg").getBoundingClientRect(); return [box.x, box.y, box.width]')
     browser.mouse('Moved', x + 30 + (width - 36) * .15, y + 60)
-    browser.wait(lambda: words(browser, 'said').startswith('At 1.5 °/s: 2.00 horizontal, 1.00 vertical. Cursor Gyro 0.80'), f'it reads the line, not "{words(browser, "said")}"')
+    browser.wait(lambda: words(browser, 'said').startswith('At 1.5 °/s: 2.00 horizontal, 1.00 vertical.'), f'it reads the line, not "{words(browser, "said")}"')
     browser.mouse('Moved', x + 4, y + 60)
     browser.wait(lambda: words(browser, 'said').startswith('Below 3 °/s'), 'beside the line it says what that is about')
     browser.mouse('Moved', 2, 2)

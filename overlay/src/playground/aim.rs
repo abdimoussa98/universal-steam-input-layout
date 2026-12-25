@@ -20,7 +20,6 @@ pub(super) fn aim(layout: &Layout) -> Value {
         "rws": gyro("gyro_natural_sensitivity"), "dots": gyro("flickstick_rotation_sensitivity"),
         "mixer": gyro("gyro_vertical_horizontal_ratio"), "zone": gyro("gyro_precision_speed"),
         "style": gyro("gyro_to_2d_conversion_style"),
-        "cursor": number("Cursor Gyro", "gyro", "gyro_precision_speed"),
         "stick": stick.map(|title| number(title, STICK, "sensitivity")), "vertical": stick.map(vertical),
     })
 }
@@ -40,7 +39,7 @@ mod tests {
             // The turn for a turn of the hand is the two together: 4.66 times the 2479 dots of Aimlabs at 2.90.
             let turn = (of("rws") * of("dots")) as f64 / 466. / 2479.;
             assert!((turn - 1.).abs() < 0.001, "{}: {aim}", layout.label());
-            assert_eq!([of("mixer"), of("zone"), of("cursor")], [200, 300, 750]);
+            assert_eq!([of("mixer"), of("zone")], [200, 300]);
             // The Deck is held in both hands, so it turns by Yaw + Roll. The others have Player Space.
             let style = if layout.controller == "neptune" { 2 } else { 4 };
             assert_eq!(of("style"), style, "{}", layout.label());

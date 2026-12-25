@@ -31,13 +31,13 @@ function marks(most) {
   const step = [0.1, 0.2, 0.5, 1, 2, 5, 10].find(size => most / size <= 5);
   return Array.from({length: Math.floor(most / step + 1e-6) + 1}, (_, i) => round(i * step, 1));
 }
-/** RWS at each speed of the hand: it climbs through the zone and then stays. Cursor Gyro has its own zone, which never changes. */
+/** RWS at each speed of the hand: it climbs through the zone and then stays. */
 export class ZoneLine {
   constructor(find) {
     Object.assign(this, {node: find('sens-line'), said: find('sens-said'), rows: find('sens-steps')});
     const line = name => s('path', {class: name});
-    Object.assign(this, {grid: s('g', {class: 'grid'}), cursor: line('of-cursor'), knee: line('knee'), aim: line('of-aim'), dots: s('g', {class: 'dots'}), over: s('g', {class: 'over', hidden: true}, line('hair'), s('circle', {r: 4}))});
-    this.svg = s('svg', {role: 'img', 'aria-labelledby': 'sens-line-title sens-said'}, this.grid, this.cursor, this.knee, this.aim, this.dots, this.over);
+    Object.assign(this, {grid: s('g', {class: 'grid'}), knee: line('knee'), aim: line('of-aim'), dots: s('g', {class: 'dots'}), over: s('g', {class: 'over', hidden: true}, line('hair'), s('circle', {r: 4}))});
+    this.svg = s('svg', {role: 'img', 'aria-labelledby': 'sens-line-title sens-said'}, this.grid, this.knee, this.aim, this.dots, this.over);
     this.node.append(this.svg);
     for (const name of ['pointermove', 'pointerdown']) this.svg.addEventListener(name, event => this.point(event));
     this.svg.addEventListener('pointerleave', () => this.point());
@@ -47,17 +47,16 @@ export class ZoneLine {
   update(sens) {
     this.sens = sens;
     this.wide = this.node.clientWidth;
-    this.fast = Math.max(sens.zone, sens.own.cursor) > 800 ? 20 : 10;
+    this.fast = sens.zone > 800 ? 20 : 10;
     // A little room over the line. A gyro that is off still has an axis.
     this.high = Math.max(0.5, sens.rws / 100) * 1.12;
-    const {wide} = this, floor = this.y(0), full = this.y(sens.rws / 100), bend = zone => `M${this.x(0)} ${zone ? floor : full}L${this.x(zone / 100)} ${full}H${wide - 6}`;
+    const {wide} = this, floor = this.y(0), full = this.y(sens.rws / 100);
     mark(this.svg, 'viewBox', `0 0 ${wide} ${TALL}`);
     this.grid.replaceChildren(...marks(this.high).flatMap(value => [s('path', {d: `M${LEFT} ${this.y(value)}H${wide - 6}`}), s('text', {x: LEFT - 7, y: this.y(value) + 4, 'text-anchor': 'end'}, String(value))]),
       ...marks(this.fast).map(value => s('text', {x: this.x(value), y: floor + 16, 'text-anchor': 'middle'}, String(value))),
       s('text', {x: wide - 6, y: floor + 31, 'text-anchor': 'end'}, 'Speed of the hand, °/s'),
       s('text', {class: 'full', x: wide - 6, y: full - 6, 'text-anchor': 'end'}, (sens.rws / 100).toFixed(2)));
-    mark(this.aim, 'd', bend(sens.zone));
-    mark(this.cursor, 'd', bend(sens.own.cursor));
+    mark(this.aim, 'd', `M${this.x(0)} ${sens.zone ? floor : full}L${this.x(sens.zone / 100)} ${full}H${wide - 6}`);
     mark(this.knee, 'd', `M${this.x(sens.zone / 100)} ${full}V${floor}`);
     this.steps(sens);
     this.point();
@@ -79,10 +78,10 @@ export class ZoneLine {
     const on = speed >= 0 && speed <= this.fast;
     mark(this.over, 'hidden', !on);
     if (!on) return put(this.said, sens.zone ? `Below ${round(sens.zone / 100, 2)} °/s the gyro gets weaker, evenly down to nothing.` : 'No zone: the gyro is at full strength at any speed.');
-    const [across, up] = sens.at(speed * 100), [cursor] = sens.at(speed * 100, sens.own.cursor), [hair, dot] = this.over.children;
+    const [across, up] = sens.at(speed * 100), [hair, dot] = this.over.children;
     mark(hair, 'd', `M${this.x(speed)} ${TOP}V${this.y(0)}`);
     mark(dot, 'cx', this.x(speed));
     mark(dot, 'cy', this.y(across / 100));
-    put(this.said, `At ${speed} °/s: ${[across, up].map(rws => (rws / 100).toFixed(2)).join(' horizontal, ')} vertical. Cursor Gyro ${(cursor / 100).toFixed(2)}.`);
+    put(this.said, `At ${speed} °/s: ${[across, up].map(rws => (rws / 100).toFixed(2)).join(' horizontal, ')} vertical.`);
   }
 }

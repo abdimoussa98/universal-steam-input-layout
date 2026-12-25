@@ -64,8 +64,8 @@ export class Sensitivity {
   /** A zone for this RWS in which a small movement feels as it does in the layout. In tenths of a degree, as it is shown. */
   get suggested() { return within('zone', Math.round(this.own.zone * this.rws / this.own.rws / 10) * 10); }
   /** RWS, horizontal and vertical, for a hand this fast. The gyro weakens evenly below the zone. */
-  at(speed, zone = this.zone) {
-    const gain = zone ? Math.min(1, speed / zone) : 1;
+  at(speed) {
+    const gain = this.zone ? Math.min(1, speed / this.zone) : 1;
     return mixed(this.own.mixer).map(share => this.rws * share * gain);
   }
   /** What goes into the files, or nothing where it is all as the layout has it. */
