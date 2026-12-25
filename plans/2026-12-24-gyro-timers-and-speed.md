@@ -1,7 +1,8 @@
 # Plan: a clearer cursor gyro, one timer ring, gestures you can step through, and a faster page
 
-**Status, 2026-12-24:** a plan, nothing built. Three [questions](#questions) for the
-author at the end.
+**Status, 2026-12-24:** a plan, nothing built. The author answered two of its three
+questions the same day: the 8BitDo is on a cable, and lime is fine as long as **no two
+layers share a colour**. One [question](#question) is left.
 
 The author's nine points after using the page with an Ibex and an 8BitDo 2C, each
 replayed on the page to find its cause. Layouts of that day: Ibex 1.6, Neptune 90.82, DSE 1.7.
@@ -28,17 +29,26 @@ held), so a second time round costs nothing. Spread the first time over a few fr
 
 ## 2. The 8BitDo 2C isn't picked up
 
-**Cause, most likely.** It depends on how it is connected, and the page never says so.
+**Cause, most likely.** The author's is on a cable, and there it starts in its Xbox mode. It
+wasn't plugged in while this was written, so its mode is still to be read from the Mac.
 
 | Connected to a Mac by | What the browser gets |
 |---|---|
+| Cable or receiver, Xbox mode (`2dc8:310a`) | Nothing. macOS has no driver for it, [others report](https://github.com/amirreza225/8bitdo-ultimate-2c-mac), and it isn't on [Chromium's list](https://github.com/chromium/chromium/blob/main/device/gamepad/gamepad_id_list.cc) |
+| Cable, D-input mode (`2dc8:301d`, hold **B** while plugging in) | Seen, but with its buttons in an unknown order. **Our page then ignores it without a word** |
 | Bluetooth (`2dc8:301b`) | Works: Chromium, which Brave is built on, [knows its buttons](https://github.com/chromium/chromium/blob/main/device/gamepad/gamepad_standard_mappings_mac.mm) |
-| USB or receiver in its Xbox mode (`2dc8:310a`) | Nothing. macOS has no driver for it, [others report](https://github.com/amirreza225/8bitdo-ultimate-2c-mac), and it isn't on [Chromium's list](https://github.com/chromium/chromium/blob/main/device/gamepad/gamepad_id_list.cc) |
-| USB in its D-input mode (`2dc8:301d`) | Seen, but with its buttons in an unknown order. **Our page then ignores it without a word** |
 
-**Change.** Teach the page the D-input order. For any other controller with an unknown
-order, say that it is there and can't be played. Beside **Connect a controller**, a short
-"Not picked up?" with the table above in plain words. No page can fix the Xbox mode on a Mac.
+**Change.**
+
+- **Cable, as it is:** the page reads it over USB itself, from **Connect a controller**, as
+  it already reads the Ibex over HID. The kind of interface it has isn't among those
+  [browsers block](https://wicg.github.io/webusb/#protected-interface-classes), Linux drives
+  this one [as an Xbox 360 pad](https://github.com/torvalds/linux/blob/master/drivers/input/joystick/xpad.c),
+  and Chromium reads Microsoft's own that way on a Mac. **Not proven until it is tried with
+  the real one**, in Brave too. The page's policy then has to allow USB, for this site only.
+- **Cable with B held:** the page learns that order of buttons.
+- **Any other** controller with an unknown order: the page says that it is there and can't be
+  played. Beside **Connect a controller**, a short "Not picked up?" with what to try.
 
 ## 3. Cursor gyro: more motion, and its threshold in view
 
@@ -53,13 +63,25 @@ only a thin bar that fills in the Motion card.
   smooth gyro there is no ring, and the trail is a line.
 - It works the same for a real controller, a drag and a gesture.
 
-## 4. Temp cursor gyro gets its own colour and its place on top
+## 4. A colour for every layer, and Temp cursor gyro on top
 
 **Cause.** The page colours it as part of the bumper that brought it, so it is blue or
 orange like Mod 0 and Mod 1, and the top bar has no entry for it.
 
-**Change.** Its own colour (lime, which no other layer has) in the stack, the drawing and
-the Motion card. Its own entry under **Held layers**: "Double tap a stick, hold L1"; on the
+**Three layers share a colour today**, and each gets its own:
+
+| Layer | Now looks like | Its own |
+|---|---|---|
+| Temp cursor gyro | Mod 0 or Mod 1 | Lime |
+| Double-tap gyro | Gyro | Magenta |
+| Circular scroll | Base | Gold |
+
+A layer that exists twice stays one colour: the left and right double-tap gyro, and Mod 0 in
+Base, Gyro and Steering. The colours of all other layers stay as they are. The exact shades are picked on
+screenshots.
+
+**Change.** Temp cursor gyro has its colour in the stack, the drawing and the Motion card.
+Its own entry under **Held layers**: "Double tap a stick, hold L1"; on the
 Edge, which feels no stick touch, "Tap L1 + R1, hold L1". While it is on top, that entry is
 lit and Mod 0 keeps only an outline. The Motion card names the layer that has the gyro.
 If the gyro is still off, it says what to do: with only L1 held it is, and the stick comes first.
@@ -95,7 +117,8 @@ and on the page. **The page hides it.** With the left one on, the right stick no
 "double tap · Gyro", and with both on neither stick says how to stop it.
 
 **Change.** Each stick speaks for itself, and the Motion card says "Left", "Right" or
-"Left + right". Two cases where the layout itself doesn't add the second are question 2.
+"Left + right". Two cases where the layout itself doesn't add the second are the
+[question](#question) below.
 
 ## 9. Two smaller ones
 
@@ -111,7 +134,8 @@ and on the page. **The page hides it.** With the left one on, the right stick no
 |---|---|
 | Speed | How many tries of the layout one frame may take, with both sticks circling and in every gesture. It counts tries and not time, so a busy test machine can't fail it |
 | Words | After any order of moves, the remembered words equal freshly made ones, on all six layouts |
-| 8BitDo | A made-up one in each of the two modes the browser sees, every button, and one with an unknown order |
+| Colours | Every layer the page can show has a colour, and no two are the same or hard to tell apart |
+| 8BitDo | A made-up one in each of its three modes, every button, and one with an unknown order |
 | Ring | On every control that has two timers it only ever empties, at every speed |
 | Gestures | Every gesture forwards and backwards line by line ends as it does when it plays through |
 | Gyro | The ring reaches its edge exactly when the mouse steps; the drawing is still in Base and moves with a gyro layer |
@@ -125,16 +149,16 @@ Each step is pushed by itself: **1** speed (1) and the still drawing (9) · **2*
 Edge's log (9), touch and click (7) · **3** colour, top bar and threshold (3, 4), stacking (8) ·
 **4** gesture controls (6) · **5** the 8BitDo (2).
 
-## Questions
+## Question
 
-1. **How is the 8BitDo connected: Bluetooth, its USB receiver, or a cable?** With a receiver
-   or cable, try Bluetooth first if yours has it. With a cable only, hold **B** while you plug
-   it in, which is its D-input mode; that one needs step 5. If it is on Bluetooth already, my
-   explanation is wrong and I look at Brave next.
-2. **Should the layouts also add the second gyro in these two cases?** (a) Left gyro on, L1 or
-   R1 held as well, then a double tap on the right stick: nothing is added, so lifting the left
-   thumb ends the gyro. (b) Right gyro on, that stick pushed far out to turn the camera, then a
-   double tap on the left: the same. My pick is to leave the layouts alone and fix the page.
-   A yes is a release of all three layouts, with its own plan.
-3. **Is lime all right for Temp cursor gyro?** The other choice is the cyan of Cursor Gyro,
-   as both move the mouse in steps. My pick is lime, since you asked for a colour of its own.
+**Should the layouts change so that the second double-tap gyro is added in two more cases?**
+The plain case works in Steam's layouts already: double tap the left stick and rest there,
+double tap the right one, and both are on. Lifting either thumb leaves the other's.
+
+| | What you do | Now | With the change |
+|---|---|---|---|
+| a | Double tap the left stick and rest there. Hold **L1**. Double tap the right stick | The right one isn't added. Lift the left thumb and aiming stops, though the right thumb still rests there | The right one keeps aiming |
+| b | Double tap the right stick, rest there, and push it far out to turn the camera. Double tap the left stick | The left one isn't added. Lift the right thumb and aiming stops | The left one keeps aiming |
+
+Both work today when the two double taps come first, and L1 or the push after them. The pick
+is to leave the layouts alone. A yes is a release of all three, with its own plan.
