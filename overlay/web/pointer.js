@@ -40,9 +40,12 @@ export class Pointer {
   /** Whether a press here takes hold of the controller by its body. A finger there scrolls the page instead, unless another
    *  is on the controller or it is to touch. */
   grips(event) {
-    if (ownerOf(event.target)) return false;
+    // A drawing that is on its way back from the last turn is found where it was a moment ago, so look again.
+    const {clientX, clientY} = event.changedTouches?.[0] ?? event, beside = event.target.matches('.controller');
+    const under = beside && document.elementFromPoint(clientX, clientY) || event.target;
+    if (ownerOf(under)) return false;
     const first = event.pointerType === 'touch' ? event.isPrimary : event.touches?.length === 1;
-    return Boolean(event.target.closest('.controller')) && (!first || this.mode === 'touch' && !event.target.matches('.controller'));
+    return Boolean(under.closest('.controller')) && (!first || this.mode === 'touch' && !under.matches('.controller'));
   }
   /** What to do with it, in a line. */
   get hint() { return told[this.mode](this.feels.has('joystick')); }

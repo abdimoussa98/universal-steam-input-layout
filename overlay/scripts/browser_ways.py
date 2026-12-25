@@ -118,6 +118,17 @@ def moved(browser, hand, place, move, again):
     return found
 
 
+def grabbed(browser, hand, place):
+    """The drawing taken by its body again and again while it is still on its way back from the last turn, on a slow phone."""
+    browser.cdp('Emulation.setCPUThrottlingRate', {'rate': 6})
+    for again in range(6):
+        found = moved_to(browser, hand, place, 'drag')
+        assert found == 'turn', f'taken by its body for the {again + 1}. time it turns, not {found or "nothing"}'
+        hand.up()
+        time.sleep(.05 * again)
+    browser.cdp('Emulation.setCPUThrottlingRate', {'rate': 1})
+
+
 def bare(browser):
     """The place on the body that is furthest from everything there is to press, from its middle."""
     return browser.js("""const box = document.querySelector('.controller').getBoundingClientRect(), all = [...document.querySelectorAll('.controller [tabindex]')].map(node => node.getBoundingClientRect());
@@ -168,6 +179,7 @@ def hands(kind):
                             found = moved(browser, hand, places[place], move, again)
                             assert found == ' '.join(sorted(want.split())), f"{controller}, {kind} to {pointer}, {place}, {move}{' again' * again}: {found or 'nothing'}, not {want or 'nothing'}"
                             count += 1
+            grabbed(browser, hand, places['body'])
         print(f'PASS: {count} ways to press, hold and drag each kind of control by {kind} do what the table says, and leave nothing behind', flush=True)
     return part
 
