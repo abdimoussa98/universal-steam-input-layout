@@ -1,3 +1,4 @@
+mod aiming;
 mod company;
 mod effort;
 mod exits;
@@ -9,6 +10,7 @@ mod rail;
 mod recipes;
 mod story;
 mod waits;
+mod walking;
 
 use crate::demo::Layout;
 use std::sync::Arc;

@@ -48,7 +48,7 @@ and leans, and is never felt as a touch. *Touch* only feels a thumb there. Butto
   timers together. Pause, Step and Replay go through it moment by moment.
 - **The brighter words** are what your hand does there, or, with no hand on it, what it reaches first: touch on a pad, clicks on a stick.
 - **Watch a gesture** plays a layer from start to end and lets go, with every way out in red.
-  *Temporary cursor gyro* does one tilt twice: freely, and then in steps.
+  *Temp Cursor Gyro* does one tilt twice: freely, and then in steps.
 - **Gyro**: the drawing always turns when it is dragged. The motion card reads that only while a layer has the gyro on.
 
 ## Controller input

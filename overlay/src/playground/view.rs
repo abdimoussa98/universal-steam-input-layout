@@ -2,7 +2,7 @@
 use super::{
     Playground,
     aim::aim,
-    gestures,
+    gestures::{self, TEMP},
     labels::{Does, Labels, PADS, STICKS, has},
     names,
 };
@@ -32,7 +32,10 @@ impl Playground {
         let engine = &self.session.engine;
         let output = &engine.output;
         let down: Vec<_> = output.down.iter().map(|id| Does::new(id.clone())).collect();
-        let events = output.events.iter().filter(|e| e.sequence > event);
+        let events = output
+            .events
+            .iter()
+            .filter(|e| e.sequence > event.max(self.skipped));
         let events: Vec<_> = events.filter(|e| worth_showing(e)).map(shown).collect();
         let changed = (labels != self.revision).then_some(&self.labels);
         json!({
@@ -63,7 +66,8 @@ impl Playground {
     }
     /// How the controller is turned; and whether that moves the pointer, and if not, whether a thumb on a stick would let
     /// it, at once or after a tap. The gyro reads only while it is on: how far it `turned` since then, and how fast. Where
-    /// the pointer goes in `step`s, how much of the next is `filled`.
+    /// the pointer goes in `step`s, how far the tilt is on its way to the next, and which way: that comes `at` 1.
+    /// `layer` is the one that has the gyro, or would if it were on, and `by` the sticks whose thumbs have it on.
     fn gyro(&self) -> Value {
         let engine = &self.session.engine;
         let status = engine.gyro_status();
@@ -78,20 +82,24 @@ impl Playground {
         let whole = status["threshold"]
             .as_f64()
             .filter(|t| state == "on" && *t > 0.);
-        let step =
-            whole.map(|t| json!({"filled": (x.hypot(y) / t).min(1.), "taken": engine.gyro.ticks}));
+        let step = whole.map(|t| json!({"at": [x / t, y / t], "taken": engine.gyro.ticks}));
         let pose = engine.gyro.pose;
         let turned = self.aimed.unwrap_or(pose);
         let turned: [f64; 3] = std::array::from_fn(|i| pose[i] - turned[i]);
         let rate = self.aimed.map(|_| engine.gyro.turning(engine.now));
-        json!({"state": state, "pose": pose, "turned": turned, "rate": rate.unwrap_or_default(), "step": step})
+        let temp = || names::named(TEMP).filter(|_| gestures::shown(engine, TEMP) == "top");
+        let layer = engine.aims().or_else(temp);
+        let layer = layer.map(|t| json!({"name": names::layer(t).0, "tone": names::family(t)}));
+        let by = STICKS.map(|stick| self.labels.sticks[stick].holds);
+        json!({"state": state, "pose": pose, "turned": turned, "rate": rate.unwrap_or_default(), "step": step,
+            "layer": layer, "by": by})
     }
     fn chips(&self) -> Vec<Value> {
         let engine = &self.session.engine;
         let chip = |chip: &super::Chip| {
             let name = names::named(chip.goal).map_or("Base".into(), |n| names::output(n).0);
             json!({"goal": chip.goal, "kind": gestures::kind(chip.goal), "name": name, "how": chip.how, "possible": chip.possible,
-                "active": gestures::active(engine, chip.goal)})
+                "at": gestures::shown(engine, chip.goal)})
         };
         self.chips.iter().map(chip).collect()
     }

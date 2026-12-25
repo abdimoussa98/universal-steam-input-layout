@@ -68,6 +68,21 @@ impl Session {
         }
         self.engine.advance_to(end);
     }
+    /// Go on to this moment, before anything that is played then.
+    #[cfg(any(feature = "web", test))]
+    pub(crate) fn run_up_to(&mut self, at: u64) {
+        if let Some(before) = at.checked_sub(1) {
+            self.run_to(before);
+        }
+        self.engine.advance_to(at);
+        self.logical = at as f64;
+    }
+    /// Stop the clock at this moment, unless what plays is over by then.
+    #[cfg(any(feature = "web", test))]
+    pub(crate) fn stop_at(&mut self, at: u64) {
+        self.paused = self.replaying && at < self.replay_end;
+        self.logical = at as f64;
+    }
     pub fn input(&mut self, input: Input) {
         if !self.paused && !self.replaying {
             self.send(input);

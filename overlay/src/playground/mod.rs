@@ -11,6 +11,7 @@ mod story;
 #[cfg(test)]
 mod tests;
 mod view;
+mod walk;
 
 use crate::demo::{Catalog, Engine, Input, Layout, Phase, Session};
 use gestures::{HOLDS, MODES, Plan};
@@ -65,9 +66,14 @@ pub struct Playground {
     moment: Option<Moment>,
     revision: u64,
     chips: Vec<Chip>,
-    chips_for: String,
+    /// The mode they are for, and whether they were made with nothing held, as only those are right for free hands.
+    chips_for: (String, bool),
     recipes: Vec<Recipe>,
     watched: Option<Watched>,
+    /// Where the scene is to stop by itself.
+    stop: Option<u64>,
+    /// The last event before the line it was taken to: nobody wants to see or hear all of those at once.
+    skipped: u64,
     /// Counts fresh starts, after which the log begins again.
     epoch: u64,
     ways: rail::Ways,
@@ -94,9 +100,11 @@ impl Playground {
             moment: None,
             revision: 0,
             chips: vec![],
-            chips_for: String::new(),
+            chips_for: Default::default(),
             recipes: Recipe::all(&layout),
             watched: None,
+            stop: None,
+            skipped: 0,
             epoch: 0,
             ways: Default::default(),
             story: Default::default(),
@@ -115,7 +123,7 @@ impl Playground {
         self.session = Session::new(layout);
         self.session.scale = scale;
         self.labels = Labels::default();
-        self.chips_for.clear();
+        self.chips_for = Default::default();
         self.reset();
     }
     pub fn reset(&mut self) {
@@ -129,6 +137,8 @@ impl Playground {
         self.real.last = None;
         self.tapped = None;
         self.watched = None;
+        self.stop = None;
+        self.skipped = 0;
         self.moment = None;
         self.story = Default::default();
         self.ways = Default::default();
@@ -146,6 +156,7 @@ impl Playground {
     }
     pub fn tick(&mut self, wall: f64) {
         let end = self.session.clock(wall);
+        let end = self.until_stop(end);
         self.run_to(end);
         self.look();
     }
@@ -168,34 +179,6 @@ impl Playground {
         self.session.scale = scale.clamp(1, SLOWEST);
         if !self.live {
             self.slow = self.session.scale;
-        }
-    }
-    pub fn pause(&mut self, paused: bool) {
-        self.session.paused = paused;
-        if !paused && !self.session.replaying {
-            self.settle_hands();
-        }
-    }
-    pub fn step(&mut self) {
-        let waiting = self.queue.front().map(|(at, _)| *at);
-        if self.session.step_to(waiting) {
-            self.run_to(self.session.engine.now);
-        }
-        self.look();
-    }
-    pub fn replay(&mut self) {
-        let watched = self.watched.take();
-        self.session.replay();
-        self.clean();
-        self.watched = watched;
-    }
-    pub fn play(&mut self, index: usize) {
-        if let Some(recipe) = self.recipes.get(index) {
-            self.session.play(recipe.steps.clone(), recipe.end);
-            let fresh = Engine::new(self.session.engine.layout.clone());
-            let watched = Watched::of(recipe, index, fresh);
-            self.clean();
-            self.watched = Some(watched);
         }
     }
     /// A hand on the drawn controller ends whatever plays by itself. It may play this control unless a real one does.
@@ -279,7 +262,7 @@ impl Playground {
         if self.bound == goal && !self.queue.is_empty() {
             return; // It is on its way.
         }
-        let lit = gestures::active(&self.session.engine, goal);
+        let lit = gestures::lit(&self.session.engine, &self.hands, goal);
         if self.start_plan(ALL) {
             let plan = gestures::reach(&self.session.engine, &self.hands, goal, lit);
             self.schedule(plan);
@@ -354,8 +337,9 @@ impl Playground {
             self.revision += 1;
         }
         let resting = engine.next_deadline().is_none() && self.queue.is_empty();
-        if resting && self.chips_for != engine.mode() {
-            self.chips_for = engine.mode().into();
+        let (mode, free) = &self.chips_for;
+        if resting && (mode != engine.mode() || !free && engine.held.is_empty()) {
+            self.chips_for = (engine.mode().into(), engine.held.is_empty());
             self.chips = self.offer();
         }
         self.moment = Some(moment);
@@ -367,7 +351,7 @@ impl Playground {
             goal,
             how: gestures::how(&engine.layout, engine.mode(), goal),
             possible: {
-                let lit = gestures::active(engine, goal);
+                let lit = gestures::lit(engine, &self.hands, goal);
                 gestures::reach(engine, &self.hands, goal, lit).is_some()
             },
         };

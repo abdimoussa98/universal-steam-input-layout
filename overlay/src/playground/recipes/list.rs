@@ -130,19 +130,19 @@ fn temporary_cursor_gyro(hand: &Hand) -> Recipe {
     };
     let script = script
         .wait(320)
-        .enter("Tilt a little", "the pointer glides along")
+        .enter("Tilt", "the pointer glides along")
         .waver()
         .wait(60)
         .enter(
             format!("Hold {label}"),
-            "Mod 0, and a moment later Cursor gyro",
+            "Mod 0, and a moment later Temp Cursor Gyro",
         )
         .down(hand.left)
         .wait(400)
         .using("Same tilt again", "now the pointer goes in steps")
         .waver()
         .wait(120)
-        .leave("Push both sticks out", "Cursor gyro ends, Mod 0 stays")
+        .leave("Push both sticks out", "Temp Cursor Gyro ends, Mod 0 stays")
         .both_sticks()
         .wait(250);
     let script = script
@@ -153,7 +153,7 @@ fn temporary_cursor_gyro(hand: &Hand) -> Recipe {
         true => script,
         false => gyro_off(script, hand),
     };
-    script.done("Temporary cursor gyro", Held, Some("Temp Cursor Gyro"))
+    script.done("Temp Cursor Gyro", Held, Some("Temp Cursor Gyro"))
 }
 fn gyro_off(script: Script, hand: &Hand) -> Script {
     let script = script.leave(
@@ -173,7 +173,7 @@ fn thumb_gyro() -> Recipe {
     script
         .leave("Lift the thumb", "the gyro is off")
         .lift(RIGHT_STICK, [0.; 2])
-        .done("Thumb gyro", Held, Some("Temporary Gyro"))
+        .done("Temp Gyro", Held, Some("Temporary Gyro"))
 }
 fn gyro(hand: &Hand) -> Recipe {
     let tap = format!("Tap {} together", hand.both());
@@ -200,7 +200,7 @@ fn cursor_gyro(hand: &Hand) -> Recipe {
         .enter("Let go", "it is on, over Gyro")
         .up(SELECT)
         .wait(420)
-        .using("Tilt a little", "the pointer goes in steps")
+        .using("Tilt", "the pointer goes in steps")
         .aim(hand.feels)
         .waver()
         .wait(120);

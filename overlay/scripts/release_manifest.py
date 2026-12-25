@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 
 
 SCRIPTS = ('start.js', 'app.js', 'art.js', 'controller.js', 'dom.js', 'downloads.js', 'hands.js', 'lookup.js',
-           'motion.js', 'outputs.js', 'pad.js', 'paint.js', 'panels.js', 'player.js', 'pointer.js',
+           'aim.js', 'motion.js', 'outputs.js', 'pad.js', 'paint.js', 'panels.js', 'player.js', 'pointer.js',
            'scenes.js', 'sensitivity-file.js', 'sensitivity-panel.js', 'sensitivity-pictures.js',
            'sensitivity.js', 'sound.js', 'stage.js', 'steam-hid.js', 'strip.js', 'tilt.js')
 ASSETS = ('index.html', 'style.css', 'favicon.svg', *SCRIPTS, 'layouts/index.json',

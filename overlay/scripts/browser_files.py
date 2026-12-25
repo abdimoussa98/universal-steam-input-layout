@@ -65,7 +65,11 @@ def chosen(browser):
     assert len(browser.js('return Object.keys(saved)')) == 12, 'the originals beside them'
     browser.click('#download-mine')
     # A file that has them somewhere else: here the whole of it is something else, with the size and the mark it should have.
-    browser.js("""window.decode = TextDecoder.prototype.decode; TextDecoder.prototype.decode = () => '"controller_mappings" { }'; saved = {}""")
+    browser.js("""window.decode = TextDecoder.prototype.decode; TextDecoder.prototype.decode = function (...bytes) {
+      // The page reads the layout with one of these too, and that has to stay as it is.
+      const text = decode.apply(this, bytes);
+      return text.startsWith('"controller_mappings"') ? '"controller_mappings" { }' : text;
+    }; saved = {}""")
     browser.click('#save-layouts')
     said(browser, 'can’t take your sensitivity: it has no title. Choose “As it comes” for the original.')
     assert browser.js('TextDecoder.prototype.decode = decode; return Object.keys(saved).length') == 0, 'nothing is saved then'

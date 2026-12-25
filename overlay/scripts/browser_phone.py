@@ -126,7 +126,7 @@ def aiming(browser):
     def moved():
         return engine(browser, 'output', 'pointer')[0]
     soon(browser, *[lambda: browser.fingers('touchStart', stick), lambda: browser.fingers('touchEnd')] * 2)
-    browser.wait(lambda: browser.text('#gyro-state') == 'Gyro on', 'a double tap has the gyro on')
+    browser.wait(lambda: browser.text('#gyro-state') == 'Temp Gyro · right', 'a double tap has the gyro on')
     browser.drag(body, [body[0] + 50, body[1] - 30])
     browser.wait(lambda: moved() > 0 and 'rotate' in browser.js('return demoPage.find(".body").style.transform'), 'and one finger on the body aims')
     browser.fingers('touchEnd')
@@ -136,7 +136,7 @@ def aiming(browser):
     browser.fingers('touchStart', stick)
     browser.fingers('touchEnd')
     browser.fingers('touchStart', stick)
-    browser.wait(lambda: browser.text('#gyro-state') == 'Gyro on', 'a finger that comes back to the stick has the gyro on')
+    browser.wait(lambda: browser.text('#gyro-state') == 'Temp Gyro · right', 'a finger that comes back to the stick has the gyro on')
     browser.fingers('touchStart', None, body)
     for i in range(1, 7):
         browser.fingers('touchMove', None, [body[0] + 8 * i, body[1]])

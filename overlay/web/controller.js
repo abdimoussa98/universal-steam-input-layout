@@ -145,14 +145,13 @@ export class Controller {
     // As far up as the round edge lets the name go.
     const up = -Math.sqrt((r - 3.2 * k - turn) ** 2 - (wide / 2 - turn) ** 2) - turn, under = up + tall;
     this.tag(click.node, name, [0, up + tall / 2], [wide, tall]);
-    const tap = legend(click.node, [0, 0], 0, u, 'tap', 650), [how, what] = [600, 650].map(weight => legend(top, [0, 0], 0, u, 'felt', weight));
-    mark(what.node, 'data-tone', 'gyro');
+    const tap = legend(click.node, [0, 0], 0, u, 'tap', 650), [first, second] = [600, 650].map(weight => legend(top, [0, 0], 0, u, 'felt', weight));
     const said = {tap: '', how: '', what: ''};
     const write = change => {
       Object.assign(said, change);
       const lines = [[tap, said.tap, said.what ? Math.min(17 * u, 18.5 * k) : 18 * u]];
-      if (said.what) lines.push([how, said.how, Math.min(11.8 * u, 13.2 * k)], [what, said.what, Math.min(15.5 * u, 15 * k)]);
-      else [how, what].forEach(word => word(''));
+      if (said.what) lines.push([first, said.how, Math.min(11.8 * u, 13.2 * k)], [second, said.what, Math.min(15.5 * u, 15 * k)]);
+      else [first, second].forEach(word => word(''));
       // They stand as far apart as there is room for. The cap is narrower the further a line is from its middle.
       const high = lines.map(([,, size]) => 0.72 * size), all = high.reduce((a, b) => a + b), [last] = lines.at(-1).slice(2);
       const low = said.what ? Math.sqrt((r - 0.32 * last) ** 2 - (width(said.what, last, 650) / 2) ** 2) : r * 0.88;
@@ -161,16 +160,17 @@ export class Controller {
       lines.forEach(([word, text, size], i) => {
         const far = Math.max(Math.abs(y), Math.abs(y + high[i]));
         // Small letters come out wider than they are measured.
-        word(text, 2 * Math.sqrt((r - (word === how ? 0.46 : 0.3) * size) ** 2 - far ** 2), size);
+        word(text, 2 * Math.sqrt((r - (word === first ? 0.46 : 0.3) * size) ** 2 - far ** 2), size);
         word.move(0, y + high[i] / 2);
         y += high[i] + gap;
       });
     };
     click.tap = tap;
     click.say = text => write({tap: text});
-    return (how, what, on) => {
+    return (how, what, on, tone) => {
       if (how !== said.how || what !== said.what) write({how, what});
-      mark(click.node, 'data-aims', on);
+      mark(second.node, 'data-tone', tone);
+      mark(click.node, 'data-aims', on ? tone : null);
     };
   }
   /** A word along the top of a ring, as on a dial. Returns how to change it. */

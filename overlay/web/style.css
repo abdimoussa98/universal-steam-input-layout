@@ -1,12 +1,15 @@
-:root { --bg:#0b0c0f; --panel:#12141a; --line:#232732; --text:#e9ecf2; --muted:#98a1b3; --tone:#e9ecf2; --gyro:#a9bdd6; --back:.27; color-scheme:dark }
+:root { --bg:#0b0c0f; --panel:#12141a; --line:#232732; --text:#e9ecf2; --muted:#98a1b3; --tone:#e9ecf2; --back:.27; --gyro:#a9bdd6; --cursor:#5ad3e2; --thumb:#f35df2; --temp:#a0ee38; color-scheme:dark }
 /* A layer's colour. `--back` is how much is left of what a stick or a pad does in the way that nobody uses now. */
 [data-tone=base],[data-held][data-brings=base] { --tone:#e9ecf2 }
 [data-tone=mod0],[data-held][data-brings=mod0] { --tone:#7fb3ff }
 [data-tone=mod1],[data-held][data-brings=mod1] { --tone:#ffb95e }
 [data-tone=mod2],[data-held][data-brings=mod2] { --tone:#cb9dff }
 [data-tone=fn],[data-held][data-brings=fn] { --tone:#68dcae }
+[data-tone=temp],[data-held][data-brings=temp] { --tone:var(--temp) }
+[data-tone=thumb],[data-held][data-brings=thumb] { --tone:var(--thumb) }
+[data-tone=circle],[data-held][data-brings=circle] { --tone:#b8a043 }
 [data-tone=gyro],[data-held][data-brings=gyro] { --tone:var(--gyro) }
-[data-tone=cursor],[data-held][data-brings=cursor] { --tone:#5ad3e2 }
+[data-tone=cursor],[data-held][data-brings=cursor] { --tone:var(--cursor) }
 [data-tone=steering],[data-held][data-brings=steering] { --tone:#ff9a7d }
 [data-tone=gamepad],[data-held][data-brings=gamepad] { --tone:#f58bba }
 [data-tone=menu],[data-held][data-brings=menu] { --tone:#dcd37a }
@@ -66,6 +69,7 @@ button.main { background:#e9ecf2; border-color:#e9ecf2; color:#0e1014; font-weig
 #chips button { flex:1 1 auto; min-width:0; min-height:0; display:grid; grid-template-columns:auto minmax(0,1fr); align-items:baseline; gap:0 7px; padding:4px 11px 5px 10px; text-align:left; line-height:1.25; background:none; border-color:transparent; border-radius:9px }
 #chips b { font-weight:620; font-size:12.5px; line-height:16px; overflow:hidden; text-overflow:ellipsis }
 #chips span { grid-column:2; color:var(--muted); font-size:11px; line-height:14px; overflow:hidden; text-overflow:ellipsis }
+#chips button[data-under] { box-shadow:inset 0 0 0 1.5px var(--tone) }
 #chips button[aria-pressed=true] { background:var(--tone); color:#0e1014 }
 #chips button[aria-pressed=true] span { color:#22262e }
 #chips button[aria-pressed=true] .dot { background:#0e1014 }
@@ -90,6 +94,8 @@ main { flex:1 0 auto; min-height:680px; height:0; display:grid; grid-template:mi
 #stack b { font-weight:600; flex:1 0 auto; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 #stack span { color:var(--muted); font-size:11.5px; white-space:nowrap; min-width:0; overflow:hidden; text-overflow:ellipsis }
 /* What a layer waits for, under its name. */
+/* A helper that belongs to no layer has no colour of its own. */
+#stack [data-tone=other] > .dot { background:none; box-shadow:inset 0 0 0 1.5px #6b7488 }
 #stack ul { flex-basis:100%; display:grid; gap:5px; padding-left:17px }
 #stack ul:empty { display:none }
 #stack ul li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:3px 8px; font-size:12px; color:#c6ccd8; padding:1px 0 4px }
@@ -139,13 +145,19 @@ main { flex:1 0 auto; min-height:680px; height:0; display:grid; grid-template:mi
 .ways b { font-weight:600; margin-right:6px }
 .ways span { color:#bcc4d2 }
 /* The gesture that plays: where it is, what the hand does there and what comes of it, and under that the ways out. */
-#scene { --out:#ff4d5e; display:grid; grid-template-columns:auto minmax(0,1fr); gap:2px 11px; align-content:start }
-.steps { display:flex; gap:5px }
-.steps li { width:18px; height:18px; border-radius:50%; display:grid; place-items:center; font-size:11px; font-weight:600; font-variant-numeric:tabular-nums; color:var(--muted); box-shadow:inset 0 0 0 1px #3a4252 }
-.steps [data-done] { background:#2b313e; color:#c6ccd8; box-shadow:none }
-.steps [aria-current] { background:#e9ecf2; color:#0e1014; box-shadow:none }
-.steps [aria-current][data-part=leave] { background:var(--out) }
-.line,.room { grid-area:1 / 2 }
+#scene { --out:#ff4d5e; display:grid; grid-template-columns:auto auto minmax(0,1fr); gap:2px 9px; align-content:start }
+.walk { display:flex; gap:3px }
+.walk button { display:grid; place-items:center; width:25px; height:18px; padding:0; border-radius:6px }
+.walk svg { grid-area:1 / 1; width:12px; height:12px; fill:currentColor; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round }
+#scene-play:not([data-goes]) .pause,#scene-play[data-goes] .play { visibility:hidden }
+.steps { display:flex; gap:1px }
+/* A number has more room to be pressed than it is drawn with. */
+.steps button { display:grid; place-items:center; width:22px; height:18px; padding:0; border:0; background:none }
+.steps b { width:18px; height:18px; border-radius:50%; display:grid; place-items:center; font-size:11px; font-weight:600; font-variant-numeric:tabular-nums; color:var(--muted); box-shadow:inset 0 0 0 1px #3a4252 }
+.steps [data-done] b { background:#2b313e; color:#c6ccd8; box-shadow:none }
+.steps [aria-current] b { background:#e9ecf2; color:#0e1014; box-shadow:none }
+.steps [aria-current][data-part=leave] b { background:var(--out) }
+.line,.room { grid-area:1 / 3; line-height:18px }
 .room { display:grid; visibility:hidden }
 .room p { grid-area:1 / 1 }
 :is(.line,.room) b { font-weight:620; margin-right:6px }
@@ -198,8 +210,9 @@ main { flex:1 0 auto; min-height:680px; height:0; display:grid; grid-template:mi
 .mouse[data-moving] .body { stroke:#c4cbd8 }
 .pair { display:grid; grid-template-columns:132px minmax(0,1fr); gap:10px }
 /* How far the controller is turned about each axis, and how fast: from the middle of a bar, the way it goes. */
-#gyro-state { margin-left:auto }
-#gyro-state[data-on] { color:#5ad3e2 }
+#gyro-state { margin-left:auto; padding:1px 8px 2px; border-radius:9px; color:var(--muted) }
+#gyro-state[data-tone] { color:var(--tone); box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--tone) 55%,transparent) }
+#gyro-state[data-on] { background:var(--tone); color:#0e1014; font-weight:600; box-shadow:none }
 #motion { border-radius:8px }
 #motion ul { display:grid; gap:1px }
 #motion li { display:grid; grid-template-columns:32px minmax(0,1fr) 40px 46px; gap:8px; align-items:center; font-size:12px; line-height:21px; font-variant-numeric:tabular-nums }
@@ -207,16 +220,28 @@ main { flex:1 0 auto; min-height:680px; height:0; display:grid; grid-template:mi
 #motion b { font-weight:620; text-align:right }
 #motion span { color:var(--muted); text-align:right }
 #motion[data-off] :is(em,b,span) { color:#8089a0; font-weight:450 }
-.rate,.fill-up { position:relative; height:6px; border-radius:3px; background:#1d212b; overflow:hidden }
-.rate i,.fill-up i { position:absolute; inset:0; background:#5ad3e2 }
+.rate { position:relative; height:6px; border-radius:3px; background:#1d212b; overflow:hidden }
+.rate i { position:absolute; inset:0; background:var(--tone) }
 .rate i { left:50%; transform-origin:left; transform:scaleX(0) }
 .rate::after { content:''; position:absolute; left:calc(50% - .5px); top:0; bottom:0; width:1px; background:#6b7488 }
-.fill-up i { transform-origin:left; transform:scaleX(0) }
-/* What comes of it, in as much room whatever that is. */
-.aim { min-height:34px; margin-top:6px; font-size:12px; line-height:17px; color:#bcc4d2 }
-#gyro-step { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:9px; align-items:center }
-#gyro-step em { font-style:normal }
-#gyro-step b { font-weight:620; font-variant-numeric:tabular-nums; min-width:14px; text-align:right }
+/* What comes of it, in as much room whatever that is: how near the next step is, where the mouse went, and a line of words. */
+.aim { display:grid; grid-template:58px auto / auto minmax(0,1fr); gap:3px 10px; margin-top:7px; font-size:12px; line-height:17px; color:#bcc4d2 }
+.aim > p { grid-column:1 / -1; grid-row:2 }
+#gyro-trail[hidden] + p { grid-row:1 }
+#motion-title { flex-wrap:wrap; row-gap:4px }
+#gyro-step svg { display:block; width:58px; height:58px; overflow:visible }
+#gyro-step .edge { fill:#0b0d11; stroke:var(--tone); stroke-width:2.2; stroke-dasharray:.6 5; stroke-linecap:round }
+#gyro-step .full { fill:var(--tone); fill-opacity:.2 }
+#gyro-step .way { stroke:var(--tone); stroke-width:1.8 }
+#gyro-step .now { fill:var(--tone) }
+#gyro-trail { position:relative; grid-column-end:-1; min-width:0; border-radius:8px; background:#0b0d11 }
+#gyro-step[hidden] + #gyro-trail { grid-column-start:1 }
+#gyro-trail svg { display:block; width:100%; height:58px }
+#gyro-trail .line { fill:none; stroke:var(--tone); stroke-width:2; stroke-linejoin:round; stroke-linecap:round }
+#gyro-trail circle { fill:var(--tone) }
+#gyro-trail .lead { fill:#fff; stroke:#0b0c0f; stroke-width:1 }
+.steps-taken { position:absolute; right:3px; bottom:2px; padding:0 4px; border-radius:6px; background:#0b0d11d0; font-size:11px; font-variant-numeric:tabular-nums }
+.steps-taken b { font-weight:620; margin-right:3px; color:#e9ecf2 }
 /* The controller */
 .shell-top { stop-color:#22262f } .shell-low { stop-color:#14161c }
 .key-top { stop-color:#262b36 } .key-low { stop-color:#1c2029 }
@@ -277,8 +302,11 @@ main { flex:1 0 auto; min-height:680px; height:0; display:grid; grid-template:mi
 .stick[data-parked] > .well { stroke:#fff; stroke-width:3 }
 .click .face { fill:#252b36; stroke:#4b5468 }
 .stick[data-touched] .click:not([data-held],[data-exit]) > .face { stroke:#e9ecf2; stroke-width:2.6 }
-/* While a touch has the gyro on, the cap has the gyro's colour. */
+/* While a touch has the gyro on, the cap has the colour of the layer that has it. */
 .click[data-aims]:not([data-held]) > .face { fill:var(--gyro) }
+.click[data-aims=cursor]:not([data-held]) > .face { fill:var(--cursor) }
+.click[data-aims=thumb]:not([data-held]) > .face { fill:var(--thumb) }
+.click[data-aims=temp]:not([data-held]) > .face { fill:var(--temp) }
 .click[data-aims]:not([data-held]) > .legend,.click:is([data-aims],[data-held]) ~ .felt { fill:#0d0f13 }
 .click[data-held][data-timed] ~ .felt { fill:#fff }
 .click[data-aims] > .tag rect { stroke:#0b0c0f }
@@ -451,6 +479,8 @@ p + .set { margin-top:10px }
   /* Two rows: Base and what is held, and what stays. */
   #chips { flex-wrap:wrap; gap:3px 0 }
   .kind[data-kind=base] { flex:0 1 auto }
+  .kind[data-kind=held] { flex:1 1 0 }
+  #chips [data-goal=temp] { flex-shrink:1 }
   .kind[data-kind=stateful] { flex-basis:100%; margin:0; padding:3px 0 0; border:0; border-top:1px solid var(--line) }
 }
 /* A tablet on its side: the grips make way, so that everything a hand presses fits under the strip. */
@@ -464,6 +494,8 @@ p + .set { margin-top:10px }
   .pages a { min-height:36px }
   select { font-size:16px }
   .pick button { min-height:36px }
+  .walk button,.steps button { width:36px; height:36px; min-height:36px }
+  .steps { gap:0; margin-left:-9px }
   #scenes button { padding:4px 12px }
   [type=range] { --thumb:24px; height:40px }
   #keep { display:block }
@@ -489,10 +521,11 @@ p + .set { margin-top:10px }
   .top > button { flex:1 0 auto }
   .pick :is(button,a) { flex:1; padding:3px 6px; white-space:normal; line-height:1.15 }
   .strip { padding-top:8px }
-  /* Five to a row, by name alone: how each is reached is told below, by the gestures to watch. */
-  #chips { display:grid; grid-template-columns:repeat(auto-fill,minmax(max(52px,20% - 2px),1fr)); gap:2px }
-  .kind { display:contents }
+  /* By name alone: how each is reached is told below, by the gestures to watch. */
   .kind em,#chips span { display:none }
+  #chips { gap:2px 0 }
+  .kind + .kind[data-kind] { margin:0; padding:0; border:0 }
+  #chips button { min-width:36px }
   #chips button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:40px; padding:5px 0 6px; text-align:center }
   #chips .dot { width:18px; height:3px; border-radius:2px }
   #chips b { font-size:11px; line-height:1.1; white-space:normal }
@@ -506,9 +539,11 @@ p + .set { margin-top:10px }
   .moment { display:contents }
   .moment h2 { order:-2; margin-bottom:6px }
   .rail { order:-1; min-height:78px }
-  #scene { grid-template-columns:minmax(0,1fr) }
-  .line,.room { grid-area:2 / 1 }
-  .exits { grid-area:3 / 1 }
+  #scene { grid-template-columns:auto minmax(0,1fr) }
+  .walk { grid-area:2 / 1; align-items:center }
+  .steps { grid-area:1 / 1 / auto / -1 }
+  .line,.room { grid-area:2 / 2; line-height:17px; align-self:center }
+  .exits { grid-area:3 / 1 / auto / -1 }
   .time { order:1; flex-wrap:wrap }
   .time button { flex:1 1 70px; padding:5px }
   .slide { flex:1 1 calc(100% - 50px) }
@@ -526,6 +561,8 @@ p + .set { margin-top:10px }
   .pair > [aria-labelledby=motion-title] { order:0 }
   .mouse { width:130px; margin:auto }
 }
+/* The longest name takes two lines, so that all six stand in one row. */
+@media (max-width:480px) { #chips [data-goal=temp] b { width:min-content; min-width:68px } }
 @media (max-width:350px) {
   .rail { min-height:92px }
   .moment h2 { font-size:13.5px; line-height:17px }
@@ -547,6 +584,9 @@ p + .set { margin-top:10px }
   body,.play { height:auto }
   main { padding-bottom:112px }
   .top { font-size:12px }
+  #chips { display:grid; grid-template-columns:repeat(auto-fill,minmax(52px,1fr)); gap:2px }
+  #chips .kind { display:contents }
+  #chips [data-goal=temp] b { width:auto; min-width:0 }
   #chips b { font-size:10.5px }
   .top > #version { display:none }
   .top > button { flex:1 }

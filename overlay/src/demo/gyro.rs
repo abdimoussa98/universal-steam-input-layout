@@ -82,6 +82,16 @@ impl Engine {
     pub(crate) fn gyro_open(&self) -> bool {
         self.gyro_gate().0
     }
+    /// The layer that has the gyro on now. A modifier only passes on what its mode has.
+    #[cfg(any(feature = "web", test))]
+    pub(crate) fn aims(&self) -> Option<&str> {
+        let sources = |layer: &usize| &self.layout.layers[*layer].sources;
+        let on = self.stack.iter().rev();
+        let on = on.filter(|layer| sources(layer).contains_key("gyro"));
+        let mut titles = on.map(|layer| self.layout.layers[*layer].title.as_str());
+        let own = |title: &&str| !super::presentation::own_name(title).starts_with("Modifier ");
+        titles.find(own).filter(|_| self.gyro_open())
+    }
     pub(crate) fn gyro_status(&self) -> serde_json::Value {
         let (active, settings, reason) = self.gyro_gate();
         let moving = active

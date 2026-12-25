@@ -65,7 +65,7 @@ fn forecasts_name_places_and_not_helpers() {
         assert_eq!(e.forecast(control, gesture), want, "{control}");
     };
     let one = hold(&[l1], 60);
-    says(&one, l1, Gesture::Wait, "Stays in Mod 0 · Cursor gyro");
+    says(&one, l1, Gesture::Wait, "Stays in Mod 0 · Temp Cursor Gyro");
     let both = hold(&[l1, r1], 60);
     says(&both, r1, Gesture::Wait, "Stays in Mod 2");
     says(&hold(&[l1, r1], 600), r1, Gesture::Release, "Back to Mod 0");

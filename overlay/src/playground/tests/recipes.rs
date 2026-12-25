@@ -10,7 +10,7 @@ fn scene(layout: &Layout, name: &str) -> Recipe {
     let mut all = Recipe::all(layout).into_iter();
     all.find(|r| r.name == name).unwrap()
 }
-/// The layers a player knows, without Base: Mod 0 · Cursor gyro.
+/// The layers a player knows, without Base: Mod 0 · Temp Cursor Gyro.
 fn places(engine: &Engine) -> String {
     let known = |title: &&str| Role::of(title) != Role::Helper && *title != "Base";
     let titles = engine.stack_titles().into_iter().filter(known);
@@ -30,11 +30,11 @@ type Line = (&'static str, &'static str);
 const LINES: [(&str, &[Line]); 16] = [
     (
         "Mod 0",
-        &[("Mod 0 · Cursor gyro", ""), ("Mod 0", "G"), ("", "")],
+        &[("Mod 0 · Temp Cursor Gyro", ""), ("Mod 0", "G"), ("", "")],
     ),
     (
         "Mod 1",
-        &[("Mod 1 · Cursor gyro", ""), ("Mod 1", "H"), ("", "")],
+        &[("Mod 1 · Temp Cursor Gyro", ""), ("Mod 1", "H"), ("", "")],
     ),
     (
         "Mod 2",
@@ -48,32 +48,32 @@ const LINES: [(&str, &[Line]); 16] = [
     ),
     ("Fn", &[("Fn", ""), ("Fn", "F3"), ("", "")]),
     (
-        "Temporary cursor gyro",
+        "Temp Cursor Gyro",
         &[
-            ("Temporary Gyro", ""),
-            ("Temporary Gyro", "*"),
-            ("Temporary Gyro · Mod 0 · Cursor gyro", ""),
-            ("Temporary Gyro · Mod 0 · Cursor gyro", "*"),
+            ("Temp Gyro", ""),
+            ("Temp Gyro", "*"),
+            ("Temp Gyro · Mod 0 · Temp Cursor Gyro", ""),
+            ("Temp Gyro · Mod 0 · Temp Cursor Gyro", "*"),
             ("Mod 0", "A"),
             ("", ""),
         ],
     ),
     // The Edge can't feel a thumb, so there the gyro is on in the mode.
     (
-        "Temporary cursor gyro, Edge",
+        "Temp Cursor Gyro, Edge",
         &[
             ("Gyro", "Scroll down"),
             ("Gyro", "*"),
-            ("Gyro · Mod 0 · Cursor gyro", ""),
-            ("Gyro · Mod 0 · Cursor gyro", "*"),
+            ("Gyro · Mod 0 · Temp Cursor Gyro", ""),
+            ("Gyro · Mod 0 · Temp Cursor Gyro", "*"),
             ("Gyro · Mod 0", "A"),
             ("Gyro", ""),
             ("", "Scroll down"),
         ],
     ),
     (
-        "Thumb gyro",
-        &[("Temporary Gyro", ""), ("Temporary Gyro", "*"), ("", "")],
+        "Temp Gyro",
+        &[("Temp Gyro", ""), ("Temp Gyro", "*"), ("", "")],
     ),
     (
         "Gyro",
@@ -161,7 +161,7 @@ fn played(layout: &Arc<Layout>, recipe: &Recipe) -> Vec<(String, String)> {
 fn each_line_of_a_scene_is_what_the_layout_does() {
     on_each_layout(|_, layout| {
         for recipe in Recipe::all(layout) {
-            let edge = layout.controller == "dse" && recipe.name == "Temporary cursor gyro";
+            let edge = layout.controller == "dse" && recipe.name == "Temp Cursor Gyro";
             let name = format!("{}{}", recipe.name, if edge { ", Edge" } else { "" });
             let (_, lines) = LINES.iter().find(|(n, _)| *n == name).unwrap();
             let lines = lines
@@ -267,7 +267,7 @@ fn a_scene_stays_until_a_hand_comes() {
 #[test]
 fn the_cursor_gyro_moves_the_pointer_in_steps() {
     on_each_layout(|_, layout| {
-        let recipe = scene(layout, "Temporary cursor gyro");
+        let recipe = scene(layout, "Temp Cursor Gyro");
         let case = layout.label();
         let line = |act: &str| {
             let at = recipe.beats.iter().position(|b| b.act == act).unwrap();
@@ -286,7 +286,7 @@ fn the_cursor_gyro_moves_the_pointer_in_steps() {
             let steps = trail.windows(2).map(|pair| far(pair[0].0, pair[1].0));
             steps.filter(|step| *step > 0.).collect()
         };
-        let (free, gated) = (line("Tilt a little"), line("Same tilt again"));
+        let (free, gated) = (line("Tilt"), line("Same tilt again"));
         assert_eq!(free.len(), gated.len(), "{case}: the same tilt");
         let (smooth, stepped) = (steps(&free), steps(&gated));
         assert!(
@@ -294,7 +294,7 @@ fn the_cursor_gyro_moves_the_pointer_in_steps() {
             "{case}: {} moves",
             smooth.len()
         );
-        let some = 6..=free.len() / 5;
+        let some = 20..=free.len() / 3;
         assert!(
             some.contains(&stepped.len()),
             "{case}: {} steps",

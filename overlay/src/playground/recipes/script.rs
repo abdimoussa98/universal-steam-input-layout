@@ -99,15 +99,17 @@ impl Script {
         back.lift(right, [0.; 2])
     }
     /// Turn the controller: `path` gives its pitch and yaw in degrees from 0 to 1. It is level again afterwards.
-    pub fn tilt(self, frames: u32, path: impl Fn(f64) -> [f64; 2]) -> Self {
-        let at = |frame: u32| path(f64::from(frame) / f64::from(frames));
-        let turned = (1..=frames).fold(self, |script, frame| {
-            let ([pitch, yaw], [was_pitch, was_yaw]) = (at(frame), at(frame - 1));
+    pub fn tilt(self, ms: u32, path: impl Fn(f64) -> [f64; 2]) -> Self {
+        /// As often as a controller reports. In slow motion a glide would else come in jumps, as if it were steps.
+        const REPORT: u32 = 4;
+        let at = |report: u32| path(f64::from(report * REPORT) / f64::from(ms));
+        let turned = (1..=ms / REPORT).fold(self, |script, report| {
+            let ([pitch, yaw], [was_pitch, was_yaw]) = (at(report), at(report - 1));
             let motion = Input::Motion {
                 degrees: [pitch - was_pitch, yaw - was_yaw, 0.],
-                duration_ms: FRAME,
+                duration_ms: REPORT.into(),
             };
-            script.wait(FRAME).input(motion)
+            script.wait(REPORT.into()).input(motion)
         });
         turned.input(Input::Recenter)
     }
@@ -126,17 +128,17 @@ impl Script {
     }
     /// Swing the controller round in a circle a hand would aim with.
     pub fn swing(self) -> Self {
-        self.tilt(40, |along| {
+        self.tilt(480, |along| {
             let turn = along * 2. * PI;
             [4.8 * (1. - turn.cos()) * 0.5, 5.6 * turn.sin()]
         })
     }
-    /// A small slow circle of the pointer, as when a hand aims at something near. Up and down the gyro is half as strong
-    /// as sideways, so the hand goes twice as far that way.
+    /// A wide circle of the pointer, 10 degrees across and 6 up. It sets out slowly, so that the first steps of a gyro
+    /// that goes in steps can be told apart, and comes to rest as slowly.
     pub fn waver(self) -> Self {
-        self.tilt(72, |along| {
-            let turn = along * 2. * PI;
-            [1. - turn.cos(), -0.5 * turn.sin()]
+        self.tilt(1600, |along| {
+            let turn = along * along * (3. - 2. * along) * 2. * PI;
+            [3. * (1. - turn.cos()), -5. * turn.sin()]
         })
     }
     pub fn done(self, name: &'static str, kind: Kind, layer: Option<&'static str>) -> Recipe {

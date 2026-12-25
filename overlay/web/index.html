@@ -48,7 +48,7 @@
         <div class="track"><i></i><b></b><u></u></div>
         <div class="told">
           <div><p class="left-over"></p> <button type="button" id="put-down" title="Until its next press, the pointer plays all of the controller" hidden>Put it down</button><ul class="ways"></ul></div>
-          <div id="scene" hidden><ol class="steps"></ol><div class="room" aria-hidden="true"></div><p class="line" aria-live="polite"><b></b> <span></span></p><div class="exits"><b>Ways out</b><ul></ul></div></div>
+          <div id="scene" hidden><div class="walk" role="group" aria-label="Go through the gesture"></div><ol class="steps"></ol><div class="room" aria-hidden="true"></div><p class="line" aria-live="polite"><b></b> <span></span></p><div class="exits"><b>Ways out</b><ul></ul></div></div>
         </div>
       </div>
       <div id="stage" tabindex="-1"></div>
@@ -76,7 +76,7 @@
         <section class="card" aria-labelledby="motion-title">
           <h2 id="motion-title">Motion <span id="gyro-state"></span><button type="button" id="calibrate" title="Lay the controller down first: how its gyro reads then counts as still" hidden>Calibrate</button></h2>
           <div id="motion" tabindex="0" role="application" aria-label="Tilt the controller with the arrow keys. Hold Shift to roll it."></div>
-          <div class="aim"><p id="gyro-text"></p><div id="gyro-step" hidden><em>Next step</em><i class="fill-up"><i></i></i><b></b></div></div>
+          <div class="aim"><div id="gyro-step" hidden></div><div id="gyro-trail"></div><p id="gyro-text"></p></div>
         </section>
         <section class="card" aria-labelledby="gamepad-title" hidden><h2 id="gamepad-title">Xbox pad</h2><div id="gamepad"></div></section>
       </div>

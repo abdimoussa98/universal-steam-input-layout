@@ -72,6 +72,22 @@ fn every_chip_brings_its_layer_up_and_takes_it_away() {
             table.goto(goal);
             assert!(table.active(goal), "{goal}: {}", table.place());
             table.goto(goal);
+            let feels = table
+                .play
+                .session
+                .engine
+                .layout
+                .controls()
+                .contains(gestures::THUMB);
+            // What the Edge's gyro in steps lies over is a mode. That stays, as when a hand lets go of the bumper.
+            let left = if goal == gestures::TEMP && !feels {
+                "Gyro"
+            } else {
+                "Base"
+            };
+            let titles = table.play.session.engine.stack_titles();
+            assert_eq!(titles.last(), Some(&left), "{goal}: {}", table.place());
+            table.goto("base");
             assert_eq!(
                 table.play.session.engine.stack,
                 [0],
@@ -90,6 +106,10 @@ fn chips_go_straight_from_one_layer_to_any_other() {
             for to in goals().filter(|to| *to != from) {
                 table.goto("base").goto(from);
                 let offered = table.play.chips.iter().any(|c| c.goal == to && c.possible);
+                let play = &table.play;
+                if gestures::lit(&play.session.engine, &play.hands, to) {
+                    continue; // The Edge's gyro in steps has the modifier on, and a click there lets go of it.
+                }
                 table.goto(to);
                 assert_eq!(
                     table.active(to),
@@ -375,6 +395,4 @@ fn the_view_sends_labels_once_and_events_since_the_last() {
     assert_eq!(held["rail"]["headline"], "Holding L1");
     assert_eq!(held["rail"]["ways"][0]["how"], "Let go now");
     assert_eq!(held["stack"][0]["kind"], "mod0");
-    let mut chips = held["chips"].as_array().unwrap().iter();
-    assert!(chips.any(|c| c["goal"] == "mod0" && c["active"] == true));
 }

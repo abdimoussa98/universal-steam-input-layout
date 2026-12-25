@@ -8,6 +8,7 @@ from itertools import product
 from pathlib import Path
 
 from browser_labels import choose
+from browser_page import A, engine
 from browser_look import LOOK, SIDEWAYS, SIZES, TABLET, UPRIGHT
 
 EXITS = {(e['controller'], e['variant']): e['layers']
@@ -15,7 +16,7 @@ EXITS = {(e['controller'], e['variant']): e['layers']
 # The groups on the page and the layer, by its name in the layout, that each gesture is about.
 GROUPS = {
     'Layers you hold': {'Mod 0': 'Modifier 0', 'Mod 1': 'Modifier 1', 'Mod 2': 'Modifier 2', 'Fn': 'Fn Layer',
-                        'Thumb gyro': 'Temporary Gyro', 'Temporary cursor gyro': 'Temp Cursor Gyro'},
+                        'Temp Gyro': 'Temporary Gyro', 'Temp Cursor Gyro': 'Temp Cursor Gyro'},
     'Stateful layers': {mode: mode for mode in ('Gyro', 'Cursor Gyro', 'Steering', 'Gamepad', 'Menu Keys')},
     'Taps and swipes': dict.fromkeys(('Tap a modifier', 'Swipe for keys')),
 }
@@ -79,7 +80,7 @@ def sorted_out(browser):
         assert list(groups) == list(GROUPS), groups
         for title, wanted in GROUPS.items():
             shown = {name: rest for name, *rest in groups[title]}
-            missing = set(wanted) - set(shown) - ({'Thumb gyro'} if controller == 'dse' else set())
+            missing = set(wanted) - set(shown) - ({'Temp Gyro'} if controller == 'dse' else set())
             assert not missing, (controller, title, missing)
             layered = title != 'Taps and swipes'
             assert all(tone == dot == layered for tone, dot, _ in shown.values()), ('a dot in the colour of its layer', controller, shown)
@@ -151,45 +152,59 @@ def put_away(browser):
     print('PASS: a reset, a hand or another layout puts away what was told of a gesture', flush=True)
 
 
-STEPS = '''
-  const [index] = args, {find, frames, engine} = demoPage, seen = {}, step = find('#gyro-step');
-  const share = node => Number(/scaleX\\((-?[\\d.]+)/.exec(node.style.transform)?.[1] ?? 0);
+# One press on the line of a gesture, and what the page shows once it has stopped, or after so many milliseconds.
+PRESS = '''
+  const [target, ms] = args, {find, frames, engine} = demoPage;
   demoClock.begin();
   try {
-    find('#reset').click(); demoPage.speed(1); await frames(2);
-    find(`[data-scene="${index}"]`).click(); await frames(2);
-    for (let i = 0; i < 700 && find(`[data-scene="${index}"]`).getAttribute('aria-pressed') === 'true'; i++) {
-      demoClock.advance(12); await frames(1);
-      const line = find('#scene .line b').textContent, {pointer} = engine().output, one = seen[line] ??= {places: [], filled: [], turns: 0, leans: 0, slides: 0};
-      if (String(one.places.at(-1)) !== String(pointer)) one.places.push(pointer);
-      const gated = !step.hasAttribute('hidden');
-      Object.assign(one, {gated, badge: find('#gyro-state').textContent, count: Number(step.querySelector('b').textContent)});
-      if (gated) one.filled.push(share(step.querySelector('i > i')));
-      one.turns += [...document.querySelectorAll('.rate > i')].some(bar => share(bar));
-      one.leans += find('.body').style.transform !== '';
-      one.slides += find('.mouse').hasAttribute('data-moving');
-    }
-    return seen;
+    if (target) find(target).click();
+    await frames(2);
+    for (let i = 0; i < ms && !(target && i > 40 && find('#pause').getAttribute('aria-pressed') === 'true'); i += 20) { demoClock.advance(20); await frames(1); }
+    await frames(2);
   } finally { demoClock.end(); }
+  const marks = [...document.querySelectorAll('#scene .steps li')], button = name => { const node = find(`#scene-${name}`); return node.disabled ? null : node.getAttribute('aria-label').split(' ')[0]; };
+  return {at: marks.findIndex(node => node.hasAttribute('aria-current')) + 1, line: find('#scene .line b').textContent, paused: find('#pause').getAttribute('aria-pressed') === 'true',
+    buttons: ['back', 'play', 'next'].map(button), icon: ['play', 'pause'].filter(name => getComputedStyle(find(`#scene-play .${name}`)).visibility === 'visible').join(), now: engine().now, stack: engine().stack.length,
+    acts: document.querySelectorAll('#log > li').length, flights: document.querySelectorAll('.flights > *').length};
 '''
 
 
-def stepping(browser):
-    """The same tilt twice: it carries the pointer along, and under the cursor gyro only from one step to the next. The
-    drawing goes with both, and the card shows how fast it turns and how much of the next step that has filled."""
+def walked(browser):
+    """A gesture can be stopped, played on, gone through line by line and back, and taken to any line by its number."""
     choose(browser, 'ibex', 'default')
-    index = next(index for index, name in scenes(browser) if name == 'Temporary cursor gyro')
-    seen = browser.run(STEPS, index)
-    free, gated = seen['Tilt a little'], seen['Same tilt again']
-    assert free['badge'] == 'Gyro on' and not free['gated'] and len(free['places']) > 40, ('it goes along', len(free['places']), free['badge'])
-    assert gated['badge'] == 'Gyro on, in steps' and gated['gated'], (gated['badge'], gated['gated'])
-    steps = len(gated['places']) - 1
-    assert 6 <= steps <= len(free['places']) / 4 and gated['count'] == steps, ('it goes in steps, and each is counted', steps, gated['count'])
-    filled = gated['filled']
-    assert all(0 <= share <= 1 for share in filled) and max(filled) > .6, ('the next step fills up', filled)
-    assert sum(after < before for before, after in zip(filled, filled[1:])) >= steps - 1, ('and begins again with each', filled)
-    assert all(one[what] > 40 for one in (free, gated) for what in ('turns', 'leans')) and free['slides'] and gated['slides'], ('the drawing, the card and the mouse move', free, gated)
-    print(f'PASS: under the temporary cursor gyro the pointer takes {steps} steps where the same tilt had moved it {len(free["places"])} times', flush=True)
+    index = next(index for index, name in scenes(browser) if name == 'Temp Cursor Gyro')
+    acts = browser.js('return [...document.querySelectorAll("[data-scene]")][arguments[0]].title.split(" › ")', index)
+
+    def press(target, at, ms=0, **rest):
+        seen = browser.run(PRESS, target, ms)
+        line = acts[at - 1] if at else 'That was it'
+        assert (seen['at'], seen['line']) == (at, line) and {key: seen[key] for key in rest} == rest, (target, at, rest, seen)
+        return seen
+    browser.click('#reset')
+    browser.js('demoPage.speed(1)')
+    press(f'[data-scene="{index}"]', 1, 60, paused=False, buttons=['Back', 'Pause', 'Play'], icon='pause')
+    there = press('#scene-play', 1, 0, paused=True, buttons=['Back', 'Play', 'Play'], icon='play')['now']
+    assert press(None, 1, 400)['now'] == there, 'it stands still'
+    press('#scene-back', 1, 0, paused=True, buttons=[None, 'Play', 'Play'], now=0, acts=0)
+    for line in range(1, len(acts)):
+        press('#scene-next', line, 4000, paused=True, icon='play')
+    last = press('#scene-next', 0, 1500, paused=False, buttons=['Back', 'Play', None], icon='play', stack=1)
+    told = last['acts']
+    assert told > 3, last
+    for line in range(len(acts), 0, -1):
+        press('#scene-back', line, 0, paused=True)
+    press('#scene .steps li:nth-child(4) button', 4, 0, paused=True, flights=0)
+    assert browser.js('return document.querySelectorAll("#log > li").length') > 1, 'what led there is told'
+    press('#scene-play', 4, 60, paused=False, icon='pause')
+    press('#scene .steps li:nth-child(2) button', 2, 60, paused=False)
+    press(None, 0, 9000, buttons=['Back', 'Play', None])
+    assert browser.js('return document.querySelectorAll("#log > li").length') == told, 'and in the end all of it, once'
+    press('#scene .steps li:nth-child(3) button', 3, 60, paused=False, icon='pause')
+    press(None, 0, 9000)
+    press('#scene-play', 1, 60, paused=False, icon='pause')
+    browser.click(A)
+    browser.wait(lambda: engine(browser, 'output', 'text') == 'f' and browser.js('return demoPage.find("#scene").checkVisibility({visibilityProperty: true})') is False, 'a hand ends it')
+    print(f'PASS: a gesture of {len(acts)} lines can be stopped, played on, and gone through line by line, on and back', flush=True)
 
 
 # Goes on with a gesture until it uses its layer, or from there to its end. The page is paused in between, to be looked at.
@@ -224,7 +239,7 @@ def roomy(sizes, touch=False):
             browser.size(width, height, touch)
             choose(browser, controller, 'default')
             known = {name: index for index, name in scenes(browser)}
-            for name in ('Temporary cursor gyro', 'Menu Keys'):
+            for name in ('Temp Cursor Gyro', 'Menu Keys'):
                 case = f'{width}×{height} {controller} {name}'
                 idle, *tops = browser.run(ALONG, known[name], 'use')
                 # Where a page begins is for the page at rest. A gesture is brought into view.

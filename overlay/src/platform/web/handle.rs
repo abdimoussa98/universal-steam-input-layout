@@ -162,6 +162,15 @@ impl WebHandle {
     pub fn play(&self, recipe: usize) {
         self.now().play(recipe);
     }
+    pub fn go_to(&self, line: usize) {
+        self.now().go_to(line);
+    }
+    pub fn back(&self) {
+        self.now().back();
+    }
+    pub fn next(&self) {
+        self.now().next();
+    }
     pub fn replay(&self) {
         self.now().replay();
     }

@@ -29,8 +29,8 @@ function paintButton(part, {tap, hold, full, layer}, base) {
   mark(part.node, 'data-empty', !tap && !hold);
   mark(part.node, 'aria-label', `${part.title}: ${list([say(tap), hold && `hold for ${hold.text}`])}`);
 }
-function paintStick(part, {ways, whole, rings, layer, gyro, holds}, base) {
-  Object.assign(part, {gyro, holds});
+function paintStick(part, {ways, whole, rings, layer, gyro, holds, aims}, base) {
+  Object.assign(part, {gyro, holds, aims});
   const all = whole ?? (same(ways) ? ways[0] : null), four = !all && ways.some(Boolean);
   part.labels.forEach((label, i) => {
     const word = four ? ways[i]?.cap ?? '' : '', [dx, dy] = out[i];
@@ -126,7 +126,7 @@ function paintLean(part, surface, parked, held) {
  *  the swipe: what it takes from the sticks for that moment stays written there. */
 function paintFelt(part, parked, swiping) {
   const how = !part.node.hasAttribute('data-feels') ? '' : part.holds ? parked ? 'tap to stop' : 'lift to stop' : [null, 'touch', 'double tap'][part.gyro] ?? '';
-  if (how || !swiping) part.felt(how, how && 'Gyro', Boolean(how && part.holds));
+  if (how || !swiping) part.felt(how, how && 'Gyro', Boolean(how && part.holds), part.aims);
 }
 /** The thumb on a pad: which way a swipe went, or which key a press is on. */
 function paintThumb(part, surface, parked) {

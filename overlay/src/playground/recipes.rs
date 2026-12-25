@@ -101,6 +101,11 @@ impl Recipe {
             false => self.beats.len(),
         }
     }
+    /// Where each line ends: just before the next one begins, and the last with the scene.
+    pub fn ends(&self) -> impl Iterator<Item = u64> + '_ {
+        let next = self.beats.iter().skip(1).map(|b| b.at - 1);
+        next.chain([self.end])
+    }
     /// What the hand moves to leave: every control of the first line that does.
     fn leaves_by(&self) -> BTreeSet<&str> {
         let mut lines = self.beats.iter().skip_while(|b| b.part != Part::Leave);
@@ -174,7 +179,7 @@ impl Playground {
         let entered = recipe.beats.get(at).is_some_and(|b| b.part != Part::Enter);
         let open = entered && recipe.layer.is_some_and(|layer| engine.wears(layer));
         Some(
-            json!({"index": watched.index, "name": recipe.name, "playing": playing, "at": at,
+            json!({"index": watched.index, "name": recipe.name, "playing": playing, "at": at, "begun": engine.now > 0,
             "beats": recipe.beats, "exits": watched.exits, "taken": watched.taken, "open": open}),
         )
     }

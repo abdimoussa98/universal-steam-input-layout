@@ -2,11 +2,16 @@
 //! the engine, so one that wouldn't get there from here isn't offered.
 use super::{
     hands::{Hands, LATCH, Move, Thumb},
+    labels::STICKS,
     names::named,
 };
 use crate::demo::{Engine, Layout, presentation::own_name};
 
-pub(super) const HOLDS: [&str; 4] = ["mod0", "mod1", "mod2", "fn"];
+/// What sets a button apart from what it is on Base, for as long as something is held. Of these only the topmost counts.
+const BINDS: [&str; 4] = ["mod0", "mod1", "mod2", "fn"];
+/// The layer that a modifier lays over itself. It has the gyro in steps, where something else has the gyro on.
+pub(super) const TEMP: &str = "temp";
+pub(super) const HOLDS: [&str; 5] = ["mod0", "mod1", "mod2", "fn", TEMP];
 pub(super) const MODES: [&str; 5] = ["gyro", "cursor", "steering", "gamepad", "menu"];
 /// The hand that does a gesture for you.
 pub(super) const AUTO: &str = "auto";
@@ -115,16 +120,39 @@ impl Plan {
         active(&self.engine, goal)
     }
 }
-/// Whether a layer a chip stands for is up. Of the modifiers and Fn, only the topmost counts, and Base only alone.
+/// The topmost of these layers.
+fn topmost<'a>(engine: &'a Engine, goals: &[&str]) -> Option<&'a str> {
+    let titles = engine.stack_titles().into_iter().rev();
+    let mut names = titles.map(own_name);
+    names.find(|n| goals.iter().any(|goal| named(goal) == Some(n)))
+}
+/// Whether a chip's gesture has brought what it stands for: the binds of a modifier or Fn, a mode, or the gyro in steps.
+/// Base is only there alone.
 pub(super) fn active(engine: &Engine, goal: &str) -> bool {
-    let titles = engine.stack_titles();
-    let mut held = titles.iter().rev().map(|title| own_name(title));
-    let top = held.find(|n| HOLDS.iter().any(|h| named(h) == Some(n)));
+    let top = topmost(engine, &BINDS);
     match goal {
         "base" => engine.mode() == "Base" && top.is_none(),
-        _ if HOLDS.contains(&goal) => top == named(goal),
+        TEMP => shown(engine, TEMP) == "top" && engine.gyro_open(),
+        _ if BINDS.contains(&goal) => top == named(goal),
         _ => named(goal) == Some(engine.mode()),
     }
+}
+/// Where a chip's layer is, as the stack has it: on `top` of what is held or of the modes, on `under` another, or `off`.
+pub(super) fn shown(engine: &Engine, goal: &str) -> &'static str {
+    let top = match kind(goal) {
+        "held" => topmost(engine, &HOLDS) == named(goal),
+        _ => active(engine, goal),
+    };
+    match named(goal) {
+        _ if top => "top",
+        Some(name) if engine.wears(name) => "under",
+        _ => "off",
+    }
+}
+/// Whether a click on a chip takes its layer away. On a modifier under a gyro that a thumb has on, it takes that thumb away.
+pub(super) fn lit(engine: &Engine, hands: &Hands, goal: &str) -> bool {
+    let aims = active(engine, TEMP) && hands.parked().next().is_some();
+    active(engine, goal) && !(aims && BINDS.contains(&goal))
 }
 /// What sorts the chips, in the words that sort the scenes: a layer that is held, one that stays, or Base.
 pub(super) fn kind(goal: &str) -> &'static str {
@@ -157,8 +185,10 @@ pub(super) fn reach(engine: &Engine, hands: &Hands, goal: &str, lit: bool) -> Op
 fn moves(engine: &Engine, hands: &Hands, goal: &str, lit: bool) -> Option<Plan> {
     let sides = modifiers(&engine.layout);
     let toggled = goal != "base" && lit;
-    if HOLDS.contains(&goal) && !toggled {
-        return hold_plans(engine, hands, goal, sides);
+    match goal {
+        TEMP if !toggled => return aim_plans(engine, hands, sides),
+        _ if HOLDS.contains(&goal) && !toggled => return hold_plans(engine, hands, goal, sides),
+        _ => {}
     }
     let mut plan = Plan::new(engine, hands);
     plan.clear(&[]);
@@ -213,6 +243,39 @@ fn hold_plans(engine: &Engine, hands: &Hands, goal: &str, sides: [&str; 2]) -> O
     };
     attempt(buttons).or_else(|| attempt(&[]))
 }
+/// A modifier over a gyro that is on. That takes nothing where the mode has it on, or a thumb on a stick, at once or after a
+/// tap, or the mode Gyro where a stick feels no thumb.
+fn aim_plans(engine: &Engine, hands: &Hands, sides: [&str; 2]) -> Option<Plan> {
+    let attempt = |touches: usize, gyro: bool| {
+        let mut plan = Plan::new(engine, hands);
+        plan.clear(&[]);
+        if !plan.steps.is_empty() {
+            plan.wait(400);
+        }
+        if gyro || engine.mode() != "Gyro" {
+            plan.leave_mode(sides);
+        }
+        if gyro {
+            plan.both(sides, 50);
+        }
+        for touch in 1..=touches {
+            if touch > 1 {
+                plan.wait(60);
+                plan.act(Move::Lift(STICKS[1].into(), LATCH.into()))
+                    .wait(60);
+            }
+            let thumb = Thumb {
+                position: [0.; 2],
+                press: false,
+            };
+            plan.act(Move::Thumb(STICKS[1].into(), LATCH.into(), thumb));
+        }
+        plan.wait(300).hold(sides[0], LATCH).wait(400);
+        plan.holding(TEMP).then_some(plan)
+    };
+    let mut ways = [(0, false), (1, false), (2, false), (0, true)].into_iter();
+    ways.find_map(|(touches, gyro)| attempt(touches, gyro))
+}
 /// A quick stroke across a pad, from its middle to an edge.
 pub(super) fn flick(engine: &Engine, hands: &Hands, source: &str, way: [f64; 2]) -> Plan {
     let mut plan = Plan::new(engine, hands);
@@ -242,7 +305,14 @@ pub(super) fn how(layout: &Layout, mode: &str, goal: &str) -> String {
         ("L1", "R1")
     };
     let steering = mode == "Steering";
+    let feels = layout.controls().contains(THUMB);
     match goal {
+        TEMP => match (feels, mode) {
+            (true, "Gyro") => format!("Touch a stick, hold {l}"),
+            (true, _) => format!("Double tap a stick, hold {l}"),
+            (false, "Gyro") => format!("Hold {l}"),
+            (false, _) => format!("Tap {l} + {r}, hold {l}"),
+        },
         "base" => "Let go of all".into(),
         "mod0" if steering => format!("Hold {l}, stick down"),
         "mod1" if steering => format!("Hold {r}, stick up"),

@@ -118,10 +118,12 @@ fn the_page_can_look_layers_up_turn_the_controller_and_play_again() {
     play.latch("right_joystick/touch");
     assert_eq!(gyro(&play), "on");
     let step = |play: &Playground| play.view(0, 0)["gyro"]["step"].clone();
-    assert_eq!(step(&play), serde_json::json!({"filled": 0., "taken": 0}));
+    assert_eq!(step(&play), serde_json::json!({"at": [0., 0.], "taken": 0}));
     play.motion([0., 0.1, 0.], 16);
-    let begun = step(&play)["filled"].as_f64().unwrap();
-    assert!(0. < begun && begun < 1., "{begun} of a step");
+    let at = step(&play)["at"].clone();
+    assert!(at[1] == 0., "it only turns sideways: {at}");
+    let begun = at[0].as_f64().unwrap().abs();
+    assert!((0.01..1.).contains(&begun), "{begun} of a step");
     play.motion([0., 5., 0.], 16);
     assert!(play.session.engine.output.pointer[0] < 0.);
     play.recenter();

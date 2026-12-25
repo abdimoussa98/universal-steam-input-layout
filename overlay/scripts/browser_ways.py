@@ -48,7 +48,7 @@ SEEN = """const {held, surfaces, output} = demoPage.engine(), on = Object.entrie
   const pressed = part => output.events.some(e => e.kind === 'press' && e.detail.includes('trackpad/') && e.detail.includes(part));
   any('swipe', pressed('/dpad_') && !pressed('/click'));
   any('turn', document.querySelector('.body').style.transform);
-  any('gyro', demoPage.find('#gyro-state').textContent.startsWith('Gyro on') && !demoPage.find('#motion').hasAttribute('data-off'));
+  any('gyro', demoPage.find('#gyro-state').hasAttribute('data-on'));
   return seen.sort().join(' ');"""
 
 

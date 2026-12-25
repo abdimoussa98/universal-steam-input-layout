@@ -83,6 +83,8 @@ pub struct Stick {
     pub gyro: u8,
     /// Whether the gyro is on for as long as the thumb that is there stays.
     pub holds: bool,
+    /// The kind of layer that has the gyro then, for its colour.
+    pub aims: &'static str,
     /// Where a lean starts to count and where the edge is, as shares of the stick's travel.
     pub rings: [f64; 2],
     pub layer: &'static str,
@@ -259,19 +261,31 @@ impl<'a> Ask<'a> {
             _ => None,
         };
         let (touch, lift) = (thumb(source, [0.; 2], false), lift(source, [0.; 2]));
-        let open = engine.gyro_open();
-        let holds = open && !engine.attempt(&[(0, lift.clone())], 20).gyro_open();
-        let twice = [(0, touch.clone()), (60, lift), (60, touch)];
-        let opens = |touches: usize| {
-            let steps = &twice[..touches * 2 - 1];
-            engine.attempt(steps, 20).gyro_open()
+        // Both thumbs can have the gyro on, each for itself. So each stick is asked without the other.
+        let on = |stick: &str| engine.surfaces.get(stick).is_some_and(|s| s.touching);
+        let others = STICKS
+            .into_iter()
+            .filter(|other| *other != source && on(other));
+        let without: Vec<_> = others.map(|o| (20, self::lift(o, [0.; 2]))).collect();
+        let opens = |steps: &[(u64, Input)]| {
+            let steps: Vec<_> = steps.iter().chain(&without).cloned().collect();
+            let after = engine.attempt(&steps, 20);
+            after.aims().map(names::family)
         };
-        let mut touches = (1..=2).filter(|touches| !open && opens(*touches));
+        let now = match without.is_empty() {
+            true => engine.aims().map(names::family),
+            false => opens(&[]),
+        };
+        let holds = now.is_some() && on(source) && opens(&[(0, lift.clone())]).is_none();
+        let twice = [(0, touch.clone()), (60, lift), (60, touch)];
+        let mut touches = (1..=2).filter(|_| now.is_none());
+        let opened = touches.find_map(|n| Some((n, opens(&twice[..n * 2 - 1])?)));
         Stick {
             ways: WAYS.map(|way| self.does(&[(0, thumb(source, way, false))])),
             whole: whole.map(Does::new),
-            gyro: touches.next().unwrap_or(0) as u8,
+            gyro: opened.map_or(0, |(touches, _)| touches as u8),
             holds,
+            aims: opened.map(|(_, layer)| layer).or(now).unwrap_or_default(),
             rings: rings(engine, source),
             layer: self.layer(&format!("{source}/dpad_north")),
         }

@@ -201,6 +201,7 @@ pub(super) const SCRIPTS: &[&str] = &[
     "downloads.js",
     "hands.js",
     "lookup.js",
+    "aim.js",
     "motion.js",
     "outputs.js",
     "pad.js",

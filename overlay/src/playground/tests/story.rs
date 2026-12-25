@@ -56,11 +56,11 @@ fn line(act: &Value) -> String {
 const TOLD: [(&str, &[&str]); 16] = [
     (
         "Mod 0",
-        &["{l} | held | Mod 0, Cursor gyro", "{l} + A | tap | G"],
+        &["{l} | held | Mod 0, Temp Cursor Gyro", "{l} + A | tap | G"],
     ),
     (
         "Mod 1",
-        &["{r} | held | Mod 1, Cursor gyro", "{r} + A | tap | H"],
+        &["{r} | held | Mod 1, Temp Cursor Gyro", "{r} + A | tap | H"],
     ),
     (
         "Mod 2",
@@ -72,22 +72,22 @@ const TOLD: [(&str, &[&str]); 16] = [
     ),
     ("Fn", &["Select | held | Fn", "Select + A | tap | F3"]),
     (
-        "Temporary cursor gyro",
+        "Temp Cursor Gyro",
         &[
-            "Right stick | held | Temporary Gyro, Moves the pointer",
+            "Right stick | held | Temp Gyro, Moves the pointer",
             "Tilt |  | Moves the pointer",
-            "{l} | held | Mod 0, Cursor gyro",
+            "{l} | held | Mod 0, Temp Cursor Gyro",
             "{l} + Tilt |  | Moves the pointer",
             "{l} + Left stick | held | A",
         ],
     ),
     (
-        "Temporary cursor gyro, Edge",
+        "Temp Cursor Gyro, Edge",
         &[
             "{l} | tap | Mod 0, Scroll down",
             "{l} + {r} | tap | Gyro",
             "Tilt |  | Moves the pointer",
-            "{l} | held | Mod 0, Cursor gyro",
+            "{l} | held | Mod 0, Temp Cursor Gyro",
             "{l} + Tilt |  | Moves the pointer",
             "{l} + Right stick | held | Moves the pointer",
             "{l} + Left stick | held | A",
@@ -96,9 +96,9 @@ const TOLD: [(&str, &[&str]); 16] = [
         ],
     ),
     (
-        "Thumb gyro",
+        "Temp Gyro",
         &[
-            "Right stick | held | Temporary Gyro",
+            "Right stick | held | Temp Gyro",
             "Tilt |  | Moves the pointer",
         ],
     ),
@@ -177,7 +177,7 @@ fn each_scene_is_told_in_a_few_rows_on_every_layout() {
         let edge = layout.controller == "dse";
         let pad = if edge { "Touchpad" } else { "Left pad" };
         for recipe in Recipe::all(layout) {
-            let own = edge && recipe.name == "Temporary cursor gyro";
+            let own = edge && recipe.name == "Temp Cursor Gyro";
             let name = format!("{}{}", recipe.name, if own { ", Edge" } else { "" });
             let (_, rows) = TOLD.iter().find(|(n, _)| *n == name).unwrap();
             let named = |row: &&str| {

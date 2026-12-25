@@ -6,6 +6,7 @@ import shutil
 import traceback
 from demo_browser_client import Browser
 import browser_files as files
+import browser_gyro as gyro
 import browser_labels
 import browser_look
 import browser_page as page
@@ -67,7 +68,8 @@ PARTS = {
     'files': files.downloads,
     'sensitivity': browser_sensitivity.section,
     'layers': each(page.layers, page.clicking, page.touching, page.resting, page.aiming, page.tilt),
-    'scenes': each(scenes.sorted_out, scenes.put_away, scenes.stepping),
+    'gyro': each(gyro.colours, gyro.stacking, gyro.edge, gyro.stepping),
+    'scenes': each(scenes.sorted_out, scenes.put_away, scenes.walked),
     **{f'scenes-{controller}': scenes.played(controller, variant) for controller, variant in scenes.LAYOUTS},
     'scenes-room': scenes.roomy((*scenes.SIZES, (1400, 800))),
     'scenes-upright': scenes.roomy(scenes.UPRIGHT, touch=True),

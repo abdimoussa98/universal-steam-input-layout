@@ -64,7 +64,7 @@ pub(crate) fn friendly(value: &str) -> String {
         "DELETE" => "Delete",
         "INSERT" => "Insert",
         "Fn Layer" => "Fn",
-        "Temp Cursor Gyro" => "Cursor gyro",
+        "Temporary Gyro" => "Temp Gyro",
         "UP_ARROW" => "↑",
         "DOWN_ARROW" => "↓",
         "LEFT_ARROW" => "←",

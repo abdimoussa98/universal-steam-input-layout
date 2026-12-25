@@ -28,7 +28,13 @@ export class Page {
     this.frame = this.frame.bind(this);
     this.seen = {labels: -1, event: 0, epoch: -1};
     this.panels = new Panels(find);
-    this.scenes = new Scenes(find, index => { this.stage.look(); this.act('play', index); });
+    this.scenes = new Scenes(find, (name, ...values) => {
+      cancelSound();
+      if (name === 'play') this.stage.look();
+      // Where it goes to, everything that led there is told anew.
+      if (name === 'back' || name === 'go_to') this.seen.event = 0;
+      this.act(name, ...values);
+    });
     this.lookup = new Lookup(find, app);
     this.outputs = new Outputs(find, subject => this.lookup.show(subject));
     this.strip = new Strip(find, goal => this.act('goto', goal));
@@ -186,8 +192,9 @@ export class Page {
     this.show(view);
     this.seen.event = view.sequence;
     this.seen.labels = view.revision;
-    const reading = this.lookup.read(view.chips);
-    this.lookup.draw(view.chips);
+    // The gyro over a modifier leaves the buttons as the modifier has them.
+    const binds = view.chips.filter(chip => chip.goal !== 'temp'), reading = this.lookup.read(binds);
+    this.lookup.draw(binds);
     if (!reading && this.coloured !== this.lookup.layers.size) {
       this.coloured = this.lookup.layers.size;
       this.outputs.colour(id => this.lookup.layerOf(id));

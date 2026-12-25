@@ -166,8 +166,9 @@ pub(super) fn cap(id: &str, text: &str) -> String {
     }
     .into()
 }
-/// The kind of layer a title is, which decides the colour it is drawn in. A gesture's helper layers, such as the
-/// cover over a tap, are its button's.
+/// The kind of layer a title is, which decides the colour it is drawn in. No two layers have the same, but for a layer that
+/// is there twice, for the left and the right. A gesture's helper layers, such as the cover over a tap, are its button's, or
+/// belong to the layer that a double tap on their stick or pad brings.
 pub(super) fn family(title: &str) -> &'static str {
     let (owner, name) = title.rsplit_once(": ").unwrap_or(("", title));
     let owner = owner.rsplit(" | ").next().unwrap_or(owner);
@@ -177,8 +178,11 @@ pub(super) fn family(title: &str) -> &'static str {
         "Modifier 1" => "mod1",
         "Modifier 2" => "mod2",
         "Fn Layer" => "fn",
-        "Gyro" | "Temporary Gyro" => "gyro",
+        "Gyro" => "gyro",
+        "Temporary Gyro" => "thumb",
         "Cursor Gyro" => "cursor",
+        "Temp Cursor Gyro" => "temp",
+        "Circular Scroll" => "circle",
         "Menu Keys" => "menu",
         "Gamepad" => "gamepad",
         _ if title.starts_with("Steering") => "steering",
@@ -186,6 +190,10 @@ pub(super) fn family(title: &str) -> &'static str {
         _ if matches!(owner, "L1" | "L2") => "mod0",
         _ if matches!(owner, "R1" | "R2") => "mod1",
         _ if matches!(owner, "L1&R1" | "L2&R2") => "mod2",
+        _ if matches!(owner, "LST" | "RST") => "thumb",
+        _ if owner == "RTP" && matches!(name, "Entry Point" | "Double Tap" | "Tap Cover") => {
+            "circle"
+        }
         _ => "other",
     }
 }
@@ -196,6 +204,7 @@ pub(super) fn named(goal: &str) -> Option<&'static str> {
         "mod1" => "Modifier 1",
         "mod2" => "Modifier 2",
         "fn" => "Fn Layer",
+        "temp" => "Temp Cursor Gyro",
         "gyro" => "Gyro",
         "steering" => "Steering",
         "cursor" => "Cursor Gyro",
@@ -226,6 +235,7 @@ pub(super) fn layer(title: &str) -> (String, String) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::demo::presentation::Role;
 
     #[test]
     fn names_are_the_ones_on_the_controller() {
@@ -255,11 +265,29 @@ mod tests {
             ("Steering | LS Up: Modifier 1", "mod1"),
             ("Steering | L1: S Key", "steering"),
             ("L1: Double Tap Cover", "mod0"),
-            ("R2: Temp Cursor Gyro", "mod1"),
+            ("R2: Temp Cursor Gyro", "temp"),
+            ("LST: Double Tap", "thumb"),
             ("Menu Left!Right: Enter", "fn"),
-            ("RTP: Circular Scroll", "other"),
+            ("RTP: Tap Cover", "circle"),
+            ("LTP: Arrow Keys", "other"),
         ] {
             assert_eq!(family(title), kind, "{title}");
         }
+    }
+    /// Every layer a player can be told of, in all six layouts: no two have one colour, and none has the colour of the
+    /// helpers that belong to nothing.
+    #[test]
+    fn no_two_layers_share_a_colour() {
+        let mut worn = std::collections::BTreeMap::<&str, String>::new();
+        for layout in crate::demo::Layout::catalog().unwrap() {
+            let shown = layout.layers.iter().map(|l| l.title.as_str());
+            for title in shown.filter(|t| matches!(Role::of(t), Role::Place | Role::Feature)) {
+                let (colour, name) = (family(title), layer_label(title));
+                assert_ne!(colour, "other", "{title}");
+                let other = worn.entry(colour).or_insert_with(|| name.clone());
+                assert_eq!(*other, name, "both are {colour}");
+            }
+        }
+        assert_eq!(worn.len(), 13, "{worn:?}");
     }
 }
