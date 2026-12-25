@@ -2,7 +2,7 @@
 	"controller_mappings": {
 		"version": "3",
 		"revision": "12896",
-		"title": "single-set-default :: always-gyro :: 1.4",
+		"title": "single-set-default :: always-gyro :: 1.5",
 		"description": "WASD movement, gyro aiming, right-stick turn assist, and circular trackpad scrolling. L2/R2: mouse buttons; L1/R1: modifiers. Includes Fn controls, Steering, Cursor Gyro, and Gamepad modes.",
 		"creator": "76561198079670632",
 		"progenitor": "",
@@ -12624,7 +12624,7 @@
 							},
 							"chord": {
 								"bindings": {
-									"binding": "mouse_button MIDDLE, , "
+									"binding": "key_press TAB, , "
 								},
 								"settings": {
 									"chord_button": "1",
@@ -12649,7 +12649,7 @@
 							},
 							"chord": {
 								"bindings": {
-									"binding": "key_press BACK_TICK, , "
+									"binding": "key_press ESCAPE, , "
 								},
 								"settings": {
 									"chord_button": "1",
@@ -12757,7 +12757,7 @@
 							},
 							"chord": {
 								"bindings": {
-									"binding": "mouse_button MIDDLE, , "
+									"binding": "key_press TAB, , "
 								},
 								"settings": {
 									"chord_button": "2",
@@ -12782,7 +12782,7 @@
 							},
 							"chord": {
 								"bindings": {
-									"binding": "key_press BACK_TICK, , "
+									"binding": "key_press ESCAPE, , "
 								},
 								"settings": {
 									"chord_button": "2",

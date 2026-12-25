@@ -17,6 +17,11 @@ its supporting layers separately. This replaces the earlier “stateful set”
 wording. These features use layers throughout; action-set switching is excluded
 because the author reports buggy behavior with Steam action sets.
 
+## Start and Select while scrolling (2026-12-24)
+
+- [x] **Built as Ibex 1.5, Neptune 90.81 and DSE 1.6, from Ibex 1.4** (author, 2026-12-24; [record](findings/2026-12-24-scroll-layer-menu-buttons/README.md)). With a modifier button tapped and held, Select types Escape and Start types Tab; they were backtick and middle mouse.
+- [ ] **On the Deck and the Edge:** tap and hold L1, then R1, and tap Select and Start in each: Escape and Tab once, and the wheel goes on.
+
 ## Every layout release shows in the UI (plan of 2026-12-24)
 
 - [x] **Built** (author, 2026-12-24: "Yeah, I think that's fine"; [plan](plans/2026-12-24-layout-releases-reach-the-ui.md)): a release check that the UI can play the layout, the UI's job right after a release, a safer `latest`, no generated UI files in a layout release. DSE 1.5 went through it first.

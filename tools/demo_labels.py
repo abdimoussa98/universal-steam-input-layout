@@ -58,6 +58,9 @@ def states(variant):
         'mod2 reversed': [(0, right, True), (400, left, True)],
         'fn': [(0, SELECT, True)],
         'fn start': [(0, START, True)],
+        # Tapped, and then held: on Base the wheel repeats.
+        'mod0 again': [(0, left, True), (60, left, False), (60, left, True)],
+        'mod1 again': [(0, right, True), (60, right, False), (60, right, True)],
     }
     modes = {
         'Base': [],

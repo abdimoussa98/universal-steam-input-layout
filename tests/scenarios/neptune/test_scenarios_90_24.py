@@ -100,7 +100,7 @@ class RequiredCleanups(ScenarioCase):
         for pad in self.each():                                          # with L1 held Start is still the scroll layer's
             pad.tap("L1").wait(30).hold("L1").wait(100).mark().tap("Start").wait(300)
             self.assertTrue(pad.has("L1: Scroll Down"))
-            self.assertNotIn("TAB", pad.typed())
+            self.assertEqual(pad.typed().count("TAB"), 1)                # its own Tab since 90.81, middle mouse until then
         for pad in self.each():                                          # the bumpers were retyped in the Entry Point
             pad.hold("Start").wait(30).miss("Start").hold("L1")
             self.assertEqual(pad.stack, pad.layers("Base", "L1: Modifier 0"))

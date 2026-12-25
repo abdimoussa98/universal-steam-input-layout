@@ -38,10 +38,13 @@ scenario coverage remain separate from the live layouts.
 ## The builder
 
 The current live builder is
-[findings/2026-12-22-gyro-precision-zone](../findings/2026-12-22-gyro-precision-zone/README.md),
-for Ibex 1.4. It reads the Ibex 1.3 snapshot, sets Base's gyro precision speed
-to 3 °/s and its speed deadzone to 0, and writes `ibex/`; Neptune 90.80 and
-DSE 1.4 are its conversions. Ibex 1.3's builder
+[findings/2026-12-24-scroll-layer-menu-buttons](../findings/2026-12-24-scroll-layer-menu-buttons/README.md),
+for Ibex 1.5. It reads the Ibex 1.4 snapshot, puts Escape and Tab on Select and
+Start in the two scroll layers, and writes `ibex/`; Neptune 90.81 and DSE 1.6
+are its conversions. Ibex 1.4's builder
+([gyro-precision-zone](../findings/2026-12-22-gyro-precision-zone/README.md))
+reads the Ibex 1.3 snapshot and sets Base's gyro precision speed to 3 °/s and
+its speed deadzone to 0; Neptune 90.80 and DSE 1.4 are its conversions. Ibex 1.3's builder
 ([layout-fixes](../findings/2026-12-21-layout-fixes/README.md)) reads the Ibex
 1.2 snapshot and applies the six fixes of 2026-12-21. Ibex 1.2's builder
 ([entry-point-stays-under-fn](../findings/2026-10-17-entry-point-stays-under-fn/README.md))
@@ -64,8 +67,8 @@ says what they were. A separately named testing candidate does not become the li
 builder merely by having a newer version number.
 
 ```bash
-python3 findings/2026-12-22-gyro-precision-zone/build_candidate.py            # candidates in that folder
-python3 findings/2026-12-22-gyro-precision-zone/build_candidate.py --install  # writes ibex/*_latest.json
+python3 findings/2026-12-24-scroll-layer-menu-buttons/build_candidate.py            # candidates in that folder
+python3 findings/2026-12-24-scroll-layer-menu-buttons/build_candidate.py --install  # writes ibex/*_latest.json
 ```
 
 A test holds Ibex's working layouts to their builder (R156,
@@ -88,6 +91,7 @@ Each builder extends the one before it and loads it by file path, back to the
 
 | Release | Builder | What it added |
 |---|---|---|
+| Ibex 1.5 | [scroll-layer-menu-buttons](../findings/2026-12-24-scroll-layer-menu-buttons/README.md) | From Ibex 1.4. In both scroll layers Select's chord types Escape and Start's Tab, where they were backtick and middle mouse. Neptune 90.81 and DSE 1.6 are its conversions. Removes and adds unchanged |
 | DSE 1.5 | [dse-gyro-mask-and-arrow-shift](../findings/2026-12-24-dse-gyro-mask-and-arrow-shift/README.md) | From Ibex 1.4, by corrected conversion rules (R183, R185): the author's own mode shift for the arrow keys, `Gyro`'s enable mask 0, Base's mask from Ibex, the swipes' sensitivity 550. No builder. Removes and adds unchanged |
 | Ibex 1.4 | [gyro-precision-zone](../findings/2026-12-22-gyro-precision-zone/README.md) | From Ibex 1.3. Base's gyro precision speed 300 (3 °/s) and speed deadzone 0. Neptune 90.80 and DSE 1.4 are its conversions. Removes and adds unchanged |
 | Ibex 1.3 | [layout-fixes](../findings/2026-12-21-layout-fixes/README.md) | From Ibex 1.2. The swipe overrides have Momentum off (`scroll_friction` 0); the four modifier layers that set the right stick to 75 state no sensitivity; the modifiers' eight holds are 300 ms with their resets at 350; the ten menu layers before Fn lose their disabled gyro; Base's gyro deadzone 18 and precision speed 54. Neptune 90.79 and DSE 1.3 are its conversions; the Edge's arrow keys are a mode shift and Base takes the old Edge mask (`convert.arrow_shift`, `convert.base_gyro`). Removes and adds unchanged |

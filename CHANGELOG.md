@@ -7,6 +7,25 @@ Steam Deck and `dse` the DualSense Edge. Pushing the tag
 ([publishing](docs/publishing.md)). A conversion's section names the Ibex
 release it is made from, as `From ibex <version>.`
 
+## dse 1.6
+
+From ibex 1.5: the one change below. Not yet checked on an Edge.
+
+## neptune 90.81
+
+From ibex 1.5: the one change below. Not yet checked on the Deck.
+
+## ibex 1.5
+
+The author's change of 2026-12-24
+([record](findings/2026-12-24-scroll-layer-menu-buttons/README.md)):
+
+- **Start and Select while a bumper scrolls:** with a modifier button tapped
+  and held, so that it repeats the wheel, Select types Escape and Start types
+  Tab, as in Base. Until 1.4 they were backtick and the middle mouse button.
+  Those stay on the right stick's click with the modifiers. Nothing else
+  changes.
+
 ## dse 1.5
 
 From ibex 1.4, as 1.4 was, with the Edge's own conversion rules corrected from

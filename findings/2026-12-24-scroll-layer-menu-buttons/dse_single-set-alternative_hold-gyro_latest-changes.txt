@@ -1,0 +1,28 @@
+Changes from dse_single-set-alternative_hold-gyro_1.5.json to dse_single-set-alternative_hold-gyro_latest.json
+Layers: 72 -> 72 (added: none; removed: none)
+
+== L2: Scroll Down
+  switch/button_escape: binding
+    before: Full_Press(hold_repeats=1): remove_layer L2: Scroll Down ; remove_layer L2: Double Tap Cover
+    before: chord(chord_button=7,interruptable=0): mouse_button MIDDLE
+    after:  Full_Press(hold_repeats=1): remove_layer L2: Scroll Down ; remove_layer L2: Double Tap Cover
+    after:  chord(chord_button=7,interruptable=0): key_press TAB
+  switch/button_menu: binding
+    before: Full_Press(hold_repeats=1): remove_layer L2: Scroll Down ; remove_layer L2: Double Tap Cover
+    before: chord(chord_button=7,interruptable=0): key_press BACK_TICK
+    after:  Full_Press(hold_repeats=1): remove_layer L2: Scroll Down ; remove_layer L2: Double Tap Cover
+    after:  chord(chord_button=7,interruptable=0): key_press ESCAPE
+
+== R2: Scroll Up
+  switch/button_escape: binding
+    before: Full_Press(hold_repeats=1): remove_layer R2: Scroll Up ; remove_layer R2: Double Tap Cover
+    before: chord(chord_button=8,interruptable=0): mouse_button MIDDLE
+    after:  Full_Press(hold_repeats=1): remove_layer R2: Scroll Up ; remove_layer R2: Double Tap Cover
+    after:  chord(chord_button=8,interruptable=0): key_press TAB
+  switch/button_menu: binding
+    before: Full_Press(hold_repeats=1): remove_layer R2: Scroll Up ; remove_layer R2: Double Tap Cover
+    before: chord(chord_button=8,interruptable=0): key_press BACK_TICK
+    after:  Full_Press(hold_repeats=1): remove_layer R2: Scroll Up ; remove_layer R2: Double Tap Cover
+    after:  chord(chord_button=8,interruptable=0): key_press ESCAPE
+
+2 layers changed, 4 changes
