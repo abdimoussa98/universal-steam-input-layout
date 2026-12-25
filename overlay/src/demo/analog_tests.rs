@@ -198,3 +198,16 @@ fn the_pointer_goes_the_way_the_controller_turns() {
         );
     }
 }
+/// Every layout has the mixer at 200 of 800, which Steam shows as -50%: all of the sideways turn and half of the other.
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[test]
+fn the_same_turn_goes_twice_as_far_sideways_as_up() {
+    let went = |turn| {
+        let mut e = engine();
+        cursor(&mut e);
+        e.motion(turn, 100);
+        e.output.pointer.map(f64::abs)
+    };
+    let ([across, _], [_, up]) = (went([0., -20., 0.]), went([20., 0., 0.]));
+    assert!(up > 1. && (across / up - 2.).abs() < 1e-9, "{across} {up}");
+}

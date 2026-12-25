@@ -131,11 +131,12 @@ impl Script {
             [4.8 * (1. - turn.cos()) * 0.5, 5.6 * turn.sin()]
         })
     }
-    /// A small slow circle, as when a hand aims at something near.
+    /// A small slow circle of the pointer, as when a hand aims at something near. Up and down the gyro is half as strong
+    /// as sideways, so the hand goes twice as far that way.
     pub fn waver(self) -> Self {
         self.tilt(72, |along| {
             let turn = along * 2. * PI;
-            [0.35 * (1. - turn.cos()), -0.5 * turn.sin()]
+            [1. - turn.cos(), -0.5 * turn.sin()]
         })
     }
     pub fn done(self, name: &'static str, kind: Kind, layer: Option<&'static str>) -> Recipe {

@@ -111,7 +111,7 @@ impl Engine {
         }
         let speed =
             degrees.iter().map(|v| v * v).sum::<f64>().sqrt() * 1000. / duration.max(1) as f64;
-        let precision = number(&settings, "gyro_precision_speed", 300.) / 100.;
+        let precision = number(&settings, "gyro_precision_speed", 75.) / 100.;
         let gain = (speed / precision.max(0.001)).clamp(0., 1.);
         for (i, v) in delta.iter().enumerate() {
             self.gyro.pending[i] += v * gain;
@@ -145,11 +145,57 @@ fn projected(degrees: [f64; 3], pose: [f64; 3], settings: &Settings) -> [f64; 2]
         // Player/world space projection uses the block's pitch as its gravity reference.
         _ => yaw * pose[0].to_radians().cos() - roll * pose[0].to_radians().sin(),
     };
-    let sensitivity = number(settings, "gyro_natural_sensitivity", 300.) / 100.;
-    let pixels = number(settings, "flickstick_rotation_sensitivity", 3853.) / 360.;
-    let vertical = number(settings, "gyro_vertical_horizontal_ratio", 100.) / 100.;
+    let sensitivity = number(settings, "gyro_natural_sensitivity", 250.) / 100.;
+    let pixels = number(settings, "flickstick_rotation_sensitivity", 6545.) / 360.;
+    let [across, up] = mixed(number(settings, "gyro_vertical_horizontal_ratio", 400.));
     [
-        -left * sensitivity * pixels,
-        -pitch * sensitivity * pixels * vertical,
+        -left * sensitivity * pixels * across,
+        -pitch * sensitivity * pixels * up,
     ]
+}
+/// Steam's Vertical/Horizontal Output Mixer, 0 to 800: how much is left of the turn sideways and of the turn up. In the
+/// middle both are whole. Below it, less is left of the turn up, and above it, less of the turn sideways.
+fn mixed(mixer: f64) -> [f64; 2] {
+    const MIDDLE: f64 = 400.;
+    [2. * MIDDLE - mixer, mixer].map(|side| (side / MIDDLE).clamp(0., 1.))
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn settings(values: &[(&str, &str)]) -> Settings {
+        let pairs = values.iter();
+        pairs.map(|(k, v)| (k.to_string(), v.to_string())).collect()
+    }
+    #[test]
+    fn the_mixer_takes_from_one_side_only() {
+        for (mixer, left) in [
+            (0., [1., 0.]),
+            (200., [1., 0.5]),
+            (400., [1., 1.]),
+            (600., [0.5, 1.]),
+            (800., [0., 1.]),
+        ] {
+            assert_eq!(mixed(mixer), left, "{mixer}");
+        }
+    }
+    /// 4.66 times 2479 dots for a full turn, which is what the layouts have, and what Steam has where a layout says nothing.
+    #[test]
+    fn a_turn_is_its_degrees_times_the_sensitivity_times_the_dots() {
+        let ours = settings(&[
+            ("gyro_natural_sensitivity", "466"),
+            ("flickstick_rotation_sensitivity", "2479"),
+            ("gyro_vertical_horizontal_ratio", "200"),
+        ]);
+        for (settings, full) in [
+            (ours, [4.66 * 2479., 2.33 * 2479.]),
+            (Settings::default(), [2.5 * 6545.; 2]),
+        ] {
+            let sideways = projected([0., -360., 0.], [0.; 3], &settings)[0];
+            let up = projected([-360., 0., 0.], [0.; 3], &settings)[1];
+            for (went, full) in [sideways, up].into_iter().zip(full) {
+                assert!((went - full).abs() < 1e-6, "{went} {full}");
+            }
+        }
+    }
 }
