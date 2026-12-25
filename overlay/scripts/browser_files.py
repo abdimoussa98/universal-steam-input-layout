@@ -1,0 +1,81 @@
+"""The downloads: six layouts, saved to a folder at once or one at a time, and what the page says when that fails."""
+
+# A folder and a file as the browser's own pickers hand them over, and no way to GitHub, so that the page offers the
+# layouts that came with it.
+FAKES = """window.saved = {}; window.picked = {};
+  const real = window.fetch;
+  window.fetch = (url, options) => String(url).includes('api.github.com') ? Promise.reject(new TypeError('offline')) : real(url, options);
+  const file = name => ({name, getFile: async () => new Blob([saved[name]]), createWritable: async () => ({
+    write: async bytes => { if (picked.full) throw new Error('The disk is full.'); saved[name] = bytes; }, close: async () => {}, abort: async () => {}})});
+  const answer = make => async options => {
+    if (picked.cancel) throw new DOMException('', 'AbortError');
+    return make(options);
+  };
+  window.showDirectoryPicker = answer(() => ({name: 'templates', getFileHandle: async (name, options) => {
+    if (!options?.create && !(name in saved)) throw new DOMException('', 'NotFoundError');
+    return file(name);
+  }}));
+  window.showSaveFilePicker = answer(options => file(options.suggestedName));
+  Object.defineProperty(navigator, 'clipboard', {value: {writeText: async text => { if (picked.cancel) throw new Error('no'); picked.text = text; }}});"""
+# The same page in a browser that has no such pickers: it sends files to its downloads.
+NONE = """delete window.showDirectoryPicker; delete window.showSaveFilePicker; delete Window.prototype.showDirectoryPicker; delete Window.prototype.showSaveFilePicker;
+  window.sent = []; HTMLAnchorElement.prototype.click = function () { sent.push(this.download); };"""
+
+
+def said(browser, words):
+    browser.wait(lambda: words in browser.text('#downloads [role=status]'), f'the downloads say "{words}", not "{browser.text("#downloads [role=status]")}"')
+
+
+def loaded(browser, *scripts):
+    """The page once more, with what these put in place before it starts."""
+    ids = [browser.cdp('Page.addScriptToEvaluateOnNewDocument', {'source': f'{{{source}}}'})['identifier'] for source in scripts]
+    browser.reload()
+    for one in ids:
+        browser.cdp('Page.removeScriptToEvaluateOnNewDocument', {'identifier': one})
+    browser.click('#download')
+    browser.wait(lambda: browser.js('return document.querySelector("#downloads").open'), 'the downloads open')
+    said(browser, '6 loose VDF files')
+
+
+def downloads(browser):
+    browser.cdp('Page.enable', {})
+    loaded(browser, FAKES)
+    assert browser.js('return document.querySelectorAll("#downloads .layout-list a").length') == 6
+    assert 'bundled versions' in browser.text('#downloads .download-source'), 'without GitHub it offers what it came with, and says so'
+    browser.js('picked.cancel = true')
+    browser.click('#save-layouts')
+    said(browser, 'Folder selection canceled. No files saved.')
+    browser.click('#downloads .layout-list a')
+    said(browser, 'File selection canceled. No file saved.')
+    browser.click('.template-paths button')
+    said(browser, 'copy it manually')
+    browser.js('picked.cancel = false')
+    browser.click('.template-paths button')
+    said(browser, 'Template path copied.')
+    assert 'templates' in browser.js('return picked.text')
+    browser.js('const os = document.querySelector("#template-os"); os.value = "linux"; os.dispatchEvent(new Event("change"))')
+    assert browser.js('return document.querySelectorAll(".template-paths button").length') == 4, 'the folders of each system'
+    for words in ('Saved 6 files to templates.', 'Saved 0 files to templates. 6 identical files already present.'):
+        browser.click('#save-layouts')
+        said(browser, words)
+    name = browser.js('const name = Object.keys(saved)[0]; saved[name] = "mine"; return name')
+    browser.click('#save-layouts')
+    said(browser, f'No files saved. {name} already exists with different contents.')
+    assert browser.js('return saved[arguments[0]]', name) == 'mine', 'what somebody changed stays'
+    browser.js('saved = {}; picked.full = true')
+    browser.click('#save-layouts')
+    said(browser, 'No files saved. The disk is full.')
+    browser.click('#downloads .layout-list a')
+    said(browser, 'Could not save the file. The disk is full.')
+    browser.js('picked.full = false')
+    browser.click('#downloads .layout-list a')
+    said(browser, 'Saved ')
+    assert browser.js('return Object.values(saved).map(bytes => bytes.byteLength > 1e5)') == [True], 'one file by itself'
+    browser.click('.close-downloads')
+    browser.wait(lambda: browser.js('return !document.querySelector("#downloads").open && document.activeElement.id === "download"'), 'closing gives the focus back')
+    loaded(browser, FAKES, NONE)
+    assert browser.js('return document.querySelector("#save-layouts").hidden'), 'no folder to choose where the browser has no picker'
+    href = browser.js('const link = document.querySelector("#downloads .layout-list a"); return [link.download, link.getAttribute("href")]')
+    assert href[0].endswith('.vdf') and href[0] in href[1], 'each is a plain link there'
+    browser.reload()
+    print('PASS: six layouts to download, to a folder or one at a time, and what goes wrong is said and changes nothing', flush=True)

@@ -20,6 +20,7 @@ def fresh(browser):
     browser.click('#reset')
     browser.js('demoPage.speed(1)')
     browser.wait(lambda: engine(browser, 'held') == [] and engine(browser, 'output', 'events') == [], 'a fresh start')
+    browser.run('await demoPage.frames(1)')  # The drawing shows it too.
 
 
 def layouts(browser):
@@ -548,12 +549,14 @@ def layers(browser):
 def drag(browser, target, dx, dy, y=0):
     """Drag from the middle of something, and return how the drawing leans and what the card says while it is held."""
     x, y = browser.at(target, 0, y)
-    browser.actions([{'type': 'pointerMove', 'x': round(x), 'y': round(y), 'duration': 0}, {'type': 'pointerDown', 'button': 0},
-                     {'type': 'pointerMove', 'x': round(x + dx), 'y': round(y + dy), 'duration': 200}])
+    browser.mouse('Pressed', x, y)
+    for step in range(1, 7):
+        browser.run('await demoPage.frames(1)')
+        browser.mouse('Moved', x + dx * step / 6, y + dy * step / 6)
     browser.run('await demoPage.frames(2)')
     lean, axes = browser.js('return [document.querySelector(".body").style.transform, [...document.querySelectorAll("#motion li")].map(row => [...row.querySelectorAll("em, b, span")].map(node => node.textContent))]')
     browser.wait(lambda: browser.js('return [...document.querySelectorAll("#motion li > span")].every(node => node.textContent === "0°/s")'), 'a hand that holds still turns nothing')
-    browser.actions([{'type': 'pointerUp', 'button': 0}])
+    browser.mouse('Released', x + dx, y + dy)
     browser.wait(lambda: browser.js('return document.querySelector(".body").style.transform') == '', 'the drawing settles')
     browser.run('for (const motion of document.getAnimations()) motion.finish()')
     return lean, {axis: float(far.rstrip('°').replace('−', '-')) for axis, far, _ in axes}
@@ -599,7 +602,7 @@ def touching(browser):
     fresh(browser)
     for target in ('stick:joystick', 'control:joystick/click'):
         lean, axes = drag(browser, target, 60, 0, y=.7 if target.startswith('stick') else 0)
-        assert 'rotate' in lean and axes['Yaw'] == 9, ('a drag of a stick that is only touched turns the controller', lean, axes)
+        assert lean == '' and not any(axes.values()), ('a stick that is only touched, with the gyro off, turns nothing', lean, axes)
     assert tapped(browser) == [] and engine(browser, 'held') == [], 'and leans nothing'
     browser.js('demoPage.find("stick:joystick").focus()')
     browser.keys('\ue014')
@@ -731,8 +734,8 @@ def aiming(browser):
     browser.wait(lambda: engine(browser, 'held') == [] and browser.text('#gyro-state') == 'Gyro off', 'the next tap lifts the thumb')
     fresh(browser)
     browser.click('stick:right_joystick')
-    drag(browser, 'stick:right_joystick', 90, 0)
-    assert engine(browser, 'output', 'pointer')[0] > 0 and engine(browser, 'held') == [], 'a second touch that is held and dragged aims until it ends'
+    lean, axes = drag(browser, 'stick:right_joystick', 90, 0)
+    assert 'rotate' in lean and axes['Yaw'] > 10 and engine(browser, 'output', 'pointer')[0] > 0 and engine(browser, 'held') == [], ('a second touch that is held and dragged aims until it ends', lean, axes)
     fresh(browser)
     browser.js('demoPage.find("stick:right_joystick").focus()')
     for _ in range(2):
@@ -744,13 +747,14 @@ def aiming(browser):
 
 
 def tilt(browser):
-    """The drawing is what gets tilted, and the card says how far. It aims only where the layout has the gyro on."""
+    """The drawing can always be turned. The gyro reads that, and aims, only where the layout has it on, from there on."""
     choose(browser, 'ibex', 'default')
     fresh(browser)
     for pointer in ('click', 'touch'):
         mode(browser, pointer)
         lean, axes = drag(browser, '.controller', 90, -40, y=.24)
-        assert 'rotate' in lean and axes == {'Yaw': 13.5, 'Pitch': 6., 'Roll': 0.}, ('a drag on the body tilts the drawing', lean, axes)
+        assert 'rotate' in lean and axes == {'Yaw': 0., 'Pitch': 0., 'Roll': 0.}, ('a drag on the body turns the drawing, and with the gyro off nothing reads it', lean, axes)
+        assert browser.js('return demoPage.find("#motion").hasAttribute("data-off")') and browser.text('#gyro-state') == 'Gyro off', 'the card says so'
     assert engine(browser, 'output', 'pointer') == [0, 0], 'Base has no gyro without a thumb on a stick'
     browser.click('layer:cursor')
     browser.wait(lambda: engine(browser, 'mode') == 'Cursor Gyro', 'Cursor Gyro')
@@ -758,7 +762,8 @@ def tilt(browser):
     browser.click('#sound')
     browser.run('for (let i = 0; i < 2; i++) await demoPage.press("stick:right_joystick");')
     browser.wait(lambda: browser.text('#gyro-state') == 'Gyro on, in steps', 'a double tap opens it here too')
-    drag(browser, '.controller', 120, 0, y=.24)
+    lean, axes = drag(browser, '.controller', 120, 0, y=.24)
+    assert 'rotate' in lean and axes == {'Yaw': 18., 'Pitch': 0., 'Roll': 0.} and not browser.js('return demoPage.find("#motion").hasAttribute("data-off")'), ('with the gyro on the card reads it', lean, axes)
     state = browser.snapshot()
     assert state['output']['pointer'][0] > 0 and abs(state['output']['pointer'][1]) < 1e-6, ('right is right', state['output']['pointer'])
     ticks = state['gyro']['motion']['ticks']
@@ -821,16 +826,6 @@ def lookup(browser):
     browser.run('await demoPage.frames(2)')
     assert browser.text('#lookup-title') == 'Ways to press T' and table(browser)['mod0'] == 'Y', table(browser)
     print('PASS: a control on every layer reads as the simulator does it, and looking never moves the page', flush=True)
-
-
-def downloads(browser):
-    browser.click('#download')
-    browser.wait(lambda: browser.js('return document.querySelector("#downloads").open'), 'the downloads open')
-    links = browser.wait(lambda: browser.js('return [...document.querySelectorAll("#downloads .layout-list a")].map(a => a.getAttribute("href"))'), 'the layouts are listed')
-    assert len(links) == 6, links
-    browser.click('.close-downloads')
-    browser.wait(lambda: browser.js('return !document.querySelector("#downloads").open && document.activeElement.id === "download"'), 'closing gives the focus back')
-    print('PASS: six layouts to download, and the focus comes back after', flush=True)
 
 
 def hardware(browser):

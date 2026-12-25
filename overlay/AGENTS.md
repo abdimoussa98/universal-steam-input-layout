@@ -44,7 +44,8 @@ Run these from the repository root before finishing:
 python3 overlay/scripts/check_rust_size.py
 cargo fmt --manifest-path overlay/Cargo.toml -- --check
 cargo clippy --locked --manifest-path overlay/Cargo.toml --all-targets --no-default-features -- -D warnings
-cargo test --locked --manifest-path overlay/Cargo.toml --no-default-features
+(cd overlay && cargo cover)   # the native tests, with coverage: cargo install cargo-llvm-cov
+python3 overlay/scripts/page_coverage.py --rust overlay/target/coverage.json
 cargo clippy --locked --manifest-path overlay/Cargo.toml --all-targets --target wasm32-unknown-unknown --features web -- -D warnings
 node --test overlay/scripts/test_downloads.mjs overlay/scripts/test_webhid.mjs
 python3 -m unittest discover -s overlay/scripts -p 'test_*.py'
@@ -54,6 +55,10 @@ On Windows or macOS, also run strict Clippy and tests with `--features desktop`.
 For viewer/input/rendering changes, build with `python3 overlay/scripts/build_web.py`,
 run `wasm-pack test --headless --chrome overlay --no-default-features`, then
 `python3 overlay/scripts/browser_smoke.py --bundle overlay/dist --webhid`.
+That suite with `--coverage <folder>`, then `page_coverage.py --browser <folder>`, says how much of each script ran.
+`coverage.json` holds what every number has to reach, never under 90. Raise one that has grown; never lower one.
+Each kind of control × each way to press it × Click and Touch has its outcome in the table of `browser_ways.py`. A new
+control or way needs its line there. A fault gets a failing test before its fix.
 The library's tests share 20 seconds in the browser, on a machine half as fast as
 yours: keep a broad search native only, with a plain `#[test]`.
 A new control or word must pass the suite's `fit` and its phone parts too: `upright`, `sideways`, `tablet` and `touch`.

@@ -1,0 +1,23 @@
+{
+ "rust": 96,
+ "start.js": 92,
+ "app.js": 97,
+ "art.js": 98,
+ "controller.js": 98,
+ "dom.js": 98,
+ "downloads.js": 93,
+ "hands.js": 97,
+ "lookup.js": 98,
+ "motion.js": 98,
+ "outputs.js": 98,
+ "pad.js": 98,
+ "paint.js": 98,
+ "panels.js": 98,
+ "pointer.js": 98,
+ "scenes.js": 98,
+ "sound.js": 95,
+ "stage.js": 98,
+ "steam-hid.js": 95,
+ "strip.js": 98,
+ "tilt.js": 97
+}

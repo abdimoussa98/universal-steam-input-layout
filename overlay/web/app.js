@@ -35,7 +35,7 @@ export class Page {
     this.keep = new Keep(find);
     this.pointer = new Pointer(find, () => this.wake());
     this.motion = new Motion(find);
-    this.tilt = new Tilt(find, app, this.pointer, () => this.wake());
+    this.tilt = new Tilt(find, app, {pointer: this.pointer, wake: () => this.wake(), aims: () => this.view.gyro.state === 'on'});
     this.release = installHands(this.stage.node, {app, pointer: this.pointer, controller: () => this.controller, keeping: () => this.keep.use(), wake: () => this.wake()});
     this.pickers();
     this.buttons();

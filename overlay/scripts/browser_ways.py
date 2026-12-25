@@ -1,0 +1,187 @@
+"""Every way in: each kind of control on the drawing, by each kind of hand, to click and to touch, and what must come of it.
+
+A control or a way to press it that has no line here fails the suite, so nothing new goes in untried."""
+import time
+
+from browser_page import choose, engine, fresh, mode
+
+# What can be seen to come of a move, while the hand is still down.
+#   press    a button is held                click   a stick is pressed in        push   a pad is pressed
+#   lean     a stick leans to where it goes  touch   a thumb is felt              swipe  a pad sends what a swipe does
+#   turn     the drawing turns               gyro    the gyro is on and reads it
+MOVES = ('press', 'drag', 'press, then drag')
+CLICK = {
+    'button': ('press', 'press', 'press'),
+    'cap': ('click', 'lean', 'click lean'),
+    'ring': ('lean', 'lean', 'lean'),
+    'pad': ('push', 'push', 'push'),
+    'body': ('', 'turn', 'turn'),
+}
+TOUCH = {
+    'button': ('press', 'press', 'press'),
+    'cap': ('touch', 'touch', 'touch'),
+    'ring': ('touch', 'touch', 'touch'),
+    'pad': ('touch', 'touch swipe', 'touch swipe'),
+    'body': ('', 'turn', 'turn'),
+}
+# The second touch of a double tap has the gyro on, and then the hand that rests on the stick aims.
+AGAIN = {'cap': ('touch gyro', 'touch gyro turn', 'touch gyro turn'), 'ring': ('touch gyro', 'touch gyro turn', 'touch gyro turn')}
+NUMB = {'cap': ('', '', ''), 'ring': ('', '', '')}  # The sticks of an Edge feel no touch.
+SCROLLS = {'body': ('', '', '')}  # A finger on the body scrolls the page, as anywhere else on it, unless it is there to touch.
+# By keyboard, on what has the focus: the way in, and what comes of it.
+KEYS = {
+    'click': {'button': {' ': 'press'}, 'cap': {' ': 'click'}, 'ring': {' ': 'click', 'arrow': 'lean'}, 'pad': {' ': 'push', 'arrow': 'push'}, 'body': {'arrow': 'turn'}},
+    'touch': {'button': {' ': 'press'}, 'cap': {' ': 'touch', 'arrow': ''}, 'ring': {' ': 'touch', 'arrow': ''}, 'pad': {' ': 'touch', 'arrow': 'swipe'}, 'body': {'arrow': 'turn'}},
+}
+WHERE = {'button': ('control:button_diamond/button_a', 0, 0), 'cap': ('control:joystick/click', 0, 0), 'ring': ('stick:joystick', .8, 0)}
+PADS = {'ibex': 'left_trackpad', 'neptune': 'left_trackpad', 'dse': 'center_trackpad'}
+SLIDE = 40  # pixels
+ARROW, SPACE = {'key': 'ArrowRight', 'code': 'ArrowRight'}, {'key': ' ', 'code': 'Space', 'text': ' '}
+
+SEEN = """const {held, surfaces, output} = demoPage.engine(), on = Object.entries(surfaces).filter(([, s]) => s.touching), stick = ([name]) => name.endsWith('joystick'), seen = [];
+  const any = (word, truth) => { if (truth) seen.push(word); };
+  any('press', held.some(id => !/stick|trackpad|_click$/.test(id)));
+  any('click', held.some(id => id.endsWith('stick/click')));
+  any('push', on.some(one => !stick(one) && one[1].click));
+  any('lean', on.some(one => stick(one) && Math.hypot(...one[1].position) > .3));
+  any('touch', held.some(id => id.endsWith('/touch') || id.startsWith('switch/') && id.includes('trackpad')) && on.every(([, s]) => !s.click));
+  const pressed = part => output.events.some(e => e.kind === 'press' && e.detail.includes('trackpad/') && e.detail.includes(part));
+  any('swipe', pressed('/dpad_') && !pressed('/click'));
+  any('turn', document.querySelector('.body').style.transform);
+  any('gyro', demoPage.find('#gyro-state').textContent.startsWith('Gyro on') && !demoPage.find('#motion').hasAttribute('data-off'));
+  return seen.sort().join(' ');"""
+
+
+def seen(browser):
+    browser.run('await demoPage.frames(2)')
+    return browser.js(SEEN)
+
+
+class Pointer:
+    """A mouse, a pen or a finger, as the browser hands them on."""
+    def __init__(self, browser, kind):
+        self.browser, self.kind, self.at = browser, kind, None
+
+    def pen(self, *actions):
+        self.browser.request('POST', f'/session/{self.browser.session}/actions', {'actions': [
+            {'type': 'pointer', 'id': 'pen', 'parameters': {'pointerType': 'pen'}, 'actions': list(actions)}]})
+
+    def go(self, kind, x, y):
+        self.at = x, y
+        if self.kind == 'mouse':
+            self.browser.mouse(kind, x, y)
+        elif self.kind == 'finger':
+            self.browser.fingers({'Pressed': 'touchStart', 'Moved': 'touchMove', 'Released': 'touchEnd'}[kind], *[(x, y)] * (kind != 'Released'))
+        else:
+            to = {'type': 'pointerMove', 'x': round(x), 'y': round(y), 'duration': 0}
+            self.pen(*{'Pressed': (to, {'type': 'pointerDown', 'button': 0}), 'Moved': (to,), 'Released': ({'type': 'pointerUp', 'button': 0},)}[kind])
+
+    def down(self, x, y):
+        self.go('Pressed', x, y)
+
+    def move(self, x, y):
+        self.go('Moved', x, y)
+
+    def up(self):
+        self.go('Released', *self.at)
+
+
+def moved(browser, hand, place, move, again):
+    """Do one move and say what came of it. A `drag` starts at once, before a stick's cap is taken to be clicked."""
+    fresh(browser)
+    x, y = browser.at(*place)
+    if again:
+        hand.down(x, y)
+        hand.up()
+    hand.down(x, y)
+    if move != 'drag':
+        time.sleep(.2)
+    if move != 'press':
+        for part in range(1, 5):
+            hand.move(x + SLIDE * part / 4, y)
+            browser.run('await demoPage.frames(1)')
+    found = seen(browser)
+    hand.up()
+    # A double tap leaves the thumb on the stick, so that the gyro stays on. What a swipe sent stays on the list of what
+    # happened. Nothing else is left.
+    left = 'gyro touch' if again and move == 'press' else ''
+    browser.wait(lambda: seen(browser).replace('swipe', '') == left, f'{place}, {move}, let go: {left or "nothing"} is left')
+    return found
+
+
+def bare(browser):
+    """The place on the body that is furthest from everything there is to press, from its middle."""
+    return browser.js("""const box = document.querySelector('.controller').getBoundingClientRect(), all = [...document.querySelectorAll('.controller [tabindex]')].map(node => node.getBoundingClientRect());
+      const far = (x, y) => Math.min(...all.map(b => Math.hypot(Math.max(b.left - x, 0, x - b.right), Math.max(b.top - y, 0, y - b.bottom))));
+      let best = [0];
+      for (let i = 4; i < 37; i++) for (let j = 4; j < 37; j++) {
+        const x = box.left + box.width * i / 40, y = box.top + box.height * j / 40, under = document.elementFromPoint(x, y);
+        if (under?.closest('.controller') && !under.matches('.controller') && far(x, y) > best[0]) best = [far(x, y), i / 20 - 1, j / 20 - 1];
+      }
+      return best.slice(1);""")
+
+
+def typed(browser, key, pressed):
+    browser.cdp('Input.dispatchKeyEvent', {'type': 'keyDown' if pressed else 'keyUp', **key})
+
+
+def kinds(browser):
+    """What there is to press on the drawing, by what it is. Whatever has no name here has no line in the table either."""
+    return set(browser.js("""const kind = node => node.closest('.cap') ? 'cap' : node.dataset.stick ? 'ring' : node.dataset.pad || node.dataset.map ? 'pad' : node.matches('.face-key,.plate,.arm,.control.face,.behind') ? 'button' : `a new one: ${node.getAttribute('class')}`;
+      return [...new Set([...document.querySelectorAll('.controller [tabindex]')].map(kind)), 'body']"""))
+
+
+def tables(controller, pointer, kind):
+    """What must come of each move, by the first and by the second touch of two."""
+    first = dict(CLICK if pointer == 'click' else TOUCH)
+    if pointer == 'touch' and controller == 'dse':
+        first |= NUMB
+    if pointer == 'click' and kind == 'finger':
+        first |= SCROLLS
+    return [(False, first)] + [(True, AGAIN)] * (pointer == 'touch' and controller != 'dse')
+
+
+def hands(kind):
+    """Each control by mouse, pen or finger, pressed and dragged, to click and to touch."""
+    def part(browser):
+        count = 0
+        browser.size(*((1180, 900) if kind == 'finger' else (1440, 900)), touch=kind == 'finger')
+        hand = Pointer(browser, kind)
+        for controller in ('ibex', 'neptune', 'dse'):
+            choose(browser, controller, 'default')
+            places = {**WHERE, 'pad': (f'pad:{PADS[controller]}', -.4, .1), 'body': ('.controller', *bare(browser))}
+            assert kinds(browser) == set(places), ('each of these needs a line in the table', kinds(browser))
+            for pointer in ('click', 'touch'):
+                mode(browser, pointer)
+                for again, table in tables(controller, pointer, kind):
+                    for place, wanted in table.items():
+                        for move, want in zip(MOVES, wanted):
+                            found = moved(browser, hand, places[place], move, again)
+                            assert found == ' '.join(sorted(want.split())), f"{controller}, {kind} to {pointer}, {place}, {move}{' again' * again}: {found or 'nothing'}, not {want or 'nothing'}"
+                            count += 1
+        print(f'PASS: {count} ways to press, hold and drag each kind of control by {kind} do what the table says, and leave nothing behind', flush=True)
+    return part
+
+
+def keyboard(browser):
+    """Each control by Space and the arrows, while it has the focus."""
+    count = 0
+    focus = {**{name: where[0] for name, where in WHERE.items()}, 'body': '#motion'}
+    for controller in ('ibex', 'neptune', 'dse'):
+        choose(browser, controller, 'default')
+        for pointer, table in KEYS.items():
+            mode(browser, pointer)
+            for place, ways in table.items():
+                for key, want in ways.items():
+                    fresh(browser)
+                    browser.js('demoPage.find(arguments[0]).focus()', focus.get(place, f'pad:{PADS[controller]}'))
+                    typed(browser, SPACE if key == ' ' else ARROW, True)
+                    want = '' if controller == 'dse' and pointer == 'touch' and place in NUMB else want
+                    try:
+                        browser.wait(lambda: seen(browser) == want, '', timeout=3)
+                    except AssertionError:
+                        raise AssertionError(f'{controller}, {key} to {pointer} on the {place}: {seen(browser)}, not {want}') from None
+                    typed(browser, SPACE if key == ' ' else ARROW, False)
+                    count += 1
+    choose(browser, 'ibex', 'default')
+    print(f'PASS: {count} ways in by keyboard do what the table says', flush=True)

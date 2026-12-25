@@ -203,10 +203,10 @@ fn a_thumb_on_the_stick_brings_the_gyro_where_the_layout_has_one() {
     }
 }
 
-/// The page shows how far each axis is turned and how fast: evenly, whatever the reports are like, and not at all once
-/// they stop or the hand brings it back.
+/// The controller can always be turned, and is drawn so. How far and how fast is only read while the gyro is on, from
+/// where it was then: evenly, whatever the reports are like, and not at all once they stop or the hand brings it back.
 #[test]
-fn the_page_is_told_how_fast_the_controller_turns() {
+fn the_gyro_reads_only_while_it_is_on() {
     let mut play = Playground::new();
     play.scale(1);
     let mut now = 0.;
@@ -222,10 +222,23 @@ fn the_page_is_told_how_fast_the_controller_turns() {
         let far = |i: usize| (value[i].as_f64().unwrap() - wanted[i]).abs();
         assert!((0..3).all(|i| far(i) < 0.5), "{value} for {wanted:?}");
     };
+    let off = turn(&mut play, [0.3, -1., 0.], 40);
+    assert_eq!(off["state"], "tap", "Base has it off");
+    near(&off["pose"], [12., -40., 0.]);
+    near(&off["turned"], [0.; 3]);
+    near(&off["rate"], [0.; 3]);
+    assert_eq!(play.session.engine.output.pointer, [0.; 2]);
+    play.goto("gyro");
+    play.park("right_joystick", [0.; 2], false);
+    let on = turn(&mut play, [0.; 3], 40);
+    assert_eq!(on["state"], "on");
+    near(&on["turned"], [0.; 3]);
     let seen = turn(&mut play, [0.3, -1., 0.], 40);
     near(&seen["rate"], [30., -100., 0.]);
-    near(&seen["pose"], [12., -40., 0.]);
-    assert_eq!(seen["step"], serde_json::Value::Null, "Base has no steps");
+    near(&seen["turned"], [12., -40., 0.]);
+    near(&seen["pose"], [24., -80., 0.]);
+    assert_ne!(play.session.engine.output.pointer, [0.; 2], "it aims");
+    assert_eq!(seen["step"], serde_json::Value::Null, "Gyro has no steps");
     let first = turn(&mut play, [0., 2., 0.], 1);
     let rate = first["rate"][1].as_f64().unwrap();
     assert!(-100. < rate && rate < 0., "a jerk is evened out: {rate}");
@@ -235,6 +248,10 @@ fn the_page_is_told_how_fast_the_controller_turns() {
     near(&play.view(0, 0)["gyro"]["rate"], [0.; 3]);
     let moving = turn(&mut play, [0., 1., 0.], 40);
     near(&moving["rate"], [0., 100., 0.]);
+    near(&moving["turned"], [0., 40., 0.]);
     play.tick(now + 200.);
     near(&play.view(0, 0)["gyro"]["rate"], [0.; 3]);
+    play.reset();
+    play.tick(now + 216.);
+    near(&play.view(0, 0)["gyro"]["turned"], [0.; 3]);
 }

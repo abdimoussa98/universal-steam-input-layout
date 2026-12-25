@@ -13,8 +13,8 @@ export function ownerOf(node) {
   return {node: own, control, stick, pad: pad ?? map, source, surface, id: control ?? stick ?? pad ?? `${map}/press`};
 }
 
-/** What is printed by the Edge's Create button: three short lines that fan out. */
-const rays = (x, y, u) => [-0.8, 0, 0.8].map(turn => [4, 10.6].map(far => xy(x + far * u * Math.sin(turn), y - far * u * Math.cos(turn)))).map(([from, to]) => `M${from}L${to}`).join('');
+/** What is printed by the Edge's Create button: the button itself, and three short lines that fan out over it. */
+const rays = (x, y, u) => [-0.72, 0, 0.72].map(turn => [5.2, 9.4].map(far => xy(x + far * u * Math.sin(turn), y - far * u * Math.cos(turn)))).map(([from, to]) => `M${from}L${to}`).join('');
 const HOLD = 13.6; // the letters of a second line
 /** What is printed on the Edge's face keys, drawn, so that all four are as large and as heavy in any font. */
 const shapes = {
@@ -113,7 +113,7 @@ export class Controller {
   sign(kind, x, y) {
     if (shapes[kind]) return s('path', {class: 'glyph', d: shapes[kind](x, y, this.size(1))});
     const [w, t] = [this.size(5.4), this.size(3.8)];
-    if (kind === 'create') return s('path', {class: 'glyph', d: rays(x, y + this.size(5.6), this.size(1))});
+    if (kind === 'create') return s('path', {class: 'glyph', d: rays(x, y + this.size(3.2), this.size(1)) + box(x, y + this.size(3.4), this.size(8.6), this.size(4.6), this.size(2.2))});
     const lines = kind === 'menu' ? `M${x - w} ${y - t}h${2 * w}M${x - w} ${y}h${2 * w}M${x - w} ${y + t}h${2 * w}`
       : `M${x - w} ${y - t - 0.6}h${1.3 * w}v${1.4 * t}h${-1.3 * w}ZM${x + w} ${y - 0.6}v${1.4 * t}h${-1.3 * w}`;
     return s('path', {class: 'glyph', d: lines});

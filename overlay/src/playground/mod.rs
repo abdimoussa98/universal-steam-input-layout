@@ -52,6 +52,8 @@ pub struct Playground {
     bound: String,
     physical: Option<InputFrame>,
     bias: [i32; 3],
+    /// How the controller was turned when the gyro came on. While it is off there is nothing to read.
+    aimed: Option<[f64; 3]>,
     /// A real controller plays, so the drawn one only shows.
     live: bool,
     /// How many times slower than life the drawn controller plays.
@@ -83,6 +85,7 @@ impl Playground {
             bound: String::new(),
             physical: None,
             bias: [0; 3],
+            aimed: None,
             live: false,
             slow: SLOW,
             tapped: None,
@@ -320,11 +323,14 @@ impl Playground {
     }
     pub fn recenter(&mut self) {
         self.session.input(Input::Recenter);
+        self.aimed = self.aimed.map(|_| [0.; 3]);
     }
     /// Bring the labels and the chips up to date with the layout, if anything they depend on moved.
     fn look(&mut self) {
         let engine = &self.session.engine;
         self.story.read(engine);
+        let on = engine.gyro_open();
+        self.aimed = on.then(|| self.aimed.unwrap_or(engine.gyro.pose));
         let moment = Moment {
             stack: engine.stack.clone(),
             held: engine.held.clone(),

@@ -194,6 +194,7 @@ progress::-moz-progress-bar { background:currentColor }
 #motion em { font-style:normal; color:#bcc4d2 }
 #motion b { font-weight:620; text-align:right }
 #motion span { color:var(--muted); text-align:right }
+#motion[data-off] :is(em,b,span) { color:#8089a0; font-weight:450 }
 .rate,.fill-up { position:relative; height:6px; border-radius:3px; background:#1d212b; overflow:hidden }
 .rate i,.fill-up i { position:absolute; inset:0; background:#5ad3e2 }
 .rate i { left:50%; transform-origin:left; transform:scaleX(0) }
@@ -280,7 +281,8 @@ progress::-moz-progress-bar { background:currentColor }
 /* What comes back can be pressed at once, and what goes is there until it has faded. */
 .stick > :is(.rest,.cap,.way,.quarter,.band) { transition:opacity .14s,fill 90ms,stroke 90ms }
 .stick[data-face=touch] > .rest { opacity:1; visibility:visible }
-.stick[data-face=touch] > :is(.cap,.way,.quarter,.band) { opacity:0; visibility:hidden; transition:opacity .14s,visibility .14s }
+/* Not hidden: the cap would lose the focus, and what a key holds there with it. */
+.stick[data-face=touch] > :is(.cap,.way,.quarter,.band) { opacity:0; pointer-events:none; transition:opacity .14s }
 .rest > .way:not([data-hint]) { fill:var(--text) }
 .disc ~ .way[data-hint],.disc ~ .name { fill:#a3acbd }
 .rest[data-on] > .disc { fill:var(--tone) }

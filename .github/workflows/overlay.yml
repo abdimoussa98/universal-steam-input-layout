@@ -32,7 +32,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: '1.99.0'
-          components: rustfmt, clippy
+          components: rustfmt, clippy, llvm-tools
           targets: wasm32-unknown-unknown
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
@@ -42,7 +42,15 @@ jobs:
         run: python3 overlay/scripts/build_web.py --only references
       - run: cargo fmt --manifest-path overlay/Cargo.toml -- --check
       - run: cargo clippy --locked --manifest-path overlay/Cargo.toml --all-targets --no-default-features -- -D warnings
-      - run: cargo test --locked --manifest-path overlay/Cargo.toml --no-default-features
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2
+        with:
+          tool: cargo-llvm-cov@0.9.4
+      - name: Test the layout engine and the page's logic
+        run: cargo cover
+        working-directory: overlay
+      - name: See how much of it the tests run
+        shell: bash  # which fails with what is left of a pipe
+        run: python3 overlay/scripts/page_coverage.py --rust overlay/target/coverage.json | tee -a "$GITHUB_STEP_SUMMARY"
       - run: cargo clippy --locked --manifest-path overlay/Cargo.toml --all-targets --target wasm32-unknown-unknown --features web -- -D warnings
       - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2
         with:
@@ -171,7 +179,7 @@ jobs:
           tool: wasm-pack@0.13.1
       - name: Check downloads and packaging
         run: |
-          node --test overlay/scripts/test_downloads.mjs overlay/scripts/test_webhid.mjs
+          NODE_V8_COVERAGE="$RUNNER_TEMP/coverage/node" node --test overlay/scripts/test_downloads.mjs overlay/scripts/test_webhid.mjs
           python3 -m unittest discover -s overlay/scripts -p 'test_*.py'
       - run: python3 overlay/scripts/build_web.py --only references
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
@@ -199,7 +207,10 @@ jobs:
           }))
           PY
           wasm-pack test --headless --chrome --chromedriver "$CHROMEDRIVER" overlay --no-default-features
-          python3 -u overlay/scripts/browser_smoke.py --bundle overlay/dist --webhid --webdriver-delay-ms "$WEBDRIVER_DELAY_MS" --driver "$CHROMEDRIVER" --browser-binary "$CHROME_BIN" --screenshot "$RUNNER_TEMP/browser-smoke.png"
+          python3 -u overlay/scripts/browser_smoke.py --bundle overlay/dist --webhid --webdriver-delay-ms "$WEBDRIVER_DELAY_MS" --driver "$CHROMEDRIVER" --browser-binary "$CHROME_BIN" --coverage "$RUNNER_TEMP/coverage/browser" --screenshot "$RUNNER_TEMP/browser-smoke.png"
+      - name: See how much of the page's scripts the tests run
+        shell: bash  # which fails with what is left of a pipe
+        run: python3 overlay/scripts/page_coverage.py --browser "$RUNNER_TEMP/coverage/browser" --node "$RUNNER_TEMP/coverage/node" --missing | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Keep browser failure screenshot
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

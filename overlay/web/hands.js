@@ -6,7 +6,7 @@ import {follow} from './dom.js';
 
 const still = 6; // pixels a finger may wander and still have tapped
 const edge = 0.9; // where a press meant for a pad's edge lands
-const rest = 130; // how long one stays on a stick's cap before it clicks that rather than slide, in milliseconds
+const rest = 130; // how long a pointer stays on a stick's cap before it clicks that rather than lean the stick, in milliseconds
 const scrolled = 40; // how far two fingers on a laptop's trackpad go before it is a swipe, in pixels
 const pause = 160; // and how long they rest before another one, in milliseconds
 const drawn = (svg, event) => new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
@@ -55,11 +55,11 @@ export function installHands(root, {app, controller, pointer, keeping, wake}) {
     else surface(on.hand, on, on.key ? places[on.key] : on.landed);
     wake();
   };
-  /** It slid off a stick's cap before it clicked that: it is a thumb that leans the stick. */
-  const slip = on => {
-    const source = on.surface, part = controller().parts.get(source);
-    Object.assign(on, {control: null, source, part, stick: source, landed: place(controller().node, part, {clientX: on.from[0], clientY: on.from[1]})});
-    stay(on);
+  /** It moves on from a stick's cap: from now on it leans the stick. If it has clicked that by then, it holds it clicked. */
+  const lean = on => {
+    const source = on.surface;
+    clearTimeout(on.wait);
+    Object.assign(on, {wait: 0, control: null, source, stick: source, part: controller().parts.get(source)});
   };
   /** A tap that only touched a stick can be the second of a double tap, which leaves the thumb there. */
   const lift = (on, hand) => on.touch && on.stick && !on.moved ? app.untouch(on.source, hand) : app.let_go(hand);
@@ -75,16 +75,16 @@ export function installHands(root, {app, controller, pointer, keeping, wake}) {
     const stays = on.node.matches('[data-kept],[data-parked]') || (on.control || on.stick || on.touch) && (other || keeping());
     if (stays && keep(on, landed)) return void wake();
     const finger = {...on, hand: `finger ${event.pointerId}`, landed, from: [event.clientX, event.clientY]};
-    // A thumb leans a stick from its middle, where the click key is. A mouse has the ring for that.
-    if (on.control && on.surface && event.pointerType === 'touch' && !other) finger.wait = setTimeout(() => stay(finger), rest);
+    // A stick leans from its middle too, where the click key is, so that waits a little for which of the two this is.
+    if (on.control && on.surface && !other) finger.wait = setTimeout(() => stay(finger), rest);
     else stay(finger);
     return finger;
   }, (on, event) => {
-    if (on.control && !on.wait) return;
+    if (on.control && !on.surface) return;
     on.moved ||= Math.hypot(event.clientX - on.from[0], event.clientY - on.from[1]) >= still;
-    // What is pressed stays pressed where it was. What only touches a stick doesn't lean it: that turns the controller, in `tilt.js`.
+    // What is pressed stays pressed where it was. What only touches a stick doesn't lean it: that aims, in `tilt.js`.
     if (!on.moved || on.press && on.pad || on.touch && on.stick) return;
-    if (on.wait) slip(on);
+    if (on.control) lean(on);
     surface(on.hand, on, place(controller().node, on.part, event));
     wake();
   }, (on, event) => {

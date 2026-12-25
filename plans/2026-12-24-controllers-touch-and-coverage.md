@@ -1,7 +1,7 @@
 # Plan: any controller plays, touch and click together, and tests that cover it
 
-**Status, 2026-12-24:** a proposal for the author to think through. Nothing here
-is built. Four questions are at the end, each with what happens if there is no answer.
+**Status, 2026-12-24:** being built, in the order below. The author's answers are at
+the end, and win over the text where they differ.
 
 The author, 2026-12-24, asked for a plan on: any connected controller working on
 every screen, the screen following the controller, a clearer trackpad, the Edge's
@@ -125,11 +125,13 @@ Each step is pushed by itself, so you can test it:
 4. Any pad plays, and the screen follows (1).
 5. The Edge's own reader. This one needs your Edge.
 
-## Questions
+## Decided by the author, 2026-12-24
 
-| | Question | If you don't say |
-|---|---|---|
-| 1 | With an Edge connected, you pick the Steam Deck screen. "It shouldn't be able to interact" I read as: the Edge never plays the Deck's screen | You can look around with the mouse, and the Edge's next press brings its own screen back |
-| 2 | A plain DualSense: the Edge's screen, or stay? | The Edge's screen, with the paddles stepped back |
-| 3 | The trackpad at rest: clicks brighter, as drawn, or both the same? | As drawn |
-| 4 | Should a stick show its touch and click together too, like the trackpad? | No. Trackpads first, then you judge |
+1. **Which screen shows.** A controller with a screen of its own always brings that
+   screen up. A similar one gets the closest, so a plain DualSense gets the Edge's.
+   Any other stays on the screen that is up, the Steam Controller 2 at first, with
+   what it can't reach greyed out.
+2. **Brighter at rest is what is easiest to reach:** the swipes on a trackpad, where
+   touching comes first, and the clicks on a stick, where a touch alone does nothing
+   and the gyro takes a double tap.
+3. **Sticks show touch and click together too**, as the trackpads do.

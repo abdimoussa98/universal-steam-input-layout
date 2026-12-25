@@ -5,11 +5,13 @@ from pathlib import Path
 import shutil
 import traceback
 from demo_browser_client import Browser
+import browser_files as files
 import browser_labels
 import browser_look
 import browser_page as page
 import browser_phone
 import browser_scenes as scenes
+import browser_ways as ways
 
 
 def policy(browser):
@@ -53,7 +55,8 @@ def each(*checks):
 
 PARTS = {
     'policy': policy,
-    'page': each(page.layouts, page.speed, page.timing, page.countdown, page.pace, page.sizing, page.clock, page.slow, page.hands, page.lookup, page.downloads),
+    'page': each(page.layouts, page.speed, page.timing, page.countdown, page.pace, page.sizing, page.clock, page.slow, page.hands, page.lookup),
+    'files': files.downloads,
     'layers': each(page.layers, page.clicking, page.touching, page.resting, page.aiming, page.tilt),
     'scenes': each(scenes.sorted_out, scenes.put_away, scenes.stepping),
     **{f'scenes-{controller}': scenes.played(controller, variant) for controller, variant in scenes.LAYOUTS},
@@ -68,6 +71,8 @@ PARTS = {
     'upright': lambda browser: browser_look.look(browser, browser_look.UPRIGHT, touch=True),
     'sideways': lambda browser: browser_look.look(browser, browser_look.SIDEWAYS, touch=True),
     'tablet': lambda browser: browser_look.look(browser, browser_look.TABLET, touch=True),
+    **{f'ways-{kind}': ways.hands(kind) for kind in ('mouse', 'pen', 'finger')},
+    'ways-keys': ways.keyboard,
     'touch': browser_phone.touch,
     'hid': page.hardware,
 }
@@ -79,6 +84,9 @@ def check(name, args):
     try:
         browser.start()
         PARTS[name](browser)
+        if args.coverage:
+            browser.covered()
+            browser.coverage.save(args.coverage / f'{name}.json')
         if args.screenshot and name == 'page':
             browser.screenshot(args.screenshot)
         return None
@@ -101,6 +109,7 @@ def main():
     parser.add_argument('--webhid', action='store_true')
     parser.add_argument('--webdriver-delay-ms', type=int, default=0)
     parser.add_argument('--screenshot', type=Path)
+    parser.add_argument('--coverage', type=Path, help='A folder for what ran of the page, one file for each part. See page_coverage.py')
     parser.add_argument('--part', choices=PARTS, action='append', help='Run only this part; repeatable')
     parser.add_argument('--jobs', type=int, default=3, help='Browsers to run at the same time')
     args = parser.parse_args()

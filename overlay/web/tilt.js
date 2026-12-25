@@ -1,5 +1,6 @@
-// Tilting the controller by dragging it, and the drawing that goes with it: with a drag, with a gesture that plays, and with
-// a real controller in the hand. It settles when it is let go, as a hand would bring it back.
+// Turning the controller by dragging it, and the drawing that goes with it: with a drag, with a gesture that plays, and with
+// a real controller in the hand. It settles when it is let go, as a hand would bring it back. By its body it can always be
+// turned. By a stick that is touched only while that touch has the gyro on, as the hand that rests there would aim.
 import {follow, mark} from './dom.js';
 
 const turns = {ArrowUp: [3, 0, 0], ArrowDown: [-3, 0, 0], ArrowLeft: [0, 3, 0], ArrowRight: [0, -3, 0]};
@@ -9,8 +10,9 @@ const HOME = 900; // and how long the drawing takes to come back to a real contr
 /** The same turn as long as it is small, and never more than `most`. */
 const soft = (degrees, most) => most * Math.tanh(degrees / most);
 export class Tilt {
-  constructor(find, app, pointer, wake) {
-    Object.assign(this, {app, wake, rest: [0, 0, 0], at: 0});
+  /** `aims` says whether the gyro is on now. */
+  constructor(find, app, {pointer, wake, aims}) {
+    Object.assign(this, {app, wake, aims, rest: [0, 0, 0], at: 0});
     this.drag(find('stage'), pointer);
     const card = find('motion');
     card.addEventListener('keydown', event => {
@@ -24,10 +26,12 @@ export class Tilt {
   }
   drag(node, pointer) {
     follow(node, event => {
-      if (event.button || !pointer.grips(event)) return null;
+      const rests = pointer.rests(event);
+      if (event.button || !rests && !pointer.grips(event)) return null;
       event.preventDefault();
-      return {last: event};
+      return {last: event, rests};
     }, (on, event) => {
+      if (on.rests && !this.aims()) return void (on.last = event);
       const [dx, dy] = [event.clientX - on.last.clientX, event.clientY - on.last.clientY].map(n => n * PULL);
       if (!dx && !dy) return;
       this.app.motion(...event.shiftKey ? [0, 0, -dx] : [-dy, -dx, 0], Math.max(1, event.timeStamp - on.last.timeStamp));

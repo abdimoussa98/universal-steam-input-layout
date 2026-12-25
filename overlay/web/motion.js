@@ -1,4 +1,5 @@
-// The motion card: how far the controller is turned about each axis and how fast, and what the layout makes of it.
+// The motion card: what the gyro reads while a layer has it on, and what the layout makes of that. The drawing turns either
+// way, see `tilt.js`: that is only to look at.
 import {animate, h, mark, put, touch} from './dom.js';
 
 // Which number of a turn each axis is, and which way counts as more: to the right, up, and over to the right.
@@ -22,19 +23,21 @@ export class Motion {
       const [bar, far, fast] = [h('i', {class: 'rate'}, h('i')), h('b'), h('span')];
       return {axis, sign, bar, far, fast, node: h('li', {title: `${name}: ${way}`}, h('em', {}, name), bar, far, fast)};
     });
-    find('motion').append(h('ul', {}, this.rows.map(row => row.node)));
+    this.card = find('motion');
+    this.card.append(h('ul', {}, this.rows.map(row => row.node)));
     this.taken = 0;
   }
-  update({gyro: {state, pose, rate, step}, live}, mode) {
+  update({gyro: {state, turned, rate, step}, live}, mode) {
     for (const {axis, sign, bar, far, fast} of this.rows) {
       const speed = rate[axis] * sign;
       bar.firstChild.style.transform = `scaleX(${long(speed).toFixed(3)})`;
-      put(far, `${number(pose[axis] * sign, 1)}°`);
+      put(far, `${number(turned[axis] * sign, 1)}°`);
       put(fast, `${number(speed, 0)}°/s`);
     }
     const on = state === 'on';
     put(this.badge, on ? step ? 'Gyro on, in steps' : 'Gyro on' : 'Gyro off');
     mark(this.badge, 'data-on', on);
+    mark(this.card, 'data-off', !on);
     mark(this.next, 'hidden', !step);
     mark(this.text, 'hidden', Boolean(step));
     put(this.text, on ? live ? 'The mouse follows every tilt' : touch.matches && mode === 'click' ? 'Choose Touch and drag the body to aim' : 'Drag the body to aim' : waits[state]?.[mode] ?? none);

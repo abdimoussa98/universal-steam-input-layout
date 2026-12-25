@@ -49,7 +49,7 @@ and leans, and is never felt as a touch. *Touch* only feels a thumb there. Butto
 - **A trackpad has two faces**: what pressing it does, for *Click*, and what resting and swiping do, for *Touch*.
 - **Watch a gesture** plays a layer from start to end and lets go, with every way out in red.
   *Temporary cursor gyro* does one tilt twice: freely, and then in steps.
-- **Gyro**: the drawing turns with every tilt. The motion card says how far, how fast, and how to aim.
+- **Gyro**: the drawing always turns when it is dragged. The motion card reads that only while a layer has the gyro on.
 
 ## Controller input
 
@@ -61,8 +61,7 @@ chosen too, but browsers don't pass on their pads, stick touches, grips or gyro.
 
 Ibex/Deck IMU axes, scales, timestamps and grip bits follow the pinned SDL 3.4.18
 protocols and have synthetic-report tests. Calibrate at rest removes a stationary
-bias. Physical device/browser acceptance is still required; synthetic tests do
-not establish live hardware accuracy. The optional native companion supplies
+bias. Made-up reports don't prove live hardware. The optional native companion supplies
 sampled input to the browser and retains its existing executable/pairing URL.
 
 ## Fidelity
@@ -129,14 +128,16 @@ any blocked request. Its parts run in parallel browsers (`--part`, `--jobs`):
 | `look` | Controls stand where they do on the real controllers; nothing overlaps, clips, is too small or too faint, and names keep clear of every key and edge, at four window sizes and in a wide font too |
 | `upright`, `sideways`, `tablet` | The same on small and large phones and tablets, where every control is also big enough for a finger |
 | `touch` | Real touches: beside a key, thumbs, a kept button, two at once, turning the phone; the drawing never moves under a finger |
-| `page`, `layers` | Mouse, keys, speed, size, timing, pause and replay, lookup, downloads, every layer and gesture, clicks that aren't felt, touching, aiming, tilting |
+| `ways-…` | The table of every way in: each kind of control by mouse, pen, finger and keyboard, to click and to touch, pressed and dragged |
+| `page`, `layers`, `files` | Speed, size, timing, pause and replay, lookup, every layer and gesture, clicks that aren't felt, aiming, tilting, the downloads |
 | `scenes` and `scenes-…` | Every gesture line by line, its outlines against the simulator's ways out, and its room at every size |
 | `policy`, `hid` | What the page may not do; a controller over WebHID with made-up reports, its sticks a hair off their middle |
 
 Gestures run on a clock the suite moves, so a slow machine can't turn a tap into
 a hold. A Rust test also checks inheritance against the Python layout audit for
 every declared layer; `python3 overlay/scripts/demo_inheritance.py` makes its fixture.
-Use `--driver` and `--browser-binary` to select matching local executables.
+`--coverage` notes how much of each script ran; [coverage.json](coverage.json) holds what must. `--driver` and
+`--browser-binary` select local executables.
 To host the page, and what keeps the server safe: [deploy/README.md](deploy/README.md).
 
 ## Desktop overlay deprecation

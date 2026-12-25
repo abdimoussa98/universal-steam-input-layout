@@ -58,8 +58,9 @@ impl Playground {
             && !self.session.replaying
             && !self.live
     }
-    /// How the controller is turned and how fast; and whether that moves the pointer, and if not, whether a thumb on a
-    /// stick would let it, at once or after a tap. Where the pointer goes in `step`s, how much of the next is `filled`.
+    /// How the controller is turned; and whether that moves the pointer, and if not, whether a thumb on a stick would let
+    /// it, at once or after a tap. The gyro reads only while it is on: how far it `turned` since then, and how fast. Where
+    /// the pointer goes in `step`s, how much of the next is `filled`.
     fn gyro(&self) -> Value {
         let engine = &self.session.engine;
         let status = engine.gyro_status();
@@ -76,7 +77,11 @@ impl Playground {
             .filter(|t| state == "on" && *t > 0.);
         let step =
             whole.map(|t| json!({"filled": (x.hypot(y) / t).min(1.), "taken": engine.gyro.ticks}));
-        json!({"state": state, "pose": engine.gyro.pose, "rate": engine.gyro.turning(engine.now), "step": step})
+        let pose = engine.gyro.pose;
+        let turned = self.aimed.unwrap_or(pose);
+        let turned: [f64; 3] = std::array::from_fn(|i| pose[i] - turned[i]);
+        let rate = self.aimed.map(|_| engine.gyro.turning(engine.now));
+        json!({"state": state, "pose": pose, "turned": turned, "rate": rate.unwrap_or_default(), "step": step})
     }
     fn chips(&self) -> Vec<Value> {
         let engine = &self.session.engine;

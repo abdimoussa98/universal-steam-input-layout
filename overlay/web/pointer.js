@@ -9,7 +9,7 @@ const told = {
   click: () => finger ? 'Tap or hold a control. Drag a stick.' : 'Click a control; right-click keeps it held. Drag a stick, or drag the body to tilt. Choose Touch to swipe a pad.',
   touch: sticks => {
     if (!sticks) return finger ? 'Swipe the touchpad. Sticks feel no touch.' : 'Swipe the touchpad, or rest on it. The sticks of an Edge feel no touch.';
-    return finger ? 'Swipe a pad. Double tap a stick to aim.' : 'Swipe a pad, or tap twice and circle. Double tap a stick for the gyro, then drag the body to aim.';
+    return finger ? 'Swipe a pad. Double tap a stick to aim.' : 'Swipe a pad, or tap twice and circle. Double tap a stick, hold and drag to aim. Choose Click to lean one.';
   },
 };
 export class Pointer {
@@ -32,11 +32,16 @@ export class Pointer {
   }
   /** Whether a press on this only touches it now. */
   touches(surface) { return this.mode === 'touch' && this.feels.has(surface); }
-  /** Whether a press here takes hold of the controller. A mouse can do that by the body, and by a stick that it only
-   *  touches. A finger on the body scrolls the page instead, unless another is on the controller or it is to touch. */
+  /** Whether a press here rests on a stick that feels it. */
+  rests(event) {
+    const surface = ownerOf(event.target)?.surface;
+    return /stick$/.test(surface) && this.touches(surface);
+  }
+  /** Whether a press here takes hold of the controller by its body. A finger there scrolls the page instead, unless another
+   *  is on the controller or it is to touch. */
   grips(event) {
-    const on = ownerOf(event.target), first = event.pointerType === 'touch' ? event.isPrimary : event.touches?.length === 1;
-    if (on) return /stick$/.test(on.surface) && this.touches(on.surface);
+    if (ownerOf(event.target)) return false;
+    const first = event.pointerType === 'touch' ? event.isPrimary : event.touches?.length === 1;
     return Boolean(event.target.closest('.controller')) && (!first || this.mode === 'touch' && !event.target.matches('.controller'));
   }
   /** What to do with it, in a line. */

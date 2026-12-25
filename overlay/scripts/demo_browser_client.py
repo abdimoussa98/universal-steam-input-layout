@@ -9,6 +9,7 @@ import time
 import urllib.request
 import urllib.error
 
+from page_coverage import Coverage
 import serve_web
 
 
@@ -25,6 +26,7 @@ class Browser:
         self.endpoint = f'http://127.0.0.1:{port}'
         self.session = None
         self.touch = False
+        self.coverage = Coverage() if args.coverage else None
         self.url = f'http://127.0.0.1:{self.server.server_port}/'
 
     def request(self, method, path, data=None):
@@ -57,6 +59,9 @@ class Browser:
             e => demoViolations.push([e.violatedDirective, e.blockedURI, e.sourceFile, e.lineNumber]));'''})
         if self.args.webhid:
             self.cdp('Page.addScriptToEvaluateOnNewDocument', {'source': (fixtures / 'webhid.js').read_text()})
+        if self.coverage:
+            self.cdp('Profiler.enable', {})
+            self.cdp('Profiler.startPreciseCoverage', {'callCount': True, 'detailed': True})
         self.request('POST', f'/session/{self.session}/url', {'url': self.url})
         self.wait(lambda: self.js('return document.body.classList.contains("ready")'), 'WASM startup')
 
@@ -99,7 +104,13 @@ class Browser:
             self.reload()
         self.run('await demoPage.frames(3)')
 
+    def covered(self):
+        """Note what ran of the page's scripts since the last time. A page that is left takes that with it."""
+        if self.coverage:
+            self.coverage.report(self.cdp('Profiler.takePreciseCoverage', {})['result'], self.args.bundle)
+
     def reload(self):
+        self.covered()
         self.request('POST', f'/session/{self.session}/refresh', {})
         self.wait(lambda: self.js('return document.body.classList.contains("ready")'), 'the page is back')
         self.run('await demoPage.frames(2)')
@@ -130,6 +141,11 @@ class Browser:
 
     def actions(self, actions):
         self.request('POST', f'/session/{self.session}/actions', {'actions': [{'type': 'pointer', 'id': 'mouse', 'parameters': {'pointerType': 'mouse'}, 'actions': actions}]})
+
+    def mouse(self, kind, x, y):
+        """The left button `Pressed`, `Moved` or `Released` at a place. ChromeDriver's own actions leave the button out of a
+        move, and Chrome then ends a drag that a hand would go on with."""
+        self.cdp('Input.dispatchMouseEvent', {'type': f'mouse{kind}', 'x': x, 'y': y, 'button': 'left', 'buttons': int(kind != 'Released'), 'clickCount': int(kind != 'Moved')})
 
     def click(self, target, button=0, x=0, y=0):
         """A real mouse click, through the browser's own hit testing."""

@@ -1,0 +1,5 @@
+# `cargo cover`, in this folder: the native tests, and how much they run of the Rust that the page is made of. Left out are
+# the tests themselves, the retired desktop viewer, and what only runs in a browser, which the browser suite tests.
+[alias]
+cover = ["llvm-cov", "--locked", "--no-default-features", "--json", "--summary-only", "--output-path", "target/coverage.json",
+  "--ignore-filename-regex", "(/tests?/|_tests[.]rs|/ui/|/platform/|/core/(gestures|bridge|companion_link|hotkey|preferences|profile|state|trackpads))"]
