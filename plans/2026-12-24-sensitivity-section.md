@@ -87,7 +87,8 @@ Stick  [x] Keep it relative to the gyro
 ### The precision zone line
 
 Hand speed along the bottom, RWS up the side. It climbs, then goes flat at the zone,
-and is redrawn as the sliders move. Cursor Gyro's 7.5 °/s is a second, fainter line.
+and is redrawn as the sliders move. Cursor Gyro is a second, fainter line: its height
+follows the RWS, and its zone is always 7.5 °/s.
 
 | Hand, °/s | 0.5 | 1 | 1.5 | 2 | 2.5 | 3 and up |
 |---|---|---|---|---|---|---|
@@ -107,8 +108,8 @@ for their RWS: **3 × RWS ÷ 4.66**, so 1.3 °/s at RWS 2 and 5.2 at RWS 8. That
 - The file gets a new name, such as `ibex_single-set-default_hold-gyro_1.6_rws-3.50_dots-2479.vdf`,
   **and a new title inside**. Steam lists layouts by that title, so without it the
   original and the custom one would look the same.
-- Tests, on all six files: only the chosen values and the title differ, and the result
-  still converts and reads back.
+- Tests, on all six files: only the chosen values and the title differ, the three cursor
+  gyro layers are the same to the letter, and the result still converts and reads back.
 
 ## 5. The page's words
 
@@ -160,12 +161,14 @@ Each step is pushed by itself:
 - **The right trackpad as a mouse.** The layout gives it no sensitivity of its own, so it
   follows the game's sens as a real mouse does. The page says so in one line.
 
-## One question for the author
+## Decided by the author, 2026-12-24
 
-**Should the cursor gyro keep its speed when someone picks another game?** Hold L1 and
-tilt: that pointer takes its speed from the same two numbers as aiming. Someone who
-picks CS2 at 3.0 has 2.2 times the dots, so their pointer would be 2.2 times as fast.
+**The cursor gyro follows the base sensitivity, and its own settings never change.** The
+author wasn't fully sure, so it is easy to turn around: nothing else depends on it.
 
-- **Keep it as built (my pick).** The download also writes a matching Gyro °
-  Sensitivity into the three cursor gyro layers. Menus feel the same whatever the game.
-- **Let it follow.** The file changes less, and the pointer's speed varies with the game.
+- **Follows:** RWS and dots. The three cursor gyro layers take both from Base already, so
+  the download leaves those layers alone. CS2 at 3.0 has 2.2 times the dots, so there the
+  pointer is 2.2 times as fast for the same tilt. The page says so in one line.
+- **Never changes:** its precision speed of 7.5 °/s, and its **Movement Threshold** of 5,
+  which makes the pointer move in small steps. No slider reaches them, and the suggested
+  zone is only for aiming.
