@@ -38,10 +38,13 @@ scenario coverage remain separate from the live layouts.
 ## The builder
 
 The current live builder is
-[findings/2026-12-24-scroll-layer-menu-buttons](../findings/2026-12-24-scroll-layer-menu-buttons/README.md),
-for Ibex 1.5. It reads the Ibex 1.4 snapshot, puts Escape and Tab on Select and
-Start in the two scroll layers, and writes `ibex/`; Neptune 90.81 and DSE 1.6
-are its conversions. Ibex 1.4's builder
+[findings/2026-12-24-gyro-rws-and-dots](../findings/2026-12-24-gyro-rws-and-dots/README.md),
+for Ibex 1.6. It reads the Ibex 1.5 snapshot, states Base's gyro as 4.66 and
+2479 dots, and writes `ibex/`; Neptune 90.82 and DSE 1.7 are its conversions.
+Ibex 1.5's builder
+([scroll-layer-menu-buttons](../findings/2026-12-24-scroll-layer-menu-buttons/README.md))
+reads the Ibex 1.4 snapshot and puts Escape and Tab on Select and Start in the
+two scroll layers; Neptune 90.81 and DSE 1.6 are its conversions. Ibex 1.4's builder
 ([gyro-precision-zone](../findings/2026-12-22-gyro-precision-zone/README.md))
 reads the Ibex 1.3 snapshot and sets Base's gyro precision speed to 3 °/s and
 its speed deadzone to 0; Neptune 90.80 and DSE 1.4 are its conversions. Ibex 1.3's builder
@@ -67,8 +70,8 @@ says what they were. A separately named testing candidate does not become the li
 builder merely by having a newer version number.
 
 ```bash
-python3 findings/2026-12-24-scroll-layer-menu-buttons/build_candidate.py            # candidates in that folder
-python3 findings/2026-12-24-scroll-layer-menu-buttons/build_candidate.py --install  # writes ibex/*_latest.json
+python3 findings/2026-12-24-gyro-rws-and-dots/build_candidate.py            # candidates in that folder
+python3 findings/2026-12-24-gyro-rws-and-dots/build_candidate.py --install  # writes ibex/*_latest.json
 ```
 
 A test holds Ibex's working layouts to their builder (R156,
@@ -91,6 +94,7 @@ Each builder extends the one before it and loads it by file path, back to the
 
 | Release | Builder | What it added |
 |---|---|---|
+| Ibex 1.6 | [gyro-rws-and-dots](../findings/2026-12-24-gyro-rws-and-dots/README.md) | From Ibex 1.5. Base's gyro at RWS 4.66 (466) and 2479 dots, where it had 300 and 3853: the same output. Neptune 90.82 and DSE 1.7 are its conversions. Removes and adds unchanged |
 | Ibex 1.5 | [scroll-layer-menu-buttons](../findings/2026-12-24-scroll-layer-menu-buttons/README.md) | From Ibex 1.4. In both scroll layers Select's chord types Escape and Start's Tab, where they were backtick and middle mouse. Neptune 90.81 and DSE 1.6 are its conversions. Removes and adds unchanged |
 | DSE 1.5 | [dse-gyro-mask-and-arrow-shift](../findings/2026-12-24-dse-gyro-mask-and-arrow-shift/README.md) | From Ibex 1.4, by corrected conversion rules (R183, R185): the author's own mode shift for the arrow keys, `Gyro`'s enable mask 0, Base's mask from Ibex, the swipes' sensitivity 550. No builder. Removes and adds unchanged |
 | Ibex 1.4 | [gyro-precision-zone](../findings/2026-12-22-gyro-precision-zone/README.md) | From Ibex 1.3. Base's gyro precision speed 300 (3 °/s) and speed deadzone 0. Neptune 90.80 and DSE 1.4 are its conversions. Removes and adds unchanged |

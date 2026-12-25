@@ -7,6 +7,24 @@ Steam Deck and `dse` the DualSense Edge. Pushing the tag
 ([publishing](docs/publishing.md)). A conversion's section names the Ibex
 release it is made from, as `From ibex <version>.`
 
+## dse 1.7
+
+From ibex 1.6: the one change below. Not yet checked on an Edge.
+
+## neptune 90.82
+
+From ibex 1.6: the one change below. Not yet checked on the Deck.
+
+## ibex 1.6
+
+The author's change of 2026-12-24
+([record](findings/2026-12-24-gyro-rws-and-dots/README.md)):
+
+- **The gyro's numbers are the ones to think in:** Gyro ° Sensitivity 4.66 and
+  Dots Per 360° 2479, which is Overwatch at 22. They were stored as 3.00 and
+  3853, and aiming feels the same. For another game or sensitivity, change the
+  dots alone. Nothing else changes.
+
 ## dse 1.6
 
 From ibex 1.5: the one change below. Not yet checked on an Edge.

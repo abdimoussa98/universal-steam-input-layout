@@ -66,7 +66,7 @@ class NeptuneCursorTests(unittest.TestCase):
             expected = {button + ": Temp Cursor Gyro" for button, *_ in owners(variant)}
             self.assertEqual(cursor_titles, expected)
             base = self.source(layout, "Base", "gyro")["settings"]
-            self.assertEqual(base["gyro_natural_sensitivity"], "300")
+            self.assertEqual(base["gyro_natural_sensitivity"], "466")
             self.assertEqual(base["gyro_ratchet_button_mask"], "211109453778944")
             self.assertEqual(base["gyro_ratchet_button_requireany_or_all"], "1")
             for button, _, owner, _, _ in owners(variant):

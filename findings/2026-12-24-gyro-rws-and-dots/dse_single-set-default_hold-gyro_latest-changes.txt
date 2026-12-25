@@ -1,0 +1,9 @@
+Changes from dse_single-set-default_hold-gyro_1.6.json to dse_single-set-default_hold-gyro_latest.json
+Layers: 72 -> 72 (added: none; removed: none)
+
+== Base
+  gyro: settings
+    before: {"flickstick_rotation_sensitivity": "3853", "gyro_natural_sensitivity": "300"}
+    after:  {"flickstick_rotation_sensitivity": "2479", "gyro_natural_sensitivity": "466"}
+
+1 layer changed, 1 change

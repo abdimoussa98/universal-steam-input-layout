@@ -2,7 +2,7 @@
 	"controller_mappings": {
 		"version": "3",
 		"revision": "12834",
-		"title": "single-set-alternative :: always-gyro :: 1.5",
+		"title": "single-set-alternative :: always-gyro :: 1.6",
 		"description": "WASD movement, gyro aiming, right-stick turn assist, and circular trackpad scrolling. L1/R1: mouse buttons; L2/R2: modifiers. Includes Fn controls, Steering, Cursor Gyro, and Gamepad modes.",
 		"creator": "76561198079670632",
 		"progenitor": "",
@@ -2815,8 +2815,8 @@
 				"description": "",
 				"inputs": {},
 				"settings": {
-					"gyro_natural_sensitivity": "300",
-					"flickstick_rotation_sensitivity": "3853",
+					"gyro_natural_sensitivity": "466",
+					"flickstick_rotation_sensitivity": "2479",
 					"gyro_vertical_horizontal_ratio": "200",
 					"gyro_to_2d_conversion_style": "4",
 					"gyro_speed_deadzone": "0",

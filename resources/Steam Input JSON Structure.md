@@ -918,8 +918,8 @@ and distinguish these intentional exceptions:
   not missing inheritance. Dormant `inactive` groups are a separate category.
 
 In the current Neptune layouts, normal precision/haptic/bump/threshold is
-300/0/5/0; cursor is 750/0/1/5. Both inherit Base natural sensitivity 300,
-rotation calibration 3853, vertical ratio 200, conversion style 4, and speed
+300/0/5/0; cursor is 750/0/1/5. Both inherit Base natural sensitivity 466 (300
+until 90.81), rotation calibration 2479 (3853 until 90.81), vertical ratio 200, conversion style 4, and speed
 deadzone 0. When tuning Base, trace overlapping activation/profile layers and
 preserve cursor's deliberate response overrides. There is no normal-cover copy
 to synchronize. Do not overwrite activation gates while importing response values. The [reference-tuning record](../findings/2026-09-29-temp-cursor-gyro/IMPLEMENTATION.md#reference-tuning-and-gyro-inheritance-follow-up)
@@ -1707,6 +1707,19 @@ its range is not known: it may raise or lower it to the nearest end.
 | Directional Pad Layout | `layout` on a D-pad group | Four choices: 0 Radial Without Overlap (four-way), 1 Radial With Overlap (eight-way), 2 Analog Emulation, 3 Cross Gate. The numbers are the Steam client's (read 2026-10-05) | Not stated on most left-stick groups, which then get eight-way (A51). 0 in the Fn layers since the July layout and in `Steering` since 90.34; 1 in the historical Steering fallback guard; restored Entry Guard matches Steering at 0 since 90.43. On the Deck a group that states 1 over a lower layer's group that states 0 stayed four-way (author, 2026-10-06), so since 90.35 the guard replaces `Steering` and is never over it |
 | Outer Ring Command Radius on a mouse-mode stick | `edge_binding_radius` on a `joystick_mouse` group | Not read yet | 32767 in Base. Until 90.30 also 7209 in 21 layers; they state no radius since 90.31 |
 | Soft Press Threshold | `activation_threshold` | The editor showed the author 0 to 20,000. Assumed to be the editor's own scale: the value in the file is taken to run like the outer ring's, 10,000 to 32,000 (author, 2026-10-04) | 23000, 24996, 25807, 26610 and 29031: ten Soft Presses, all inside that assumed range and all above 20,000. Six are the author's own, from the July layout, and turn assist runs on them |
+
+The gyro's sliders, read from the Steam client on 2026-12-24 with the range,
+the default and the name of each
+([record](../findings/2026-12-24-gyro-rws-and-dots/README.md)). The layouts
+are inside every one:
+
+| Name in Steam | In the file | Range in the file | On the slider |
+|---|---|---|---|
+| Gyro ° Sensitivity | `gyro_natural_sensitivity` | 0 to 3000, default 250 | 0 to 30: hundredths |
+| Dots Per 360° | `flickstick_rotation_sensitivity` | 1 to 32,000, default 6545 | The same number |
+| Gyro Precision Speed | `gyro_precision_speed` | 0 to 1500, default 75 | 0 to 15 °/s: hundredths |
+| Gyro Speed Deadzone | `gyro_speed_deadzone` | 0 to 100, default 36 | 0 to 1 °/s: hundredths |
+| Vertical/Horizontal Output Mixer | `gyro_vertical_horizontal_ratio` | 0 to 800, default 400 | −100% to 100%, 0% is equal (A83) |
 
 Looked up on 2026-10-04:
 

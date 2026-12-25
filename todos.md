@@ -17,6 +17,13 @@ its supporting layers separately. This replaces the earlier “stateful set”
 wording. These features use layers throughout; action-set switching is excluded
 because the author reports buggy behavior with Steam action sets.
 
+## Sensitivity (plan of 2026-12-24)
+
+- [x] **The layout: built as Ibex 1.6, Neptune 90.82 and DSE 1.7, from Ibex 1.5** (author, 2026-12-24; [record](findings/2026-12-24-gyro-rws-and-dots/README.md) · [plan](plans/2026-12-24-sensitivity-section.md)). Base's gyro at 4.66 and 2479 dots, the same feel as 3.00 and 3853.
+- [ ] **On any device:** Base's gyro settings show 4.66, 2479 and a Vertical/Horizontal Output Mixer of −50% (A83), and aiming feels as before.
+- [ ] **The web page's sensitivity section** and the demo's vertical (the plan, steps 2 to 6).
+- [ ] **Aimlabs:** its number, with Steam's Turn Camera 360° (the plan's Checks).
+
 ## Start and Select while scrolling (2026-12-24)
 
 - [x] **Built as Ibex 1.5, Neptune 90.81 and DSE 1.6, from Ibex 1.4** (author, 2026-12-24; [record](findings/2026-12-24-scroll-layer-menu-buttons/README.md)). With a modifier button tapped and held, Select types Escape and Start types Tab; they were backtick and middle mouse.

@@ -1,7 +1,8 @@
 # Plan: a sensitivity section in the web app, and a layout release for its numbers
 
-**Status, 2026-12-24:** to work on together. Nothing is built. Building waits for the
-author's go, and for the other session's work in `overlay/` to be pushed.
+**Status, 2026-12-24:** being built, in the order below, on the author's go ("go ahead
+and start implementing this"). Step 1, the layout release, is built: Ibex 1.6, Neptune
+90.82 and DSE 1.7 ([record](../findings/2026-12-24-gyro-rws-and-dots/README.md)).
 
 The author, 2026-12-24, asked for: the right RWS and dots in the layout, a page that
 says what it was built for and how to change it in Steam, a way to pick a sensitivity
