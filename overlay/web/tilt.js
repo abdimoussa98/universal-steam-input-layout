@@ -1,18 +1,20 @@
-// Turning the controller by dragging it, and the drawing that goes with it: with a drag, with a gesture that plays, and with
-// a real controller in the hand. It settles when it is let go, as a hand would bring it back. By its body it can always be
-// turned. By a stick that is touched only while that touch has the gyro on, as the hand that rests there would aim.
+// Turning the controller by dragging it, and the drawing that goes with it: with a drag, with a gesture that plays, and, for as
+// long as a layer has the gyro on, with a real controller in the hand. It settles when it is let go, as a hand would bring it
+// back. By its body it can always be turned. By a stick that is touched only while that touch has the gyro on, as the hand that
+// rests there would aim.
 import {follow, mark} from './dom.js';
 
 const turns = {ArrowUp: [3, 0, 0], ArrowDown: [-3, 0, 0], ArrowLeft: [0, 3, 0], ArrowRight: [0, -3, 0]};
 const PULL = 0.15; // degrees that a drag of one pixel turns it
 const STILL = 90; // how long a hand holds still before it says so, in milliseconds
 const HOME = 900; // and how long the drawing takes to come back to a real controller that is held some other way
+const DOWN = 90; // or lays itself down once the gyro is off
 /** The same turn as long as it is small, and never more than `most`. */
 const soft = (degrees, most) => most * Math.tanh(degrees / most);
 export class Tilt {
   /** `aims` says whether the gyro is on now. */
   constructor(find, app, {pointer, wake, aims}) {
-    Object.assign(this, {app, wake, aims, rest: [0, 0, 0], at: 0});
+    Object.assign(this, {app, wake, aims, shown: [0, 0, 0], last: null, at: 0});
     this.drag(find('stage'), pointer);
     const card = find('motion');
     card.addEventListener('keydown', event => {
@@ -48,17 +50,19 @@ export class Tilt {
     this.app.recenter();
     this.wake();
   }
-  /** How far the drawing is turned. Nobody says how a real controller is held at rest: that is how it was held lately. */
-  from(pose, live) {
-    const now = performance.now(), share = live ? 1 - Math.exp((this.at - now) / HOME) : 1;
-    this.rest = live ? this.rest.map((rest, i) => rest + (pose[i] - rest) * share) : [0, 0, 0];
-    this.at = now;
-    return pose.map((degrees, i) => degrees - this.rest[i]);
+  /** How far the drawing is turned. A real controller turns it from where it is when the gyro comes on. Nobody says how that is
+   *  held at rest: that is how it was held lately. */
+  from({pose, state}, real) {
+    const now = performance.now(), on = state === 'on', kept = Math.exp((this.at - now) / (on ? HOME : DOWN));
+    const moved = on && this.last ? pose.map((degrees, i) => degrees - this.last[i]) : [0, 0, 0];
+    this.shown = real ? this.shown.map((degrees, i) => degrees * kept + moved[i]) : pose;
+    Object.assign(this, {at: now, last: real && on ? pose : null});
+    return this.shown;
   }
   /** It is seen from above, as when you look down at your hands. It goes a little to where it points, and away from the
    *  eye, so that it keeps clear of what stands round it. */
-  update({body}, {gyro: {pose}, live}) {
-    const [pitch, yaw, roll] = this.from(pose, live), far = Math.hypot(pitch, yaw, roll), level = far < 0.05;
+  update({body}, {gyro, live, beyond}) {
+    const [pitch, yaw, roll] = this.from(gyro, live && !beyond.includes('gyro')), far = Math.hypot(pitch, yaw, roll), level = far < 0.05;
     mark(body, 'data-level', level);
     const moved = [soft(-yaw, 14), soft(-pitch, 8), -120 * Math.tanh(far / 20)].map(n => `${n.toFixed(1)}px`);
     const [x, y, z] = [soft(-pitch, 34), soft(-roll, 34), soft(-yaw, 11)].map(n => `${n.toFixed(2)}deg`);

@@ -894,13 +894,31 @@ def hardware(browser):
     for buttons, words in ((0, ['WDSA', 'Mouse']), (0x4000, ['\\]/[', ";.',"]), (0, ['WDSA', 'Mouse'])):
         browser.js('fakeHid.device.frame(arguments[0], arguments[1])', buttons, drift)
         browser.wait(lambda: browser.js(sticks) == words, f'sticks a hair off their middle say {words}, not {browser.js(sticks)}')
+    # Its gyro says how it is turned in every layer. The drawing goes with it only where the layout has the gyro on.
+    lean = 'return document.querySelector(".body").style.transform'
+    turn = lambda touches, at: browser.js('fakeHid.device.frame(arguments[0], {31: arguments[1], 43: 16384})', touches, at)
+    pose = lambda: engine(browser, 'gyro', 'motion', 'pose')
+    turn(0, 1000)
+    browser.wait(lambda: any(pose()), 'it is turned')
+    for at in range(1500, 4000, 500):
+        turn(0, at)
+        browser.run('await demoPage.frames(2)')
+        assert browser.js(lean) == '', ('in Base the drawing lies still', at, browser.js(lean))
     browser.js('for (const buttons of [0x4000, 0x4020, 0x4000, 0, 0x100000]) fakeHid.device.frame(buttons)')
     browser.wait(lambda: engine(browser, 'mode') == 'Cursor Gyro', 'Select and R3 bring Cursor Gyro')
-    browser.js('fakeHid.device.frame(0x100000, {31: 1000, 43: 16384})')
+    turn(0x100000, 1000)
     browser.wait(lambda: engine(browser, 'gyro', 'motion', 'ticks') > 0, 'its gyro moves the pointer')
-    lean = 'return document.querySelector(".body").style.transform'
     browser.wait(lambda: 'rotate' in browser.js(lean), 'the drawing turns with the one in the hand')
     browser.wait(lambda: browser.js(lean) == '', 'and however that is held then, the drawing comes back to rest')
+    turn(0x100000, 2000)
+    browser.wait(lambda: 'rotate' in browser.js(lean), 'it turns again')
+    browser.js("""clearInterval(fakeHid.device.timer); fakeHid.at = 2000;
+      fakeHid.device.timer = setInterval(() => fakeHid.device.frame(0, {31: fakeHid.at = (fakeHid.at + 200) % 32000, 43: 16384}), 8)""")
+    browser.wait(lambda: browser.text('#gyro-state') == 'Gyro off', 'the thumb lifts')
+    browser.wait(lambda: browser.js(lean) == '', 'and the drawing lies down, though the hand goes on turning')
+    before = pose()
+    browser.run('await demoPage.frames(10)')
+    assert pose() != before and browser.js(lean) == '', ('and stays there', before, pose(), browser.js(lean))
     browser.click('#connect')
     browser.wait(lambda: browser.text('#connect') == 'Connect a controller', 'it is disconnected')
     browser.wait(lambda: engine(browser, 'output', 'down') == [] and held(browser) == [], 'nothing stays held')
