@@ -211,7 +211,9 @@ same authorized device can resume input; otherwise click **Connect**
 again. **Disconnect** closes USB access. Background tabs pause the
 viewer and resume only from a fresh report. The browser temporarily disables
 the controller's desktop mouse emulation while connected, matching SDL's
-transient setting; the controller restores it when the connection stops.
+transient setting; the controller restores it when the connection stops. It also
+asks a Steam Controller 2 for its gyro, which that sends only when asked, so motion
+doesn't depend on Steam running.
 
 The browser transport handles permissions and raw reports. Decoding and all
 binding/timing logic remain in Rust. The local browser smoke test exercises

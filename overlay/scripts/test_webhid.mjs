@@ -189,7 +189,7 @@ for (const productId of [0x1304, 0x1305]) {
       assert.equal(states.at(-1)[0], 'connected');
       assert.match(states.at(-1)[1], /wireless/i);
       assert.deepEqual(reports, [[0x47, frame]]);
-      assert.deepEqual(slots[2].writes[0], [1, [0x87, 3, 9, 0, 0, ...Array(58).fill(0)]]);
+      assert.deepEqual(slots[2].writes[0], [1, [0x87, 6, 9, 0, 0, 48, 0x18, 0, ...Array(55).fill(0)]], 'no mouse, and its gyro on: without Steam nobody else asks for that');
       slots[1].input(0x47, Array(45).fill(0));
       assert.equal(reports.length, 1, 'Another slot must not mix controller input');
       assert.equal(slots[1].writes.length, 0);

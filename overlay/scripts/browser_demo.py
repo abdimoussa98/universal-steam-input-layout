@@ -84,7 +84,7 @@ PARTS = {
     'ways-keys': ways.keyboard,
     'touch': browser_phone.touch,
     'players': players.kinds,
-    'players-two': each(players.swaps, players.odd),
+    'players-two': each(players.swaps, players.odd, players.told),
     'hid': each(page.hardware, players.reader),
     'hid-edge': players.edge,
 }

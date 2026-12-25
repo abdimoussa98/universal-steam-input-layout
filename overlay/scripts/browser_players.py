@@ -209,6 +209,38 @@ def odd(browser):
     print('PASS: one without a map stays out, any can be put down, and a phone has one line for it', flush=True)
 
 
+TOLD = """const words = node => [...node.querySelectorAll('*')].filter(one => one.checkVisibility({visibilityProperty: true}))
+    .flatMap(one => [...one.childNodes].filter(text => text.nodeType === 3 && text.data.trim()).map(text => {
+      const range = document.createRange(); range.selectNodeContents(text); return [text.data.trim(), range.getBoundingClientRect()]; }));
+  const [beside, scene] = demoPage.find('#rail .told').children, wrong = new Set(), button = document.querySelectorAll('#scenes [data-scene]')[args[0]];
+  button.click();
+  await demoPage.frames(2);
+  // What it was stays up once it is over, and nothing is held then: that is when the other line has something to say.
+  for (let over = 0, end = performance.now() + 9000; over < 5 && performance.now() < end; over += button.getAttribute('aria-pressed') !== 'true', await demoPage.frames(2))
+    for (const [one, a] of words(beside)) for (const [other, b] of words(scene))
+      if (Math.min(a.right, b.right) - Math.max(a.x, b.x) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.y, b.y) > 1) wrong.add(`"${one}" is on "${other}"`);
+  return [...wrong];"""
+
+
+def told(browser):
+    """What a gesture says as it plays has its place to itself, also where the page says there which controller plays."""
+    for size, phone in (((1440, 900), False), ((390, 664), True)):
+        # Another kind of window is a new page, and that waits for a press.
+        browser.size(*size, touch=phone)
+        choose(browser, 'ibex', 'default')
+        plug(browser, XBOX)
+        does(browser, BUTTON)
+        does(browser)
+        says(browser, 'Xbox controller plays', 'the line of the one that plays')
+        browser.js('const speed = demoPage.find("#speed"); speed.value = speed.max; speed.dispatchEvent(new Event("input", {bubbles: true}))')
+        for index in (0, 4, 9):
+            wrong = browser.run(TOLD, index)
+            assert not wrong, (size, index, wrong)
+        pull(browser)
+    browser.size(1440, 900)
+    print('PASS: a gesture and the line of the controller that plays are never on top of each other', flush=True)
+
+
 def reader(browser):
     """What the page reads itself: once allowed, it is there by itself from then on, and comes before the browser's own gamepad."""
     browser.reload()

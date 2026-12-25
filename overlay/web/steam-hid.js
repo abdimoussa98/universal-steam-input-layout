@@ -206,10 +206,13 @@ export class SteamHid {
       data && [CALIBRATION, new Uint8Array(data.buffer, data.byteOffset, data.byteLength).slice()]);
   }
   async steam(device, current, generation) {
-    // Match SDL's transient Triton setting: stop desktop mouse emulation while
-    // connected. The controller's watchdog restores it when these writes stop.
+    // Match SDL's transient Triton settings: stop desktop mouse emulation while
+    // connected, and say how it moves, which it doesn't unless it is asked to.
+    // Steam asks too, and stops that when it closes, so both are sent each time.
+    // The controller's watchdog restores the mouse when these writes stop.
     const data = new Uint8Array(63);
-    data.set([0x87, 3, 9, 0, 0]); // SET_SETTINGS_VALUES, LIZARD_MODE = OFF.
+    // SET_SETTINGS_VALUES, 6 bytes: LIZARD_MODE = OFF, IMU_MODE = SEND_RAW_ACCEL | SEND_RAW_GYRO.
+    data.set([0x87, 6, 9, 0, 0, 48, 0x18, 0]);
     await device.sendFeatureReport(1, data);
     if (!current()) return;
     let writing = false;

@@ -19,7 +19,11 @@
     }
     async open() { this.opened = true; this.timer = setInterval(() => this.emit(), 8); }
     async close() { this.opened = false; clearInterval(this.timer); }
-    async sendFeatureReport() {}
+    /** A Steam Controller says nothing of how it moves until it is asked to: setting 48, with the bit for the raw gyro. */
+    async sendFeatureReport(id, bytes) {
+      if (bytes[0] !== 0x87) return;
+      for (let at = 2; at < 2 + bytes[1]; at += 3) if (bytes[at] === 48) this.moves = Boolean(bytes[at + 1] & 0x10);
+    }
     async receiveFeatureReport(id) {
       this.asked = id;
       throw new DOMException('This one says nothing of it', 'NotAllowedError');
@@ -28,7 +32,9 @@
       if (!this.opened || !this.powered) return;
       const event = new Event('inputreport');
       event.reportId = this.vendorId === 0x054c ? 1 : this.productId === 0x1205 ? 0 : 0x47;
-      event.data = new DataView(this.report.buffer);
+      const report = this.report.slice();
+      if (event.reportId === 0x47 && !this.moves) report.fill(0, 33, 45);
+      event.data = new DataView(report.buffer);
       this.dispatchEvent(event);
     }
     frame(buttons = 0, values = {}, touches = 0) {

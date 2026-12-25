@@ -123,7 +123,7 @@ main { flex:1 0 auto; min-height:680px; height:0; display:grid; grid-template:mi
 .told > * { grid-area:1 / 1 }
 .left-over { color:var(--muted); float:right; padding-left:16px; font-variant-numeric:tabular-nums }
 .rail[data-phase=idle] .left-over { float:none; padding:0; font-size:12.5px }
-.rail[data-phase=idle] .left-over:not(:empty):has(+ #put-down:not([hidden])) { display:inline }
+.rail[data-phase=idle]:not([data-scene]) .left-over:not(:empty):has(+ #put-down:not([hidden])) { display:inline }
 /* A button in a line of text, and in a card's title: as high as the words, and larger than that to press. */
 #put-down,#calibrate { position:relative; padding:0 7px; border-radius:6px; font-size:12px; line-height:16px }
 :is(#put-down,#calibrate)::after { content:''; position:absolute; inset:-10px -4px }
