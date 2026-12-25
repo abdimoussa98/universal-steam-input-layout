@@ -55,7 +55,7 @@ class Browser:
         self.request('POST', f'/session/{self.session}/timeouts', {'script': 240000})
         print('Browser:', result['capabilities']['browserVersion'], result['capabilities']['platformName'], flush=True)
         fixtures = Path(__file__).resolve().parents[1] / 'tests/fixtures'
-        for name in ('demo-audio.js', 'demo-clock.js', 'demo-page.js', 'gamepads.js'):
+        for name in ('demo-audio.js', 'demo-clock.js', 'demo-page.js', 'gamepads.js', 'usb.js'):
             self.cdp('Page.addScriptToEvaluateOnNewDocument', {'source': (fixtures / name).read_text()})
         self.cdp('Page.addScriptToEvaluateOnNewDocument', {'source': '''
           window.demoViolations = [];

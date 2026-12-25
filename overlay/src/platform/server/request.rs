@@ -219,6 +219,7 @@ pub(super) const SCRIPTS: &[&str] = &[
     "sound.js",
     "tilt.js",
     "steam-hid.js",
+    "usb-pad.js",
 ];
 fn asset_path(path: &str) -> Option<(&str, &str)> {
     // Whitelist bundle assets; no filesystem paths are accepted from clients.

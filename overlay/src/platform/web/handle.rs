@@ -90,7 +90,7 @@ impl WebHandle {
         let kind = state.source().map(|id| state.kind(id));
         view["input"] = serde_json::json!({
             "source": state.source(), "remote": state.data.remote,
-            "connection": state.data.browser_connection, "trouble": state.trouble,
+            "connection": state.data.browser_connection, "trouble": state.trouble, "unread": state.unread(),
             "name": kind.as_ref().map(|k| &k.name), "stand_in": kind.as_ref().is_some_and(|k| k.stand_in),
             "more": kind.is_some_and(|k| k.readable) && state.source() != Some(input::HID_DEVICE_ID),
             "status": state.data.input_status_label(), "reporting": state.newest().is_some(),
@@ -190,8 +190,9 @@ impl WebHandle {
     pub fn wake(&self) {
         self.play.borrow_mut().wake();
     }
-    /// Ask for a controller. Must be called from a click, or the browser refuses.
-    pub fn connect(&self) {
+    /// Ask for a controller, among those the browser knows as HID devices, or `over_usb` for one that isn't among them. Must
+    /// be called from a click, or the browser refuses.
+    pub fn connect(&self, over_usb: bool) {
         // The request can call straight back, so nothing may be borrowed while it runs.
         let hid = {
             let mut state = self.state.borrow_mut();
@@ -199,7 +200,7 @@ impl WebHandle {
             state.hid.clone()
         };
         if let Some(hid) = hid {
-            let _ = hid.connect();
+            let _ = hid.connect(over_usb);
         }
     }
     pub fn disconnect(&self) {

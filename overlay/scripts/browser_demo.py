@@ -39,7 +39,7 @@ def policy(browser):
       })();
     ''', 'args': []})
     assert tried == dict(style=False, html=False, elsewhere=False, isolated=True, camera=False, microphone=False,
-                         geolocation=False, usb=False, hid=True), tried
+                         geolocation=False, usb=True, hid=True), tried
     log = [entry['message'] for entry in browser.request('POST', f'/session/{browser.session}/se/log', {'type': 'browser'})]
     noise = [line for line in log if 'example.com' not in line and 'Content Security Policy' not in line
              and 'TrustedHTML' not in line and 'GPU' not in line and 'GL Driver' not in line
@@ -87,6 +87,7 @@ PARTS = {
     'touch': browser_phone.touch,
     'players': players.kinds,
     'players-two': each(players.swaps, players.odd, players.told),
+    'cable': players.cable,
     'hid': each(page.hardware, players.reader),
     'hid-edge': players.edge,
 }

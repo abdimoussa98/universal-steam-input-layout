@@ -1,7 +1,8 @@
 # Plan: a clearer cursor gyro, one timer ring, gestures you can step through, and a faster page
 
-**Status, 2026-12-24:** being built, on the author's go ("yes start building, leave the
-layouts as they are"), in the [order](#order) below. Done: steps 1 to 4.
+**Status, 2026-12-24:** built, on the author's go ("yes start building, leave the
+layouts as they are"), in the [order](#order) below. Left: a try with
+the real 8BitDo on its cable ([todos](../todos.md)).
 
 Built differently from what is written below:
 

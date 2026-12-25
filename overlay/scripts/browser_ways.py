@@ -130,13 +130,15 @@ def grabbed(browser, hand, place):
 
 
 def bare(browser):
-    """The place on the body that is furthest from everything there is to press, from its middle."""
+    """The place on the body that is furthest from everything there is to press, from its middle, with some of the body all
+    round it: a Deck is cut in two, and has nothing to take hold of in between."""
     return browser.js("""const box = document.querySelector('.controller').getBoundingClientRect(), all = [...document.querySelectorAll('.controller [tabindex]')].map(node => node.getBoundingClientRect());
       const far = (x, y) => Math.min(...all.map(b => Math.hypot(Math.max(b.left - x, 0, x - b.right), Math.max(b.top - y, 0, y - b.bottom))));
+      const body = (x, y) => [[0, 0], [14, 0], [-14, 0], [0, 14], [0, -14]].every(([dx, dy]) => { const under = document.elementFromPoint(x + dx, y + dy); return under?.closest('.controller') && !under.matches('.controller'); });
       let best = [0];
       for (let i = 4; i < 37; i++) for (let j = 4; j < 37; j++) {
-        const x = box.left + box.width * i / 40, y = box.top + box.height * j / 40, under = document.elementFromPoint(x, y);
-        if (under?.closest('.controller') && !under.matches('.controller') && far(x, y) > best[0]) best = [far(x, y), i / 20 - 1, j / 20 - 1];
+        const x = box.left + box.width * i / 40, y = box.top + box.height * j / 40;
+        if (far(x, y) > best[0] && body(x, y)) best = [far(x, y), i / 20 - 1, j / 20 - 1];
       }
       return best.slice(1);""")
 

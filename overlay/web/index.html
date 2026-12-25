@@ -19,6 +19,7 @@
     <span id="version" class="quiet"></span>
     <span class="gap"></span>
     <span id="input-status" class="quiet" role="status"></span>
+    <button type="button" id="not-there" popovertarget="help" title="Not picked up?" aria-label="Not picked up?"><span>Not picked up</span>?</button>
     <button type="button" id="connect">Connect a controller</button>
     <button type="button" id="sound" aria-pressed="false">Sound</button>
     <button type="button" id="download" class="main">Download</button>
@@ -158,6 +159,14 @@
     </div>
   </section>
   <div id="status" role="status"><span class="spinner"></span>Loading the layout playground…</div>
+  <div id="help" popover aria-labelledby="help-title">
+    <h2 id="help-title">Controller not picked up?</h2>
+    <ul>
+      <li><b>Press any button on it.</b> A browser shows a controller only after that.</li>
+      <li><b>On a cable</b>, an 8BitDo and others like it speak as an Xbox 360 controller, which macOS hides from browsers. <button type="button" id="over-usb">Look for it on USB</button></li>
+      <li>An 8BitDo is also seen over Bluetooth, or if you hold B while you plug it in.</li>
+    </ul>
+  </div>
   <dialog id="downloads" aria-labelledby="downloads-title">
     <header><h2 id="downloads-title">Download layouts</h2><button type="button" class="close-downloads" aria-label="Close downloads">Close</button></header>
     <p>ibex, neptune, and dse. Both variants, ready for Steam’s templates folder.</p>

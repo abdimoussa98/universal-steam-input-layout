@@ -99,6 +99,12 @@ impl WebState {
         // A gamepad's id has its place in the browser's list before it.
         Kind::of(id.split_once(':').map_or(id, |(_, id)| id))
     }
+    /// One that is there while nothing plays, and that can't, because nobody knows which of its buttons is which.
+    fn unread(&self) -> Option<&str> {
+        let mut devices = self.data.settings.devices.iter();
+        let unread = devices.find(|d| !d.standard).map(|d| d.name.as_str());
+        unread.filter(|_| self.source().is_none())
+    }
     /// The controller that was just used plays, on its own screen.
     fn take_turns(&mut self) {
         let playing = self.data.settings.selected.clone();

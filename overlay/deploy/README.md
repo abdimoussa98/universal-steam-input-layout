@@ -198,7 +198,12 @@ connect again. The receiver can stay connected while waiting for its controller;
 held controls and timers clear immediately on a radio disconnect report.
 The viewer does not change pairing or update controller firmware.
 
-If no picker appears, enable HID device requests in the browser's site/device
+macOS hides a wired Xbox 360 controller from browsers, and an 8BitDo in its Xbox
+mode is one to it. **Not picked up?** beside **Connect a controller** has a button
+that reads such a controller over WebUSB instead. It only listens, and sends
+nothing to the controller. The site's policy allows USB for the site itself only.
+
+If no picker appears, enable HID and USB device requests in the browser's site/device
 permissions and try again. Cancelling the dialog leaves the viewer disconnected.
 If the browser does not provide WebHID or the page is insecure, the viewer
 explains the missing capability. Chrome and Edge provide desktop WebHID;
@@ -236,7 +241,7 @@ is optional for direct USB browser input. Its usage is documented in the
 
 ```sh
 python3 -m unittest discover -s overlay/scripts -p 'test_*.py'
-node --test overlay/scripts/test_webhid.mjs
+node --test overlay/scripts/test_webhid.mjs overlay/scripts/test_usb_pad.mjs
 cargo test --locked --manifest-path overlay/Cargo.toml --features desktop
 python3 overlay/scripts/build_web.py
 python3 overlay/scripts/browser_smoke.py --bundle overlay/dist --webhid

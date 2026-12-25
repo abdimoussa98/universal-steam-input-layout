@@ -179,7 +179,7 @@ jobs:
           tool: wasm-pack@0.13.1
       - name: Check downloads and packaging
         run: |
-          NODE_V8_COVERAGE="$RUNNER_TEMP/coverage/node" node --test overlay/scripts/test_downloads.mjs overlay/scripts/test_webhid.mjs overlay/scripts/test_sensitivity.mjs
+          NODE_V8_COVERAGE="$RUNNER_TEMP/coverage/node" node --test overlay/scripts/test_downloads.mjs overlay/scripts/test_webhid.mjs overlay/scripts/test_usb_pad.mjs overlay/scripts/test_sensitivity.mjs
           python3 -m unittest discover -s overlay/scripts -p 'test_*.py'
       - run: python3 overlay/scripts/build_web.py --only references
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4

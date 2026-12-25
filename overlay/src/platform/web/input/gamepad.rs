@@ -1,5 +1,5 @@
 use super::super::js_error;
-use crate::core::{Device, InputChange, InputFrame, Kind};
+use crate::core::{Control, Device, InputChange, InputFrame, Kind, raw_order};
 use wasm_bindgen::JsCast;
 
 pub(super) fn devices() -> Result<Vec<Device>, String> {
@@ -21,7 +21,33 @@ pub(super) fn devices() -> Result<Vec<Device>, String> {
     Ok(devices)
 }
 
+/// A gamepad that the browser lists. Where it doesn't know the order of its buttons, this page may.
 fn device(pad: &web_sys::Gamepad) -> Device {
+    let standard = pad.mapping() == web_sys::GamepadMappingType::Standard;
+    let known = (!standard).then(|| in_its_order(pad)).flatten();
+    let device = |standard: bool, input: InputFrame| Device {
+        held: [Control::L1, Control::R1].map(|control| input.down(control)),
+        input,
+        id: format!("{}:{}", pad.index(), pad.id()),
+        name: Kind::of(&pad.id()).name,
+        standard,
+    };
+    match known {
+        Some(input) => device(true, input),
+        None => device(standard, in_standard_order(pad)),
+    }
+}
+fn in_its_order(pad: &web_sys::Gamepad) -> Option<InputFrame> {
+    let button = |b: wasm_bindgen::JsValue| {
+        let button = b.dyn_into::<web_sys::GamepadButton>();
+        button.is_ok_and(|b| b.pressed())
+    };
+    let buttons: Vec<_> = pad.buttons().iter().map(button).collect();
+    let axes = pad.axes();
+    let axes: Vec<_> = axes.iter().map(|a| a.as_f64().unwrap_or(0.)).collect();
+    raw_order::frame(&pad.id(), &buttons, &axes)
+}
+fn in_standard_order(pad: &web_sys::Gamepad) -> InputFrame {
     let buttons = pad.buttons();
     let pressed = |i| {
         buttons
@@ -44,13 +70,7 @@ fn device(pad: &web_sys::Gamepad) -> Device {
             .unwrap_or(0);
     }
     sample_sticks(pad, &mut input);
-    Device {
-        input,
-        id: format!("{}:{}", pad.index(), pad.id()),
-        name: Kind::of(&pad.id()).name,
-        standard: pad.mapping() == web_sys::GamepadMappingType::Standard,
-        held: [pressed(4), pressed(5)],
-    }
+    input
 }
 
 fn sample_sticks(pad: &web_sys::Gamepad, input: &mut InputFrame) {

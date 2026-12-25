@@ -90,6 +90,15 @@ fn reports_carry_sticks_pads_triggers_and_a_calibrated_gyro() {
     play.hardware(sample(90_500, 20));
     assert!((play.session.engine.gyro.pose[1] - 0.9).abs() < 1e-9);
 }
+fn a_little_is_part_of_a_step(play: &mut Playground) {
+    let step = |play: &Playground| play.view(0, 0)["gyro"]["step"].clone();
+    assert_eq!(step(play), serde_json::json!({"at": [0., 0.], "taken": 0}));
+    play.motion([0., 0.1, 0.], 16);
+    let at = step(play)["at"].clone();
+    assert!(at[1] == 0., "it only turns sideways: {at}");
+    let begun = at[0].as_f64().unwrap().abs();
+    assert!((0.01..1.).contains(&begun), "{begun} of a step");
+}
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[test]
 fn the_page_can_look_layers_up_turn_the_controller_and_play_again() {
@@ -117,13 +126,7 @@ fn the_page_can_look_layers_up_turn_the_controller_and_play_again() {
     );
     play.latch("right_joystick/touch");
     assert_eq!(gyro(&play), "on");
-    let step = |play: &Playground| play.view(0, 0)["gyro"]["step"].clone();
-    assert_eq!(step(&play), serde_json::json!({"at": [0., 0.], "taken": 0}));
-    play.motion([0., 0.1, 0.], 16);
-    let at = step(&play)["at"].clone();
-    assert!(at[1] == 0., "it only turns sideways: {at}");
-    let begun = at[0].as_f64().unwrap().abs();
-    assert!((0.01..1.).contains(&begun), "{begun} of a step");
+    a_little_is_part_of_a_step(&mut play);
     play.motion([0., 5., 0.], 16);
     assert!(play.session.engine.output.pointer[0] < 0.);
     play.recenter();

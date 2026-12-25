@@ -59,16 +59,15 @@ button.main { background:#e9ecf2; border-color:#e9ecf2; color:#0e1014; font-weig
 .strip { padding:6px 18px 0 }
 /* One bar for all the layers, sorted by how they stay. The one that is up is filled with its colour. */
 #chips { display:flex; padding:3px; background:var(--panel); border:1px solid var(--line); border-radius:12px }
-.kind { display:flex; flex:1 1 auto; min-width:0 }
+.kind { display:flex; flex:1 1 auto; min-width:min-content }
 .kind + .kind { margin-left:4px; padding-left:4px; border-left:1px solid var(--line) }
 .kind em { width:min-content; flex:none; align-self:center; padding:0 8px 0 9px; font-style:normal; font-size:10.5px; line-height:1.25; color:var(--muted) }
-/* Where there is less room, only the longest hints give way, and names never. */
-:is([data-kind=base],[data-kind=held]) { flex-shrink:0 }
-#chips [data-kind=held] button { flex-shrink:0 }
-#chips [data-kind=base] { flex-grow:0 }
-#chips button { flex:1 1 auto; min-width:0; min-height:0; display:grid; grid-template-columns:auto minmax(0,1fr); align-items:baseline; gap:0 7px; padding:4px 11px 5px 10px; text-align:left; line-height:1.25; background:none; border-color:transparent; border-radius:9px }
-#chips b { font-weight:620; font-size:12.5px; line-height:16px; overflow:hidden; text-overflow:ellipsis }
-#chips span { grid-column:2; color:var(--muted); font-size:11px; line-height:14px; overflow:hidden; text-overflow:ellipsis }
+/* Where there is less room the longest hints give way first, and names never. */
+[data-kind=stateful],#chips :is([data-goal=temp],[data-goal=fn]) { flex-shrink:99 }
+#chips [data-kind=base] { flex:none }
+#chips button { flex:1 1 auto; min-width:min-content; min-height:0; display:grid; grid-template-columns:auto minmax(min-content,1fr); align-items:baseline; gap:0 7px; padding:4px 11px 5px 10px; text-align:left; line-height:1.25; background:none; border-color:transparent; border-radius:9px }
+#chips b { font-weight:620; font-size:12.5px; line-height:16px; white-space:nowrap }
+#chips span { grid-column:2; color:var(--muted); font-size:11px; line-height:14px; max-height:14px; overflow:hidden; white-space:normal; word-break:break-all; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:1 }
 #chips button[data-under] { box-shadow:inset 0 0 0 1.5px var(--tone) }
 #chips button[aria-pressed=true] { background:var(--tone); color:#0e1014 }
 #chips button[aria-pressed=true] span { color:#22262e }
@@ -174,6 +173,11 @@ main { flex:1 0 auto; min-height:680px; height:0; display:grid; grid-template:mi
 .exits[data-open] li { box-shadow:inset 0 0 0 1px var(--out) }
 .exits li[data-taken] { background:var(--out); color:#0e1014; font-weight:600 }
 #input-status[data-error] { color:#ff9a9a }
+#not-there { padding-inline:8px; border-color:transparent; background:none; color:var(--muted); font-size:12px }
+#help { position:fixed; inset:56px 18px auto auto; width:340px; margin:0; padding:14px 16px; color:var(--text); background:var(--panel); border:1px solid #3a4252; border-radius:12px; box-shadow:0 12px 40px #000a; font-size:12.5px; line-height:1.45 }
+#help ul { display:grid; gap:10px; color:#bcc4d2 }
+#help b { color:var(--text); font-weight:600 }
+#help button { display:block; margin-top:6px }
 #trouble:not(:empty) { color:#ff9a9a; text-align:center }
 /* `--size` is how large the visitor wants the drawing, and 1 is as large as fits. */
 #stage { --form:whole; --size:1; --share:1; flex:1; min-height:0; display:grid; grid-template:minmax(0,1fr) / minmax(0,1fr); place-items:safe center }
@@ -466,9 +470,13 @@ p + .set { margin-top:10px }
 }
 @media (min-width:1181px) and (max-width:1279px) {
   .kind em { display:none }
-  .top { gap:8px }
-  .top :is(button,a) { padding-inline:9px }
 }
+@media (min-width:1181px) and (max-width:1499px) {
+  .top { gap:8px }
+  #not-there { padding-inline:4px }
+}
+@media (min-width:1181px) and (max-width:1399px) { .top :is(button,a) { padding-inline:9px } }
+@media (max-width:1399px) { #not-there span { display:none } }
 @media (max-width:1180px) {
   main { grid-template:auto / minmax(0,1fr) minmax(0,1fr) }
   .centre { grid-area:1 / 1 / 2 / 3; position:static }
@@ -480,7 +488,6 @@ p + .set { margin-top:10px }
   #chips { flex-wrap:wrap; gap:3px 0 }
   .kind[data-kind=base] { flex:0 1 auto }
   .kind[data-kind=held] { flex:1 1 0 }
-  #chips [data-goal=temp] { flex-shrink:1 }
   .kind[data-kind=stateful] { flex-basis:100%; margin:0; padding:3px 0 0; border:0; border-top:1px solid var(--line) }
 }
 /* A tablet on its side: the grips make way, so that everything a hand presses fits under the strip. */
@@ -519,6 +526,7 @@ p + .set { margin-top:10px }
   .top > #variants { flex:1 }
   .top > .gap { display:none }
   .top > button { flex:1 0 auto }
+  .top > #not-there { flex:none; padding-inline:6px }
   .pick :is(button,a) { flex:1; padding:3px 6px; white-space:normal; line-height:1.15 }
   .strip { padding-top:8px }
   /* By name alone: how each is reached is told below, by the gestures to watch. */
@@ -562,7 +570,7 @@ p + .set { margin-top:10px }
   .mouse { width:130px; margin:auto }
 }
 /* The longest name takes two lines, so that all six stand in one row. */
-@media (max-width:480px) { #chips [data-goal=temp] b { width:min-content; min-width:68px } }
+@media (max-width:480px) { #chips [data-goal=temp] b { width:min-content; min-width:7.4em } }
 @media (max-width:350px) {
   .rail { min-height:92px }
   .moment h2 { font-size:13.5px; line-height:17px }
@@ -584,7 +592,7 @@ p + .set { margin-top:10px }
   body,.play { height:auto }
   main { padding-bottom:112px }
   .top { font-size:12px }
-  #chips { display:grid; grid-template-columns:repeat(auto-fill,minmax(52px,1fr)); gap:2px }
+  #chips { display:grid; grid-template-columns:repeat(auto-fill,minmax(max(52px,20% - 2px),1fr)); gap:2px }
   #chips .kind { display:contents }
   #chips [data-goal=temp] b { width:auto; min-width:0 }
   #chips b { font-size:10.5px }

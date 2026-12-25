@@ -114,6 +114,16 @@ LOOK = '''
   for (const node of document.querySelectorAll('button, h2, #stack b, th, #chips b')) {
     if (node.checkVisibility() && node.scrollWidth > node.clientWidth + 1 && !(wide && tiny)) wrong.push(`"${node.textContent}" is cut off`);
   }
+  // In the bar of layers the hints may be shortened, though not Base's, and nothing stands on anything else.
+  const layers = document.querySelector('#chips'), inBar = [...layers.querySelectorAll('b, span, em')].filter(node => node.checkVisibility()).map(node => {
+    const words = document.createRange(); words.selectNodeContents(node);
+    return [node.textContent, (node.matches('span') ? node : words).getBoundingClientRect()];
+  });
+  if (!(wide && tiny)) for (const [i, [name, a]] of inBar.entries()) {
+    if (a.right > layers.getBoundingClientRect().right) wrong.push(`"${name}" sticks out of the bar`);
+    for (const [other, b] of inBar.slice(0, i)) if (Math.min(a.right, b.right) - Math.max(a.x, b.x) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.y, b.y) > 1) wrong.push(`"${name}" stands on "${other}"`);
+  }
+  for (const node of layers.querySelectorAll('[data-kind=base] span')) if (node.checkVisibility() && node.scrollHeight > node.clientHeight + 2) wrong.push(`"${node.textContent}" is shortened`);
   if (matchMedia('(pointer: coarse)').matches) for (const node of document.querySelectorAll('button, select, input')) {
     const {width, height} = node.getBoundingClientRect();
     if (node.checkVisibility() && Math.min(width, height) < 36) wrong.push(`"${node.id || node.textContent}" is ${Math.round(width)} by ${Math.round(height)}, too small for a finger`);

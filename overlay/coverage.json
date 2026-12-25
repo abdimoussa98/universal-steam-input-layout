@@ -25,5 +25,6 @@
  "stage.js": 98,
  "steam-hid.js": 95,
  "strip.js": 98,
- "tilt.js": 97
+ "tilt.js": 97,
+ "usb-pad.js": 97
 }

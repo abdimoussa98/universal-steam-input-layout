@@ -34,6 +34,11 @@ because the author reports buggy behavior with Steam action sets.
 - [x] **Built** (author, 2026-12-24: their answers to the plan's four questions; [plan](plans/2026-12-24-controllers-touch-and-coverage.md)): a controller plays at its first press, on its own screen; the mouse plays what it lacks; a Steam Controller 2, a Deck, a DualSense and an Edge are read whole after **Connect a controller**.
 - [ ] **With real controllers:** only made-up ones were tested. On the Edge, by cable and then over Bluetooth: Mute, the two front buttons (L4, R4), the two paddles (L5, R5), a swipe and a click on the touchpad, and a turn of the gyro, left, up and leaning.
 
+## A clearer cursor gyro, one timer ring, gestures to step through (plan of 2026-12-24)
+
+- [x] **Built** (author, 2026-12-24: "yes start building, leave the layouts as they are"; [plan](plans/2026-12-24-gyro-timers-and-speed.md)), all five steps.
+- [ ] **With the real 8BitDo Ultimate 2C on its cable, in Brave:** **Not picked up?**, then **Look for it on USB**: it is in the list, every button and both sticks play, and it comes back after it is unplugged. Then plugged in with B held, without that button. Only a made-up one was tested, and macOS could still keep the real one to itself.
+
 ## Every layout release shows in the UI (plan of 2026-12-24)
 
 - [x] **Built** (author, 2026-12-24: "Yeah, I think that's fine"; [plan](plans/2026-12-24-layout-releases-reach-the-ui.md)): a release check that the UI can play the layout, the UI's job right after a release, a safer `latest`, no generated UI files in a layout release. DSE 1.5 went through it first.

@@ -90,7 +90,15 @@ fn plain(id: &str) -> String {
     } else {
         id.split(" (").next().unwrap_or_default()
     };
-    match name.trim() {
+    let name = name.trim();
+    // What it is anyway may go for its make to be read.
+    let long = Some(name).filter(|name| name.chars().count() > LONGEST);
+    let short = long.and_then(|name| name.strip_suffix(" Controller"));
+    let short = short.map(|name| {
+        name.trim_end_matches(" Wired")
+            .trim_end_matches(" Wireless")
+    });
+    match short.unwrap_or(name) {
         "" => "Controller".into(),
         name if name.chars().count() > LONGEST => {
             let short: String = name.chars().take(LONGEST - 1).collect();
@@ -153,6 +161,10 @@ mod tests {
                 "8BitDo Ultimate",
             ),
             ("2dc8-3106-8BitDo-Ultimate", "8BitDo-Ultimate"),
+            (
+                "2dc8-310a-8BitDo Ultimate 2C Wireless Controller",
+                "8BitDo Ultimate 2C",
+            ),
             ("2dc8-0ce6-Numbered as Sony's", "Numbered as Sony's"),
             (
                 "The controller with the very longest name (Vendor: 1)",

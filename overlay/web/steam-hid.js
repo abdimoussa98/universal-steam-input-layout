@@ -1,6 +1,7 @@
 // Browser permissions and raw HID transport only. Rust decodes reports and owns
 // controller state, bindings and gesture timing. No input is sent to a server.
 // SDL 3.4.18 controller_list.h / usb_ids.h: Deck, Triton USB, Proteus, Nereid, and Sony's DualSense and DualSense Edge.
+import {UsbPads} from './usb-pad.js';
 const PRODUCTS = [0x1205, 0x1302, 0x1304, 0x1305];
 const SONY = {0x0ce6: 'DualSense', 0x0df2: 'DualSense Edge'};
 const isSony = device => device.vendorId === 0x054c && device.productId in SONY;
@@ -9,6 +10,7 @@ const SONY_REPORTS = new Set([0x01, 0x31]), CALIBRATION = 0x05;
 const INPUT_REPORTS = new Set([0x42, 0x45, 0x47]);
 const WIRELESS_STATUS = new Set([0x46, 0x79]);
 const isDeck = device => device.productId === 0x1205;
+const isUsb = device => 'reads' in device;
 const isReceiver = device => [0x1304, 0x1305].includes(device.productId);
 /** Whether this is the part of a controller that says what is pressed. Others are its mouse, its keyboard and the like. */
 function hasInput(collections, says) {
@@ -16,14 +18,16 @@ function hasInput(collections, says) {
 }
 function supported(device) {
   const {collections = []} = device;
+  if (isUsb(device)) return device.reads;
   if (isSony(device)) return hasInput(collections, id => SONY_REPORTS.has(id));
   return device.vendorId === 0x28de && PRODUCTS.includes(device.productId)
     && hasInput(collections, isDeck(device) ? (id, c) => c.usagePage >= 0xff00 && id === 0 : id => INPUT_REPORTS.has(id));
 }
 
 export class SteamHid {
-  constructor(onInput, onState, {hid = globalThis.navigator?.hid, secure = globalThis.isSecureContext} = {}) {
+  constructor(onInput, onState, {hid = globalThis.navigator?.hid, usb = globalThis.navigator?.usb, secure = globalThis.isSecureContext} = {}) {
     this.hid = hid;
+    this.usb = secure && usb ? new UsbPads(usb) : null;
     this.available = !!secure && !!hid;
     this.supportMessage = !secure ? 'Open this viewer over HTTPS to connect a controller.'
       : !hid ? 'Direct USB connection needs WebHID. Use a desktop browser with WebHID enabled, such as Chrome or Edge.'
@@ -64,17 +68,22 @@ export class SteamHid {
         this.soon = setTimeout(() => this.resume(), 200);
       }
     };
-    hid?.addEventListener('disconnect', this.removed);
-    hid?.addEventListener('connect', this.added);
+    this.lost = ({target, error}) => { if (target === this.device) this.failed(error, this.generation); };
+    for (const from of [hid, this.usb]) {
+      from?.addEventListener('disconnect', this.removed);
+      from?.addEventListener('connect', this.added);
+    }
   }
   emit(state, message) {
     if (this.stopped) return;
-    const {vendorId, productId} = this.device ?? [...this.wantedDevices][0] ?? {}, hex = value => value.toString(16).padStart(4, '0');
-    this.onState?.(state, message, vendorId ? `${hex(vendorId)}-${hex(productId)}-` : '');
+    const device = this.device ?? [...this.wantedDevices][0] ?? {}, {vendorId, productId} = device, hex = value => value.toString(16).padStart(4, '0');
+    this.onState?.(state, message, vendorId ? `${hex(vendorId)}-${hex(productId)}-${isUsb(device) ? device.productName ?? '' : ''}` : '');
   }
-  async connect() {
+  /** Ask for one: among the browser's HID devices, or `overUsb` for one that isn't there. */
+  async connect(overUsb = false) {
     if (this.stopped || this.busy) return;
-    if (!this.available) { this.emit('error', this.supportMessage); return; }
+    const from = overUsb ? this.usb : this.available && this.hid;
+    if (!from) { this.emit('error', overUsb ? 'This browser can’t read a controller over USB. Chrome, Edge and Brave can, on a computer.' : this.supportMessage); return; }
     this.busy = true;
     this.quiet = false;
     const generation = ++this.generation;
@@ -83,11 +92,11 @@ export class SteamHid {
       // Invoke directly from the button action, before awaiting any other work.
       // Leave discovery unrestricted. Compatibility is checked only after the
       // user selects a device, so unknown controller/receiver IDs stay visible.
-      const devices = await this.hid.requestDevice({filters: []});
+      const devices = await from.requestDevice({filters: []});
       if (this.stopped || generation !== this.generation) return;
       if (!devices.length) {
         this.busy = false;
-        this.emit('idle', 'No controller selected. If no picker appeared, allow HID device requests in your browser’s site settings, then try again.');
+        this.emit('idle', 'No controller selected. If no picker appeared, allow HID and USB device requests in your browser’s site settings, then try again.');
         return;
       }
       // A receiver has up to four controller interfaces. Listen to them all,
@@ -107,11 +116,12 @@ export class SteamHid {
   }
   /** Read one that this page was allowed to read before. The browser asks for that only once. */
   async resume() {
-    if (this.stopped || this.busy || !this.available || this.wantedDevices.size) return;
+    if (this.stopped || this.busy || !(this.available || this.usb) || this.wantedDevices.size) return;
     this.busy = this.quiet = true;
     const generation = ++this.generation;
     try {
-      const inputs = (await this.hid.getDevices()).filter(supported);
+      const all = await Promise.all([this.hid, this.usb].map(from => from?.getDevices() ?? []));
+      const inputs = all.flat().filter(supported);
       if (this.stopped || generation !== this.generation) return;
       // One on a cable is there. Behind a receiver may be none.
       if (inputs.length) await this.take(inputs.sort((a, b) => isReceiver(a) - isReceiver(b)), generation);
@@ -132,6 +142,7 @@ export class SteamHid {
       if (this.stopped || generation !== this.generation) { await device.close(); return; }
       this.devices.add(device);
       device.addEventListener('inputreport', this.read);
+      device.addEventListener('lost', this.lost);
       if (isReceiver(device)) {
         if (!this.initialized && !this.activation) this.waiting();
       } else {
@@ -180,6 +191,7 @@ export class SteamHid {
     // lizard-mode command is not Deck's protocol, and changing Deck mappings or
     // pressure thresholds would interfere with the Steam Input being viewed.
     if (isDeck(device)) return this.connected('Steam Deck connected directly to this browser.');
+    if (isUsb(device)) return this.connected(`${device.productName || 'Controller'} connected directly to this browser.`, device.first);
     const generation = this.generation;
     const epoch = ++this.epoch;
     const current = () => !this.stopped && generation === this.generation && epoch === this.epoch;
@@ -237,7 +249,7 @@ export class SteamHid {
     if (this.stopped || failedGeneration !== this.generation) return;
     const message = error?.name === 'UnsupportedDeviceError' ? error.message
       : error?.name === 'NotAllowedError' || error?.name === 'SecurityError'
-      ? 'Controller access was blocked. Allow HID device requests in this site’s browser settings and try again.'
+      ? 'Controller access was blocked. Allow HID and USB device requests in this site’s browser settings and try again.'
       : `Could not connect to the controller: ${error?.message || error}. Reconnect the controller or receiver and try Connect controller again.`;
     this.emit(this.quiet ? 'idle' : 'error', message);
   }
@@ -256,6 +268,7 @@ export class SteamHid {
     this.devices.clear();
     return Promise.all(devices.map(device => {
       device.removeEventListener('inputreport', this.read);
+      device.removeEventListener('lost', this.lost);
       return device.close().catch(() => {});
     }));
   }
@@ -274,8 +287,11 @@ export class SteamHid {
     clearTimeout(this.soon);
     this.onInput = null;
     this.onState = null;
-    this.hid?.removeEventListener('disconnect', this.removed);
-    this.hid?.removeEventListener('connect', this.added);
+    for (const from of [this.hid, this.usb]) {
+      from?.removeEventListener('disconnect', this.removed);
+      from?.removeEventListener('connect', this.added);
+    }
+    this.usb?.destroy();
     return this.disconnect();
   }
 }

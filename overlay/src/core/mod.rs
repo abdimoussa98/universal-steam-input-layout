@@ -8,12 +8,14 @@ mod input;
 mod kind;
 mod preferences;
 mod profile;
+pub mod raw_order;
 mod sony_hid;
 mod state;
 mod trackpads;
 mod turns;
 
 pub mod steam_hid;
+pub mod xbox_usb;
 
 pub use bridge::{BridgeClient, BridgeSnapshot, HostSettings, ModeCommand, validate_request};
 pub use companion_link::{CompanionEndpoint, HostedViewer};

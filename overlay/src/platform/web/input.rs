@@ -1,5 +1,5 @@
 use super::{WebState, now_ms, page_hidden};
-use crate::core::{Control, Device, InputStatus, SonyHid, steam_hid};
+use crate::core::{Control, Device, InputStatus, SonyHid, steam_hid, xbox_usb};
 use crate::frame::BrowserConnection;
 use std::{cell::RefCell, rc::Rc};
 use wasm_bindgen::{JsCast, prelude::*};
@@ -20,7 +20,7 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = supportMessage)]
     fn support_message(this: &SteamHid) -> String;
     #[wasm_bindgen(method)]
-    pub(super) fn connect(this: &SteamHid) -> js_sys::Promise;
+    pub(super) fn connect(this: &SteamHid, over_usb: bool) -> js_sys::Promise;
     #[wasm_bindgen(method)]
     fn resume(this: &SteamHid) -> js_sys::Promise;
     #[wasm_bindgen(method)]
@@ -76,6 +76,7 @@ impl WebState {
             return;
         }
         let read = match &mut self.sony {
+            _ if id == xbox_usb::REPORT => Ok(xbox_usb::decode(bytes)),
             Some(sony) => sony.read(id, bytes),
             None => steam_hid::decode_report(id, bytes),
         };

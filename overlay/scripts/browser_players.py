@@ -181,6 +181,7 @@ def odd(browser):
     plug(browser, 'Some arcade stick (Vendor: 1234 Product: 5678)', 0, '')
     does(browser, BUTTON)
     assert not browser.js('return demoPage.find("#stage").hasAttribute("data-live")') and held(browser) == [], 'not without a map'
+    browser.wait(lambda: browser.text('#input-status') == 'Some arcade stick is there, but this page can’t tell its buttons apart', 'and the page says so')
     pull(browser)
     plug(browser, XBOX)
     plug(browser, XBOX, 1)
@@ -207,6 +208,75 @@ def odd(browser):
     browser.tap('#put-down')
     says(browser, 'Tap or hold a control', 'a finger puts it down too')
     print('PASS: one without a map stays out, any can be put down, and a phone has one line for it', flush=True)
+
+
+# An 8BitDo Ultimate 2C on a cable. In its Xbox mode it is read over USB, where each button is a bit. In its other mode the
+# browser lists its buttons in an order of their own, where each has a place.
+TWO_C = '8BitDo Ultimate 2C Wired Controller (Vendor: 2dc8 Product: 301d)'
+CABLE = (
+    ('button_diamond/button_a', 0x1000, 0), ('button_diamond/button_b', 0x2000, 1), ('button_diamond/button_x', 0x4000, 3), ('button_diamond/button_y', 0x8000, 4),
+    ('switch/left_bumper', 0x100, 6), ('switch/right_bumper', 0x200, 7), ('switch/button_menu', 0x20, 10), ('switch/button_escape', 0x10, 11),
+    ('joystick/click', 0x40, 13), ('right_joystick/click', 0x80, 14), ('dpad/dpad_north', 0x1, -1), ('dpad/dpad_south', 0x2, 1 / 7), ('dpad/dpad_west', 0x4, 5 / 7), ('dpad/dpad_east', 0x8, -3 / 7),
+    ('switch/button_back_left_upper', None, 2), ('switch/button_back_right_upper', None, 5),
+)
+
+
+def cable(browser):
+    """One that macOS hides from a browser is found over USB from the help beside Connect, and plays like any other."""
+    choose(browser, 'ibex', 'default')
+    for width in (1181, 1280, 1440):
+        browser.size(width, 900)
+        rows = browser.js('return [...document.querySelectorAll("header.top > *")].filter(node => node.checkVisibility() && node.offsetWidth).map(node => { const {y, height} = node.getBoundingClientRect(); return Math.round(y + height / 2); })')
+        assert max(rows) - min(rows) < 4 and browser.js('return document.documentElement.scrollWidth <= innerWidth'), (width, 'one line over the page', rows)
+    browser.click('#not-there')
+    browser.wait(lambda: browser.js('return demoPage.find("#help").matches(":popover-open")'), 'the help opens')
+    browser.click('#over-usb')
+    browser.wait(lambda: browser.js('return fakeUsb.asked.length === 1 && !demoPage.find("#help").matches(":popover-open")'), 'the browser asks which one')
+    browser.wait(lambda: browser.text('#connect') == 'Connect a controller' and not browser.js('return demoPage.find("#input-status").hasAttribute("data-error")'), 'and to choose none is no fault')
+    browser.js('globalThis.fakePad = fakeUsb.chosen = new FakePad()')
+    browser.click('#not-there')
+    browser.click('#over-usb')
+    browser.wait(lambda: browser.text('#connect') == 'Disconnect', 'it is connected')
+    says(browser, '8BitDo Ultimate 2C plays. Use the mouse for the trackpads, stick touch, back buttons and gyro', 'it plays at once')
+    assert browser.js('return demoPage.find("#not-there").hidden'), 'there is nothing left to help with'
+    usb = lambda bits=0, pulls=(0, 0), axes=(0, 0, 0, 0): browser.js('fakePad.does(arguments[0], arguments[1], arguments[2])', bits, list(pulls), list(axes))
+
+    def holds(what, why):
+        browser.wait(lambda: held(browser) == what, f'{why}: {what}, not {held(browser)}')
+    for control, bits, _ in CABLE:
+        if bits:
+            usb(bits)
+            holds([control], 'over USB')
+    usb(0x1000)
+    holds(['button_diamond/button_a'], 'a press')
+    browser.run('await new Promise(done => setTimeout(done, 1900))')
+    holds(['button_diamond/button_a'], 'which it says once, and is held for as long as nothing else is said')
+    usb(0, (255, 0), (0, 32767, 0, 0))
+    browser.wait(lambda: engine(browser, 'surfaces', 'joystick', 'position') == [0, -1] and 'left_trigger/edge' in held(browser), 'sticks and triggers')
+    usb()
+    holds([], 'and lets go')
+    usb(0x1000)
+    holds(['button_diamond/button_a'], 'held as it is unplugged')
+    browser.js('fakeUsb.pull(fakePad)')
+    holds([], 'nothing stays held')
+    browser.js('fakeUsb.plug(globalThis.fakePad = new FakePad())')
+    browser.wait(lambda: browser.text('#connect') == 'Disconnect', 'it is plugged in again')
+    usb(0x2000)
+    holds(['button_diamond/button_b'], 'and plays without being asked for')
+    usb()
+    browser.click('#connect')
+    browser.wait(lambda: browser.text('#connect') == 'Connect a controller' and browser.js('return !fakePad.opened'), 'it is let go')
+    plug(browser, TWO_C, 0, '')
+    rest = [0, 0, 0, -1, -1, 0, 0, 0, 0, 9 / 7]
+    for control, _, place in CABLE:
+        hat = control.startswith('dpad')
+        does(browser, {'axes': [*rest[:9], place]} if hat else {'axes': rest, 'buttons': {str(place): 1}})
+        holds([control], 'in its own order')
+    does(browser, {'axes': rest})
+    says(browser, '8BitDo Ultimate 2C plays.', 'and it is known by its name')
+    assert browser.text('#input-status') == ''
+    pull(browser)
+    print(f'PASS: an 8BitDo Ultimate 2C on a cable plays in both of its modes, over USB and in its own order: {len(CABLE)} buttons', flush=True)
 
 
 TOLD = """const words = node => [...node.querySelectorAll('*')].filter(one => one.checkVisibility({visibilityProperty: true}))

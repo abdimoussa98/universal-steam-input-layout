@@ -53,7 +53,7 @@ cargo clippy --locked --manifest-path overlay/Cargo.toml --all-targets --no-defa
 (cd overlay && cargo cover)   # the native tests, with coverage: cargo install cargo-llvm-cov
 python3 overlay/scripts/page_coverage.py --rust overlay/target/coverage.json
 cargo clippy --locked --manifest-path overlay/Cargo.toml --all-targets --target wasm32-unknown-unknown --features web -- -D warnings
-node --test overlay/scripts/test_downloads.mjs overlay/scripts/test_webhid.mjs overlay/scripts/test_sensitivity.mjs
+node --test overlay/scripts/test_downloads.mjs overlay/scripts/test_webhid.mjs overlay/scripts/test_usb_pad.mjs overlay/scripts/test_sensitivity.mjs
 python3 -m unittest discover -s overlay/scripts -p 'test_*.py'
 ```
 

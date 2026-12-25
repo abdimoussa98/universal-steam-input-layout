@@ -19,19 +19,23 @@ const lacks = beyond => parts.flatMap(([what, name]) => {
 
 export class Player {
   constructor(find, act) {
-    [this.status, this.calibrate, this.connect, this.down] = ['input-status', 'calibrate', 'connect', 'put-down'].map(find);
-    this.connect.addEventListener('click', () => act(this.own ? 'disconnect' : 'connect'));
+    [this.status, this.calibrate, this.connect, this.down, this.help] = ['input-status', 'calibrate', 'connect', 'put-down', 'not-there'].map(find);
+    this.connect.addEventListener('click', () => this.own ? act('disconnect') : act('connect', false));
+    const usb = find('over-usb');
+    usb.hidden = !navigator.usb;
+    usb.addEventListener('click', () => { find('help').hidePopover(); act('connect', true); });
     this.calibrate.addEventListener('click', () => act('calibrate'));
     this.down.addEventListener('click', () => act('select', undefined));
   }
   update({live, beyond, rail, input}) {
-    const {source, remote, connection, status, reporting, error, trouble, name} = input;
+    const {source, remote, connection, status, reporting, error, trouble, unread, name} = input;
     this.own = Boolean(connection?.connected);
     put(this.connect, this.own ? 'Disconnect' : 'Connect a controller');
     // A phone has no way to read a controller's own reports, so there is nothing to connect there.
     mark(this.connect, 'hidden', remote || !navigator.hid && touch.matches);
+    mark(this.help, 'hidden', this.own || live || remote || touch.matches);
     mark(this.calibrate, 'hidden', !source || !reporting || beyond.includes('gyro'));
-    put(this.status, error || trouble || (remote && reporting ? 'Playing with your controller' : remote || source && !reporting ? status : ''));
+    put(this.status, error || trouble || (remote && reporting ? 'Playing with your controller' : remote || source && !reporting ? status : unread ? `${unread} is there, but this page can’t tell its buttons apart` : ''));
     mark(this.status, 'data-error', Boolean(error || trouble));
     this.line = live && reporting && name ? this.playing(input, lacks(beyond)) : '';
     // It stands beside that line, which is there while nothing is held.
