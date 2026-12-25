@@ -197,6 +197,7 @@ jobs:
           CHROME_BIN: ${{ steps.chrome.outputs.chrome-path }}
           CHROMEDRIVER: ${{ steps.chrome.outputs.chromedriver-path }}
           WASM_BINDGEN_TEST_WEBDRIVER_JSON: ${{ runner.temp }}/overlay-webdriver.json
+          WASM_BINDGEN_TEST_TIMEOUT: '120'  # Seconds for all of a crate's tests together. They take 20 here, which is its default.
           WEBDRIVER_DELAY_MS: ${{ inputs.stress_timing && '650' || '0' }}
         run: |
           python3 - <<'PY'

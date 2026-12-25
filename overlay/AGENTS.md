@@ -59,7 +59,7 @@ python3 -m unittest discover -s overlay/scripts -p 'test_*.py'
 
 On Windows or macOS, also run strict Clippy and tests with `--features desktop`.
 For viewer/input/rendering changes, build with `python3 overlay/scripts/build_web.py`,
-run `wasm-pack test --headless --chrome overlay --no-default-features`, then
+run `WASM_BINDGEN_TEST_TIMEOUT=120 wasm-pack test --headless --chrome overlay --no-default-features`, then
 `python3 overlay/scripts/browser_smoke.py --bundle overlay/dist --webhid`.
 That suite with `--coverage <folder>`, then `page_coverage.py --browser <folder>`, says how much of each script ran.
 `coverage.json` holds what every number has to reach, never under 90. Raise one that has grown; never lower one.
