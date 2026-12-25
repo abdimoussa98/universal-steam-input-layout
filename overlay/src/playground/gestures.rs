@@ -72,8 +72,21 @@ impl Plan {
             .let_go(first, AUTO)
             .wait(400);
     }
-    /// Let go of every latch but the ones to keep.
+    /// Let go of every latch but the ones to keep. To let go of the bumpers soon after they went down is a tap, which
+    /// would bring Gyro: then they are held until it no longer is one.
     fn clear(&mut self, keep: &[&str]) -> &mut Self {
+        let until = self.engine.now + SETTLED_MS;
+        while self.engine.now < until && self.taps_a_mode(keep) {
+            self.wait(20);
+        }
+        self.release(keep)
+    }
+    fn taps_a_mode(&self, keep: &[&str]) -> bool {
+        let mut plan = Self::new(&self.engine, &self.hands);
+        plan.release(keep);
+        plan.engine.mode() != self.engine.mode()
+    }
+    fn release(&mut self, keep: &[&str]) -> &mut Self {
         let leaving = self.hands.leaving(LATCH);
         for change in leaving {
             let kept = matches!(&change, Move::LetGo(c, _) if keep.contains(&c.as_str()));

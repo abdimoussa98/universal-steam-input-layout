@@ -52,7 +52,7 @@ function paintPad(part, {touch, swipe, circle, centre, ring, inner, outer, touch
   part.reach = one || !ring.some(Boolean) ? 2 : inner || outer;
   part.swipes = swipes;
   mark(part.node, 'data-tone', tone([touch, swipe, circle], [base.touch, base.swipe, base.circle], touch_layer));
-  mark(part.press.node, 'data-tone', tone([centre, ring], [base.centre, base.ring], press_layer));
+  mark(part.press.node, 'data-tone', all.some(Boolean) ? tone([centre, ring], [base.centre, base.ring], press_layer) : 'base');
   part.circle = circle;
   mark(part.node, 'aria-label', `${part.title}, touched: ${list([touch?.text, circle && 'after a tap, touched again at the top or bottom, scroll in a circle', swipes && `swipe ${each(swipe)}`]) || 'nothing'}`);
   mark(part.press.node, 'aria-label', `${part.title}, pressed: ${one ? say(centre) : list([`middle ${say(centre)}`, ring.some(Boolean) && each(ring)])}`);
@@ -78,10 +78,14 @@ export function paintState(controller, view, mode) {
     mark(part.node, 'data-timed', Boolean(timer));
     run(part.lines, timer);
   }
+  const swiping = Object.keys(controller.art.pads).some(source => view.surfaces[source]?.touching);
   for (const source of Object.keys(controller.art.sticks)) {
     const part = controller.parts.get(source);
     paintLean(part, view.surfaces[source], parked.has(source), way => held.has(`${source}/${way}`));
-    paintRest(part, parked.has(source), mode === 'touch' && !part.node.hasAttribute('data-leaning') && !['held', 'kept'].some(is => controller.parts.get(`${source}/click`).node.hasAttribute(`data-${is}`)));
+    paintFelt(part, parked.has(source), swiping);
+    // The clicks and the keys are easier to reach than what a touch alone does. A thumb decides, and so does the pointer.
+    const click = controller.parts.get(`${source}/click`).node, presses = part.node.hasAttribute('data-leaning') || ['held', 'kept'].some(is => click.hasAttribute(`data-${is}`));
+    mark(part.node, 'data-lead', !presses && (mode === 'touch' || view.surfaces[source]?.felt) ? 'touch' : 'click');
   }
   for (const source of Object.keys(controller.art.pads)) {
     const part = controller.parts.get(source), timer = due.get(`${source}/touch`);
@@ -90,8 +94,7 @@ export function paintState(controller, view, mode) {
     // Where the second touch of a double tap counts, for as long as it does.
     const open = part.circle && timer?.kind === 'window';
     mark(part.node, 'data-open', open);
-    part.turn(view.surfaces[source] ?? {}, mode, open);
-    part.follow(view.surfaces[source] ?? {}, open);
+    part.lead(view.surfaces[source] ?? {}, mode, open);
   }
 }
 /** Give what shows a timer away from its control the colour it has there: the control's own while that is held, and after
@@ -115,25 +118,20 @@ function paintLean(part, surface, parked, held) {
     mark(part.quarters[i], 'data-on', on);
   });
 }
-/** What a thumb does that rests on a stick, on the face that is `up` while the pointer is to touch and nothing presses it. */
-function paintRest(part, parked, up) {
-  mark(part.node, 'data-face', up ? 'touch' : 'click');
-  if (!part.node.hasAttribute('data-feels')) part.rest('', 'no touch');
-  else if (part.holds) part.rest(parked ? 'tap to stop' : 'lift to stop', 'Gyro', 'on');
-  else part.rest([null, 'touch', 'double tap'][part.gyro] ?? '', part.gyro ? 'Gyro' : 'nothing');
+/** How a thumb has the gyro on by touching a stick that feels one, or how it ends that. The layer of a swipe is over with
+ *  the swipe: what it takes from the sticks for that moment stays written there. */
+function paintFelt(part, parked, swiping) {
+  const how = !part.node.hasAttribute('data-feels') ? '' : part.holds ? parked ? 'tap to stop' : 'lift to stop' : [null, 'touch', 'double tap'][part.gyro] ?? '';
+  if (how || !swiping) part.felt(how, how && 'Gyro', Boolean(how && part.holds));
 }
 /** The thumb on a pad: which way a swipe went, or which key a press is on. */
 function paintThumb(part, surface, parked) {
-  const {x = 0, y = 0, touching, click, swiped, circling} = surface ?? {}, pressed = Boolean(touching && click);
-  const way = Math.hypot(x, y) < part.reach ? 4 : wayOf(x, y), swiping = Boolean(touching && part.swipes && !click);
+  const {x = 0, y = 0, touching, click, circling} = surface ?? {};
   mark(part.node, 'data-held', Boolean(touching));
   mark(part.node, 'data-parked', parked);
   mark(part.node, 'data-circling', Boolean(circling));
-  mark(part.press.node, 'data-held', pressed);
-  mark(part.thumb, 'cx', x * part.half[0]);
-  mark(part.thumb, 'cy', y * part.half[1]);
-  part.words.forEach((word, i) => mark(word, 'data-on', swiping && swiped === i));
-  part.press.chips.forEach((chip, i) => mark(chip, 'data-on', pressed && way === i));
+  mark(part.press.node, 'data-held', Boolean(touching && click));
+  part.follow(surface ?? {}, Math.hypot(x, y) < part.reach ? 4 : wayOf(x, y));
 }
 
 const sent = new Set(['down', 'tap', 'add', 'carry']);

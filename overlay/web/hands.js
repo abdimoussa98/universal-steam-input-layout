@@ -41,9 +41,11 @@ export function installHands(root, {app, controller, pointer, keeping, wake}) {
     return {...on, part: parts.get(on.source ?? on.id), press: Boolean(on.surface), key: node.closest('[data-way]')?.dataset.way};
   };
   const surface = (hand, on, at) => app.thumb(on.source, hand, new Float64Array(at), on.press);
+  /** Whether a thumb was left on it. The keys of a pad lie on that pad. */
+  const parked = on => on.node.matches('[data-parked]') || Boolean(on.pad) && on.part.node.matches('[data-parked]');
   const keep = (on, at) => {
     if (on.control) app.latch(on.control);
-    else if (on.stick || on.touch || on.node.matches('[data-parked]')) app.park(on.source, ...at, on.press);
+    else if (on.stick || on.touch || parked(on)) app.park(on.source, ...at, on.press);
     else return false;
     return true;
   };
@@ -72,7 +74,7 @@ export function installHands(root, {app, controller, pointer, keeping, wake}) {
     const landed = on.stick && on.touch ? [0, 0] : on.source && place(controller().node, on.part, event);
     const other = event.button === 2 || event.ctrlKey || event.shiftKey;
     // What is kept lets go at the next press of any kind.
-    const stays = on.node.matches('[data-kept],[data-parked]') || (on.control || on.stick || on.touch) && (other || keeping());
+    const stays = on.node.matches('[data-kept]') || parked(on) || (on.control || on.stick || on.touch) && (other || keeping());
     if (stays && keep(on, landed)) return void wake();
     const finger = {...on, hand: `finger ${event.pointerId}`, landed, from: [event.clientX, event.clientY]};
     // A stick leans from its middle too, where the click key is, so that waits a little for which of the two this is.

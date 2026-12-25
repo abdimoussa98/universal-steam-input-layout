@@ -60,6 +60,8 @@ LOOK = '''
     const box = stage.getBoundingClientRect();
     return x >= box.x + 1 && x + w <= box.right - 1;
   };
+  // What a thumb does on a stick or a pad stands on what a press there uses.
+  const place = (owner, felt) => felt ? owner?.replace(/^map:/, 'pad:').replace(/^control:(.+)\\/click$/, 'stick:$1') : owner;
   const judge = words => {
     for (const {text, box: [, y, , h], corners, owner: mine, size, kind} of words) {
       const what = `"${text}" on ${mine ?? 'nothing'}`, outside = kind === 'name';
@@ -67,13 +69,14 @@ LOOK = '''
       if (y < 1 || y + h > low() - 1) continue;
       seen.add(`${mine} ${text}`);
       for (const [px, py] of corners) {
-        const there = demoPage.owner(document.elementFromPoint(px, py));
+        const there = place(demoPage.owner(document.elementFromPoint(px, py)), kind.includes('felt'));
         if (outside ? there && there !== mine : there !== mine) { wrong.push(`${what} is over ${there ?? 'the shell'}`); break; }
       }
     }
     const pad = ({owner}) => /^(?:pad|map):(.+)/.exec(owner)?.[1] ?? NaN;
+    const cap = ({owner, kind}) => kind.includes('tap') && /^control:(.+)\\/click$/.exec(owner)?.[1] || kind.includes('felt') && /^stick:(.+)/.exec(owner)?.[1] || NaN;
     for (let i = 0; i < words.length; i++) for (let j = 0; j < i; j++) {
-      if (pad(words[i]) === pad(words[j])) continue; // Those are measured below, tilted as they are.
+      if (pad(words[i]) === pad(words[j]) || cap(words[i]) === cap(words[j])) continue; // Those are measured below, tilted as they are.
       const [a, b] = [words[i].box, words[j].box];
       const across = Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]), down = Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]);
       if (across > 1 && down > 3) wrong.push(`"${words[i].text}" touches "${words[j].text}"`);
@@ -88,14 +91,16 @@ LOOK = '''
   judge(demoPage.words().filter(word => inStage(word.box)));
   for (const word of words) if (!seen.has(`${word.owner} ${word.text}`)) wrong.push(`"${word.text}" is out of view`);
 
-  // A stick or a pad has one set of words to click and one to touch.
+  /** The key that a word on a pad or a cap stands on. */
+  const keyOf = node => node.closest('.chip')?.querySelector('path') ?? node.closest('.control')?.querySelector(':scope > .face')
+    ?? (node.matches('.felt') ? node.closest('.stick')?.querySelector('.click > .face') ?? [node.dataset.way, 4].map(way => node.closest('.surface').querySelector(`.chip[data-way="${way}"]:not([hidden]) path`)).find(Boolean) : null);
   const shown = node => node.checkVisibility({opacityProperty: true, visibilityProperty: true});
   const light = colour => {
-    const [r, g, b] = colour.match(/[\\d.]+/g).slice(0, 3).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+    const parts = colour.match(/[\\d.]+/g).slice(0, 3), [r, g, b] = parts.map(v => (v /= colour.startsWith('color(') ? 1 : 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
     return .2126 * r + .7152 * g + .0722 * b;
   };
   const under = node => {
-    const face = (node.closest('.chip') ?? node.closest('.tag'))?.firstElementChild ?? node.closest('.says, .rest')?.querySelector('.disc') ?? node.closest('.surface')?.querySelector('.pane') ?? demoPage.face(node);
+    const face = node.closest('.tag')?.firstElementChild ?? keyOf(node) ?? demoPage.face(node);
     const fill = getComputedStyle(face).fill, gradient = /url\\("?#([\\w-]+)/.exec(fill);
     return gradient ? getComputedStyle(document.getElementById(gradient[1]).firstElementChild).stopColor : fill;
   };
@@ -150,15 +155,14 @@ LOOK = '''
         wrong.push(`the name of ${tag.what} touches "${other.textContent || 'a sign'}"`);
     }
   }
-  for (const node of svg.querySelectorAll('.tap, .hold, .way, .rest > .name')) {
+  for (const node of svg.querySelectorAll('.tap, .hold, .way, .felt')) {
     if (!node.textContent || /^[.,;'`]$/.test(node.textContent) || !shown(node)) continue;
     const box = node.getBBox(), size = parseFloat(node.getAttribute('font-size')), middle = box.y + box.height / 2;
     const [left, right, top, bottom] = [box.x, box.x + box.width, middle - size * .36, middle + size * .36];
     const from = (x, y) => Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom));
-    const key = node.closest('.chip')?.querySelector('path') ?? node.closest('.control')?.querySelector(':scope > .face'), stick = !key && node.closest('.stick');
+    const key = keyOf(node), stick = !key && node.closest('.stick');
     let gap = Infinity;
     if (key) gap = Math.min(...outline(key).map(({x, y}) => from(x, y)));
-    else if (node.closest('.rest')) gap = stick.querySelector('.disc').getBBox().width / 2 - Math.hypot(Math.max(-left, right), Math.max(-top, bottom));
     else if (stick) {
       const [ring, cap] = ['.well', '.click > .face'].map(part => stick.querySelector(part).getBBox().width / 2);
       gap = Math.min(ring - Math.hypot(Math.max(-left, right), Math.max(-top, bottom)), from(0, 0) - cap);
@@ -170,11 +174,10 @@ LOOK = '''
     }
     if (gap < size * (wide ? .15 : small ? .18 : .25)) wrong.push(`"${node.textContent}" is ${gap.toFixed(1)} from the edge of its key, and ${size} high`);
   }
-  // On a pad: words, each clear of the others and inside its edge.
-  for (const pad of svg.querySelectorAll('[data-pad]')) {
-    // One of its two faces is up, and its keys are the pad itself.
+  // On a pad and on a stick's cap: words, each clear of the others and inside its edge.
+  for (const pad of svg.querySelectorAll('[data-pad],.cap')) {
     const edge = pad.querySelector('.face').getBBox();
-    const things = [...pad.querySelectorAll('.says > text, .chip > .way')].filter(node => node.getBoundingClientRect().width && node.checkVisibility({opacityProperty: true}));
+    const things = [...pad.querySelectorAll('.way, .tap, .felt')].filter(node => node.getBoundingClientRect().width && node.checkVisibility({opacityProperty: true}));
     const boxes = things.map(node => {
       const {x, y, width, height} = node.getBBox(), trim = node.matches('text') ? height * .22 : 0, turn = new DOMMatrix(getComputedStyle(node).transform);
       const [one, other] = [[x, y + trim], [x + width, y + height - trim]].map(at => new DOMPoint(...at).matrixTransform(turn));
@@ -250,7 +253,7 @@ def anatomy(browser):
             assert abs(x + rx - 2 * middle) < 1 and abs(y - ry) < 1 and abs(w - rw) < 1 and abs(h - rh) < 1, (controller, left, right, drawn[left], drawn[right])
         for source in ('joystick', 'right_joystick'):
             (x, y, w, _), (kx, ky, kw, kh) = drawn[source], drawn[f'{source}/click']
-            assert abs(kx - x) < 1 and abs(ky - y) < 1 and abs(kw - kh) < 1 and kw < w * 0.62, f'{controller}: {source} has its click off its cap'
+            assert abs(kx - x) < 1 and abs(ky - y) < 1 and abs(kw - kh) < 1 and kw < w * 0.68, f'{controller}: {source} has its click off its cap'
     print('PASS: controls stand where they do on the three real controllers, mirrored, with L3 and R3 on their sticks', flush=True)
 
 

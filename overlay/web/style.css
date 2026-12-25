@@ -1,15 +1,18 @@
-:root { --bg:#0b0c0f; --panel:#12141a; --line:#232732; --text:#e9ecf2; --muted:#98a1b3; --tone:#e9ecf2; color-scheme:dark }
+:root { --bg:#0b0c0f; --panel:#12141a; --line:#232732; --text:#e9ecf2; --muted:#98a1b3; --tone:#e9ecf2; --gyro:#a9bdd6; color-scheme:dark }
 /* A layer's colour. */
 [data-tone=base],[data-held][data-brings=base] { --tone:#e9ecf2 }
 [data-tone=mod0],[data-held][data-brings=mod0] { --tone:#7fb3ff }
 [data-tone=mod1],[data-held][data-brings=mod1] { --tone:#ffb95e }
 [data-tone=mod2],[data-held][data-brings=mod2] { --tone:#cb9dff }
 [data-tone=fn],[data-held][data-brings=fn] { --tone:#68dcae }
-[data-tone=gyro],[data-held][data-brings=gyro] { --tone:#a9bdd6 }
+[data-tone=gyro],[data-held][data-brings=gyro] { --tone:var(--gyro) }
 [data-tone=cursor],[data-held][data-brings=cursor] { --tone:#5ad3e2 }
 [data-tone=steering],[data-held][data-brings=steering] { --tone:#ff9a7d }
 [data-tone=gamepad],[data-held][data-brings=gamepad] { --tone:#f58bba }
 [data-tone=menu],[data-held][data-brings=menu] { --tone:#dcd37a }
+/* The same colour stepped back, for what a stick or a pad does in the way that nobody uses now. */
+[data-tone] { --dim:#8c95ab; --dim:color-mix(in srgb,var(--tone) 40%,#8089a0) }
+[data-tone=base] { --dim:#8c95ab }
 * { box-sizing:border-box }
 [hidden] { display:none !important }
 html,body { margin:0; min-height:100%; height:100% }
@@ -33,6 +36,9 @@ button:disabled { opacity:.42; cursor:default }
   .stick:hover > .quarter:not([data-on]) { fill:#232a35 }
   .stick:hover > .band { stroke:#232a35 }
   .chip:hover path { fill:#232a35 }
+  /* A mouse that clicks is about to use the keys. */
+  #stage[data-pointer=click]:not([data-live]) .surface[data-clicks]:not([data-held]):hover .press .way { fill:var(--tone); font-weight:650 }
+  #stage[data-pointer=click]:not([data-live]) .surface[data-clicks]:not([data-held]):hover .says .way { fill:var(--dim); font-weight:500 }
 }
 button[aria-pressed=true] { background:#e9ecf2; border-color:#e9ecf2; color:#0e1014 }
 button.main { background:#e9ecf2; border-color:#e9ecf2; color:#0e1014; font-weight:600 }
@@ -221,7 +227,12 @@ progress::-moz-progress-bar { background:currentColor }
 .tag .name { fill:#b4bdcc; font-weight:650 }
 .control,.stick,.surface { cursor:pointer; touch-action:none; outline:none }
 .control .face { fill:url(#key-shade); stroke:#3c4454; stroke-width:1.4; transition:fill 90ms }
-.control .tap,.stick .way,.surface .way { fill:var(--tone) }
+.control .tap,.stick .way,.surface .way,.felt { fill:var(--tone); transition:fill .14s }
+/* A stick and a pad say at once what touching does and what pressing does. The brighter is the one in use, or the one that a
+   thumb reaches first: the touch of a pad, the clicks and keys of a stick. */
+.stick[data-lead=touch] :is(.way,.tap),.stick[data-lead=click] .felt,.surface[data-lead=touch] .press .way,.surface[data-lead=click] .says .way { fill:var(--dim); font-weight:500 }
+.stick[data-lead=touch] .tag .name { fill:#8c95ab }
+.stick[data-lead=touch] .tag rect { stroke:#3c4454 }
 .control .hold { fill:var(--tone) }
 .face[stroke-dasharray] { fill:#242934; stroke-linecap:round }
 .control[data-empty] .face { fill:#171a21 }
@@ -253,59 +264,49 @@ progress::-moz-progress-bar { background:currentColor }
 .stick[data-leaning] .threshold { opacity:1 }
 .stick[data-touched] > .well { stroke:#c4cbd8; stroke-opacity:1 }
 .stick[data-parked] > .well { stroke:#fff; stroke-width:3 }
-.click .face { fill:#2a303c; stroke:#4b5468 }
-.stick[data-touched] > .click:not([data-held]) > .face { stroke:#e9ecf2; stroke-width:2.6 }
+.click .face { fill:#252b36; stroke:#4b5468 }
+.stick[data-touched] .click:not([data-held],[data-exit]) > .face { stroke:#e9ecf2; stroke-width:2.6 }
+/* While a touch has the gyro on, the cap has the gyro's colour. */
+.click[data-aims]:not([data-held]) > .face { fill:var(--gyro) }
+.click[data-aims]:not([data-held]) > .legend,.click:is([data-aims],[data-held]) ~ .felt { fill:#0d0f13 }
+.click[data-held][data-timed] ~ .felt { fill:#fff }
+.click[data-aims] > .tag rect { stroke:#0b0c0f }
+.click[data-aims] > .tag .name { fill:#e9ecf2 }
 .thumb { fill:#fff; stroke:#0b0c0f; stroke-width:1.5; opacity:0; pointer-events:none }
 .stick[data-leaning] .thumb,.surface[data-held] .thumb { opacity:.95 }
-.way[data-on] { fill:#fff; stroke:#fff; stroke-width:.6 }
-.stick .way[data-on] { fill:#0d0f13; stroke:none }
+.felt[data-on] { fill:#fff }
+.stick .way[data-on] { fill:#0d0f13 }
 .surface .face { fill:#0b0d11; stroke:#3c4454; stroke-width:1.4 }
 .surface[data-held] > .face { stroke:#e9ecf2; stroke-width:2.2 }
-.way[data-hint] { fill:#8089a0 }
-/* The thumb scrolls round this. */
+/* The thumb, and what it scrolls round. */
+.surface > .thumb { fill-opacity:.1; stroke:#e9ecf2; stroke-width:2 }
+.surface[data-lead=click] > .thumb { display:none }
 .orbit { fill:none; stroke:var(--tone); stroke-width:2.4; stroke-dasharray:1 7; stroke-linecap:round; opacity:0; transition:opacity 90ms; pointer-events:none }
-.surface[data-circling] > .orbit { opacity:.9 }
-.surface[data-open] > .says > .name { fill:var(--text) }
-.ghost { fill:#fff; opacity:0; pointer-events:none }
-/* To touch, a stick or a pad is one surface without keys, and a disc lies where the thumb rests. */
-.pane { fill:#1c212a; pointer-events:none }
-.disc { fill:#2a303c; pointer-events:none; transition:fill .14s }
-.surface[data-held] .disc,.stick[data-touched] .disc { fill:#394152 }
-.surface .disc[data-on] { fill:var(--tone) }
-.surface .disc[data-on] ~ .way[data-on] { fill:#0d0f13; stroke:none }
-.surface[data-held] .way[data-hint] { opacity:0 }
-.surface:not([data-circling]) > .thumb { display:none }
 .surface[data-open] > .orbit { opacity:.55 }
-.surface[data-circling] > .press,.surface:is([data-circling],[data-open]) > .says > :is(.name,.way:not(.scrolls)) { opacity:0 }
-.rest { opacity:0; visibility:hidden; pointer-events:none }
-/* What comes back can be pressed at once, and what goes is there until it has faded. */
-.stick > :is(.rest,.cap,.way,.quarter,.band) { transition:opacity .14s,fill 90ms,stroke 90ms }
-.stick[data-face=touch] > .rest { opacity:1; visibility:visible }
-/* Not hidden: the cap would lose the focus, and what a key holds there with it. */
-.stick[data-face=touch] > :is(.cap,.way,.quarter,.band) { opacity:0; pointer-events:none; transition:opacity .14s }
-.rest > .way:not([data-hint]) { fill:var(--text) }
-.disc ~ .way[data-hint],.disc ~ .name { fill:#a3acbd }
-.rest[data-on] > .disc { fill:var(--tone) }
-.rest[data-on] > :is(.way,.name) { fill:#0d0f13 }
-/* A pad has two faces, of which one is up, in the colours of a stick. */
-.surface > :is(.press,.says) { opacity:0; pointer-events:none; transition:opacity .14s }
-.surface[data-face=click] > .press,.surface[data-face=touch] > .says { opacity:1; pointer-events:auto }
+.surface[data-circling] > .orbit { opacity:.9 }
+.surface:is([data-circling],[data-open]) .felt:not([data-way="2"]) { fill:var(--dim) }
+.ghost { fill:#fff; opacity:0; pointer-events:none }
+.surface { --felt:var(--tone) }
+.says { pointer-events:none }
 .press { outline:none }
 .chip path { fill:#1c212a; stroke:#0b0d11; stroke-width:3.4; stroke-linejoin:round; transition:fill 90ms }
 .press:not([data-tone=base]) .chip path { stroke:var(--tone); stroke-opacity:.55 }
-.chip[data-hub] path { fill:#2a303c; stroke-width:0 }
-.chip[data-empty] path { fill:#171a21 }
-.chip[data-empty] .way { fill:#8089a0 }
-.chip:active path { fill:#4b5468 }
+.chip[data-hub] path { fill:#252b36; stroke-width:0 }
+.chip[data-blank] path { fill:#171a21 }
+[data-pointer=click] .chip:active path { fill:#4b5468 }
+/* A swipe that has gone out lights its key at half strength, and a press at full. */
+.chip[data-swiped] path { fill:#4a5568; fill:color-mix(in oklab,var(--felt) 36%,#12151c) }
 .press .chip[data-on] path { fill:var(--tone); stroke:#0b0d11; stroke-width:3.4; stroke-opacity:1 }
-.chip[data-on] .way { fill:#0d0f13 }
+.surface[data-lead] .chip[data-on] .way { fill:#0d0f13 }
+.surface[data-lead] > .says .felt[data-under] { fill:#3a4050 }
+.surface .chip[data-swiped] .way { fill:#d5dae4 }
 .press:focus-visible .chip path { stroke:#8fc1ff; stroke-width:2.5; stroke-opacity:1 }
 [tabindex]:focus-visible > :is(.face,.well) { stroke:#8fc1ff; stroke-width:3.5 }
 .stick:focus-visible,.surface:focus-visible,.control:focus-visible { outline:none }
 .surface[data-parked] > .face { stroke:#fff; stroke-width:3 }
 /* The pointer only touches: what feels that stands out. */
 #stage[data-pointer=touch] :is(.stick:not([data-feels]),.click:not([data-kept])) { cursor:default }
-#stage[data-pointer=touch] .stick:not([data-feels])[data-face=touch] > .well { stroke-opacity:.5 }
+#stage[data-pointer=touch] .stick:not([data-feels])[data-lead=touch] > .well { stroke-opacity:.5 }
 #stage[data-pointer=touch] [data-feels]:not([data-touched],[data-held],[data-parked],[data-exit]) > :is(.well,.surface > .face) { stroke:#8f9bb3; stroke-width:2.4; stroke-opacity:1 }
 /* What would end the layer that a gesture is in, and what the hand is about to use. */
 .control[data-exit] > .face,.stick[data-exit] > .well,.surface[data-exit] > .face { stroke:#ff4d5e; stroke-width:2.8; stroke-opacity:1 }

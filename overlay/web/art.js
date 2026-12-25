@@ -123,7 +123,7 @@ const ibex = {
     ...cross([489, 288], 66, 23),
     ...diamond([1011, 288], 48, 29),
   ],
-  sticks: {joystick: {at: [627, 335], ring: 64, cap: 38, name: 'L3'}, right_joystick: {at: [873, 335], ring: 64, cap: 38, name: 'R3'}},
+  sticks: {joystick: {at: [627, 335], ring: 65, cap: 42, name: 'L3'}, right_joystick: {at: [873, 335], ring: 65, cap: 42, name: 'R3'}},
   pads: {left_trackpad: {at: [588.5, 507], size: [176, 176], angle: 9, corner: 26}, right_trackpad: {at: [911.5, 507], size: [176, 176], angle: -9, corner: 26}},
 };
 const D = 1.75;
@@ -165,7 +165,7 @@ const neptune = {
     ...cross([67 * D, 74 * D], 66, 23),
     ...diamond([2 * middle - 67 * D, 74 * D], 51, 31),
   ],
-  sticks: {joystick: {at: [286, 161], ring: 72, cap: 43, name: 'L3'}, right_joystick: {at: [2 * middle - 286, 161], ring: 72, cap: 43, name: 'R3'}},
+  sticks: {joystick: {at: [286, 161], ring: 73, cap: 47.5, name: 'L3'}, right_joystick: {at: [2 * middle - 286, 161], ring: 73, cap: 47.5, name: 'R3'}},
   pads: {left_trackpad: {at: [267, 355], size: [188, 188], angle: 0, corner: 24}, right_trackpad: {at: [2 * middle - 267, 355], size: [188, 188], angle: 0, corner: 24}},
 };
 const dse = {

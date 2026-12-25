@@ -47,8 +47,8 @@ def name(output):
 
 
 def expected(controller, state):
-    """Every word a person should read, by control and by where on it. A pad has touching and pressing it each on a face of its
-    own, and says on each whether there is nothing to do."""
+    """Every word a person should read, by control and by where on it. A pad says what touching it does and what pressing it
+    does in the same places, and only where neither does anything that there is nothing."""
     words = {}
     for control, does in state['buttons'].items():
         lines = [name(does['tap'])] if 'tap' in does else []
@@ -62,12 +62,12 @@ def expected(controller, state):
         press = {way: name(does[f'press {way}']) for way in (*WAYS, 'centre') if f'press {way}' in does}
         if len(press) == 5 and len(set(press.values())) == 1:
             press = {'centre': press['centre']}
-        # Over the word for a double tap, what resting does is a little above the middle.
-        touch['up' if 'circle' in does else 'centre'] = name(does['touch']) if 'touch' in does else 'swipe' if touch else 'nothing'
+        if 'touch' in does or touch:
+            touch['centre'] = name(does['touch']) if 'touch' in does else 'swipe'
         if 'circle' in does:
-            touch['down'] = f"double tap and {name(does['circle'])}"
+            touch['down'] = f"double tap: {name(does['circle'])}"
         words[f'pad:{source}'] = touch
-        words[f'map:{source}'] = press or {'centre': 'nothing'}
+        words[f'map:{source}'] = press or ({} if touch else {'centre': 'nothing'})
     return words
 
 
@@ -87,6 +87,8 @@ def read(controller, words):
             strays.append(text)
             continue
         kind, source = owner.split(':')
+        if kind == 'stick' and 'felt' in word['kind']:
+            continue  # What touching a stick does is done and compared in browser_page.resting.
         if kind == 'control':
             if text == PRINTED.get(source) and 'name' in word['kind']:
                 printed.append(source)
@@ -121,19 +123,20 @@ def compare(controller, state, words, held):
     return wrong
 
 
-# What the drawing says to click, and what the pads say to touch.
+# What the drawing says. It is the same to click and to touch: only how bright each word is changes.
 WORDS = '''
-  const settled = () => { for (const motion of document.getAnimations()) motion.finish(); };
+  const read = () => {
+    for (const motion of document.getAnimations()) motion.finish();
+    return demoPage.words();
+  };
   const words = async () => {
-    settled();
-    const said = demoPage.words(), on = kind => word => word.owner?.startsWith(kind);
+    // A brighter word is a hair wider too.
+    const said = read(), places = all => JSON.stringify(all.map(({owner, text, at}) => [owner, text, at?.map(n => Math.round(n * 8))]));
     await demoPage.mode('touch');
-    settled();
-    const touched = demoPage.words();
+    const touched = read();
     await demoPage.mode('click');
-    const both = [...said.filter(on('pad:')), ...touched.filter(on('map:'))].map(word => word.text);
-    if (both.length) throw new Error(`A pad shows both its faces: ${both}`);
-    return [...said, ...touched.filter(on('pad:'))];
+    if (places(said) !== places(touched)) throw new Error(`To touch, it says ${places(touched)}, not ${places(said)}`);
+    return said;
   };
 '''
 

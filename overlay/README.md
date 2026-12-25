@@ -8,8 +8,8 @@ sends keys or mouse events to other applications.
 
 - **The controller** in the middle says on each control what it does right now: a
   tap on the control's face, a hold under it. A label wears the colour of the
-  layer it comes from. On a pad, the plain words are for touching it or swiping
-  their way, and the keys are for pressing it there. A small outlined tag is the
+  layer it comes from. A pad and a stick say what clicking does and, under that,
+  what touching does; the brighter one is in use. A small outlined tag is the
   control's own name, such as L4 or A. A held button shows what it sends now, and a
   line round it runs down with its timer. All of it fits any window; **Size** changes that.
 - **The bar above** has every layer, held and stateful, with the gesture that brings
@@ -46,7 +46,7 @@ and leans, and is never felt as a touch. *Touch* only feels a thumb there. Butto
 - **Tap a modifier** and watch the bar: the window for a double tap runs down while you can
   still use it. The page starts at an eighth of full speed, which slows the layout and its
   timers together. Pause, Step and Replay go through it moment by moment.
-- **A trackpad has two faces**: what pressing it does, for *Click*, and what resting and swiping do, for *Touch*.
+- **The brighter words** are what your hand does there, or, with no hand on it, what it reaches first: touch on a pad, clicks on a stick.
 - **Watch a gesture** plays a layer from start to end and lets go, with every way out in red.
   *Temporary cursor gyro* does one tilt twice: freely, and then in steps.
 - **Gyro**: the drawing always turns when it is dragged. The motion card reads that only while a layer has the gyro on.
@@ -123,7 +123,7 @@ any blocked request. Its parts run in parallel browsers (`--part`, `--jobs`):
 | Part | Checks |
 |---|---|
 | `truth` | Every word on the drawing, in every state of every layout. Faults planted on the page must be reported. |
-| `presses`, `pads` | A click on each word in the main layers, or a swipe for those on a pad, sends what the word says; a tap or a click is no swipe, a pad turns to the face in use, and a double tap and a circle scroll |
+| `presses`, `pads` | A click on each word in the main layers, or a swipe for those on a pad, sends what the word says; a tap or a click is no swipe, the words for what is in use are the brighter ones, and a double tap and a circle scroll |
 | `fit` | All of each controller is in view in windows of any size, and again when the window changes |
 | `look` | Controls stand where they do on the real controllers; nothing overlaps, clips, is too small or too faint, and names keep clear of every key and edge, at four window sizes and in a wide font too |
 | `upright`, `sideways`, `tablet` | The same on small and large phones and tablets, where every control is also big enough for a finger |

@@ -105,6 +105,29 @@ fn chips_go_straight_from_one_layer_to_any_other() {
         assert_eq!(table.play.session.engine.stack, [0]);
     }
 }
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[test]
+fn a_modifier_left_at_any_moment_brings_no_mode() {
+    for from in ["mod0", "mod1", "mod2"] {
+        for goal in ["base", "fn"] {
+            for after in (0..600).step_by(48) {
+                let mut table = Table::on(0);
+                table.play.goto(from);
+                while !table.active(from) {
+                    table.wait(16);
+                }
+                table.wait(after).play.goto(goal);
+                while !table.play.queue.is_empty() {
+                    table.wait(16);
+                    let mode = table.play.session.engine.mode();
+                    assert_eq!(mode, "Base", "{from} to {goal} after {after}");
+                }
+                table.finish();
+                assert!(table.active(goal), "{from} to {goal}: {}", table.place());
+            }
+        }
+    }
+}
 /// Somebody in a hurry: buttons are clicked while the last one's gesture still goes on. A click on a lit one takes the
 /// layer away, and a second click changes nothing about the first.
 #[test]

@@ -326,9 +326,9 @@ def pads(browser):
             fresh(browser)
             shown = browser.run(CLOCKED % """
               const [pad, way] = args, node = demoPage.find(pad);
-              return await demoPage.swipe(pad, way, () => ({face: node.dataset.face, lit: node.querySelector('.disc').hasAttribute('data-on'),
+              return await demoPage.swipe(pad, way, () => ({lead: node.dataset.lead, lit: [...node.querySelectorAll('.chip[data-swiped]')].map(key => Number(key.dataset.way)),
                 words: [...node.querySelectorAll('.way[data-on]')].map(word => word.textContent)}));""", pad, toward)
-            assert shown == {'face': 'touch', 'lit': True, 'words': [name(want)]}, f'{pad} swiped {way} shows {shown}'
+            assert shown == {'lead': 'touch', 'lit': [index], 'words': [name(want)]}, f'{pad} swiped {way} shows {shown}'
             browser.wait(lambda: tapped(browser) == [want], f'{pad} swiped {way} sends {want}')
             fresh(browser)
             browser.click(pad, x=toward[0] * .9, y=toward[1] * .9 or -.12)
@@ -360,13 +360,13 @@ def pads(browser):
               for (const stay of [0, 400]) {
                 demoPage.point('pointerdown', demoPage.at(pad, ...from)); await demoPage.settle(20 + stay);
                 for (const far of [-.5, 0, .5, .9]) { demoPage.point('pointermove', demoPage.at(pad, ...way.map(n => n * far)), 0, {target: demoPage.find(pad)}); await demoPage.settle(20); }
-                sent.push({down: demoPage.engine().output.down, at: demoPage.engine().surfaces[pad.slice(4)].position, face: demoPage.find(pad).dataset.face});
+                sent.push({down: demoPage.engine().output.down, at: demoPage.engine().surfaces[pad.slice(4)].position, lead: demoPage.find(pad).dataset.lead, lit: [...demoPage.find(pad).querySelectorAll('.chip[data-on]')].map(key => Number(key.dataset.way))});
                 demoPage.point('pointerup', demoPage.at(pad, 0, 0), 0, {target: demoPage.find(pad)}); await demoPage.settle(900);
               }
               return sent;""", pad, toward)
             other = does[f"press {list(WAYS)[(index + 2) % 4]}"]
             for shown in clicked:
-                assert shown['down'] == [other] and shown['face'] == 'click' and sum(n * way for n, way in zip(shown['at'], toward)) < -.8, (pad, way, shown)
+                assert shown['down'] == [other] and (shown['lead'], shown['lit']) == ('click', [(index + 2) % 4]) and sum(n * way for n, way in zip(shown['at'], toward)) < -.8, (pad, way, shown)
             assert set(tapped(browser)) <= pressed, f'a click dragged {way} over {pad} swiped: {tapped(browser)}'
             fresh(browser)
             wheel(browser, pad, toward, times=2)
@@ -383,12 +383,56 @@ def pads(browser):
     print(f'PASS: to touch, {count} swipes send their word once by finger, trackpad and arrow key and light their way, and a tap types nothing. To click, none of them swipes', flush=True)
 
 
-def faces(browser):
-    """A trackpad shows what the pointer is for, or what a thumb does as a gesture plays. A click anywhere on one presses the
-    key that is there."""
-    up = lambda: browser.js('return [...document.querySelectorAll(".surface")].map(node => node.dataset.face ?? null)')
+# Which words of each stick and pad are the brighter ones, by the light that comes off them: what touching does or what clicking does.
+BRIGHTER = """
+  for (const motion of document.getAnimations()) motion.finish();
+  const dot = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
+  const light = node => { dot.fillStyle = getComputedStyle(node).fill; dot.fillRect(0, 0, 1, 1); const [r, g, b] = dot.getImageData(0, 0, 1, 1).data; return .3 * r + .6 * g + .1 * b; };
+  return Object.fromEntries([...document.querySelectorAll('.stick,.surface')].map(node => {
+    const words = [...node.querySelectorAll('.felt,.way,.tap')].filter(word => word.textContent && word.checkVisibility() && !word.closest('[data-swiped]'));
+    const [touch, click] = [true, false].map(felt => words.filter(word => word.matches('.felt') === felt).map(light));
+    return [node.dataset.stick ?? node.dataset.pad, !touch.length ? 'click' : !click.length ? 'touch' : Math.min(...touch) > Math.max(...click) + 25 ? 'touch' : Math.min(...click) > Math.max(...touch) + 25 ? 'click' : 'both'];
+  }));"""
+
+
+def brighter(browser, want, why):
+    browser.wait(lambda: browser.js(BRIGHTER) == want, f'{why}: {browser.js(BRIGHTER)}, not {want}')
+
+
+def brightness(browser):
+    """What touching and what clicking does is there at once, and the brighter is what a thumb does, or what it reaches first:
+    the touch of a pad and the clicks of a stick. A click anywhere on a pad presses the key that is there."""
     choose(browser, 'ibex', 'default')
-    browser.wait(lambda: up() == ['click', 'click'], 'to click, the keys are up')
+    mode(browser, 'click')
+    fresh(browser)
+    rest = {'joystick': 'click', 'right_joystick': 'click', 'left_trackpad': 'touch', 'right_trackpad': 'touch'}
+    left = 'pad:left_trackpad'
+    brighter(browser, rest, 'with nothing on it')
+    x, y = browser.at(left, .7, 0)
+    browser.cdp('Input.dispatchMouseEvent', {'type': 'mouseMoved', 'x': x, 'y': y})
+    brighter(browser, {**rest, 'left_trackpad': 'click'}, 'a mouse that clicks is over a pad')
+    browser.click('#reset')
+    brighter(browser, rest, 'and off it again')
+    browser.run('demoPage.point("pointerdown", demoPage.at(...args)); await demoPage.frames(2)', left, -.7, 0)
+    assert browser.js('return demoPage.find(arguments[0]).dataset.lead', left) == 'click', 'a press brings the keys forward'
+    browser.run('demoPage.point("pointerup", demoPage.at(...args)); await demoPage.frames(2)', left, -.7, 0)
+    assert browser.js('return demoPage.find(arguments[0]).dataset.lead', left) == 'click', 'and they stay so for a moment'
+    brighter(browser, rest, 'and then step back')
+    browser.run('demoPage.point("pointerdown", demoPage.at(...args)); await demoPage.frames(2)', 'stick:joystick', .8, 0)
+    assert browser.js(BRIGHTER)['joystick'] == 'click', 'a stick that leans'
+    browser.run('demoPage.point("pointerup", demoPage.at(...args)); await demoPage.frames(2)', 'stick:joystick', .8, 0)
+    mode(browser, 'touch')
+    brighter(browser, dict.fromkeys(rest, 'touch'), 'to touch')
+    for goal, does in (('mod0', 'click'), ('gamepad', 'click')):  # There a stick does nothing to touch, and in Gamepad no pad does.
+        fresh(browser)
+        browser.click(f'layer:{goal}')
+        browser.wait(lambda: browser.js(BRIGHTER)['joystick'] == does, f'what there is on {goal}: {browser.js(BRIGHTER)}')
+    fresh(browser)
+    mode(browser, 'click')
+    scene = browser.js('return [...document.querySelectorAll("#scenes button")].findIndex(node => node.textContent === "Swipe for keys")')
+    browser.click(f'[data-scene="{scene}"]')
+    browser.wait(lambda: browser.js('return Boolean(document.querySelector(".chip[data-swiped]"))'), 'a swipe that plays lights its key')
+    assert browser.js(BRIGHTER) == rest, 'and is a touch'
     for layout in TRUTH[::2]:
         choose(browser, layout['controller'], 'default')
         base = next(s for s in layout['states'] if s['state'] == 'Base')['pads']
@@ -400,15 +444,8 @@ def faces(browser):
                     want = does.get(f'press {way}')
                     browser.wait(lambda: tapped(browser)[:1] == ([want] if want else []), f'{source} clicked {far} {way} sends {want}, not {tapped(browser)}')
     choose(browser, 'ibex', 'default')
-    mode(browser, 'touch')
-    browser.wait(lambda: up() == ['touch', 'touch'], 'to touch, the swipes are up')
-    mode(browser, 'click')
-    scene = browser.js('return [...document.querySelectorAll("#scenes button")].findIndex(node => node.textContent === "Swipe for keys")')
-    browser.click(f'[data-scene="{scene}"]')
-    browser.wait(lambda: up() == ['touch', 'click'], 'a swipe that plays turns its pad over')
-    browser.wait(lambda: up() == ['click', 'click'], 'and the keys come back')
     fresh(browser)
-    print('PASS: the trackpads show what the pointer is for, turn with a gesture and press where they are clicked', flush=True)
+    print('PASS: sticks and trackpads say what touching and what clicking does at once, the one in use brighter, and press where they are clicked', flush=True)
 
 
 def double_tap(browser):
@@ -422,8 +459,7 @@ def double_tap(browser):
             for y in (.84, -.84, .95, -.72, 0):
                 seen = browser.run(CLOCKED % """
                   const [scale, pointerType, far] = args, name = 'pad:right_trackpad', pad = demoPage.find(name);
-                  const middle = node => { const {x, y, width, height} = node.getBoundingClientRect(); return [x + width / 2, y + height / 2]; };
-                  const shown = () => (document.getAnimations().forEach(motion => motion.finish()), {open: pad.hasAttribute('data-open'), face: pad.dataset.face, middle: [...pad.querySelectorAll('.says > text')].filter(word => demoPage.at(name, 0, 0).every((n, i) => Math.abs(n - middle(word)[i]) < 12) && getComputedStyle(word).opacity > .9).map(word => word.textContent), timed: getComputedStyle(pad.querySelector(':scope > .timer')).visibility === 'visible',
+                  const shown = () => (document.getAnimations().forEach(motion => motion.finish()), {open: pad.hasAttribute('data-open'), lead: pad.dataset.lead, bright: [...pad.querySelectorAll('.says > .way')].filter(word => word.textContent && getComputedStyle(word).fill === getComputedStyle(document.body).color).map(word => word.textContent), timed: getComputedStyle(pad.querySelector(':scope > .timer')).visibility === 'visible',
                     track: pad.hasAttribute('data-circling') && getComputedStyle(pad.querySelector('.orbit')).opacity > .8, wheel: demoPage.engine().output.wheel, stack: demoPage.engine().stack.length});
                   const go = async (type, x, y, wait) => { demoPage.point(type, demoPage.at(name, x, y), 0, {pointerType, ...(type === 'pointerdown' ? {} : {target: pad})}); await demoPage.settle(wait * scale); };
                   demoPage.find('#reset').click(); demoPage.speed(scale); await demoPage.settle(50 * scale);
@@ -437,7 +473,7 @@ def double_tap(browser):
                   await go('pointerup', 0, 0, 600);
                   return [between, after, turned, shown()];""", scale, pointer, y)
                 between, after, turned, end = seen
-                assert between['open'] and between['timed'] and not between['track'] and (between['face'], between['middle']) == ('touch', ['Scroll']), (controller, scale, y, 'after one tap', between)
+                assert between['open'] and between['timed'] and not between['track'] and (between['lead'], between['bright']) == ('touch', ['double tap: Scroll']), (controller, scale, y, 'after one tap', between)
                 assert after['track'] == bool(y) and not (y and after['open']), (controller, scale, y, 'at the second', after)
                 assert (turned['wheel'] > 5) == bool(y) and end['stack'] == 1 and not end['track'], (controller, scale, y, turned, end)
                 count += 1
@@ -658,10 +694,7 @@ def clicking(browser):
 RESTING = CLOCKED % """
   const [goal, source] = args, {at, point, settle, find} = demoPage, on = () => find('#gyro-state').textContent.startsWith('Gyro on');
   const begin = async () => { find('#reset').click(); demoPage.speed(1); await settle(20); if (goal !== 'base') { find(`layer:${goal}`).click(); await settle(1500); } };
-  const words = () => {
-    for (const motion of document.getAnimations()) motion.finish();
-    return demoPage.words().filter(word => [`stick:${source}`, `control:${source}/click`].includes(word.owner)).map(word => word.text);
-  };
+  const words = () => demoPage.words().filter(word => word.owner === `stick:${source}` && word.kind.includes('felt')).map(word => word.text);
   const tap = async wait => { point('pointerdown', at(`stick:${source}`)); await settle(80); const now = on(); point('pointerup', at(`stick:${source}`)); await settle(wait); return now; };
   await begin();
   const [before, said] = [on(), words()], once = await tap(100), twice = await tap(200), held = words();
@@ -670,8 +703,8 @@ RESTING = CLOCKED % """
 
 
 def resting(browser):
-    """What a stick says to touch, instead of what clicking and leaning it do: how to have the gyro on, and how to end that.
-    It is done as it says on each layer. The sticks of an Edge say that they feel nothing."""
+    """What a stick says that touching it does, under what clicking it does: how to have the gyro on, and how to end that. It is
+    done as it says on each layer. The sticks of an Edge feel nothing, and say nothing of it."""
     seen = {}
     for controller in ('ibex', 'neptune'):
         choose(browser, controller, 'default')
@@ -680,24 +713,23 @@ def resting(browser):
             for source in ('joystick', 'right_joystick'):
                 does = browser.run(RESTING, goal, source)
                 said, was = tuple(does['said']), does['before']
-                brings = {('double tap', 'Gyro'): (False, True), ('touch', 'Gyro'): (True, True), ('nothing',): (was, was)}[said]
-                assert (does['once'], does['twice']) == brings or said == ('nothing',) and not (does['once'] or does['twice']) > was, (controller, goal, source, does)
+                brings = {('double tap', 'Gyro'): (False, True), ('touch', 'Gyro'): (True, True), (): (was, was)}[said]
+                assert (does['once'], does['twice']) == brings or not said and not (does['once'] or does['twice']) > was, (controller, goal, source, does)
                 seen.setdefault(said, []).append(goal)
                 if goal == 'base':
                     assert does['held'] == ['tap to stop', 'Gyro'], (controller, source, does)
-    assert ('double tap', 'Gyro') in seen and ('nothing',) in seen, seen
+    assert ('double tap', 'Gyro') in seen and () in seen, seen
     choose(browser, 'dse', 'default')
     mode(browser, 'touch')
-    assert [browser.run(RESTING, 'base', source)['said'] for source in ('joystick', 'right_joystick')] == [['no touch']] * 2, 'the Edge'
+    assert [browser.run(RESTING, 'base', source)['said'] for source in ('joystick', 'right_joystick')] == [[], []], 'the Edge'
     choose(browser, 'ibex', 'default')
     under = browser.run('''const {find, at, owner, frames} = demoPage, there = at('stick:joystick');
       find('[data-pointer=click]').click();
       await frames(1);
       return owner(document.elementFromPoint(...there));''')
-    assert under == 'control:joystick/click', ('L3 can be pressed as soon as the pointer clicks again, not when it has faded in', under)
-    assert sorted(browser.run(RESTING, 'base', 'joystick')['said']) == sorted(['W', 'D', 'S', 'A', 'L3', 'Q']), 'to click, its keys are back'
+    assert under == 'control:joystick/click', ('L3 can be pressed as soon as the pointer clicks again', under)
     fresh(browser)
-    print(f'PASS: to touch, a stick says how it has the gyro on instead of L3 and its keys, and does as it says: {({" ".join(k): len(v) for k, v in seen.items()})}', flush=True)
+    print(f'PASS: to touch, a stick says how it has the gyro on, and does as it says: {({" ".join(k) or "nothing": len(v) for k, v in seen.items()})}', flush=True)
 
 
 DOUBLE_TAP = CLOCKED % """

@@ -129,34 +129,48 @@ export class Controller {
     // The words come last: the thumb goes out under the one it presses.
     lean.append(s('circle', {class: 'well', r: ring}), ...quarters, band, start, edge, top, thumb);
     const labels = ways.map(([dx, dy]) => legend(lean, [dx * gap, dy * gap], dx ? (ring - cap) * 0.92 : wide, Math.min(this.size(17), (ring - cap) * 0.73), 'way', 650));
-    const label = this.bow(lean, `bow-${source}`, gap, Math.min(this.size(14.5), (ring - cap) * 0.56));
+    const label = this.bow(lean, `bow-${source}`, gap, Math.min(this.size(14.5), (ring - cap) * 0.585));
     const click = this.control(`${source}/click`, 'click', circle(0, 0, cap), top);
-    click.tap = legend(click.node, [0, cap * 0.26], cap * 1.5, this.size(17), 'tap', 650);
-    click.say = tap => click.tap(tap);
-    this.tag(click.node, name, [0, -cap * 0.46], this.tagSize(name));
-    const rest = this.rest(lean, ring, thumb);
+    const felt = this.inCap(top, click, name, cap);
     this.front.append(lean);
     Object.assign(click, {at: [x, y], title: name});
     this.parts.set(`${source}/click`, click);
-    this.parts.set(source, {node: lean, at: [x, y], labels, quarters, label, rest, gap, start, edge, top, thumb, ring, cap, stick: true, half: [ring, ring], angle: 0,
+    this.parts.set(source, {node: lean, at: [x, y], labels, quarters, label, felt, gap, start, edge, top, thumb, ring, cap, stick: true, half: [ring, ring], angle: 0,
       title: source === 'joystick' ? 'Left stick' : 'Right stick'});
   }
-  /** What a stick is to touch: one surface without keys, with a disc where the thumb rests. Returns how to say what that
-   *  does, and in a small line over it how. */
-  rest(parent, ring, before) {
-    const size = n => this.size(n), r = Math.min(size(43), ring - 7);
-    const node = s('g', {class: 'rest'}, s('circle', {class: 'pane', r: ring - 3}), s('circle', {class: 'disc', r}));
-    before.before(node);
-    // The disc is narrower the further a line stands from its middle.
-    const room = (y, tall) => 2 * Math.sqrt((r - size(tall) * 0.3) ** 2 - size(y + tall * 0.36) ** 2);
-    const how = legend(node, [0, -size(12.5)], room(12.5, 12.5), size(12.5), 'name inside', 550), what = legend(node, [0, 0], room(0, 13), size(18), 'way');
-    return (over, word, state) => {
-      how(over);
-      what(word, over ? room(7, 18) : room(0, 13), size(over ? 18 : 13));
-      what.move(0, over ? size(7) : 0);
-      mark(what.node, 'data-hint', !over);
-      mark(node, 'data-tone', state === 'on' ? 'gyro' : 'base');
-      mark(node, 'data-on', state === 'on');
+  /** The words on a stick's cap, which is `r` large, under its name: what clicking it does, and under that in two lines how
+   *  touching it does something, and what. Returns how to change the two. */
+  inCap(top, click, name, r) {
+    const [wide, tall] = this.tagSize(name), [u, k, turn] = [this.size(1), r / 38, this.size(5)];
+    // As far up as the round edge lets the name go.
+    const up = -Math.sqrt((r - 3.2 * k - turn) ** 2 - (wide / 2 - turn) ** 2) - turn, under = up + tall;
+    this.tag(click.node, name, [0, up + tall / 2], [wide, tall]);
+    const tap = legend(click.node, [0, 0], 0, u, 'tap', 650), [how, what] = [600, 650].map(weight => legend(top, [0, 0], 0, u, 'felt', weight));
+    mark(what.node, 'data-tone', 'gyro');
+    const said = {tap: '', how: '', what: ''};
+    const write = change => {
+      Object.assign(said, change);
+      const lines = [[tap, said.tap, said.what ? Math.min(17 * u, 18.5 * k) : 18 * u]];
+      if (said.what) lines.push([how, said.how, Math.min(11.8 * u, 13.2 * k)], [what, said.what, Math.min(15.5 * u, 15 * k)]);
+      else [how, what].forEach(word => word(''));
+      // They stand as far apart as there is room for. The cap is narrower the further a line is from its middle.
+      const high = lines.map(([,, size]) => 0.72 * size), all = high.reduce((a, b) => a + b), [last] = lines.at(-1).slice(2);
+      const low = said.what ? Math.sqrt((r - 0.32 * last) ** 2 - (width(said.what, last, 650) / 2) ** 2) : r * 0.88;
+      const gap = Math.min(4.6 * u, (low - under - all) / (lines.length + 1));
+      let y = (under + low - all - gap * (lines.length - 1)) / 2;
+      lines.forEach(([word, text, size], i) => {
+        const far = Math.max(Math.abs(y), Math.abs(y + high[i]));
+        // Small letters come out wider than they are measured.
+        word(text, 2 * Math.sqrt((r - (word === how ? 0.46 : 0.3) * size) ** 2 - far ** 2), size);
+        word.move(0, y + high[i] / 2);
+        y += high[i] + gap;
+      });
+    };
+    click.tap = tap;
+    click.say = text => write({tap: text});
+    return (how, what, on) => {
+      if (how !== said.how || what !== said.what) write({how, what});
+      mark(click.node, 'data-aims', on);
     };
   }
   /** A word along the top of a ring, as on a dial. Returns how to change it. */

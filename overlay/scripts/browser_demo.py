@@ -63,7 +63,7 @@ PARTS = {
     'scenes-room': scenes.roomy((*scenes.SIZES, (1400, 800))),
     'scenes-upright': scenes.roomy(scenes.UPRIGHT, touch=True),
     'scenes-sideways': scenes.roomy((*scenes.SIDEWAYS, *scenes.TABLET), touch=True),
-    'pads': each(page.pads, page.faces, page.double_tap, page.rings),
+    'pads': each(page.pads, page.brightness, page.double_tap, page.rings),
     'truth': browser_labels.truth,
     'presses': browser_labels.presses,
     'fit': browser_look.fits,
