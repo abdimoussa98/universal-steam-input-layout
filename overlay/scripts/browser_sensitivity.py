@@ -60,6 +60,10 @@ def together(browser):
     give(browser, 'stick-0', 9)
     leave(browser)
     assert numbers(browser, 'stick-0') == [10], 'and by hand no lower than Steam goes'
+    give(browser, 'stick-0', 60)
+    leave(browser)
+    give(browser, 'keep', None)
+    assert numbers(browser, 'stick-0') == [60], 'and what was typed stays when the stick goes with the RWS again'
     browser.click('#sens-reset')
     assert numbers(browser, *FIELDS[1:]) == opened and browser.js('return document.querySelector("#sens-keep").checked'), 'all of it is the layout’s own again'
 
