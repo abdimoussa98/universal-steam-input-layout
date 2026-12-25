@@ -45,7 +45,7 @@ RAIL = CLOCKED % '''
   const [scale] = args, seen = [], node = demoPage.find('control:switch/left_bumper'), rail = demoPage.find('#rail');
   demoPage.find('#reset').click(); demoPage.speed(scale);
   const look = () => seen.push({phase: rail.dataset.phase, ways: [...rail.querySelectorAll('.ways li')].map(li => [...li.children].map(n => n.textContent)),
-    share: Number(/[\\d.]+/.exec(rail.querySelector('i').style.transform)[0]), left: rail.querySelector('p').textContent,
+    share: parseFloat(rail.querySelector('i').style.transform.split('(')[1]), left: rail.querySelector('p').textContent,
     ring: node.querySelector('.timer').getAttribute('stroke-dasharray'), wheel: demoPage.engine().output.wheel});
   for (const [wait, type] of [[0, 'pointerdown'], [150], [0, 'pointerup'], [50], [0, 'pointerdown'], [160], [0, 'pointerup'], [500]]) {
     await demoPage.settle(wait * scale);
@@ -182,7 +182,7 @@ def one_ring(browser):
                   demoPage.point('pointerup', demoPage.at(control)); await demoPage.frames(1);
                   const before = sent(); let typed;
                   for (let at = 0; at < 170; at += 5) {
-                    const bar = document.querySelector('#stack .track'), [fill, until, mark] = bar?.children ?? [], share = one => Number(/[\\d.]+/.exec(one.style.transform)[0]);
+                    const bar = document.querySelector('#stack .track'), [fill, until, mark] = bar?.children ?? [], share = one => parseFloat(one.style.transform.split('(')[1]); // It can be 3e-05.
                     if (typed === undefined && sent() > before) typed = seen.length;
                     seen.push({left: long('timer'), white: long('until'), split: long('split') > 0, colours: ['timer', 'until'].map(kind => getComputedStyle(line(kind)).stroke),
                       bars: document.querySelectorAll('#stack .track').length, bar: bar && [share(fill), share(until), parseFloat(mark.style.left) / 100]});

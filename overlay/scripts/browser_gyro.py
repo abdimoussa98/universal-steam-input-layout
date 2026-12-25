@@ -130,7 +130,7 @@ def edge(browser):
 
 STEPS = '''
   const [index] = args, {find, frames, engine} = demoPage, seen = {}, ring = find('#gyro-step'), trail = find('#gyro-trail');
-  const share = node => Number(/scaleX\\((-?[\\d.]+)/.exec(node.style.transform)?.[1] ?? 0), number = (node, name) => Number(node.getAttribute(name));
+  const share = node => parseFloat(node.style.transform.split('scaleX(')[1] ?? 0), number = (node, name) => Number(node.getAttribute(name));
   demoClock.begin();
   try {
     find('#reset').click(); demoPage.speed(1); await frames(2);
@@ -142,7 +142,7 @@ STEPS = '''
       const gated = !ring.hasAttribute('hidden');
       Object.assign(one, {gated, badge: find('#gyro-state').textContent, count: Number(trail.querySelector('b').textContent)});
       if (gated) one.filled.push(number(ring.querySelector('.full'), 'r') / number(ring.querySelector('.edge'), 'r'));
-      if (!trail.hasAttribute('hidden')) one.leads.push(trail.querySelector('.lead').getAttribute('transform').match(/[\\d.]+/g).map(Number));
+      if (!trail.hasAttribute('hidden')) one.leads.push(trail.querySelector('.lead').getAttribute('transform').match(/-?[\\d.]+(?:e-?\\d+)?/g).map(Number));
       one.line = Math.max(one.line, (trail.querySelector('.line').getAttribute('points') ?? '').split(' ').length);
       one.words.push(find('#gyro-text').textContent);
       one.turns += [...document.querySelectorAll('.rate > i')].some(bar => share(bar));
