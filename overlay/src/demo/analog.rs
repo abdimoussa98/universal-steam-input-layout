@@ -78,11 +78,7 @@ impl Engine {
     }
     /// Feel for the capacitive touch only where the controller has one: the Edge's sticks don't.
     fn feels(&self, source: &str) -> bool {
-        self.layout.layers.iter().any(|l| {
-            l.sources
-                .get(source)
-                .is_some_and(|g| self.layout.groups[*g].inputs.contains_key("touch"))
-        })
+        self.marks.felt.contains(source)
     }
     pub(crate) fn surface(
         &mut self,

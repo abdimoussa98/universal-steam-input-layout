@@ -40,6 +40,8 @@ pub(crate) use analog::Surface;
 pub use data::{Catalog, Layout};
 pub(crate) use data::{Condition, Entry, Operation, Settings};
 pub use engine::Engine;
+#[cfg(test)]
+pub(crate) use engine::effort;
 pub(crate) use engine::{Act, Binding, Phase};
 pub(crate) use gyro::Gyro;
 pub use input::Input;

@@ -110,7 +110,7 @@ impl Engine {
                     .as_ref()
                     .is_some_and(|c| c.contains(control)))
         });
-        if between && !self.bound.contains_key(&(control.into(), Phase::Up)) {
+        if between && !self.bound[Phase::Up as usize].contains_key(control) {
             self.establish(control, Phase::Up, "pressed");
         }
         self.establish(control, Phase::Down, "pressed");
@@ -144,8 +144,8 @@ impl Engine {
         self.held.remove(control);
         let was_between = self.between.remove(control);
         self.sync_outputs();
-        if self.inverted.contains(control)
-            && !(was_between && self.bound.contains_key(&(control.into(), Phase::Up)))
+        if self.marks.inverted.contains(control)
+            && !(was_between && self.bound[Phase::Up as usize].contains_key(control))
         {
             self.establish(control, Phase::Up, "pressed");
         }

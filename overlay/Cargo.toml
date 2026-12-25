@@ -53,12 +53,13 @@ wasm-bindgen-test = "0.3"
 [profile.test]
 opt-level = 1
 
+# For speed: what stands on each control is found by playing the layout ahead, some hundred times for one press.
 [profile.release]
-opt-level = "s"
+opt-level = 3
 lto = "thin"
 strip = true
 
-# Rust already optimizes for size. wasm-pack 0.13.1 bundles an older wasm-opt
+# Rust already optimizes. wasm-pack 0.13.1 bundles an older wasm-opt
 # that rejects bulk-memory operations emitted by current Rust toolchains.
 [package.metadata.wasm-pack.profile.release]
 wasm-opt = false

@@ -1,6 +1,6 @@
 //! Soft Presses on a stick's or pad's position. Each has its own threshold, apart from the ring's (A65, A67).
 use super::analog::DIRECTIONS;
-use super::{Binding, Engine, Phase};
+use super::{Binding, Engine, Phase, Surface};
 
 /// The parts of a source that can carry a Soft Press read by distance. A click's Soft Press is the click.
 fn parts(source: &str) -> impl Iterator<Item = String> + '_ {
@@ -17,15 +17,12 @@ impl Engine {
             (name == "edge" || DIRECTIONS.contains(&name)) && self.surfaces.contains_key(source)
         })
     }
-    /// Controls whose Soft Presses can run now: a touched pad, a stick, or a direction that is held.
-    pub(crate) fn soft_live(&self) -> Vec<String> {
-        self.surfaces
-            .iter()
-            .filter(|(source, s)| !source.ends_with("trackpad") || s.touching)
-            .flat_map(|(source, _)| parts(source))
-            .filter(|c| self.soft.contains(c))
-            .filter(|c| c.ends_with("/edge") || self.held.contains(c))
-            .collect()
+    /// Whether this control's Soft Presses can run now: a touched pad, a stick, or a direction that is held.
+    pub(crate) fn soft_live(&self, control: &str) -> bool {
+        let (source, name) = control.split_once('/').unwrap_or((control, ""));
+        let reads = |s: &Surface| !source.ends_with("trackpad") || s.touching;
+        self.surfaces.get(source).is_some_and(reads)
+            && (name == "edge" || DIRECTIONS.contains(&name) && self.held.contains(control))
     }
     fn past(&self, binding: &Binding) -> bool {
         let source = binding.control.split_once('/').map_or("", |(s, _)| s);
@@ -52,7 +49,7 @@ impl Engine {
     pub(crate) fn soft_moved(&mut self, source: &str) {
         self.rebind(self.stack.clone());
         for control in parts(source) {
-            if !self.bound.contains_key(&(control.clone(), Phase::Soft)) {
+            if !self.bound[Phase::Soft as usize].contains_key(&control) {
                 continue;
             }
             let wanted = self.soft_active(self.binding(&control).1);

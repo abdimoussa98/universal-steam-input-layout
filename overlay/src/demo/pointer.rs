@@ -167,6 +167,9 @@ impl Engine {
         self.pulse(&format!("{source}/{}", DIRECTIONS[index]));
     }
     pub(crate) fn integrate_sticks(&mut self, end: u64) {
+        if self.output.probing {
+            return;
+        }
         let dt = end.saturating_sub(self.integrated_at) as f64 / 1000.;
         self.integrated_at = end;
         let before = self.now;

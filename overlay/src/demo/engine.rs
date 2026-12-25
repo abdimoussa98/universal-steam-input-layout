@@ -28,6 +28,20 @@ impl Binding {
         self.entry.kind == "chord" && self.entry.flag("edge_binding_invert")
     }
 }
+/// How often the layouts of this thread were moved on in time or bound anew, which is what they cost. A speed can be tested
+/// by it on a machine that is busy with something else.
+#[cfg(test)]
+pub(crate) mod effort {
+    use std::cell::Cell;
+    thread_local!(static SPENT: Cell<usize> = const { Cell::new(0) });
+    pub fn spend() {
+        SPENT.set(SPENT.get() + 1);
+    }
+    /// What it was since the last time.
+    pub fn take() -> usize {
+        SPENT.replace(0)
+    }
+}
 /// The controller reports this often, in milliseconds.
 pub(crate) const FRAME: u64 = 8;
 fn next_frame(now: u64) -> u64 {
@@ -46,6 +60,25 @@ pub(crate) struct Act {
     pub allow_ops: bool,
 }
 
+/// Which inputs of a layout need more than a press and a release. They stay the same for as long as it runs, so its copies
+/// share them.
+#[derive(Default)]
+pub(crate) struct Marks {
+    pub inverted: BTreeSet<String>,
+    pub soft: BTreeSet<String>,
+    /// The inputs that hold a mode shift, by layer, so the common case needs no search.
+    pub shifts: Vec<Vec<String>>,
+    /// The group each layer has for a stick, a pad or a set of buttons, by its name.
+    pub seats: BTreeMap<String, Vec<Option<usize>>>,
+    /// What runs for as long as a layer is on, by layer.
+    pub always: Vec<Vec<String>>,
+    /// The sticks and pads that feel a thumb.
+    pub felt: BTreeSet<String>,
+}
+/// The layer and the group that answer an input.
+pub(crate) type Owner = Option<(usize, usize)>;
+/// What answers each input that is on, by the phase it is on in.
+pub(crate) type Bound = [BTreeMap<String, Owner>; 4];
 pub struct Engine {
     pub(crate) presentation: super::presentation::Presentation,
     pub layout: Arc<Layout>,
@@ -55,11 +88,8 @@ pub struct Engine {
     pub(crate) held: BTreeSet<String>,
     pub(crate) between: BTreeSet<String>,
     pub(crate) acts: BTreeMap<u64, Act>,
-    pub(crate) bound: BTreeMap<(String, Phase), Option<(usize, usize)>>,
-    pub(crate) inverted: BTreeSet<String>,
-    pub(crate) soft: BTreeSet<String>,
-    /// Layers' inputs that hold a mode shift, so the common case needs no search.
-    pub(crate) shifts: BTreeSet<(usize, String)>,
+    pub(crate) bound: Bound,
+    pub(crate) marks: Arc<Marks>,
     pub(crate) pressed_at: BTreeMap<String, u64>,
     pub(crate) order: u64,
     /// Outputs whose binding was covered this instant; the next owner may keep them down (A37).
@@ -75,6 +105,7 @@ impl Engine {
     pub fn new(layout: Arc<Layout>) -> Self {
         let mut engine = Self {
             presentation: Default::default(),
+            marks: Arc::new(layout.marks()),
             layout,
             now: 0,
             error: None,
@@ -82,10 +113,7 @@ impl Engine {
             held: BTreeSet::new(),
             between: BTreeSet::new(),
             acts: BTreeMap::new(),
-            bound: BTreeMap::new(),
-            inverted: BTreeSet::new(),
-            soft: BTreeSet::new(),
-            shifts: BTreeSet::new(),
+            bound: Default::default(),
             pressed_at: BTreeMap::new(),
             order: 0,
             handover: BTreeSet::new(),
@@ -96,7 +124,6 @@ impl Engine {
             integrated_at: 0,
             next_motion: 8,
         };
-        engine.collect_inverted();
         engine.rebind(vec![0]);
         engine.drain();
         engine
@@ -114,9 +141,7 @@ impl Engine {
             between: self.between.clone(),
             acts: self.acts.clone(),
             bound: self.bound.clone(),
-            inverted: self.inverted.clone(),
-            soft: self.soft.clone(),
-            shifts: self.shifts.clone(),
+            marks: self.marks.clone(),
             pressed_at: self.pressed_at.clone(),
             order: self.order,
             handover: self.handover.clone(),
@@ -158,10 +183,13 @@ impl Engine {
         }
         // Bound work across deadlines too; a malformed repeat cannot freeze WASM.
         for _ in 0..100_000 {
-            let motion = self
-                .surfaces
-                .iter()
-                .any(|(s, v)| v.glide.rolling || s.contains("joystick") && v.position != [0.; 2]);
+            #[cfg(test)]
+            effort::spend();
+            // Where the pointer goes brings nothing about, and a copy that is asked what a press does has no use for it.
+            let moves = |(s, v): (&String, &Surface)| {
+                v.glide.rolling || s.contains("joystick") && v.position != [0.; 2]
+            };
+            let motion = !self.output.probing && self.surfaces.iter().any(moves);
             let due = self
                 .next_deadline()
                 .into_iter()

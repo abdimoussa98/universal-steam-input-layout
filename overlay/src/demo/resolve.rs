@@ -1,14 +1,89 @@
-use super::{Binding, Engine, Phase, Settings};
+use super::engine::Marks;
+use super::{Binding, Engine, Layout, Phase, Settings};
+use std::{borrow::Cow, collections::BTreeSet};
 
+const PHASES: [Phase; 4] = [Phase::Down, Phase::Up, Phase::Tap, Phase::Soft];
+
+impl Layout {
+    fn entries_of(&self, layer: usize, gid: usize, control: &str) -> Vec<Binding> {
+        let group = &self.groups[gid];
+        let name = control.split_once('/').unwrap().1;
+        let ring = name == "edge"
+            && group
+                .settings
+                .get("edge_binding_invert")
+                .is_some_and(|v| v == "1");
+        group
+            .inputs
+            .get(name)
+            .into_iter()
+            .flatten()
+            .enumerate()
+            .map(|(index, e)| {
+                let own = e.flag("edge_binding_invert");
+                let inverted = if e.kind == "Soft_Press" {
+                    own
+                } else if e.kind == "chord" && own {
+                    !ring
+                } else {
+                    ring || own
+                };
+                Binding {
+                    control: control.into(),
+                    layer,
+                    group: gid,
+                    index,
+                    entry: e.clone(),
+                    inverted,
+                }
+            })
+            .collect()
+    }
+    /// The inputs that need more than a press and a release.
+    pub(crate) fn marks(&self) -> Marks {
+        let mut marks = Marks::default();
+        for (layer, data) in self.layers.iter().enumerate() {
+            let (mut always, mut shifting) = (vec![], vec![]);
+            for (source, gid) in &data.sources {
+                let seats = marks.seats.entry(source.clone());
+                seats.or_insert_with(|| vec![None; self.layers.len()])[layer] = Some(*gid);
+                for name in self.groups[*gid].inputs.keys() {
+                    let control = format!("{source}/{name}");
+                    match name.as_str() {
+                        "always_on_action" => always.push(control.clone()),
+                        "touch" => drop(marks.felt.insert(source.clone())),
+                        _ => {}
+                    }
+                    let entries = self.entries_of(layer, *gid, &control);
+                    if entries.iter().any(|e| e.entry.kind == "Soft_Press") {
+                        marks.soft.insert(control.clone());
+                    }
+                    let shifts = |e: &Binding| {
+                        let mut commands = e.entry.commands.iter();
+                        commands.any(|op| matches!(op, super::Operation::ModeShift { .. }))
+                    };
+                    if entries.iter().any(shifts) {
+                        shifting.push(control.clone());
+                    }
+                    if entries.iter().any(|e| e.inverted) {
+                        marks.inverted.insert(control);
+                    }
+                }
+            }
+            marks.always.push(always);
+            marks.shifts.push(shifting);
+        }
+        marks
+    }
+}
 impl Engine {
     /// The group a held mode shift of this layer puts in place of its own for a source.
     fn shift_of(&self, stack: &[usize], layer: usize, source: &str) -> Option<usize> {
-        let held = self.shifts.iter().filter(|(own, control)| {
-            *own == layer
-                && self.held.contains(control)
+        let held = self.marks.shifts[layer].iter().filter(|control| {
+            self.held.contains(*control)
                 && control.split_once('/').is_some_and(|(s, _)| s != source)
         });
-        held.into_iter().find_map(|(_, control)| {
+        held.into_iter().find_map(|control| {
             let (owner, gid) = self.owner_on(stack, control, false)?;
             if owner != layer {
                 return None;
@@ -29,9 +104,10 @@ impl Engine {
     /// layer holds then swaps its group: it doesn't count as a change of mode for the layers above it (A2, A81).
     fn owner_on(&self, stack: &[usize], control: &str, shifted: bool) -> Option<(usize, usize)> {
         let (source, name) = control.split_once('/')?;
+        let seats = self.marks.seats.get(source)?;
         let mut top: Option<(usize, usize)> = None;
         for &layer in stack.iter().rev() {
-            let Some(&gid) = self.layout.layers[layer].sources.get(source) else {
+            let Some(gid) = seats[layer] else {
                 continue;
             };
             let group = &self.layout.groups[gid];
@@ -69,61 +145,7 @@ impl Engine {
         self.binding_on(&self.stack, c, true)
     }
     fn entries_of(&self, layer: usize, gid: usize, control: &str) -> Vec<Binding> {
-        let group = &self.layout.groups[gid];
-        let name = control.split_once('/').unwrap().1;
-        let ring = name == "edge"
-            && group
-                .settings
-                .get("edge_binding_invert")
-                .is_some_and(|v| v == "1");
-        group
-            .inputs
-            .get(name)
-            .into_iter()
-            .flatten()
-            .enumerate()
-            .map(|(index, e)| {
-                let own = e.flag("edge_binding_invert");
-                let inverted = if e.kind == "Soft_Press" {
-                    own
-                } else if e.kind == "chord" && own {
-                    !ring
-                } else {
-                    ring || own
-                };
-                Binding {
-                    control: control.into(),
-                    layer,
-                    group: gid,
-                    index,
-                    entry: e.clone(),
-                    inverted,
-                }
-            })
-            .collect()
-    }
-    pub(crate) fn collect_inverted(&mut self) {
-        for (layer, data) in self.layout.layers.iter().enumerate() {
-            for (source, gid) in &data.sources {
-                for name in self.layout.groups[*gid].inputs.keys() {
-                    let control = format!("{source}/{name}");
-                    let entries = self.entries_of(layer, *gid, &control);
-                    if entries.iter().any(|e| e.entry.kind == "Soft_Press") {
-                        self.soft.insert(control.clone());
-                    }
-                    let shifts = |e: &Binding| {
-                        let mut commands = e.entry.commands.iter();
-                        commands.any(|op| matches!(op, super::Operation::ModeShift { .. }))
-                    };
-                    if entries.iter().any(shifts) {
-                        self.shifts.insert((layer, control.clone()));
-                    }
-                    if entries.iter().any(|e| e.inverted) {
-                        self.inverted.insert(control);
-                    }
-                }
-            }
-        }
+        self.layout.entries_of(layer, gid, control)
     }
     /// The groups a source runs on, from the top of the stack down as far as they share a mode, or the one group a
     /// held mode shift puts in their place. That takes over only while no layer above it answers the directions
@@ -132,8 +154,11 @@ impl Engine {
     pub(crate) fn groups_of(&self, source: &str) -> Vec<usize> {
         let mut found: Vec<usize> = vec![];
         let mut answered = false;
+        let Some(seats) = self.marks.seats.get(source) else {
+            return found;
+        };
         for &layer in self.stack.iter().rev() {
-            let Some(&gid) = self.layout.layers[layer].sources.get(source) else {
+            let Some(gid) = seats[layer] else {
                 continue;
             };
             let group = &self.layout.groups[gid];
@@ -162,6 +187,8 @@ impl Engine {
         (mode, settings, groups().find_map(|g| g.condition.clone()))
     }
     pub(crate) fn rebind(&mut self, before: Vec<usize>) {
+        #[cfg(test)]
+        super::engine::effort::spend();
         let cancelled: Vec<_> = self
             .acts
             .iter()
@@ -174,37 +201,21 @@ impl Engine {
         for id in cancelled {
             self.acts.remove(&id);
         }
-        let mut live: std::collections::BTreeSet<_> =
-            self.held.iter().map(|c| (c.clone(), Phase::Down)).collect();
-        live.extend(
-            self.inverted
-                .iter()
-                .filter(|c| !self.held.contains(*c) || self.between.contains(*c))
-                .map(|c| (c.clone(), Phase::Up)),
-        );
-        live.extend(self.soft_live().into_iter().map(|c| (c, Phase::Soft)));
-        for &layer in &self.stack {
-            for (source, gid) in &self.layout.layers[layer].sources {
-                if self.layout.groups[*gid]
-                    .inputs
-                    .contains_key("always_on_action")
-                {
-                    live.insert((format!("{source}/always_on_action"), Phase::Down));
-                }
-            }
-        }
-        for (c, p) in self
-            .bound
-            .keys()
-            .filter(|k| !live.contains(*k))
-            .cloned()
-            .collect::<Vec<_>>()
-        {
+        let marks = self.marks.clone();
+        let live = self.live(&marks);
+        let mut dead: Vec<_> = PHASES
+            .into_iter()
+            .flat_map(|p| self.bound[p as usize].keys().map(move |c| (c, p)))
+            .filter(|(c, p)| !live.contains(&(Cow::Borrowed(c.as_str()), *p)))
+            .map(|(c, p)| (c.clone(), p))
+            .collect();
+        dead.sort();
+        for (c, p) in dead {
             self.end(&c, p, false);
         }
         for (c, p) in live {
             let answer = self.owner(&c);
-            if self.bound.get(&(c.clone(), p)) == Some(&answer) {
+            if self.bound[p as usize].get(&*c) == Some(&answer) {
                 continue;
             }
             self.end(&c, p, true);
@@ -217,6 +228,20 @@ impl Engine {
             };
             self.establish(&c, p, how);
         }
+    }
+    /// Every input that is on now, and in what way.
+    fn live<'a>(&self, marks: &'a Marks) -> BTreeSet<(Cow<'a, str>, Phase)> {
+        let held = self.held.iter();
+        let mut live: BTreeSet<_> = held.map(|c| (Cow::Owned(c.clone()), Phase::Down)).collect();
+        let up = |c: &&String| !self.held.contains(*c) || self.between.contains(*c);
+        let up = marks.inverted.iter().filter(up).map(|c| (c, Phase::Up));
+        let soft = marks.soft.iter().filter(|c| self.soft_live(c));
+        let soft = soft.map(|c| (c, Phase::Soft));
+        let always = self.stack.iter().flat_map(|layer| &marks.always[*layer]);
+        let always = always.map(|c| (c, Phase::Down));
+        let marked = up.chain(soft).chain(always);
+        live.extend(marked.map(|(c, p)| (Cow::Borrowed(c.as_str()), p)));
+        live
     }
     pub fn label(&self, control: &str) -> String {
         let (_, entries) = self.binding(control);

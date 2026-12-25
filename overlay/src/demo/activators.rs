@@ -50,7 +50,7 @@ impl Engine {
                 holds.extend(act.holds);
             }
         }
-        self.bound.remove(&(control.into(), phase));
+        self.bound[phase as usize].remove(control);
         self.release_holds(holds);
         if !handover {
             self.sync_outputs();
@@ -72,7 +72,7 @@ impl Engine {
     }
     pub(crate) fn establish(&mut self, control: &str, phase: Phase, how: &str) {
         let (answer, mut found) = self.binding(control);
-        self.bound.insert((control.into(), phase), answer);
+        self.bound[phase as usize].insert(control.into(), answer);
         if phase == Phase::Soft {
             for binding in self.soft_active(found) {
                 self.arm(binding, phase, how, None);

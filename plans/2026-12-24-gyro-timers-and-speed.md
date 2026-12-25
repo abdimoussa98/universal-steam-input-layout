@@ -1,8 +1,17 @@
 # Plan: a clearer cursor gyro, one timer ring, gestures you can step through, and a faster page
 
-**Status, 2026-12-24:** a plan, nothing built. The author answered two of its three
-questions the same day: the 8BitDo is on a cable, and lime is fine as long as **no two
-layers share a colour**. One [question](#question) is left.
+**Status, 2026-12-24:** being built, on the author's go ("yes start building, leave the
+layouts as they are"), in the [order](#order) below. Done: step 1.
+
+Built differently from what is written below:
+
+- **Speed:** nothing is remembered. Each try of the layout also moved the mouse pointer
+  along, which no word depends on, and copied lists that never change. Without that a try is
+  6 times cheaper, so the words are simply worked out again. With two sticks circling, 95% of
+  frames take under 7 ms, the slowest about 10; four times slower it runs at 56 frames a
+  second or more, not 16.
+- **Found on the way:** the drawing, taken by its body again while it still glided back from
+  the last turn, could scroll the page instead. It was the test that failed now and then online.
 
 The author's nine points after using the page with an Ibex and an 8BitDo 2C, each
 replayed on the page to find its cause. Layouts of that day: Ibex 1.6, Neptune 90.82, DSE 1.7.
