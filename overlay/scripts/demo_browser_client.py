@@ -13,6 +13,10 @@ from page_coverage import Coverage
 import serve_web
 
 
+# A machine without a screen has no mouse either, and a page there shows nothing for one: this gives it one, as people have.
+MOUSE = '--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4'
+
+
 class Browser:
     def __init__(self, args):
         self.args = args
@@ -43,7 +47,7 @@ class Browser:
 
     def start(self):
         self.wait(lambda: self.request('GET', '/status'), 'driver startup')
-        options = {'args': ['--headless=new', '--no-sandbox', '--window-size=1440,900']}
+        options = {'args': ['--headless=new', '--no-sandbox', '--window-size=1440,900', MOUSE]}
         if self.args.browser_binary:
             options['binary'] = self.args.browser_binary
         result = self.request('POST', '/session', {'capabilities': {'alwaysMatch': {'browserName': 'chrome', 'goog:chromeOptions': options}}})
@@ -64,6 +68,7 @@ class Browser:
             self.cdp('Profiler.startPreciseCoverage', {'callCount': True, 'detailed': True})
         self.request('POST', f'/session/{self.session}/url', {'url': self.url})
         self.wait(lambda: self.js('return document.body.classList.contains("ready")'), 'WASM startup')
+        self.hovers(True)
 
     def js(self, script, *args):
         return self.request('POST', f'/session/{self.session}/execute/sync', {'script': script, 'args': list(args)})
@@ -102,7 +107,11 @@ class Browser:
             self.touch = touch
             self.cdp('Emulation.setTouchEmulationEnabled', {'enabled': touch, 'maxTouchPoints': 5})
             self.reload()
+            self.hovers(not touch)
         self.run('await demoPage.frames(3)')
+
+    def hovers(self, mouse):
+        assert self.js('return matchMedia("(hover:hover) and (pointer:fine)").matches') == mouse, 'the page is told whether there is a mouse'
 
     def covered(self):
         """Note what ran of the page's scripts since the last time. A page that is left takes that with it."""

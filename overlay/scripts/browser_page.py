@@ -68,7 +68,11 @@ COUNTDOWN = CLOCKED % '''
     return Math.atan2(.0259 * l + .7828 * m - .8087 * s, 1.978 * l - 2.4286 * m + .4506 * s) * 180 / Math.PI;
   };
   const contrast = (one, other) => { const [a, b] = [light(one), light(other)].sort((x, y) => y - x); return (a + .05) / (b + .05); };
-  const faded = () => new Promise(done => setTimeout(done, 120));   // the colour of the key fades in
+  // The colours fade in. A slow machine is still at it when a clock says it is over, so they are ended.
+  const faded = async () => {
+    await demoPage.frames(2);
+    for (const fade of document.getAnimations()) if (/color|fill|stroke$/.test(fade.transitionProperty ?? '')) fade.finish();
+  };
   for (const control of controls) {
     demoPage.find('#reset').click(); demoPage.speed(1); await demoPage.frames(2);
     const node = demoPage.find(control), [face, rim, timer] = ['face', 'rim', 'timer'].map(name => node.querySelector(`:scope > .${name}`));
@@ -415,8 +419,8 @@ def brightness(browser):
     brighter(browser, rest, 'and off it again')
     browser.run('demoPage.point("pointerdown", demoPage.at(...args)); await demoPage.frames(2)', left, -.7, 0)
     assert browser.js('return demoPage.find(arguments[0]).dataset.lead', left) == 'click', 'a press brings the keys forward'
-    browser.run('demoPage.point("pointerup", demoPage.at(...args)); await demoPage.frames(2)', left, -.7, 0)
-    assert browser.js('return demoPage.find(arguments[0]).dataset.lead', left) == 'click', 'and they stay so for a moment'
+    after = browser.run('demoPage.point("pointerup", demoPage.at(...args)); await demoPage.frames(2); return demoPage.find(args[0]).dataset.lead', left, -.7, 0)
+    assert after == 'click', 'and they stay so for a moment'
     brighter(browser, rest, 'and then step back')
     browser.run('demoPage.point("pointerdown", demoPage.at(...args)); await demoPage.frames(2)', 'stick:joystick', .8, 0)
     assert browser.js(BRIGHTER)['joystick'] == 'click', 'a stick that leans'
