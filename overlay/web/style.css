@@ -125,7 +125,12 @@ progress::-moz-progress-bar { background:currentColor }
 .told > * { grid-area:1 / 1 }
 .left-over { color:var(--muted); float:right; padding-left:16px; font-variant-numeric:tabular-nums }
 .rail[data-phase=idle] .left-over { float:none; padding:0; font-size:12.5px }
-.rail[data-scene] .ways,.rail[data-scene][data-phase=idle] .left-over { display:none }
+.rail[data-phase=idle] .left-over:not(:empty):has(+ #put-down:not([hidden])) { display:inline }
+/* A button in a line of text, and in a card's title: as high as the words, and larger than that to press. */
+#put-down,#calibrate { position:relative; padding:0 7px; border-radius:6px; font-size:12px; line-height:16px }
+:is(#put-down,#calibrate)::after { content:''; position:absolute; inset:-10px -4px }
+#calibrate { margin-left:auto; font-weight:450 }
+.rail[data-scene] .ways,.rail[data-scene][data-phase=idle] :is(.left-over,#put-down) { display:none }
 .rail:not([data-scene]) #scene { visibility:hidden }
 .track { position:relative; margin-bottom:6px; height:6px; border-radius:3px; background:#1d212b; overflow:hidden }
 .track i { position:absolute; inset:0; background:var(--tone); transform-origin:left; transform:scaleX(0) }
@@ -238,6 +243,8 @@ progress::-moz-progress-bar { background:currentColor }
 .control .hold { fill:var(--tone) }
 .face[stroke-dasharray] { fill:#242934; stroke-linecap:round }
 .control[data-empty] .face { fill:#171a21 }
+/* What the real controller that plays doesn't have. */
+[data-beyond]:not([data-held]),.stick[data-untouched]:not([data-touched]) .felt { opacity:.34 }
 .control:not([data-tone=base],[data-tone=other]) > .face { stroke:var(--tone); stroke-opacity:.55 }
 .behind .face { stroke-dasharray:5 4; fill:#171a21 }
 .control[data-held] > .face { fill:var(--tone); stroke:var(--tone); stroke-opacity:1; stroke-dasharray:none }

@@ -5,10 +5,12 @@ mod gestures;
 mod hotkey_api;
 mod hotkeys;
 mod input;
+mod kind;
 mod preferences;
 mod profile;
 mod state;
 mod trackpads;
+mod turns;
 
 pub mod steam_hid;
 
@@ -23,7 +25,9 @@ pub use input::{
     Control, Device, DeviceSelection, InputChange, InputEvent, InputFrame, InputFreshness,
     InputTracker, MotionSample, PadContact, physical_device_identity,
 };
+pub use kind::Kind;
 pub use preferences::{Preferences, can_enter_hud, page_shortcut};
 pub use profile::{Binding, Bindings, Context, Mode, Profile, ProfileSlot};
 pub use state::{InputStatus, State, View};
 pub use trackpads::{PadDoubleTap, PadRegions, PadZone, TrackpadBindings};
+pub use turns::Turns;

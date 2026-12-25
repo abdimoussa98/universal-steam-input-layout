@@ -18,8 +18,6 @@
     <span id="version" class="quiet"></span>
     <span class="gap"></span>
     <span id="input-status" class="quiet" role="status"></span>
-    <select id="device" aria-label="Which controller plays" hidden></select>
-    <button type="button" id="calibrate" hidden>Calibrate gyro</button>
     <button type="button" id="connect">Connect a controller</button>
     <button type="button" id="sound" aria-pressed="false">Sound</button>
     <button type="button" id="aim">Sensitivity</button>
@@ -49,7 +47,7 @@
       <div id="rail" class="rail">
         <div class="track"><i></i><u></u></div>
         <div class="told">
-          <div><p class="left-over"></p><ul class="ways"></ul></div>
+          <div><p class="left-over"></p> <button type="button" id="put-down" title="Until its next press, the pointer plays all of the controller" hidden>Put it down</button><ul class="ways"></ul></div>
           <div id="scene" hidden><ol class="steps"></ol><div class="room" aria-hidden="true"></div><p class="line" aria-live="polite"><b></b> <span></span></p><div class="exits"><b>Ways out</b><ul></ul></div></div>
         </div>
       </div>
@@ -76,7 +74,7 @@
       <div class="pair">
         <section class="card" aria-labelledby="mouse-title"><h2 id="mouse-title">Mouse</h2><div id="mouse"></div></section>
         <section class="card" aria-labelledby="motion-title">
-          <h2 id="motion-title">Motion <span id="gyro-state"></span></h2>
+          <h2 id="motion-title">Motion <span id="gyro-state"></span><button type="button" id="calibrate" title="Lay the controller down first: how its gyro reads then counts as still" hidden>Calibrate</button></h2>
           <div id="motion" tabindex="0" role="application" aria-label="Tilt the controller with the arrow keys. Hold Shift to roll it."></div>
           <div class="aim"><p id="gyro-text"></p><div id="gyro-step" hidden><em>Next step</em><i class="fill-up"><i></i></i><b></b></div></div>
         </section>

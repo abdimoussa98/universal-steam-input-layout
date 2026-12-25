@@ -27,7 +27,9 @@ export class Motion {
     this.card.append(h('ul', {}, this.rows.map(row => row.node)));
     this.taken = 0;
   }
-  update({gyro: {state, turned, rate, step}, live}, mode) {
+  update({gyro: {state, turned, rate, step}, live, beyond}, mode) {
+    // The thumb on a real stick that feels it needs nothing chosen on the page, and a real gyro no body to drag.
+    const [thumb, hand] = ['stick/touch', 'gyro'].map(what => live && !beyond.some(id => id.endsWith(what)));
     for (const {axis, sign, bar, far, fast} of this.rows) {
       const speed = rate[axis] * sign;
       bar.firstChild.style.transform = `scaleX(${long(speed).toFixed(3)})`;
@@ -40,7 +42,7 @@ export class Motion {
     mark(this.card, 'data-off', !on);
     mark(this.next, 'hidden', !step);
     mark(this.text, 'hidden', Boolean(step));
-    put(this.text, on ? live ? 'The mouse follows every tilt' : touch.matches && mode === 'click' ? 'Choose Touch and drag the body to aim' : 'Drag the body to aim' : waits[state]?.[mode] ?? none);
+    put(this.text, on ? hand ? 'The mouse follows every tilt' : touch.matches && mode === 'click' ? 'Choose Touch and drag the body to aim' : 'Drag the body to aim' : waits[state]?.[thumb ? 'touch' : mode] ?? none);
     if (step) this.step(step);
   }
   /** Where the pointer goes in steps: how much of the next one the tilt has filled, and how many it took. */

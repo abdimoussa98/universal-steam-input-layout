@@ -1,5 +1,5 @@
 use super::super::js_error;
-use crate::core::{Device, InputChange, InputFrame};
+use crate::core::{Device, InputChange, InputFrame, Kind};
 use wasm_bindgen::JsCast;
 
 pub(super) fn devices() -> Result<Vec<Device>, String> {
@@ -47,7 +47,7 @@ fn device(pad: &web_sys::Gamepad) -> Device {
     Device {
         input,
         id: format!("{}:{}", pad.index(), pad.id()),
-        name: pad.id(),
+        name: Kind::of(&pad.id()).name,
         standard: pad.mapping() == web_sys::GamepadMappingType::Standard,
         held: [pressed(4), pressed(5)],
     }

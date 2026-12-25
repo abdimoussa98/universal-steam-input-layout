@@ -1,0 +1,254 @@
+"""Every kind of controller that can play the page, made up here: which screen it brings, what it does there, and what is left to
+the pointer. `WAYS` has a line for each way into the page that a controller or the pointer beside it has."""
+from browser_labels import choose
+from browser_page import A, engine, held, mode
+from browser_ways import Pointer, bare, moved_to, seen
+
+CHROME = '%s (STANDARD GAMEPAD Vendor: %s Product: %s)'
+XBOX, EDGE, SWITCH = CHROME % ('Xbox Wireless Controller', '045e', '0b13'), CHROME % ('DualSense Edge', '054c', '0df2'), CHROME % ('Pro Controller', '057e', '2009')
+# What the browser says it is, its name on the page, and its screen, if it has one.
+KINDS = (
+    (XBOX, 'Xbox controller', None),
+    (SWITCH, 'Nintendo controller', None),
+    (CHROME % ('8BitDo Ultimate', '2dc8', '3106'), '8BitDo Ultimate', None),
+    (CHROME % ('DualSense Wireless Controller', '054c', '0ce6'), 'DualSense', 'dse'),
+    (EDGE, 'DualSense Edge', 'dse'),
+    (CHROME % ('Steam Controller', '28de', '1304'), 'Steam Controller', 'ibex'),
+    (CHROME % ('Steam Deck', '28de', '1205'), 'Steam Deck', 'neptune'),
+)
+# By the hand on the controller, in the standard map's places: what comes of it. A stick there is never felt as a touch.
+BUTTON, CLICK, LEAN = {'buttons': {'0': 1}}, {'buttons': {'10': 1}}, {'axes': [0, -.9, 0, 0]}
+PLAYS = ((BUTTON, 'press'), (CLICK, 'click'), (LEAN, 'lean'), ({**CLICK, **LEAN}, 'click lean'), ({'buttons': {'6': 1}}, 'press'), ({'axes': [.03, .02, -.02, 0]}, ''))
+L4 = 'control:switch/button_back_left_upper'
+# By the pointer meanwhile: what the controller doesn't have, and nothing of what it has.
+LEFT = {
+    'click': (('back', 'press', 'press'), ('pad', 'push', 'push'), ('button', '', ''), ('cap', '', ''), ('ring', '', ''), ('body', '', 'turn')),
+    'touch': (('back', 'press', 'press'), ('pad', 'touch', 'touch swipe'), ('button', '', ''), ('ring', 'touch', 'touch'), ('body', '', 'turn')),
+}
+PADS = {'ibex': 'pad:left_trackpad', 'neptune': 'pad:left_trackpad', 'dse': 'pad:center_trackpad'}
+LACKS = {'ibex': 'trackpads, stick touch, back buttons and gyro', 'neptune': 'trackpads, stick touch, back buttons and gyro', 'dse': 'touchpad, back buttons, Mute and gyro'}
+
+
+def does(browser, now=None, index=0):
+    browser.js('fakePads.does(arguments[0], arguments[1])', index, now or {})
+    browser.run('await demoPage.frames(3)')
+
+
+def up(browser, controller, why):
+    pressed = 'return demoPage.find("#controllers [aria-pressed=true]").dataset.controller + " " + demoPage.find("#variants [aria-pressed=true]").dataset.variant'
+    browser.wait(lambda: browser.js(pressed) == controller and engine(browser, 'layout').startswith(controller.split()[0]), f'{why}: {controller}, not {browser.js(pressed)}')
+
+
+def says(browser, words, why):
+    line = lambda: browser.text('#rail .left-over')
+    try:
+        browser.wait(lambda: words in line(), '', timeout=6)
+    except AssertionError:
+        raise AssertionError(f'{why}: "{words}", not "{line()}"') from None
+
+
+def plug(browser, ident, index=0, mapping='standard'):
+    browser.js('fakePads.plug(arguments[0], arguments[1], arguments[2])', index, ident, mapping)
+    browser.run('await new Promise(done => setTimeout(done, 260)); await demoPage.frames(2)')
+
+
+def pull(browser, index=0):
+    browser.js('fakePads.pull(arguments[0])', index)
+    browser.wait(lambda: held(browser) == [] and not browser.js('return demoPage.find("#stage").hasAttribute("data-live")'), 'a controller that is pulled out leaves nothing held')
+
+
+def drawn(browser):
+    """Where the drawing is, to a pixel. A controller that comes or goes must not move it."""
+    return browser.js('const {x, y, width} = document.querySelector(".controller").getBoundingClientRect(); return [x, y, width].map(Math.round)')
+
+
+def kinds(browser):
+    """The first press on any controller plays, with nothing to choose, and each way in has its outcome."""
+    count, hand = 0, Pointer(browser, 'mouse')
+    for ident, name, home in KINDS:
+        for start, variant in (('ibex', 'default'), ('dse' if home != 'dse' else 'neptune', 'alternative')):
+            choose(browser, start, variant)
+            plug(browser, ident)
+            up(browser, f'{home or start} {variant}', f'{name} is plugged in')
+            assert browser.js('return !demoPage.find("#stage").hasAttribute("data-live")'), 'the page is the pointer\'s until it is used'
+            for now, want in PLAYS:
+                does(browser, now)
+                browser.wait(lambda: seen(browser) == want, f'{name}, {now}: {want or "nothing"}, not {seen(browser)}')
+                does(browser)
+                browser.wait(lambda: seen(browser) == '', f'{name} lets go')
+                count += 1
+            says(browser, f'{name} plays. Use the mouse for the {LACKS[home or start]}', 'one line says what is left')
+            pull(browser)
+        count += beside(browser, hand, ident, home or 'ibex')
+    choose(browser, 'ibex', 'default')
+    print(f'PASS: {len(KINDS)} kinds of controller play at their first press on their own screen: {count} ways in, by them and beside them', flush=True)
+
+
+def beside(browser, hand, ident, home):
+    """What it doesn't have stands back on the drawing, and only that is still the pointer's."""
+    choose(browser, home, 'default')
+    before = drawn(browser)
+    plug(browser, ident)
+    does(browser, BUTTON)
+    browser.wait(lambda: browser.js('return demoPage.find("#stage").hasAttribute("data-live")'), 'it plays')
+    does(browser)
+    dim = browser.js("""return Object.fromEntries(arguments[0].map(target => [target, Number(getComputedStyle(demoPage.find(target)).opacity)]))""", [L4, PADS[home], A, 'stick:joystick'])
+    says(browser, ' plays. Use the mouse for the ', 'it has let go')
+    assert drawn(browser) == before, ('the drawing stays where it is', before, drawn(browser))
+    assert dim[L4] < .5 and dim[PADS[home]] < .5 and dim[A] == dim['stick:joystick'] == 1, dim
+    places, count = {'back': (L4, 0, 0), 'pad': (PADS[home], -.4, .1), 'button': (A, 0, 0), 'cap': ('control:joystick/click', 0, 0), 'ring': ('stick:joystick', .8, 0), 'body': ('.controller', *bare(browser))}, 0
+    for pointer, table in LEFT.items():
+        mode(browser, pointer)
+        for place, *wanted in table:
+            browser.click('#reset')  # What was pressed before is no longer listed. The controller plays on.
+            for move, want in zip(('press', 'drag'), wanted):
+                # Two touches soon after each other are a double tap.
+                browser.wait(lambda: engine(browser, 'countdowns') == [], 'no window is open')
+                want = '' if home == 'dse' and pointer == 'touch' and place == 'ring' else want
+                found = moved_to(browser, hand, places[place], move)
+                assert found == ' '.join(sorted(want.split())), f"{ident} on {home}, the pointer to {pointer} the {place}, {move}: {found or 'nothing'}, not {want or 'nothing'}"
+                hand.up()
+                browser.wait(lambda: seen(browser).replace('swipe', '') == '', 'nothing is left')
+                count += 1
+    mode(browser, 'click')
+    # Both at once: the controller leans a stick while the pointer holds a back button.
+    does(browser, LEAN)
+    hand.down(*browser.at(L4))
+    browser.wait(lambda: {'joystick/dpad_north', L4.split(':')[1]} <= set(held(browser)), 'both hands play at once')
+    browser.wait(lambda: browser.js('return Number(getComputedStyle(demoPage.find(arguments[0])).opacity)', L4) == 1, 'what is held stands out')
+    does(browser)
+    hand.up()
+    pull(browser)
+    assert browser.js('return document.querySelectorAll("[data-beyond],[data-untouched]").length') == 0, 'and all of it is back'
+    return count
+
+
+def swaps(browser):
+    """Two at once: the one used last plays. Looking at another screen puts one that has its own down until its next press."""
+    choose(browser, 'ibex', 'default')
+    plug(browser, XBOX)
+    plug(browser, EDGE, 1)
+    up(browser, 'dse default', 'an Edge brings its screen as it is plugged in')
+    does(browser, BUTTON)
+    says(browser, 'Xbox controller plays', 'the first to press plays')
+    up(browser, 'dse default', 'on the screen that is up')
+    does(browser)
+    browser.run('await new Promise(done => setTimeout(done, 600))')
+    browser.click('[data-controller="neptune"]')
+    up(browser, 'neptune default', 'any screen will do for an Xbox pad')
+    says(browser, 'Xbox controller plays', 'which goes on')
+    does(browser, LEAN, 1)
+    says(browser, 'DualSense Edge plays', 'the last one used plays')
+    up(browser, 'dse default', 'on its own screen')
+    browser.wait(lambda: engine(browser, 'output', 'down') == ['W'], 'and what it did to get there counts')
+    does(browser, None, 1)
+    browser.click('[data-controller="ibex"]')
+    up(browser, 'ibex default', 'the pointer can look around')
+    browser.click(A)
+    browser.wait(lambda: engine(browser, 'output', 'text') == 'f', 'and play there')
+    does(browser, BUTTON, 1)
+    up(browser, 'dse default', "the Edge's next press brings its screen back")
+    says(browser, 'DualSense Edge plays', 'and it plays')
+    does(browser, None, 1)
+    browser.click('layer:mod0')
+    browser.wait(lambda: held(browser) == ['switch/left_bumper'], 'a click on a layer goes there')
+    does(browser, BUTTON, 1)
+    browser.wait(lambda: engine(browser, 'output', 'text') == 'f', 'until the next press, which plays from Base')
+    does(browser, None, 1)
+    browser.click('[data-variant="alternative"]')
+    up(browser, 'dse alternative', 'its other variant')
+    says(browser, 'DualSense Edge plays', 'is no reason to stop')
+    # Held while it is pulled out, with the other still there.
+    does(browser, BUTTON, 1)
+    pull(browser, 1)
+    does(browser, BUTTON)
+    says(browser, 'Xbox controller plays', 'the one that is left takes over')
+    does(browser)
+    says(browser, 'While Steam runs, any controller can look like one of these.', 'and the page says who may be behind it')
+    for width in (1181, 1280, 1366, 1440):
+        browser.size(width, 900)
+        rows = browser.js('return [...document.querySelectorAll("header.top > *")].filter(node => node.checkVisibility() && node.offsetWidth).map(node => { const {y, height} = node.getBoundingClientRect(); return Math.round(y + height / 2); })')
+        assert max(rows) - min(rows) < 4, (width, 'the bar over the page stays one line high', rows)
+    pull(browser)
+    says(browser, 'right-click keeps it held', 'nobody plays, and the line says what the pointer does')
+    assert browser.js('return demoPage.find("#put-down").hidden && demoPage.find("#calibrate").hidden')
+    choose(browser, 'ibex', 'default')
+    print('PASS: with two controllers the last one used plays, and a look at another screen lasts until its next press', flush=True)
+
+
+def odd(browser):
+    """What a browser has no button map for can't play, any can be put down, and a phone gets one short line."""
+    plug(browser, 'Some arcade stick (Vendor: 1234 Product: 5678)', 0, '')
+    does(browser, BUTTON)
+    assert not browser.js('return demoPage.find("#stage").hasAttribute("data-live")') and held(browser) == [], 'not without a map'
+    pull(browser)
+    plug(browser, XBOX)
+    plug(browser, XBOX, 1)
+    does(browser, BUTTON, 1)
+    does(browser, None, 1)
+    says(browser, 'Xbox controller plays', 'either of two that are alike')
+    browser.click('#put-down')
+    says(browser, 'right-click keeps it held', 'and it can be put down')
+    browser.click(A)
+    browser.wait(lambda: engine(browser, 'output', 'text') == 'f', 'so that the pointer plays all of it')
+    does(browser, BUTTON)
+    browser.wait(lambda: browser.js('return demoPage.find("#stage").hasAttribute("data-live")'), 'the next press takes it up again')
+    does(browser)
+    says(browser, 'Xbox controller plays', 'and then it plays')
+    assert browser.text('#gyro-text') == 'Choose Touch and double tap a stick to aim', 'the pointer has to do that'
+    browser.js('fakePads.pull(1)')
+    pull(browser)
+    browser.size(390, 844, touch=True)
+    plug(browser, SWITCH)
+    does(browser, BUTTON)
+    says(browser, 'Nintendo controller plays. Tap the rest here.', 'on a phone')
+    tops = browser.js('return ["#rail .left-over", "#put-down"].map(name => demoPage.find(name).getBoundingClientRect()).map(box => box.y + box.height / 2)')
+    assert abs(tops[0] - tops[1]) < 3, ('one line, with its button', tops)
+    browser.tap('#put-down')
+    says(browser, 'Tap or hold a control', 'a finger puts it down too')
+    print('PASS: one without a map stays out, any can be put down, and a phone has one line for it', flush=True)
+
+
+def reader(browser):
+    """What the page reads itself: once allowed, it is there by itself from then on, and comes before the browser's own gamepad."""
+    browser.reload()
+    assert browser.js('return fakeHid.requests.length') == 0 and browser.text('#connect') == 'Connect a controller', 'nothing is asked for'
+    choose(browser, 'dse', 'alternative')
+    browser.click('#connect')
+    says(browser, 'Your Steam Controller plays.', 'one that is asked for plays at once')
+    up(browser, 'ibex alternative', 'on its screen')
+    assert browser.js('return document.querySelectorAll("[data-beyond],[data-untouched]").length') == 0, 'it has all there is'
+    assert browser.text('#gyro-text') == 'Double tap a stick to aim', 'and nothing has to be chosen for its gyro'
+    # It lies there while its gyro says a little: that is taken as none from then on.
+    browser.js('fakeHid.device.frame(0, {31: 300})')
+    browser.click('#calibrate')
+    browser.js('fakeHid.device.frame(0)')
+    plug(browser, XBOX, 0)
+    browser.js('fakeHid.device.frame(1); fakePads.does(0, {buttons: {0: 1}})')
+    browser.wait(lambda: engine(browser, 'output', 'text') == 'f', 'a press')
+    browser.run('await new Promise(done => setTimeout(done, 700))')
+    says(browser, 'Your Steam Controller plays.', "the stand-in that Steam makes of it doesn't take its place")
+    browser.js('fakeHid.device.frame(0); fakePads.does(0)')
+    pull_out = 'fakePads.pull(0); fakeHid.remove()'
+    browser.js(pull_out)
+    browser.wait(lambda: browser.text('#connect') == 'Connect a controller' and held(browser) == [], 'it is unplugged')
+    says(browser, 'right-click keeps it held', 'and the page is the pointer\'s')
+    choose(browser, 'neptune', 'default')
+    browser.js('fakeHid.reconnect()')
+    up(browser, 'ibex default', 'plugged in again it brings its screen')
+    says(browser, 'right-click keeps it held', 'and waits')
+    browser.js('fakeHid.device.frame(1)')
+    says(browser, 'Your Steam Controller plays.', 'for its first press')
+    browser.js('fakeHid.device.frame(0)')
+    browser.click('#connect')
+    browser.wait(lambda: browser.text('#connect') == 'Connect a controller', 'it can be let go')
+    # A browser remembers what it allowed. The made-up one is told so before the page comes up again.
+    browser.cdp('Page.addScriptToEvaluateOnNewDocument', {'source': 'fakeHid.deck(); fakeHid.granted = true;'})
+    browser.reload()
+    up(browser, 'neptune default', 'a Deck that was allowed once brings its screen with nothing to click')
+    assert browser.js('return fakeHid.requests.length') == 0
+    browser.js('fakeHid.device.frame(0x80)')
+    browser.wait(lambda: engine(browser, 'output', 'text') == 'f', 'and plays at its first press')
+    browser.js('fakeHid.device.frame(0)')
+    says(browser, 'Your Steam Deck plays.', 'with all it has')
+    print('PASS: a controller that the page reads itself is asked for once, and comes back by itself after that', flush=True)

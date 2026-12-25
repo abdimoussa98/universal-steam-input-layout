@@ -37,6 +37,8 @@ export class SteamHid {
     this.busy = false;
     this.stopped = false;
     this.timer = null;
+    this.quiet = false; // whether nobody asked for this connection, and so nobody is told that it failed
+    this.soon = 0;
     this.read = event => this.report(event);
     this.removed = event => {
       if (this.wantedDevices.has(event.device)) {
@@ -51,18 +53,25 @@ export class SteamHid {
       if (!this.stopped && !this.busy && this.wantedDevices.has(event.device)) {
         const generation = this.generation;
         this.open(event.device, generation).catch(error => this.failed(error, generation));
+      } else if (!this.stopped && !this.wantedDevices.size && supported(event.device)) {
+        // A receiver comes as several devices, one after the other.
+        clearTimeout(this.soon);
+        this.soon = setTimeout(() => this.resume(), 200);
       }
     };
     hid?.addEventListener('disconnect', this.removed);
     hid?.addEventListener('connect', this.added);
   }
   emit(state, message) {
-    if (!this.stopped) this.onState?.(state, message);
+    if (this.stopped) return;
+    const {vendorId, productId} = this.device ?? [...this.wantedDevices][0] ?? {}, hex = value => value.toString(16).padStart(4, '0');
+    this.onState?.(state, message, vendorId ? `${hex(vendorId)}-${hex(productId)}-` : '');
   }
   async connect() {
     if (this.stopped || this.busy) return;
     if (!this.available) { this.emit('error', this.supportMessage); return; }
     this.busy = true;
+    this.quiet = false;
     const generation = ++this.generation;
     this.emit('requesting', 'Choose your Steam Controller or Steam Deck in the browser picker.');
     try {
@@ -88,11 +97,27 @@ export class SteamHid {
         error.name = 'UnsupportedDeviceError';
         throw error;
       }
-      this.device = null;
-      this.wantedDevices = new Set(isReceiver(inputs[0]) ? inputs : inputs.slice(0, 1));
-      await Promise.all([...this.wantedDevices].map(device => this.open(device, generation)));
-      if (generation === this.generation) this.busy = false;
+      await this.take(inputs, generation);
     } catch (error) { await this.failed(error, generation); }
+  }
+  /** Read one that this page was allowed to read before. The browser asks for that only once. */
+  async resume() {
+    if (this.stopped || this.busy || !this.available || this.wantedDevices.size) return;
+    this.busy = this.quiet = true;
+    const generation = ++this.generation;
+    try {
+      const inputs = (await this.hid.getDevices()).filter(supported);
+      if (this.stopped || generation !== this.generation) return;
+      // One on a cable is there. Behind a receiver may be none.
+      if (inputs.length) await this.take(inputs.sort((a, b) => isReceiver(a) - isReceiver(b)), generation);
+      else this.busy = false;
+    } catch (error) { await this.failed(error, generation); }
+  }
+  async take(inputs, generation) {
+    this.device = null;
+    this.wantedDevices = new Set(isReceiver(inputs[0]) ? inputs : inputs.slice(0, 1));
+    await Promise.all([...this.wantedDevices].map(device => this.open(device, generation)));
+    if (generation === this.generation) this.busy = false;
   }
   async open(device, generation) {
     if (this.devices.has(device) || this.opening.get(device) === generation) return;
@@ -171,7 +196,8 @@ export class SteamHid {
         this.initialized = true;
         let writing = false;
         this.timer = setInterval(() => {
-          if (writing || !current()) return;
+          // Behind another page it is a mouse again, as it is without this page.
+          if (writing || globalThis.document?.hidden || !current()) return;
           writing = true;
           device.sendFeatureReport(1, data)
             .catch(error => { if (current()) return this.failed(error, generation); })
@@ -202,7 +228,7 @@ export class SteamHid {
       : error?.name === 'NotAllowedError' || error?.name === 'SecurityError'
       ? 'Controller access was blocked. Allow HID device requests in this site’s browser settings and try again.'
       : `Could not connect to the controller: ${error?.message || error}. Reconnect the controller or receiver and try Connect controller again.`;
-    this.emit('error', message);
+    this.emit(this.quiet ? 'idle' : 'error', message);
   }
   suspend() {
     ++this.epoch;
@@ -234,6 +260,7 @@ export class SteamHid {
   }
   destroy() {
     this.stopped = true;
+    clearTimeout(this.soon);
     this.onInput = null;
     this.onState = null;
     this.hid?.removeEventListener('disconnect', this.removed);

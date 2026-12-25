@@ -39,6 +39,7 @@ impl Playground {
             "epoch": self.epoch, "now": engine.now, "paused": self.session.paused, "scale": self.session.scale,
             "replaying": self.session.replaying, "scene": self.scene(), "recorded": self.session.recording.len(),
             "busy": !self.queue.is_empty(), "still": self.still(), "live": self.live, "error": engine.error,
+            "selection": self.selection, "beyond": self.beyond(),
             "revision": self.revision, "labels": changed, "mode": engine.mode(), "chips": self.chips(),
             "stack": stack(engine), "timers": timers(engine, self.session.moment()), "rail": self.rail(),
             "held": engine.held, "latched": self.hands.latched().collect::<Vec<_>>(),

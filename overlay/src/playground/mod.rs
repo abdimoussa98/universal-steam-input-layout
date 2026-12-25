@@ -12,16 +12,16 @@ mod story;
 mod tests;
 mod view;
 
-use crate::{
-    core::InputFrame,
-    demo::{Catalog, Engine, Input, Layout, Phase, Session},
-};
+use crate::demo::{Catalog, Engine, Input, Layout, Phase, Session};
 use gestures::{HOLDS, MODES, Plan};
-use hands::{Hands, LATCH, Move, Thumb};
+use hands::{Hands, LATCH, Move, PAD, Thumb};
+use hardware::{GYRO, Real};
 use labels::Labels;
 use recipes::{Recipe, Watched};
 use std::collections::{BTreeSet, VecDeque};
 
+/// Several controls at once, so that a real controller always has one of them.
+const ALL: &str = "switch/left_bumper";
 /// The layouts' windows are over in a few hundred milliseconds, so the page starts slow enough to follow them.
 const SLOW: u8 = 8;
 const SLOWEST: u8 = 64;
@@ -51,7 +51,7 @@ pub struct Playground {
     queue: VecDeque<(u64, Move)>,
     /// The layer those moves bring up, or nothing where they do something else.
     bound: String,
-    physical: Option<InputFrame>,
+    real: Real,
     bias: [i32; 3],
     /// How the controller was turned when the gyro came on. While it is off there is nothing to read.
     aimed: Option<[f64; 3]>,
@@ -84,7 +84,7 @@ impl Playground {
             hands: Hands::default(),
             queue: VecDeque::new(),
             bound: String::new(),
-            physical: None,
+            real: Real::default(),
             bias: [0; 3],
             aimed: None,
             live: false,
@@ -126,7 +126,7 @@ impl Playground {
         self.hands = Hands::default();
         self.queue.clear();
         self.bound.clear();
-        self.physical = None;
+        self.real.last = None;
         self.tapped = None;
         self.watched = None;
         self.moment = None;
@@ -139,6 +139,7 @@ impl Playground {
     pub fn set_live(&mut self, live: bool) {
         if self.live != live {
             self.live = live;
+            self.real = Real::default();
             self.session.scale = if live { 1 } else { self.slow };
             self.reset();
         }
@@ -171,10 +172,8 @@ impl Playground {
     }
     pub fn pause(&mut self, paused: bool) {
         self.session.paused = paused;
-        if !paused && !self.session.replaying && !self.live {
-            for input in self.hands.settle_all(&self.session.engine) {
-                self.session.input(input);
-            }
+        if !paused && !self.session.replaying {
+            self.settle_hands();
         }
     }
     pub fn step(&mut self) {
@@ -199,13 +198,13 @@ impl Playground {
             self.watched = Some(watched);
         }
     }
-    /// A hand on the drawn controller ends whatever plays by itself.
-    fn take_over(&mut self) -> bool {
+    /// A hand on the drawn controller ends whatever plays by itself. It may play this control unless a real one does.
+    fn take_over(&mut self, control: &str) -> bool {
         if self.session.replaying {
             self.reset();
         }
         self.watched = None;
-        !self.live
+        self.free(control)
     }
     fn perform(&mut self, change: Move) {
         for input in self.hands.apply(&change, &self.session.engine) {
@@ -214,13 +213,19 @@ impl Playground {
         self.look();
     }
     pub fn hold(&mut self, control: &str, hand: &str) {
-        if self.take_over() {
+        if self.take_over(control) {
             self.perform(Move::Hold(control.into(), hand.into()));
         }
     }
     /// A thumb on a stick or a pad: where it is, and whether it presses, which leans a stick, or only touches.
     pub fn thumb(&mut self, source: &str, hand: &str, position: [f64; 2], press: bool) {
-        if self.take_over() {
+        let touch = !press && source.ends_with("joystick");
+        let control = if touch {
+            &format!("{source}/touch")
+        } else {
+            source
+        };
+        if self.take_over(control) {
             let thumb = Thumb { position, press };
             self.perform(Move::Thumb(source.into(), hand.into(), thumb));
         }
@@ -234,7 +239,7 @@ impl Playground {
     /// Every hand but the latches lets go, as when the page loses the pointer.
     pub fn let_go_all(&mut self) {
         for hand in self.hands.names() {
-            if hand != LATCH {
+            if hand != LATCH && hand != PAD {
                 self.let_go(&hand);
             }
         }
@@ -275,7 +280,7 @@ impl Playground {
             return; // It is on its way.
         }
         let lit = gestures::active(&self.session.engine, goal);
-        if self.start_plan() {
+        if self.start_plan(ALL) {
             let plan = gestures::reach(&self.session.engine, &self.hands, goal, lit);
             self.schedule(plan);
             self.bound = goal.into();
@@ -283,21 +288,21 @@ impl Playground {
     }
     /// Press a button for a moment.
     pub fn click(&mut self, control: &str) {
-        if self.start_plan() {
+        if self.start_plan(control) {
             let plan = gestures::click(&self.session.engine, &self.hands, control);
             self.schedule(Some(plan));
         }
     }
     /// Swipe a pad up, right, down or left.
     pub fn flick(&mut self, source: &str, way: usize) {
-        if self.start_plan() && way < 4 {
+        if self.start_plan(source) && way < 4 {
             let way = [[0., -1.], [1., 0.], [0., 1.], [-1., 0.]][way];
             let plan = gestures::flick(&self.session.engine, &self.hands, source, way);
             self.schedule(Some(plan));
         }
     }
-    fn start_plan(&mut self) -> bool {
-        let free = self.take_over();
+    fn start_plan(&mut self, control: &str) -> bool {
+        let free = self.take_over(control);
         if self.session.paused {
             self.pause(false);
         }
@@ -314,7 +319,7 @@ impl Playground {
     }
     /// Turn the controller, in degrees of pitch, yaw and roll.
     pub fn motion(&mut self, degrees: [f64; 3], duration_ms: u64) {
-        if self.take_over() {
+        if self.take_over(GYRO) {
             let duration_ms = duration_ms.max(1);
             self.session.input(Input::Motion {
                 degrees,
@@ -323,6 +328,9 @@ impl Playground {
         }
     }
     pub fn recenter(&mut self) {
+        if !self.free(GYRO) {
+            return;
+        }
         self.session.input(Input::Recenter);
         self.aimed = self.aimed.map(|_| [0.; 3]);
     }

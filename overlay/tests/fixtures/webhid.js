@@ -51,6 +51,7 @@
   class Hid extends EventTarget {
     cancel = false;
     deny = false;
+    granted = false;
     requests = [];
     device = new Device();
     get devices() { return this.slots || [this.device]; }
@@ -65,9 +66,10 @@
     async requestDevice(options) {
       this.requests.push({options, activated: navigator.userActivation.isActive});
       if (this.deny) throw new DOMException('Permission denied', 'NotAllowedError');
+      this.granted = !this.cancel;
       return this.cancel ? [] : this.devices.filter(d => !options.filters.length || options.filters.some(f => f.vendorId === d.vendorId && f.productId === d.productId));
     }
-    async getDevices() { return this.devices; }
+    async getDevices() { return this.granted ? this.devices : []; }
     remove() {
       for (const device of this.devices) {
         device.close();

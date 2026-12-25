@@ -1,7 +1,7 @@
 // The page: one loop that asks the layout how things stand and shows it. Nothing here decides what a press means.
-import {h, mark, press, put, touch} from './dom.js';
+import {h, mark, press, put} from './dom.js';
 import {Controller, ownerOf} from './controller.js';
-import {paintEvents, paintLabels, paintState} from './paint.js';
+import {paintBeyond, paintEvents, paintLabels, paintState} from './paint.js';
 import {installHands} from './hands.js';
 import {Panels} from './panels.js';
 import {Lookup} from './lookup.js';
@@ -9,6 +9,7 @@ import {Scenes} from './scenes.js';
 import {Outputs} from './outputs.js';
 import {Motion} from './motion.js';
 import {Pointer} from './pointer.js';
+import {Player} from './player.js';
 import {Tilt} from './tilt.js';
 import {Keep, Size, Stage} from './stage.js';
 import {SensitivityPanel} from './sensitivity-panel.js';
@@ -37,6 +38,7 @@ export class Page {
     this.pointer = new Pointer(find, () => this.wake());
     this.motion = new Motion(find);
     this.sensitivity = new SensitivityPanel(find, () => this.download());
+    this.player = new Player(find, (...how) => this.act(...how));
     this.tilt = new Tilt(find, app, {pointer: this.pointer, wake: () => this.wake(), aims: () => this.view.gyro.state === 'on'});
     this.release = installHands(this.stage.node, {app, pointer: this.pointer, controller: () => this.controller, keeping: () => this.keep.use(), wake: () => this.wake()});
     this.pickers();
@@ -122,11 +124,8 @@ export class Page {
       press(find('sound'), next);
       enableSound(next);
     });
-    on('connect', () => this.act(this.view.input.source ? 'disconnect' : 'connect'));
-    on('calibrate', () => this.act('calibrate'));
     on('download', () => this.download());
     on('aim', () => this.sensitivity.look());
-    find('device').addEventListener('change', event => this.act('select', event.target.value || undefined));
   }
   /** The layouts to download, with the visitor's sensitivity in them where that isn't the layout's own. */
   download() {
@@ -149,7 +148,12 @@ export class Page {
   }
   frame() {
     this.coming = 0;
-    const view = this.read(this.app.frame(performance.now(), this.seen.labels, this.seen.event));
+    let view = this.next();
+    // A controller that is connected or used brings its own screen.
+    if (view.selection !== this.catalog.selection) {
+      this.load();
+      view = this.next();
+    }
     this.view = view;
     if (view.epoch !== this.seen.epoch) this.controller.flights.replaceChildren();
     this.seen.epoch = view.epoch;
@@ -166,11 +170,14 @@ export class Page {
     if (view.still && !reading) this.sleeping = setTimeout(() => this.wake(), 200);
     else this.wake();
   }
+  next() { return this.read(this.app.frame(performance.now(), this.seen.labels, this.seen.event)); }
   show(view) {
+    this.player.update(view);
     if (view.labels) paintLabels(this.controller, view.labels, this.base);
     paintState(this.controller, view, this.pointer.mode);
+    paintBeyond(this.controller, view.beyond);
     paintEvents(this.controller, view.events);
-    this.panels.update(view, this.controller, this.pointer.hint);
+    this.panels.update(view, this.controller, this.player.line || this.pointer.hint);
     this.scenes.update(view, this.controller);
     this.outputs.update(view);
     this.tilt.update(this.controller, view);
@@ -186,20 +193,6 @@ export class Page {
     press(find('pause'), view.paused);
     put(find('pause'), view.paused ? 'Resume' : 'Pause');
     find('replay').disabled = !view.recorded || view.live;
-    const {source, devices, remote, status, reporting, error} = view.input, device = find('device');
-    put(find('connect'), source ? 'Disconnect' : 'Connect a controller');
-    // A phone has no way to read a controller's own reports, so there is nothing to connect there.
-    find('connect').hidden = remote || (!navigator.hid && touch.matches);
-    const names = devices.map(([id, name]) => `${id} ${name}`).join('\n');
-    if (device.dataset.names !== names) {
-      device.dataset.names = names;
-      device.replaceChildren(h('option', {value: ''}, 'The one on this page'), ...devices.map(([id, name]) => h('option', {value: id}, name)));
-    }
-    device.value = source ?? '';
-    device.hidden = remote || !devices.length;
-    find('calibrate').hidden = !source;
-    put(find('input-status'), error || (source || remote ? reporting ? 'Playing with your controller' : status : ''));
-    mark(find('input-status'), 'data-error', Boolean(error));
     put(find('trouble'), view.error ?? '');
     mark(this.stage.node, 'data-live', view.live);
   }

@@ -1,6 +1,6 @@
 # Plan: any controller plays, touch and click together, and tests that cover it
 
-**Status, 2026-12-24:** being built, in the order below. The author's answers are at
+**Status, 2026-12-24:** steps 1 to 4 are built. Step 5, the Edge's own reader, is next. The author's answers are at
 the end, and win over the text where they differ.
 
 The author, 2026-12-24, asked for a plan on: any connected controller working on
@@ -135,3 +135,10 @@ Each step is pushed by itself, so you can test it:
    touching comes first, and the clicks on a stick, where a touch alone does nothing
    and the gyro takes a double tap.
 3. **Sticks show touch and click together too**, as the trackpads do.
+
+## Settled while building step 4
+
+- A look at another screen puts a controller that has its own down, until its next
+  press. A click on a layer does so with any controller.
+- One controller that is there twice, as itself and as Steam's Xbox pad, plays once:
+  what the page reads itself comes first.

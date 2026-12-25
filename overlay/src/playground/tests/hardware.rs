@@ -26,6 +26,7 @@ fn pressing(buttons: &[usize]) -> InputFrame {
 #[test]
 fn reports_play_the_layout_and_the_drawn_controller_only_shows() {
     let mut play = ready();
+    play.hardware(pressing(&[]));
     play.hold("button_diamond/button_b", "mouse");
     assert!(play.session.engine.held.is_empty(), "the real one plays");
     for (at, buttons) in [

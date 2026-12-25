@@ -1,3 +1,4 @@
+mod company;
 mod exits;
 mod felt;
 mod hands;

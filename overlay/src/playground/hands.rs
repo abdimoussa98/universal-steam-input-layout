@@ -8,6 +8,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// The hand that keeps holding until it is told to let go.
 pub(super) const LATCH: &str = "latch";
+/// A real controller whose sticks can't say that they are touched. It leans them as the page's pointer does.
+pub(super) const PAD: &str = "pad";
 
 #[derive(Clone, Debug)]
 pub(super) enum Move {
@@ -43,7 +45,10 @@ impl Hands {
         self.held.contains_key(control)
     }
     fn top(&self, source: &str) -> Option<Thumb> {
-        self.thumbs.get(source)?.first().map(|(_, thumb)| *thumb)
+        let thumbs = self.thumbs.get(source)?;
+        // A pointer that only touches a stick doesn't put it upright under the thumb that leans it.
+        let pad = thumbs.iter().find(|(hand, _)| hand == PAD);
+        pad.or(thumbs.first()).map(|(_, thumb)| *thumb)
     }
     /// Whether a thumb rests on a stick or pad. A gesture the page does is done with one, also where it clicks the stick.
     fn feels(&self, source: &str) -> bool {
@@ -103,8 +108,9 @@ impl Hands {
             .cloned()
             .collect()
     }
-    /// Everything the layout has wrong about these hands, after a time in which it wasn't told.
-    pub fn settle_all(&self, engine: &Engine) -> Vec<Input> {
+    /// Everything the layout has wrong about these hands, after a time in which it wasn't told. `theirs` says which of
+    /// the controls are for these hands.
+    pub fn settle_all(&self, engine: &Engine, theirs: impl Fn(&str) -> bool) -> Vec<Input> {
         let source = |control: &String| control.split_once('/').map(|(s, _)| s.to_owned());
         let on_pad = |control: &String| control.contains("trackpad");
         let mut all: BTreeSet<String> = engine
@@ -126,6 +132,7 @@ impl Hands {
             .collect();
         all.extend(engine.surfaces.keys().chain(self.thumbs.keys()).cloned());
         all.iter()
+            .filter(|control| theirs(control))
             .flat_map(|control| self.settle(control, engine))
             .collect()
     }

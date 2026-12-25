@@ -86,22 +86,31 @@ class Pointer:
         self.go('Released', *self.at)
 
 
-def moved(browser, hand, place, move, again):
-    """Do one move and say what came of it. A `drag` starts at once, before a stick's cap is taken to be clicked."""
-    fresh(browser)
+def moved_to(browser, hand, place, move, again=False):
+    """Do one move, stay there, and say what came of it. A `drag` starts at once, before a stick's cap is taken to be clicked."""
     x, y = browser.at(*place)
     if again:
-        hand.down(x, y)
-        hand.up()
+        # Two taps are a double tap by the time between them, which must not be how long this machine takes for them.
+        browser.js('demoClock.begin()')
+        for act in (hand.down, lambda *at: hand.up()):
+            act(x, y)
+            browser.run('await demoPage.settle(30)')
     hand.down(x, y)
     if move != 'drag':
-        time.sleep(.2)
+        browser.run('await demoPage.settle(200)') if again else time.sleep(.2)
     if move != 'press':
         for part in range(1, 5):
             hand.move(x + SLIDE * part / 4, y)
-            browser.run('await demoPage.frames(1)')
-    found = seen(browser)
+            browser.run('await demoPage.settle(50)' if again else 'await demoPage.frames(1)')
+    return seen(browser)
+
+
+def moved(browser, hand, place, move, again):
+    fresh(browser)
+    found = moved_to(browser, hand, place, move, again)
     hand.up()
+    if again:
+        browser.js('demoClock.end()')
     # A double tap leaves the thumb on the stick, so that the gyro stays on. What a swipe sent stays on the list of what
     # happened. Nothing else is left.
     left = 'gyro touch' if again and move == 'press' else ''

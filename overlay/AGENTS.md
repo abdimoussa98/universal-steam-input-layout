@@ -61,8 +61,8 @@ run `wasm-pack test --headless --chrome overlay --no-default-features`, then
 `python3 overlay/scripts/browser_smoke.py --bundle overlay/dist --webhid`.
 That suite with `--coverage <folder>`, then `page_coverage.py --browser <folder>`, says how much of each script ran.
 `coverage.json` holds what every number has to reach, never under 90. Raise one that has grown; never lower one.
-Each kind of control × each way to press it × Click and Touch has its outcome in the table of `browser_ways.py`. A new
-control or way needs its line there. A fault gets a failing test before its fix.
+Each kind of control × each way to press it × Click and Touch has its outcome in the table of `browser_ways.py`, and each
+kind of controller has its lines in `browser_players.py`. A new control, way or controller needs its line there. A fault gets a failing test before its fix.
 The library's tests share 20 seconds in the browser, on a machine half as fast as
 yours: keep a broad search native only, with a plain `#[test]`.
 A new control or word must pass the suite's `fit` and its phone parts too: `upright`, `sideways`, `tablet` and `touch`.

@@ -97,6 +97,14 @@ export function paintState(controller, view, mode) {
     part.lead(view.surfaces[source] ?? {}, mode, open);
   }
 }
+/** What the real controller that plays doesn't have. It stands back, and the pointer can still press it. */
+export function paintBeyond(controller, beyond) {
+  const lacking = new Set(beyond);
+  for (const [id, {node}] of controller.parts) {
+    mark(node, 'data-beyond', lacking.has(id));
+    if (node.matches('.stick')) mark(node, 'data-untouched', lacking.has(`${id}/touch`));
+  }
+}
 /** Give what shows a timer away from its control the colour it has there: the control's own while that is held, and after
  *  that its layer's. */
 export function paintTimer(node, controller, control, family) {

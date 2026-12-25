@@ -336,3 +336,52 @@ test('Deck cannot be opened through a keyboard/mouse or Triton interface', async
     }
   } finally { await client.destroy(); }
 });
+
+test('one that was allowed before is read again with nothing to click, a cable before a receiver', async () => {
+  const {hid, device, states, client} = setup();
+  const makes = [];
+  client.onState = (state, message, make) => { states.push([state, message]); makes.push(make); };
+  const slot = Object.assign(new Device(), {productId: 0x1304});
+  try {
+    await client.resume();
+    assert.deepEqual(states, [], 'Nothing allowed is nothing to report');
+    hid.granted = [slot, device];
+    await client.resume();
+    assert.equal(hid.options, undefined, 'The picker stays shut');
+    assert.deepEqual([device.opened, slot.opened], [true, false]);
+    assert.equal(states.at(-1)[0], 'connected');
+    assert.equal(makes.at(-1), '28de-1302-');
+    const count = states.length;
+    await client.resume();
+    assert.equal(states.length, count, 'It is read already');
+  } finally { await client.destroy(); }
+});
+
+test('one that is plugged in later is read by itself, and trouble that nobody asked for is no error', async () => {
+  const {hid, device, states, client} = setup();
+  const later = () => new Promise(resolve => setTimeout(resolve, 260));
+  const plug = device => { const event = new Event('connect'); event.device = device; hid.dispatchEvent(event); };
+  try {
+    device.open = async () => { throw new DOMException('Device in use', 'NetworkError'); };
+    hid.granted = [device];
+    await client.resume();
+    assert.equal(states.at(-1)[0], 'idle');
+    assert(!states.some(([state]) => state === 'error'));
+    device.open = async () => { device.opened = true; };
+    plug(Object.assign(new Device(), {collections: []}));
+    await later();
+    assert.equal(device.opened, false, 'A keyboard is none');
+    plug(device); plug(device);
+    await later();
+    assert.equal(device.opened, true);
+    assert.equal(states.at(-1)[0], 'connected');
+    await client.disconnect();
+    hid.getDevices = async () => { throw new Error('No'); };
+    await client.resume();
+    assert.equal(states.at(-1)[0], 'idle');
+    plug(device);
+  } finally { await client.destroy(); }
+  const count = states.length;
+  await later();
+  assert.equal(states.length, count, 'Nothing starts after the page is left');
+});

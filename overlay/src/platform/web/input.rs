@@ -6,7 +6,7 @@ use wasm_bindgen::{JsCast, prelude::*};
 
 mod gamepad;
 
-const HID_DEVICE_ID: &str = "webhid:steam-controller-usb";
+pub(super) const HID_DEVICE_ID: &str = "webhid:steam-controller-usb";
 
 #[wasm_bindgen]
 extern "C" {
@@ -22,13 +22,15 @@ extern "C" {
     #[wasm_bindgen(method)]
     pub(super) fn connect(this: &SteamHid) -> js_sys::Promise;
     #[wasm_bindgen(method)]
+    fn resume(this: &SteamHid) -> js_sys::Promise;
+    #[wasm_bindgen(method)]
     pub(super) fn disconnect(this: &SteamHid) -> js_sys::Promise;
     #[wasm_bindgen(method)]
     pub(super) fn destroy(this: &SteamHid) -> js_sys::Promise;
 }
 
 pub(super) type HidReportCallback = Closure<dyn FnMut(u8, js_sys::Uint8Array)>;
-pub(super) type HidStatusCallback = Closure<dyn FnMut(String, String)>;
+pub(super) type HidStatusCallback = Closure<dyn FnMut(String, String, String)>;
 
 pub(super) fn attach_hid(shared: &Rc<RefCell<WebState>>) -> (HidReportCallback, HidStatusCallback) {
     let weak = Rc::downgrade(shared);
@@ -38,11 +40,13 @@ pub(super) fn attach_hid(shared: &Rc<RefCell<WebState>>) -> (HidReportCallback, 
         }
     }) as Box<dyn FnMut(u8, js_sys::Uint8Array)>);
     let weak = Rc::downgrade(shared);
-    let status = Closure::wrap(Box::new(move |status: String, message: String| {
-        if let Some(state) = weak.upgrade() {
-            state.borrow_mut().hid_status(&status, message);
-        }
-    }) as Box<dyn FnMut(String, String)>);
+    let status = Closure::wrap(
+        Box::new(move |status: String, message: String, make: String| {
+            if let Some(state) = weak.upgrade() {
+                state.borrow_mut().hid_status(&status, message, make);
+            }
+        }) as Box<dyn FnMut(String, String, String)>,
+    );
     let hid = SteamHid::new(
         report.as_ref().unchecked_ref(),
         status.as_ref().unchecked_ref(),
@@ -53,6 +57,8 @@ pub(super) fn attach_hid(shared: &Rc<RefCell<WebState>>) -> (HidReportCallback, 
         connected: false,
         message: hid.support_message(),
     });
+    // One that this page was once allowed to read needs no asking again.
+    let _ = hid.resume();
     shared.borrow_mut().hid = Some(hid);
     (report, status)
 }
@@ -106,7 +112,7 @@ impl WebState {
         }
     }
 
-    fn hid_status(&mut self, status: &str, message: String) {
+    fn hid_status(&mut self, status: &str, message: String, make: String) {
         let Some(connection) = &mut self.data.browser_connection else {
             return;
         };
@@ -114,27 +120,33 @@ impl WebState {
         // Waiting for radio input still owns an open receiver connection and
         // must keep Disconnect available. Live requires a fresh input report.
         connection.connected = matches!(status, "connected" | "waiting");
+        self.trouble = (status == "error").then(|| message.clone());
         connection.message = message;
+        self.hid_make = make;
         self.hid_input = None;
         self.hid_received = None;
         self.hid_error = None;
-        let connected = connection.connected;
-        if !connected && self.tracker.selected.as_deref() == Some(HID_DEVICE_ID) {
-            self.tracker.select(None);
-            self.data.settings.selected = None;
+        // One that was plugged in or was there already waits until it is used, and leaves the page to the pointer. So does
+        // one that was turned off.
+        let chosen = if status == "connected" && self.asked {
+            Some(Some(HID_DEVICE_ID.into()))
+        } else if self.tracker.selected.as_deref() == Some(HID_DEVICE_ID) {
+            Some(None)
+        } else {
+            None
+        };
+        if !matches!(status, "requesting" | "waiting") {
+            self.asked = false;
         }
-        if connected {
-            self.tracker.select(Some(HID_DEVICE_ID.into()));
-            self.data.settings.selected = Some(HID_DEVICE_ID.into());
+        if let Some(chosen) = chosen {
+            self.data.state.unavailable(InputStatus::Unavailable);
+            self.select(chosen);
+        } else {
+            self.poll();
         }
-        if self.tracker.selected.as_deref() == Some(HID_DEVICE_ID) {
-            self.data.state.unavailable(if status == "disconnected" {
-                InputStatus::Disconnected
-            } else {
-                InputStatus::Unavailable
-            });
+        if status == "connected" {
+            self.arrived = self.kind(HID_DEVICE_ID).screen;
         }
-        self.poll();
     }
 
     fn hid_device(&self) -> Device {
@@ -143,17 +155,7 @@ impl WebState {
             held: [input.down(Control::L1), input.down(Control::R1)],
             input,
             id: HID_DEVICE_ID.into(),
-            name: if self
-                .data
-                .browser_connection
-                .as_ref()
-                .is_some_and(|c| c.message.starts_with("Steam Deck connected"))
-            {
-                "Steam Deck · WebHID"
-            } else {
-                "Steam Controller · WebHID"
-            }
-            .into(),
+            name: self.kind(HID_DEVICE_ID).name,
             standard: true,
         }
     }
@@ -175,9 +177,10 @@ impl WebState {
                     .is_none_or(|received| now_ms() - received > 1500.0))
         {
             self.hid_unavailable(hid_connected, result);
-            return;
+        } else {
+            self.sample_devices(result);
         }
-        self.sample_devices(result);
+        self.take_turns();
     }
 
     fn hid_unavailable(&mut self, connected: bool, result: Result<Vec<Device>, String>) {

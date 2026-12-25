@@ -10,6 +10,7 @@ import browser_labels
 import browser_look
 import browser_page as page
 import browser_phone
+import browser_players as players
 import browser_scenes as scenes
 import browser_sensitivity
 import browser_ways as ways
@@ -76,7 +77,9 @@ PARTS = {
     **{f'ways-{kind}': ways.hands(kind) for kind in ('mouse', 'pen', 'finger')},
     'ways-keys': ways.keyboard,
     'touch': browser_phone.touch,
-    'hid': page.hardware,
+    'players': players.kinds,
+    'players-two': each(players.swaps, players.odd),
+    'hid': each(page.hardware, players.reader),
 }
 
 

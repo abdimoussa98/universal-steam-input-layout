@@ -1,6 +1,7 @@
 //! The playground in a browser: its calls from the page, and the controllers a browser can reach.
 use crate::core::*;
 use crate::frame::FrameData;
+use std::collections::BTreeSet;
 use wasm_bindgen::{JsCast, JsValue};
 
 mod companion;
@@ -24,6 +25,17 @@ struct WebState {
     hid_input: Option<InputFrame>,
     hid_received: Option<f64>,
     hid_error: Option<String>,
+    /// What the controller that the page reads itself is, as `Kind` has it.
+    hid_make: String,
+    /// The connection was asked for, so it plays without a press.
+    asked: bool,
+    /// Why there is no connection, where one was asked for.
+    trouble: Option<String>,
+    turns: Turns,
+    /// The screen of a controller that was just connected or used.
+    arrived: Option<&'static str>,
+    /// Those that were there when the page last looked.
+    known: BTreeSet<String>,
     samples: std::collections::VecDeque<(String, f64, InputFrame)>,
 }
 
@@ -46,6 +58,12 @@ impl WebState {
             hid_input: None,
             hid_received: None,
             hid_error: None,
+            hid_make: String::new(),
+            asked: false,
+            trouble: None,
+            turns: Turns::default(),
+            arrived: None,
+            known: BTreeSet::new(),
             samples: std::collections::VecDeque::new(),
         }
     }
@@ -58,9 +76,41 @@ impl WebState {
     }
     fn select(&mut self, id: Option<String>) {
         if !self.data.remote {
+            self.arrived = id.as_ref().and_then(|id| self.kind(id).screen);
             self.tracker.select(id.clone());
             self.data.settings.selected = id;
             self.poll();
+        }
+    }
+    /// Leave the page to the pointer until a controller is used again.
+    fn put_down(&mut self) {
+        if !self.data.remote && self.source().is_some() {
+            self.select(None);
+        }
+    }
+    /// What this controller is.
+    fn kind(&self, id: &str) -> Kind {
+        if id.starts_with("webhid:") {
+            return Kind::of(&self.hid_make);
+        }
+        // A gamepad's id has its place in the browser's list before it.
+        Kind::of(id.split_once(':').map_or(id, |(_, id)| id))
+    }
+    /// The controller that was just used plays, on its own screen.
+    fn take_turns(&mut self) {
+        let playing = self.data.settings.selected.clone();
+        let own = |id: &str| id.starts_with("webhid:");
+        let devices = &self.data.settings.devices;
+        let next = self.turns.next(devices, playing.as_deref(), own, now_ms());
+        let there = devices.iter().map(|d| d.id.clone()).collect();
+        let before = std::mem::replace(&mut self.known, there);
+        if next.is_some() {
+            self.select(next);
+        } else if playing.is_none() {
+            // It waits on its own screen for its first press.
+            let new = self.known.difference(&before);
+            let screen = new.filter_map(|id| self.kind(id).screen).next();
+            self.arrived = screen.or(self.arrived);
         }
     }
     /// The chosen controller's newest report, if it is still reporting.

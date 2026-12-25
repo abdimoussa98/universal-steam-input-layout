@@ -87,11 +87,12 @@ impl WebHandle {
         self.sample(now);
         let mut view = self.play.borrow().view(labels as u64, event as u64);
         let state = self.state.borrow();
-        let devices = state.data.settings.devices.iter();
-        let devices: Vec<_> = devices.map(|d| (&d.id, &d.name)).collect();
+        let kind = state.source().map(|id| state.kind(id));
         view["input"] = serde_json::json!({
-            "source": state.source(), "devices": devices, "remote": state.data.remote,
-            "connection": state.data.browser_connection,
+            "source": state.source(), "remote": state.data.remote,
+            "connection": state.data.browser_connection, "trouble": state.trouble,
+            "name": kind.as_ref().map(|k| &k.name), "stand_in": kind.as_ref().is_some_and(|k| k.stand_in),
+            "more": kind.is_some_and(|k| k.readable) && state.source() != Some(input::HID_DEVICE_ID),
             "status": state.data.input_status_label(), "reporting": state.newest().is_some(),
             "error": state.data.error.as_ref().or(state.data.settings.error.as_ref()),
         });
@@ -102,8 +103,15 @@ impl WebHandle {
         let labels = self.play.borrow().layer_labels(layer)?;
         serde_json::to_string(&labels).ok()
     }
+    /// Look at another screen. A controller that has its own is put down with that, until its next press.
     pub fn choose(&self, layout: usize) {
-        self.play.borrow_mut().choose(layout);
+        let mut play = self.play.borrow_mut();
+        play.choose(layout);
+        let mut state = self.state.borrow_mut();
+        let own = state.source().and_then(|id| state.kind(id).screen);
+        if own.is_some_and(|own| own != play.controller()) {
+            state.select(None);
+        }
     }
     pub fn hold(&self, control: &str, hand: &str) {
         self.now().hold(control, hand);
@@ -130,7 +138,11 @@ impl WebHandle {
         self.now().park(source, [x, y], press);
     }
     pub fn goto(&self, layer: &str) {
-        self.now().goto(layer);
+        // This moves controls that a real controller has, so that is put down until its next press.
+        self.state.borrow_mut().put_down();
+        let mut play = self.play.borrow_mut();
+        play.played_by(None);
+        play.goto(layer);
     }
     pub fn click(&self, control: &str) {
         self.now().click(control);
@@ -172,7 +184,11 @@ impl WebHandle {
     /// Ask for a controller. Must be called from a click, or the browser refuses.
     pub fn connect(&self) {
         // The request can call straight back, so nothing may be borrowed while it runs.
-        let hid = self.state.borrow().hid.clone();
+        let hid = {
+            let mut state = self.state.borrow_mut();
+            state.asked = true;
+            state.hid.clone()
+        };
         if let Some(hid) = hid {
             let _ = hid.connect();
         }
@@ -224,7 +240,10 @@ impl WebHandle {
         let mut state = self.state.borrow_mut();
         let mut play = self.play.borrow_mut();
         let samples: Vec<_> = state.samples.drain(..).collect();
-        play.set_live(state.source().is_some());
+        if let Some(screen) = state.arrived.take() {
+            play.show(screen);
+        }
+        play.played_by(state.source());
         if let Some(id) = state.source() {
             if let Some(newest) = state.newest() {
                 for (_, at, frame) in samples.into_iter().filter(|(device, _, _)| device == id) {
