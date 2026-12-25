@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 560" font-family="-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif" role="img" aria-label="Mock-up: a trackpad that shows what pressing and what touching does at once, and the Edge's Create sign">
+<rect width="1180" height="560" fill="#0b0c10"/>
+<text x="40" y="34" font-size="20" fill="#f2f4f8" font-weight="700" text-anchor="start" dominant-baseline="central" opacity="1">One trackpad, both answers in the same place</text>
+<clipPath id="c165"><rect x="63" y="143" width="204" height="204" rx="19"/></clipPath>
+<rect x="60" y="140" width="210" height="210" rx="22" fill="#0b0d11" stroke="#3c4454" stroke-width="1.8"/><g clip-path="url(#c165)">
+<polygon points="60,140 270,140 202.8,207.2 127.2,207.2" fill="#1c212a" stroke="#0b0d11" stroke-width="3.4"/>
+<polygon points="270,140 270,350 202.8,282.8 202.8,207.2" fill="#1c212a" stroke="#0b0d11" stroke-width="3.4"/>
+<polygon points="60,350 270,350 202.8,282.8 127.2,282.8" fill="#1c212a" stroke="#0b0d11" stroke-width="3.4"/>
+<polygon points="60,140 60,350 127.2,282.8 127.2,207.2" fill="#1c212a" stroke="#0b0d11" stroke-width="3.4"/>
+</g>
+<rect x="128.9" y="208.89999999999998" width="72.19999999999999" height="72.19999999999999" rx="9" fill="#2a303c"/>
+<path d="M165.0 171.85L165.0 152.29999999999998M170.98 158.27999999999997L165.0 152.29999999999998L159.02 158.27999999999997" fill="none" stroke="#f2f4f8" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="165.0" y="185.075" font-size="14" fill="#8f98ab" font-weight="550" text-anchor="middle" dominant-baseline="central" opacity="1">Tab</text>
+<path d="M227.15 234.0L246.70000000000002 234.0M240.72000000000003 228.02L246.70000000000002 234.0L240.72000000000003 239.98" fill="none" stroke="#f2f4f8" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="236.925" y="257.0" font-size="14" fill="#8f98ab" font-weight="550" text-anchor="middle" dominant-baseline="central" opacity="1">Enter</text>
+<path d="M165.0 296.15000000000003L165.0 315.7M159.02 309.71999999999997L165.0 315.7L170.98 309.71999999999997" fill="none" stroke="#f2f4f8" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="165.0" y="328.925" font-size="14" fill="#8f98ab" font-weight="550" text-anchor="middle" dominant-baseline="central" opacity="1">Bksp</text>
+<path d="M102.85 234.0L83.29999999999998 234.0M89.27999999999999 239.98L83.29999999999998 234.0L89.27999999999999 228.02" fill="none" stroke="#f2f4f8" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="93.07499999999999" y="257.0" font-size="14" fill="#8f98ab" font-weight="550" text-anchor="middle" dominant-baseline="central" opacity="1">Esc</text>
+<text x="165" y="236" font-size="17" fill="#f2f4f8" font-weight="650" text-anchor="middle" dominant-baseline="central" opacity="1">Caps</text>
+<text x="165" y="256" font-size="12" fill="#8f98ab" font-weight="550" text-anchor="middle" dominant-baseline="central" opacity="1">swipe</text>
+<text x="165" y="94" font-size="17" fill="#f2f4f8" font-weight="650" text-anchor="middle" dominant-baseline="central" opacity="1">Nothing on it</text>
+<text x="165" y="117" font-size="13.5" fill="#a3acbd" font-weight="450" text-anchor="middle" dominant-baseline="central" opacity="1">both can be read</text>
+<clipPath id="c445"><rect x="343" y="143" width="204" height="204" rx="19"/></clipPath>
+<rect x="340" y="140" width="210" height="210" rx="22" fill="#0b0d11" stroke="#e9ecf2" stroke-width="1.8"/><g clip-path="url(#c445)">
+<polygon points="340,140 550,140 482.8,207.2 407.2,207.2" fill="#1c212a" stroke="#0b0d11" stroke-width="3.4"/>
+<polygon points="550,140 550,350 482.8,282.8 482.8,207.2" fill="#1c212a" stroke="#0b0d11" stroke-width="3.4"/>
+<polygon points="340,350 550,350 482.8,282.8 407.2,282.8" fill="#1c212a" stroke="#0b0d11" stroke-width="3.4"/>
+<polygon points="340,140 340,350 407.2,282.8 407.2,207.2" fill="#1c212a" stroke="#0b0d11" stroke-width="3.4"/>
+</g>
+<rect x="408.9" y="208.89999999999998" width="72.19999999999999" height="72.19999999999999" rx="9" fill="#2a303c"/>
+<path d="M445.0 170.14999999999998L445.0 154.0M449.94 158.94L445.0 154.0L440.06 158.94" fill="none" stroke="#8f98ab" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="445.0" y="185.075" font-size="16.5" fill="#f2f4f8" font-weight="650" text-anchor="middle" dominant-baseline="central" opacity="1">Tab</text>
+<path d="M508.84999999999997 234.0L525.0 234.0M520.06 229.06L525.0 234.0L520.06 238.94" fill="none" stroke="#8f98ab" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="516.925" y="257.0" font-size="16.5" fill="#f2f4f8" font-weight="650" text-anchor="middle" dominant-baseline="central" opacity="1">Enter</text>
+<path d="M445.0 297.85L445.0 314.0M440.06 309.06L445.0 314.0L449.94 309.06" fill="none" stroke="#8f98ab" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="445.0" y="328.925" font-size="16.5" fill="#f2f4f8" font-weight="650" text-anchor="middle" dominant-baseline="central" opacity="1">Bksp</text>
+<path d="M381.15 234.0L365.0 234.0M369.94 238.94L365.0 234.0L369.94 229.06" fill="none" stroke="#8f98ab" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="373.075" y="257.0" font-size="16.5" fill="#f2f4f8" font-weight="650" text-anchor="middle" dominant-baseline="central" opacity="1">Esc</text>
+<text x="445" y="236" font-size="14" fill="#8f98ab" font-weight="650" text-anchor="middle" dominant-baseline="central" opacity="1">Caps</text>
+<text x="445" y="256" font-size="13" fill="#f2f4f8" font-weight="550" text-anchor="middle" dominant-baseline="central" opacity="1">swipe</text>
+<circle cx="445" cy="245" r="25" fill="#e9ecf2" opacity=".2"/><circle cx="445" cy="245" r="25" fill="none" stroke="#e9ecf2" stroke-width="1.6" opacity=".7"/>
+<text x="445" y="94" font-size="17" fill="#f2f4f8" font-weight="650" text-anchor="middle" dominant-baseline="central" opacity="1">A thumb rests</text>
+<text x="445" y="117" font-size="13.5" fill="#a3acbd" font-weight="450" text-anchor="middle" dominant-baseline="central" opacity="1">swipes come forward</text>
+<clipPath id="c725"><rect x="623" y="143" width="204" height="204" rx="19"/></clipPath>
+<rect x="620" y="140" width="210" height="210" rx="22" fill="#0b0d11" stroke="#e9ecf2" stroke-width="1.8"/><g clip-path="url(#c725)">
+<polygon points="620,140 830,140 762.8,207.2 687.2,207.2" fill="#1c212a" stroke="#0b0d11" stroke-width="3.4"/>
+<polygon points="830,140 830,350 762.8,282.8 762.8,207.2" fill="#33506b" stroke="#0b0d11" stroke-width="3.4"/>
+<polygon points="620,350 830,350 762.8,282.8 687.2,282.8" fill="#1c212a" stroke="#0b0d11" stroke-width="3.4"/>
+<polygon points="620,140 620,350 687.2,282.8 687.2,207.2" fill="#1c212a" stroke="#0b0d11" stroke-width="3.4"/>
+</g>
+<rect x="688.9000000000001" y="208.89999999999998" width="72.19999999999999" height="72.19999999999999" rx="9" fill="#2a303c"/>
+<path d="M725.0 170.14999999999998L725.0 154.0M729.94 158.94L725.0 154.0L720.06 158.94" fill="none" stroke="#8f98ab" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="725.0" y="185.075" font-size="16.5" fill="#f2f4f8" font-weight="650" text-anchor="middle" dominant-baseline="central" opacity="1">Tab</text>
+<path d="M788.8499999999999 234.0L805.0 234.0M800.06 229.06L805.0 234.0L800.06 238.94" fill="none" stroke="#8f98ab" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="796.925" y="257.0" font-size="16.5" fill="#f2f4f8" font-weight="650" text-anchor="middle" dominant-baseline="central" opacity="1">Enter</text>
+<path d="M725.0 297.85L725.0 314.0M720.06 309.06L725.0 314.0L729.94 309.06" fill="none" stroke="#8f98ab" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="725.0" y="328.925" font-size="16.5" fill="#f2f4f8" font-weight="650" text-anchor="middle" dominant-baseline="central" opacity="1">Bksp</text>
+<path d="M661.1500000000001 234.0L645.0 234.0M649.94 238.94L645.0 234.0L649.94 229.06" fill="none" stroke="#8f98ab" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="653.075" y="257.0" font-size="16.5" fill="#f2f4f8" font-weight="650" text-anchor="middle" dominant-baseline="central" opacity="1">Esc</text>
+<text x="725" y="236" font-size="14" fill="#8f98ab" font-weight="650" text-anchor="middle" dominant-baseline="central" opacity="1">Caps</text>
+<text x="725" y="256" font-size="13" fill="#f2f4f8" font-weight="550" text-anchor="middle" dominant-baseline="central" opacity="1">swipe</text>
+<circle cx="791" cy="245" r="25" fill="#e9ecf2" opacity=".2"/><circle cx="791" cy="245" r="25" fill="none" stroke="#e9ecf2" stroke-width="1.6" opacity=".7"/>
+<text x="725" y="94" font-size="17" fill="#f2f4f8" font-weight="650" text-anchor="middle" dominant-baseline="central" opacity="1">It swipes right</text>
+<text x="725" y="117" font-size="13.5" fill="#a3acbd" font-weight="450" text-anchor="middle" dominant-baseline="central" opacity="1">Enter is sent</text>
+<clipPath id="c1005"><rect x="903" y="143" width="204" height="204" rx="19"/></clipPath>
+<rect x="900" y="140" width="210" height="210" rx="22" fill="#0b0d11" stroke="#e9ecf2" stroke-width="1.8"/><g clip-path="url(#c1005)">
+<polygon points="900,140 1110,140 1042.8,207.2 967.2,207.2" fill="#e9ecf2" stroke="#0b0d11" stroke-width="3.4"/>
+<polygon points="1110,140 1110,350 1042.8,282.8 1042.8,207.2" fill="#1c212a" stroke="#0b0d11" stroke-width="3.4"/>
+<polygon points="900,350 1110,350 1042.8,282.8 967.2,282.8" fill="#1c212a" stroke="#0b0d11" stroke-width="3.4"/>
+<polygon points="900,140 900,350 967.2,282.8 967.2,207.2" fill="#1c212a" stroke="#0b0d11" stroke-width="3.4"/>
+</g>
+<rect x="968.9000000000001" y="208.89999999999998" width="72.19999999999999" height="72.19999999999999" rx="9" fill="#2a303c"/>
+<path d="M1005.0 171.85L1005.0 152.29999999999998M1010.98 158.27999999999997L1005.0 152.29999999999998L999.02 158.27999999999997" fill="none" stroke="#0d0f13" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1005.0" y="185.075" font-size="14" fill="#4a5264" font-weight="550" text-anchor="middle" dominant-baseline="central" opacity="1">Tab</text>
+<path d="M1067.1499999999999 234.0L1086.7 234.0M1080.72 228.02L1086.7 234.0L1080.72 239.98" fill="none" stroke="#f2f4f8" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1076.925" y="257.0" font-size="14" fill="#8f98ab" font-weight="550" text-anchor="middle" dominant-baseline="central" opacity="1">Enter</text>
+<path d="M1005.0 296.15000000000003L1005.0 315.7M999.02 309.71999999999997L1005.0 315.7L1010.98 309.71999999999997" fill="none" stroke="#f2f4f8" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1005.0" y="328.925" font-size="14" fill="#8f98ab" font-weight="550" text-anchor="middle" dominant-baseline="central" opacity="1">Bksp</text>
+<path d="M942.85 234.0L923.3000000000001 234.0M929.2800000000001 239.98L923.3000000000001 234.0L929.2800000000001 228.02" fill="none" stroke="#f2f4f8" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="933.075" y="257.0" font-size="14" fill="#8f98ab" font-weight="550" text-anchor="middle" dominant-baseline="central" opacity="1">Esc</text>
+<text x="1005" y="236" font-size="17" fill="#f2f4f8" font-weight="650" text-anchor="middle" dominant-baseline="central" opacity="1">Caps</text>
+<text x="1005" y="256" font-size="12" fill="#8f98ab" font-weight="550" text-anchor="middle" dominant-baseline="central" opacity="1">swipe</text>
+<circle cx="1005" cy="171" r="25" fill="#e9ecf2" opacity=".2"/><circle cx="1005" cy="171" r="25" fill="none" stroke="#e9ecf2" stroke-width="1.6" opacity=".7"/>
+<text x="1005" y="94" font-size="17" fill="#f2f4f8" font-weight="650" text-anchor="middle" dominant-baseline="central" opacity="1">It presses at the top</text>
+<text x="1005" y="117" font-size="13.5" fill="#a3acbd" font-weight="450" text-anchor="middle" dominant-baseline="central" opacity="1">the arrow is sent</text>
+<path d="M40 385H1140" stroke="#262b36"/>
+<text x="40" y="415" font-size="20" fill="#f2f4f8" font-weight="700" text-anchor="start" dominant-baseline="central" opacity="1">The left menu button of the DualSense Edge</text>
+<rect x="102.5" y="460.0" width="55.0" height="40.0" rx="10.0" fill="#0f1218" stroke="#525c70" stroke-width="1.6"/>
+<path d="M124.3 485.4L114.8 476.2M130.0 483.0L130.0 469.8M135.7 485.4L145.2 476.2" fill="none" stroke="#c4cbd8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="130" y="527" font-size="14" fill="#a3acbd" font-weight="500" text-anchor="middle" dominant-baseline="central" opacity="1">Now</text>
+<rect x="302.5" y="460.0" width="55.0" height="40.0" rx="10.0" fill="#0f1218" stroke="#525c70" stroke-width="1.6"/>
+<rect x="319" y="481.5" width="22" height="10.5" rx="5.2" fill="none" stroke="#c4cbd8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M330 475.5V468M320 476L315.5 470.5M340 476L344.5 470.5" fill="none" stroke="#c4cbd8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="330" y="527" font-size="14" fill="#a3acbd" font-weight="500" text-anchor="middle" dominant-baseline="central" opacity="1">Proposed</text>
+<rect x="502.5" y="460.0" width="55.0" height="40.0" rx="10.0" fill="#0f1218" stroke="#525c70" stroke-width="1.6"/>
+<path d="M519 473H541M519 480H541M519 487H541" fill="none" stroke="#c4cbd8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="530" y="527" font-size="14" fill="#a3acbd" font-weight="500" text-anchor="middle" dominant-baseline="central" opacity="1">Its partner, unchanged</text>
+<text x="650" y="468" font-size="14.5" fill="#c4cbd8" font-weight="450" text-anchor="start" dominant-baseline="central" opacity="1">The button itself under its three rays, so the rays have</text>
+<text x="650" y="490" font-size="14.5" fill="#c4cbd8" font-weight="450" text-anchor="start" dominant-baseline="central" opacity="1">something to come from. Now they float low in the box.</text>
+</svg>
