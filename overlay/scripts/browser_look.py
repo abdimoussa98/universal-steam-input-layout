@@ -3,7 +3,7 @@
 It runs on the real page at the sizes of computers, and as phones and tablets have it, on every controller, in the layers
 with the longest words. The page uses the visitor's own font, so it runs in this machine's and again in a much wider one.
 """
-from browser_labels import TRUTH, choose, tried
+from browser_labels import TRUTH, choose
 
 SIZES = ((1920, 1080), (1440, 800), (1280, 760), (700, 900))
 # With the browser's own bars up: iPhones upright and sideways, each a usual one and a small old one, and an iPad both ways.
@@ -95,7 +95,7 @@ LOOK = '''
     return .2126 * r + .7152 * g + .0722 * b;
   };
   const under = node => {
-    const face = (node.closest('.chip') ?? node.closest('.tag'))?.firstElementChild ?? node.closest('.says, .rest')?.querySelector('.disc') ?? node.closest('.faces')?.querySelector('.pane') ?? demoPage.face(node);
+    const face = (node.closest('.chip') ?? node.closest('.tag'))?.firstElementChild ?? node.closest('.says, .rest')?.querySelector('.disc') ?? node.closest('.surface')?.querySelector('.pane') ?? demoPage.face(node);
     const fill = getComputedStyle(face).fill, gradient = /url\\("?#([\\w-]+)/.exec(fill);
     return gradient ? getComputedStyle(document.getElementById(gradient[1]).firstElementChild).stopColor : fill;
   };
@@ -170,15 +170,15 @@ LOOK = '''
     }
     if (gap < size * (wide ? .15 : small ? .18 : .25)) wrong.push(`"${node.textContent}" is ${gap.toFixed(1)} from the edge of its key, and ${size} high`);
   }
-  // On a pad: words, keys and arrows, each clear of the others and inside its edge.
+  // On a pad: words, each clear of the others and inside its edge.
   for (const pad of svg.querySelectorAll('[data-pad]')) {
-    // Where a pad has two faces, one is up, and its keys are the pad itself.
-    const edge = pad.querySelector('.face').getBBox(), faces = pad.matches('.faces');
-    const things = [...pad.querySelectorAll(faces ? '.says > text, .chip > .way' : ':scope > :is(.way, .name, .chevron), .chip > path')].filter(node => node.getBoundingClientRect().width && node.checkVisibility({opacityProperty: faces}));
+    // One of its two faces is up, and its keys are the pad itself.
+    const edge = pad.querySelector('.face').getBBox();
+    const things = [...pad.querySelectorAll('.says > text, .chip > .way')].filter(node => node.getBoundingClientRect().width && node.checkVisibility({opacityProperty: true}));
     const boxes = things.map(node => {
       const {x, y, width, height} = node.getBBox(), trim = node.matches('text') ? height * .22 : 0, turn = new DOMMatrix(getComputedStyle(node).transform);
       const [one, other] = [[x, y + trim], [x + width, y + height - trim]].map(at => new DOMPoint(...at).matrixTransform(turn));
-      return {what: node.textContent || node.parentNode.textContent || 'an arrow', x: Math.min(one.x, other.x), y: Math.min(one.y, other.y), right: Math.max(one.x, other.x), bottom: Math.max(one.y, other.y)};
+      return {what: node.textContent || node.parentNode.textContent , x: Math.min(one.x, other.x), y: Math.min(one.y, other.y), right: Math.max(one.x, other.x), bottom: Math.max(one.y, other.y)};
     });
     boxes.forEach((a, i) => {
       if (a.x < edge.x + 3 || a.y < edge.y + 3 || a.right > edge.x + edge.width - 3 || a.bottom > edge.y + edge.height - 3) wrong.push(`${a.what} leaves its pad`);
@@ -302,8 +302,8 @@ def wear(browser, font):
     browser.reload()
 
 
-def look(browser, sizes=SIZES, touch=False, faces=False):
-    """With `faces`, the trackpads that are there to be tried, and both what they say to click and what to touch."""
+def look(browser, sizes=SIZES, touch=False):
+    """In every layer, what the drawing says to click and what it says to touch."""
     default = {l['controller']: {s['state']: s['gesture'] for s in l['states']} for l in TRUTH if l['variant'] == 'default'}
     wrong, count = [], 0
     # They float over the drawing for a moment on a phone, and would be what is found under a point.
@@ -323,11 +323,10 @@ def look(browser, sizes=SIZES, touch=False, faces=False):
             browser.size(width, height, touch)
             for controller, states in default.items():
                 choose(browser, controller, 'default')
-                tried(browser, faces)
                 places = set()
                 for state, moves in [(state, states[state]) for state in STATES] + [('Half way', HALFWAY)]:
                     browser.run(STATE, moves)
-                    for pointer in ('click', 'touch') if faces else ('click',):
+                    for pointer in ('click', 'touch'):
                         browser.run('await demoPage.mode(args[0]); for (const motion of document.getAnimations()) motion.finish()', pointer)
                         wrong += [f'{font} {width}×{height} {controller} {state}, to {pointer}: {line}' for line in browser.run(LOOK, wide)]
                     browser.run("await demoPage.mode('click')")
@@ -336,7 +335,7 @@ def look(browser, sizes=SIZES, touch=False, faces=False):
                 if (width >= 1400 or touch) and len(places) > 1:
                     wrong.append(f'{font} {width}×{height} {controller}: the drawing moves between {sorted(places)} px down')
     assert not wrong, f'{len(wrong)} faults:\n  ' + '\n  '.join(dict.fromkeys(wrong))
-    print(f'PASS: nothing overlaps, clips, shrinks or fades out in {count} views at {len(sizes)} {"touch screen" if touch else "window"} sizes{", with the new trackpads" * faces}, in {", ".join(font for font, _ in fonts)}', flush=True)
+    print(f'PASS: nothing overlaps, clips, shrinks or fades out in {count} views at {len(sizes)} {"touch screen" if touch else "window"} sizes, to click and to touch, in {", ".join(font for font, _ in fonts)}', flush=True)
 
 
 WHOLE = """

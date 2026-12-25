@@ -31,8 +31,6 @@ visible behavior when reorganizing code. Keep unrelated layout files untouched.
 - `pointer.js` says what a press on a stick or pad is for: to click or to touch, never both.
   What feels a touch comes with the layout. Anything new to press has to answer to each. A
   click reaches the engine as a thumb that isn't felt (`Input::Feel`), so no touch bind runs.
-- `FacePad` in `faces.js` is on trial beside `Pad`. Whichever is dropped, its file, the button
-  `#faces` and the `faces` parts of the suite go with it.
 - Preserve the existing public API during refactors. Do not add blanket lint
   allowances or raise thresholds to pass. A necessary compatibility exception
   must use a narrowly scoped `#[expect(..., reason = "...")]`. The existing

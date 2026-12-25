@@ -1,7 +1,6 @@
 // The controller, drawn. Every word on it comes from the running layout, except a control's own name.
 import {animate, countdown, h, legend, mark, nearest, put, s, width} from './dom.js';
 import {box, circle, compass, controllers, quarter, round, wayNames, ways, xy} from './art.js';
-import {FacePad} from './faces.js';
 import {Pad} from './pad.js';
 
 /** What on the drawing a node belongs to: a button, a stick, a pad, or the keys on a pad. `id` is its name in `parts`, and
@@ -26,10 +25,10 @@ const shapes = {
 };
 
 export class Controller {
-  /** `form` is how much is drawn, the `whole` of it or only its `controls`, `words` how many times larger than usual its
-   *  words are, as far as there is room for that, and `faces` whether its pads are drawn as `FacePad` does. */
-  constructor(name, {form, words, faces}) {
-    Object.assign(this, {name, form, words, faces, art: controllers[name]});
+  /** `form` is how much is drawn, the `whole` of it or only its `controls`, and `words` how many times larger than usual its
+   *  words are, as far as there is room for that. */
+  constructor(name, {form, words}) {
+    Object.assign(this, {name, form, words, art: controllers[name]});
     const [x, y, w, hh] = this.art[form === 'whole' ? 'view' : 'controls'];
     this.node = s('svg', {viewBox: `${x} ${y} ${w} ${hh}`, class: `controller ${name}`, role: 'group',
       'aria-label': `${this.art.title}, as the layout has it now`});
@@ -171,7 +170,7 @@ export class Controller {
     };
   }
   pad(source, shape) {
-    const pad = new (this.faces ? FacePad : Pad)(source, shape, n => this.size(n, 'pads'));
+    const pad = new Pad(source, shape, n => this.size(n, 'pads'));
     this.front.append(pad.node);
     this.parts.set(source, pad);
     this.parts.set(`${source}/press`, pad.press);

@@ -44,7 +44,7 @@ function paintStick(part, {ways, whole, rings, layer, gyro, holds}, base) {
   mark(part.node, 'data-tone', tone([ways, whole], [base.ways, base.whole], layer));
   mark(part.node, 'aria-label', `${part.title}: ${four ? each(ways) : say(all)}`);
 }
-/** What touching or swiping a pad does, in plain words, and what pressing it does, on keys. */
+/** What touching or swiping a pad does, and what pressing it does. */
 function paintPad(part, {touch, swipe, circle, centre, ring, inner, outer, touch_layer, press_layer}, base) {
   const swipes = swipe.some(Boolean), all = [...ring, centre], one = same(all), cap = does => does?.cap ?? '';
   part.write({touch: cap(touch), swipe: swipe.map(cap), circle, keys: all.map(does => one && does !== centre ? '' : cap(does))});
@@ -90,7 +90,6 @@ export function paintState(controller, view, mode) {
     // Where the second touch of a double tap counts, for as long as it does.
     const open = part.circle && timer?.kind === 'window';
     mark(part.node, 'data-open', open);
-    for (const i of [0, 2]) mark(part.zones[i], 'data-open', open);
     part.turn(view.surfaces[source] ?? {}, mode, open);
     part.follow(view.surfaces[source] ?? {}, open);
   }
@@ -123,21 +122,17 @@ function paintRest(part, parked, up) {
   else if (part.holds) part.rest(parked ? 'tap to stop' : 'lift to stop', 'Gyro', 'on');
   else part.rest([null, 'touch', 'double tap'][part.gyro] ?? '', part.gyro ? 'Gyro' : 'nothing');
 }
-/** The thumb on a pad: how far a swipe has come and which way it went, or which key a press is on. */
+/** The thumb on a pad: which way a swipe went, or which key a press is on. */
 function paintThumb(part, surface, parked) {
-  const {x = 0, y = 0, from = [0, 0], touching, click, swiped, circling} = surface ?? {}, pressed = Boolean(touching && click);
-  const [px, py] = [x * part.half[0], y * part.half[1]], start = from.map((n, i) => n * part.half[i]);
+  const {x = 0, y = 0, touching, click, swiped, circling} = surface ?? {}, pressed = Boolean(touching && click);
   const way = Math.hypot(x, y) < part.reach ? 4 : wayOf(x, y), swiping = Boolean(touching && part.swipes && !click);
   mark(part.node, 'data-held', Boolean(touching));
   mark(part.node, 'data-parked', parked);
   mark(part.node, 'data-circling', Boolean(circling));
   mark(part.press.node, 'data-held', pressed);
-  mark(part.thumb, 'cx', px);
-  mark(part.thumb, 'cy', py);
-  mark(part.track, 'd', swiping && `M${xy(...start)}L${xy(px, py)}`);
-  mark(part.track, 'data-on', swiping && swiped !== null);
+  mark(part.thumb, 'cx', x * part.half[0]);
+  mark(part.thumb, 'cy', y * part.half[1]);
   part.words.forEach((word, i) => mark(word, 'data-on', swiping && swiped === i));
-  part.zones.forEach((zone, i) => mark(zone, 'data-on', pressed ? i === 4 && part.reach > 1 : swiping && swiped === i));
   part.press.chips.forEach((chip, i) => mark(chip, 'data-on', pressed && way === i));
 }
 
@@ -174,7 +169,7 @@ function rise(controller, part, {text}) {
     const key = part.node.getBBox(), left = x < controller.art.axis;
     node.beside = left ? 1 : -1;
     node.spot = [left ? key.x + key.width + u(10) : key.x - u(10), y - step];
-  } else if (part.track) {
+  } else if (part.press) {
     // Over a pad is a stick.
     node.spot = [x, y + part.half[1] + u(32) + step];
   } else {

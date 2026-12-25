@@ -60,12 +60,9 @@ PARTS = {
     'scenes-room': scenes.roomy((*scenes.SIZES, (1400, 800))),
     'scenes-upright': scenes.roomy(scenes.UPRIGHT, touch=True),
     'scenes-sideways': scenes.roomy((*scenes.SIDEWAYS, *scenes.TABLET), touch=True),
-    'pads': each(page.pads, page.double_tap, page.rings),
+    'pads': each(page.pads, page.faces, page.double_tap, page.rings),
     'truth': browser_labels.truth,
     'presses': browser_labels.presses,
-    'faces': each(page.faces, lambda browser: browser_labels.truth(browser, faces=True), lambda browser: browser_labels.presses(browser, faces=True)),
-    'faces-look': lambda browser: browser_look.look(browser, ((1440, 800), (1280, 760)), faces=True),
-    'faces-touch': lambda browser: browser_look.look(browser, (*browser_look.UPRIGHT, browser_look.SIDEWAYS[1]), touch=True, faces=True),
     'fit': browser_look.fits,
     'look': each(browser_look.anatomy, browser_look.shapes, browser_look.shoulders, browser_look.steady, browser_look.look, browser_look.steady),   # look leaves the wide font on
     'upright': lambda browser: browser_look.look(browser, browser_look.UPRIGHT, touch=True),

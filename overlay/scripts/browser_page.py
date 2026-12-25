@@ -325,9 +325,9 @@ def pads(browser):
             fresh(browser)
             shown = browser.run(CLOCKED % """
               const [pad, way] = args, node = demoPage.find(pad);
-              return await demoPage.swipe(pad, way, () => ({track: node.querySelector('.swipe').hasAttribute('data-on'), lit: node.querySelectorAll('.zone[data-on]').length,
+              return await demoPage.swipe(pad, way, () => ({face: node.dataset.face, lit: node.querySelector('.disc').hasAttribute('data-on'),
                 words: [...node.querySelectorAll('.way[data-on]')].map(word => word.textContent)}));""", pad, toward)
-            assert shown == {'track': True, 'lit': 1, 'words': [name(want)]}, f'{pad} swiped {way} shows {shown}'
+            assert shown == {'face': 'touch', 'lit': True, 'words': [name(want)]}, f'{pad} swiped {way} shows {shown}'
             browser.wait(lambda: tapped(browser) == [want], f'{pad} swiped {way} sends {want}')
             fresh(browser)
             browser.click(pad, x=toward[0] * .9, y=toward[1] * .9 or -.12)
@@ -359,13 +359,13 @@ def pads(browser):
               for (const stay of [0, 400]) {
                 demoPage.point('pointerdown', demoPage.at(pad, ...from)); await demoPage.settle(20 + stay);
                 for (const far of [-.5, 0, .5, .9]) { demoPage.point('pointermove', demoPage.at(pad, ...way.map(n => n * far)), 0, {target: demoPage.find(pad)}); await demoPage.settle(20); }
-                sent.push({down: demoPage.engine().output.down, at: demoPage.engine().surfaces[pad.slice(4)].position, track: demoPage.find(pad).querySelector('.swipe').hasAttribute('d')});
+                sent.push({down: demoPage.engine().output.down, at: demoPage.engine().surfaces[pad.slice(4)].position, face: demoPage.find(pad).dataset.face});
                 demoPage.point('pointerup', demoPage.at(pad, 0, 0), 0, {target: demoPage.find(pad)}); await demoPage.settle(900);
               }
               return sent;""", pad, toward)
             other = does[f"press {list(WAYS)[(index + 2) % 4]}"]
             for shown in clicked:
-                assert shown['down'] == [other] and not shown['track'] and sum(n * way for n, way in zip(shown['at'], toward)) < -.8, (pad, way, shown)
+                assert shown['down'] == [other] and shown['face'] == 'click' and sum(n * way for n, way in zip(shown['at'], toward)) < -.8, (pad, way, shown)
             assert set(tapped(browser)) <= pressed, f'a click dragged {way} over {pad} swiped: {tapped(browser)}'
             fresh(browser)
             wheel(browser, pad, toward, times=2)
@@ -383,16 +383,11 @@ def pads(browser):
 
 
 def faces(browser):
-    """The trackpads that are there to be tried show what the pointer is for, or what a thumb does as a gesture plays, and
-    are kept for the next visit. A click anywhere on one presses the key that is there."""
+    """A trackpad shows what the pointer is for, or what a thumb does as a gesture plays. A click anywhere on one presses the
+    key that is there."""
     up = lambda: browser.js('return [...document.querySelectorAll(".surface")].map(node => node.dataset.face ?? null)')
     choose(browser, 'ibex', 'default')
-    assert up() == [None, None], 'the usual trackpads come first'
-    browser.click('#faces')
     browser.wait(lambda: up() == ['click', 'click'], 'to click, the keys are up')
-    browser.reload()
-    fresh(browser)
-    assert up() == ['click', 'click'], 'the next visit has them too'
     for layout in TRUTH[::2]:
         choose(browser, layout['controller'], 'default')
         base = next(s for s in layout['states'] if s['state'] == 'Base')['pads']
@@ -411,10 +406,8 @@ def faces(browser):
     browser.click(f'[data-scene="{scene}"]')
     browser.wait(lambda: up() == ['touch', 'click'], 'a swipe that plays turns its pad over')
     browser.wait(lambda: up() == ['click', 'click'], 'and the keys come back')
-    browser.click('#faces')
-    browser.wait(lambda: up() == [None, None], 'the usual trackpads are back')
     fresh(browser)
-    print('PASS: the new trackpads show what the pointer is for, turn with a gesture, press where they are clicked, and are kept for the next visit', flush=True)
+    print('PASS: the trackpads show what the pointer is for, turn with a gesture and press where they are clicked', flush=True)
 
 
 def double_tap(browser):
@@ -428,8 +421,9 @@ def double_tap(browser):
             for y in (.84, -.84, .95, -.72, 0):
                 seen = browser.run(CLOCKED % """
                   const [scale, pointerType, far] = args, name = 'pad:right_trackpad', pad = demoPage.find(name);
-                  const shown = () => (document.getAnimations().forEach(motion => motion.finish()), {open: [...pad.querySelectorAll('.zone')].map(zone => zone.hasAttribute('data-open')), timed: getComputedStyle(pad.querySelector(':scope > .timer')).visibility === 'visible',
-                    track: getComputedStyle(pad.querySelector('.orbit')).opacity > 0, wheel: demoPage.engine().output.wheel, stack: demoPage.engine().stack.length});
+                  const middle = node => { const {x, y, width, height} = node.getBoundingClientRect(); return [x + width / 2, y + height / 2]; };
+                  const shown = () => (document.getAnimations().forEach(motion => motion.finish()), {open: pad.hasAttribute('data-open'), face: pad.dataset.face, middle: [...pad.querySelectorAll('.says > text')].filter(word => demoPage.at(name, 0, 0).every((n, i) => Math.abs(n - middle(word)[i]) < 12) && getComputedStyle(word).opacity > .9).map(word => word.textContent), timed: getComputedStyle(pad.querySelector(':scope > .timer')).visibility === 'visible',
+                    track: pad.hasAttribute('data-circling') && getComputedStyle(pad.querySelector('.orbit')).opacity > .8, wheel: demoPage.engine().output.wheel, stack: demoPage.engine().stack.length});
                   const go = async (type, x, y, wait) => { demoPage.point(type, demoPage.at(name, x, y), 0, {pointerType, ...(type === 'pointerdown' ? {} : {target: pad})}); await demoPage.settle(wait * scale); };
                   demoPage.find('#reset').click(); demoPage.speed(scale); await demoPage.settle(50 * scale);
                   await go('pointerdown', -.3, far || -.7, 60); await go('pointerup', -.3, far || -.7, 60);
@@ -442,8 +436,8 @@ def double_tap(browser):
                   await go('pointerup', 0, 0, 600);
                   return [between, after, turned, shown()];""", scale, pointer, y)
                 between, after, turned, end = seen
-                assert between['open'] == [True, False, True, False, False] and between['timed'] and not between['track'], (controller, scale, y, 'after one tap', between)
-                assert after['track'] == bool(y) and not (y and any(after['open'])), (controller, scale, y, 'at the second', after)
+                assert between['open'] and between['timed'] and not between['track'] and (between['face'], between['middle']) == ('touch', ['Scroll']), (controller, scale, y, 'after one tap', between)
+                assert after['track'] == bool(y) and not (y and after['open']), (controller, scale, y, 'at the second', after)
                 assert (turned['wheel'] > 5) == bool(y) and end['stack'] == 1 and not end['track'], (controller, scale, y, turned, end)
                 count += 1
     choose(browser, 'ibex', 'default')

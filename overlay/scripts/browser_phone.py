@@ -89,7 +89,7 @@ def thumbs(browser):
     # The layout itself drops a quick press of the pad while the stick's double tap is still open.
     browser.wait(lambda: engine(browser, 'stack') == ['Base'], 'the double tap window is over')
     browser.at(pad)
-    x, y = browser.js('''const box = demoPage.find('[data-map=left_trackpad] [data-way="2"]').getBoundingClientRect(); return [box.right + 4, box.bottom - 3]''')
+    x, y = browser.js('return demoPage.at(arguments[0], .2, .985)', pad)   # on its rim, where no key is
     browser.fingers('touchStart', [x, y])
     browser.fingers('touchEnd')
     browser.wait(lambda: tapped(browser)[-1:] == ['DOWN_ARROW'], f'a fingertip beside a key of the pad means the key, not {tapped(browser)}')

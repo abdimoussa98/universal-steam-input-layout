@@ -10,7 +10,7 @@ import urllib.request
 from urllib.parse import urlparse
 
 
-SCRIPTS = ('start.js', 'app.js', 'art.js', 'controller.js', 'dom.js', 'downloads.js', 'faces.js', 'hands.js', 'lookup.js',
+SCRIPTS = ('start.js', 'app.js', 'art.js', 'controller.js', 'dom.js', 'downloads.js', 'hands.js', 'lookup.js',
            'motion.js', 'outputs.js', 'pad.js', 'paint.js', 'panels.js', 'pointer.js', 'scenes.js', 'sound.js',
            'stage.js', 'steam-hid.js', 'strip.js', 'tilt.js')
 ASSETS = ('index.html', 'style.css', 'favicon.svg', *SCRIPTS, 'layouts/index.json',

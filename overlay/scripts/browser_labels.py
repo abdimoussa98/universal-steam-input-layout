@@ -46,9 +46,9 @@ def name(output):
     return KEYS.get(output, output)
 
 
-def expected(controller, state, faces=False):
-    """Every word a person should read, by control and by where on it. With two `faces` a pad has touching and pressing it
-    each on its own, and says on each whether there is nothing to do."""
+def expected(controller, state):
+    """Every word a person should read, by control and by where on it. A pad has touching and pressing it each on a face of its
+    own, and says on each whether there is nothing to do."""
     words = {}
     for control, does in state['buttons'].items():
         lines = [name(does['tap'])] if 'tap' in does else []
@@ -62,20 +62,12 @@ def expected(controller, state, faces=False):
         press = {way: name(does[f'press {way}']) for way in (*WAYS, 'centre') if f'press {way}' in does}
         if len(press) == 5 and len(set(press.values())) == 1:
             press = {'centre': press['centre']}
-        if faces:
-            press = press or {'centre': 'nothing'}
-            # Over the word for a double tap, what resting does is a little above the middle.
-            touch['up' if 'circle' in does else 'centre'] = name(does['touch']) if 'touch' in does else 'swipe' if touch else 'nothing'
-        # The keys stand in the middle, and then the word for a touch over them.
-        elif 'touch' in does:
-            touch['up' if press else 'centre'] = name(does['touch'])
-        elif touch and not press:
-            touch['centre'] = 'swipe'
+        # Over the word for a double tap, what resting does is a little above the middle.
+        touch['up' if 'circle' in does else 'centre'] = name(does['touch']) if 'touch' in does else 'swipe' if touch else 'nothing'
         if 'circle' in does:
             touch['down'] = f"double tap and {name(does['circle'])}"
-        # Touching and swiping are plain words on the pad, pressing is on keys.
-        words[f'pad:{source}'] = touch if touch or press else {'centre': 'nothing'}
-        words[f'map:{source}'] = press
+        words[f'pad:{source}'] = touch
+        words[f'map:{source}'] = press or {'centre': 'nothing'}
     return words
 
 
@@ -110,8 +102,8 @@ def read(controller, words):
     return found, strays, printed
 
 
-def compare(controller, state, words, held, faces=False):
-    want = expected(controller, state, faces)
+def compare(controller, state, words, held):
+    want = expected(controller, state)
     got, strays, printed = read(controller, words)
     wrong = [f'"{text}" stands on no control' for text in strays]
     names = set(PRINTED) - (SHAPES if controller == 'dse' else {'switch/button_capture'})
@@ -130,13 +122,12 @@ def compare(controller, state, words, held, faces=False):
 
 
 VISIT = '''
-  const [states, faces] = args, seen = [];
-  // What the drawing says to click, and with two faces on the pads also what those say to touch.
+  const [states] = args, seen = [];
+  // What the drawing says to click, and what the pads say to touch.
   const settled = () => { for (const motion of document.getAnimations()) motion.finish(); };
   const words = async () => {
     settled();
     const said = demoPage.words(), on = kind => word => word.owner?.startsWith(kind);
-    if (!faces) return said;
     await demoPage.mode('touch');
     settled();
     const touched = demoPage.words();
@@ -197,27 +188,19 @@ def planted(browser):
     print(f'PASS: the label check reports each of {len(PLANTED)} faults planted on the page', flush=True)
 
 
-def tried(browser, on):
-    """Put up the trackpads that are there to be tried, or the usual ones."""
-    if (browser.js('return demoPage.find("#faces").getAttribute("aria-pressed")') == 'true') != on:
-        browser.click('#faces')
-    browser.wait(lambda: browser.js('return Boolean(document.querySelector(".surface.faces"))') == on, 'the other trackpads are up')
-
-
-def truth(browser, faces=False):
+def truth(browser):
     """Every state of every layout: all that is written, against all that happens."""
     planted(browser)
-    tried(browser, faces)
-    count, layouts = 0, TRUTH[::2] if faces else TRUTH
-    for layout in layouts:
+    count = 0
+    for layout in TRUTH:
         controller, variant = layout['controller'], layout['variant']
         choose(browser, controller, variant)
-        seen = browser.run(VISIT, [state['gesture'] for state in layout['states']], faces)
+        seen = browser.run(VISIT, [state['gesture'] for state in layout['states']])
         for state, view in zip(layout['states'], seen):
-            wrong = compare(controller, state, view['words'], view['held'], faces)
+            wrong = compare(controller, state, view['words'], view['held'])
             assert not wrong, f"{controller} {variant}, {state['state']}:\n  " + '\n  '.join(wrong)
-            count += sum(len(v) for v in expected(controller, state, faces).values())
-    print(f'PASS: {count} labels in {sum(len(l["states"]) for l in layouts)} states of {len(layouts)} layouts{", with the new trackpads," * faces} say what the simulator did', flush=True)
+            count += sum(len(v) for v in expected(controller, state).values())
+    print(f'PASS: {count} labels in {sum(len(l["states"]) for l in TRUTH)} states of {len(TRUTH)} layouts say what the simulator did', flush=True)
 
 
 PRESS = '''
@@ -275,17 +258,16 @@ def deed(word):
     return [x + wide / 2, y + high / 2]
 
 
-def presses(browser, faces=False):
+def presses(browser):
     """A click on a word, or a swipe its way, sends what the word says."""
-    tried(browser, faces)
     count = 0
-    for layout in TRUTH[::2] if faces else TRUTH:
+    for layout in TRUTH:
         controller, variant = layout['controller'], layout['variant']
         choose(browser, controller, variant)
         for state in layout['states']:
             if state['state'] not in PRESSED[:1 if variant == 'alternative' else None]:
                 continue
-            view = browser.run(VISIT, [state['gesture']], faces)[0]
+            view = browser.run(VISIT, [state['gesture']])[0]
             wanted = list(outputs(state, view['words'], view['held']))
             places = [deed(word) for word, _ in wanted]
             for (word, output), (held, sent) in zip(wanted, browser.run(PRESS, state['gesture'], places)):
@@ -294,4 +276,4 @@ def presses(browser, faces=False):
                 # Letting go can send more: a pad pressed while L1 is held scrolls once, in the layout as here.
                 assert set(held) <= {output}, f'{said} also sent {held}'
             count += len(wanted)
-    print(f'PASS: a click on each of {count} words{", with the new trackpads," * faces} or a swipe for those on a pad, sent what the word says', flush=True)
+    print(f'PASS: a click on each of {count} words, or a swipe for those on a pad, sent what the word says', flush=True)

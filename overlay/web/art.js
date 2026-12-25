@@ -29,11 +29,6 @@ export function box(x, y, w, h, r) {
   return `M${l + r} ${t}H${R - r}Q${R} ${t} ${R} ${t + r}V${b - r}Q${R} ${b} ${R - r} ${b}H${l + r}Q${l} ${b} ${l} ${b - r}V${t + r}Q${l} ${t} ${l + r} ${t}Z`;
 }
 export const circle = (x, y, r) => `M${x} ${y - r}a${r} ${r} 0 1 1 -0.01 0Z`;
-/** A small arrowhead that points one of the four ways, around its own middle. */
-export function chevron(way, size) {
-  const [dx, dy] = ways[way], [a, b] = [size, size / 2];
-  return `M${-dy * a - dx * b} ${-dx * a - dy * b}L${dx * b} ${dy * b}L${dy * a - dx * b} ${dx * a - dy * b}`;
-}
 /** The quarter of a ring that lies one way, from `near` to `far` out. The `gap` to the next one is as wide all the way. */
 export function quarter(way, near, far, gap) {
   const middle = way * Math.PI / 2 - Math.PI / 2;
@@ -48,8 +43,6 @@ export function arm([x, y], way, near, far, half, r) {
   const [dx, dy] = ways[way], turn = (out, side) => xy(x + dx * out - dy * side, y + dy * out + dx * side);
   return `M${turn(near, -half)}L${turn(far - r, -half)}Q${turn(far, -half)} ${turn(far, r - half)}L${turn(far, half - r)}Q${turn(far, half)} ${turn(far - r, half)}L${turn(near, half)}`;
 }
-/** An arrow that goes round. */
-export const spin = r => `M${r * 0.7} ${-r * 0.7}A${r} ${r} 0 1 0 ${r} ${r * 0.2}M${r * 0.75} ${-r * 1.5}V${-r * 0.65}H${-r * 0.1}`;
 const steps = path => [...path.matchAll(/([MLCQHVZ])([^MLCQHVZ]*)/g)]
   .map(([, command, rest]) => [command, (rest.match(/-?\d+(\.\d+)?/g) ?? []).map(Number)]);
 /** A path mirrored about a vertical line. Commands must be absolute. */

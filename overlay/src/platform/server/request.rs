@@ -199,7 +199,6 @@ pub(super) const SCRIPTS: [&str; 21] = [
     "controller.js",
     "dom.js",
     "downloads.js",
-    "faces.js",
     "hands.js",
     "lookup.js",
     "motion.js",

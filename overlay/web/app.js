@@ -10,7 +10,7 @@ import {Outputs} from './outputs.js';
 import {Motion} from './motion.js';
 import {Pointer} from './pointer.js';
 import {Tilt} from './tilt.js';
-import {Faces, Keep, Size, Stage} from './stage.js';
+import {Keep, Size, Stage} from './stage.js';
 import {Strip} from './strip.js';
 import {cancelSound, enableSound, tick} from './sound.js';
 
@@ -33,7 +33,6 @@ export class Page {
     this.stage = new Stage(find);
     this.size = new Size(find, this.stage, () => this.controller && this.draw());
     this.keep = new Keep(find);
-    this.faces = new Faces(find, () => this.draw());
     this.pointer = new Pointer(find, () => this.wake());
     this.motion = new Motion(find);
     this.tilt = new Tilt(find, app, this.pointer, () => this.wake());
@@ -74,12 +73,12 @@ export class Page {
   get layout() { return this.catalog.layouts[this.catalog.selection]; }
   /** Put up the drawing for this controller and this screen, unless it is up already. */
   draw() {
-    const name = this.layout.controller, {form} = this.stage, faces = this.faces.on, up = this.controller;
-    if (up?.name !== name || up.form !== form || up.faces !== faces) this.redraw(name, {form, faces, words: 1});
+    const name = this.layout.controller, {form} = this.stage, up = this.controller;
+    if (up?.name !== name || up.form !== form) this.redraw(name, {form, words: 1});
     // How large it came out says how large its words have to be. That is for a new window, controller or size: a line more
     // of text over the drawing makes it a little smaller, and is no reason to let go of what is held.
     const words = this.stage.words(this.controller);
-    if (words !== this.controller.words) this.redraw(name, {form, faces, words});
+    if (words !== this.controller.words) this.redraw(name, {form, words});
   }
   redraw(name, how) {
     this.release();

@@ -46,7 +46,7 @@ and leans, and is never felt as a touch. *Touch* only feels a thumb there. Butto
 - **Tap a modifier** and watch the bar: the window for a double tap runs down while you can
   still use it. The page starts at an eighth of full speed, which slows the layout and its
   timers together. Pause, Step and Replay go through it moment by moment.
-- **New trackpads** is another drawing of the pads, to try: one face for *Click*, one for *Touch*.
+- **A trackpad has two faces**: what pressing it does, for *Click*, and what resting and swiping do, for *Touch*.
 - **Watch a gesture** plays a layer from start to end and lets go, with every way out in red.
   *Temporary cursor gyro* does one tilt twice: freely, and then in steps.
 - **Gyro**: the drawing turns with every tilt. The motion card says how far, how fast, and how to aim.
@@ -124,10 +124,9 @@ any blocked request. Its parts run in parallel browsers (`--part`, `--jobs`):
 | Part | Checks |
 |---|---|
 | `truth` | Every word on the drawing, in every state of every layout. Faults planted on the page must be reported. |
-| `presses`, `pads` | A click on each word in the main layers, or a swipe for those on a pad, sends what the word says; a tap or a click is no swipe, and a double tap and a circle scroll |
+| `presses`, `pads` | A click on each word in the main layers, or a swipe for those on a pad, sends what the word says; a tap or a click is no swipe, a pad turns to the face in use, and a double tap and a circle scroll |
 | `fit` | All of each controller is in view in windows of any size, and again when the window changes |
 | `look` | Controls stand where they do on the real controllers; nothing overlaps, clips, is too small or too faint, and names keep clear of every key and edge, at four window sizes and in a wide font too |
-| `faces`, `faces-…` | The new trackpads: every word on both faces, every press and swipe, their looks |
 | `upright`, `sideways`, `tablet` | The same on small and large phones and tablets, where every control is also big enough for a finger |
 | `touch` | Real touches: beside a key, thumbs, a kept button, two at once, turning the phone; the drawing never moves under a finger |
 | `page`, `layers` | Mouse, keys, speed, size, timing, pause and replay, lookup, downloads, every layer and gesture, clicks that aren't felt, touching, aiming, tilting |

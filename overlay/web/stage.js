@@ -55,19 +55,6 @@ export class Size {
     this.changed();
   }
 }
-/** The button for the other drawing of the trackpads, see `FacePad`, which is there to be tried. */
-export class Faces {
-  constructor(find, changed) {
-    this.button = find('faces');
-    this.set(remembered('new-trackpads') === 'yes');
-    this.button.addEventListener('click', () => { this.set(!this.on); changed(); });
-  }
-  set(on) {
-    this.on = on;
-    press(this.button, on);
-    remember('new-trackpads', on ? 'yes' : 'no');
-  }
-}
 /** The button that keeps the next control held, for a hand with no right mouse button. */
 export class Keep {
   constructor(find) {
