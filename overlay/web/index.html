@@ -89,17 +89,17 @@
       <nav class="pick pages" aria-label="Pages"><a class="tab" href="#">Playground</a><a class="tab" href="#sensitivity" aria-current="page">Sensitivity</a></nav>
       <span class="quiet">What you set here goes into the layouts you download</span>
       <span class="gap"></span>
-      <button type="button" id="sens-reset">Reset to the layout’s own</button>
       <button type="button" id="sens-download" class="main">Download with this</button>
     </header>
     <div class="sens-parts">
       <section class="card" aria-labelledby="sens-yours">
-        <h2 id="sens-yours">Your numbers</h2>
+        <header><h2 id="sens-yours">Your numbers</h2><button type="button" id="sens-reset" title="Everything here as the layout has it">Reset</button></header>
         <div class="game">
           <label>Aimlabs sens<input type="number" id="sens-sens" min="0" step="any" inputmode="decimal"></label>
           <label>Dots per 360°<input type="number" id="sens-dots" min="1" max="32000" step="1" inputmode="numeric"></label>
         </div>
         <p id="sens-dots-note"></p>
+        <p>No Aimlabs yet? <a href="https://store.steampowered.com/app/714010/Aimlabs/" target="_blank" rel="noopener">Get it on Steam</a>, it’s free to play.</p>
         <h3><label for="sens-rws-slide">Gyro <span>RWS: degrees the game turns for one of your hand</span></label></h3>
         <div class="set"><input type="range" id="sens-rws-slide" min="0" max="1000"><input type="number" id="sens-rws" aria-label="RWS" min="0" max="30" step="0.01" inputmode="decimal"></div>
         <p id="sens-rws-note"></p>

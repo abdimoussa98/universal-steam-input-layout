@@ -337,6 +337,10 @@ progress::-moz-progress-bar { background:currentColor }
 #sensitivity .card { padding:14px 18px 18px }
 #sensitivity :is(p,.keys,#sens-styles) { color:#b3bbca; font-size:12.5px; line-height:1.5; text-wrap:pretty }
 #sensitivity .card > p { margin-top:6px }
+#sensitivity .card > header { display:flex; align-items:center; justify-content:space-between; margin:-4px 0 6px }
+#sensitivity .card > header h2 { margin:0 }
+#sens-reset { padding:4px 14px }
+#sensitivity p a { padding:6px 0; color:var(--text); text-underline-offset:3px }
 #sensitivity h3 { display:flex; align-items:baseline; flex-wrap:wrap; gap:0 8px; margin:18px 0 6px; font-size:12.5px; font-weight:600 }
 #sensitivity h3 label span { margin-left:4px }
 #sensitivity h3 span { color:var(--muted); font-weight:450; font-size:12px }

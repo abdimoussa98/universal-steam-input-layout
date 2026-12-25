@@ -69,8 +69,9 @@ def together(browser):
     give(browser, 'keep', None)
     assert numbers(browser, 'stick-0') == [60], 'and what was typed stays when the stick goes with the RWS again'
     assert 'sideways only' not in words(browser, 'stick-note')
+    give(browser, 'zone', 5)
     browser.click('#sens-reset')
-    assert numbers(browser, *FIELDS[1:]) == opened and browser.js('return document.querySelector("#sens-keep").checked'), 'all of it is the layout’s own again'
+    assert numbers(browser, *FIELDS[1:]) == opened and browser.js('return document.querySelector("#sens-reset").disabled') and browser.js('return document.querySelector("#sens-keep").checked'), 'all of it is the layout’s own again'
 
 
 def zone(browser):
@@ -117,6 +118,12 @@ def picture(browser):
     browser.wait(lambda: words(browser, 'said').startswith('Below 3 °/s'), 'beside the line it says what that is about')
     browser.mouse('Moved', 2, 2)
     browser.click('#sens-reset')
+
+
+def store(browser):
+    """The way to Aimlabs opens beside the page, which stays as it is."""
+    link = browser.js('const {href, target, rel} = document.querySelector("#sensitivity p a"); return [href, target, rel]')
+    assert link == ['https://store.steampowered.com/app/714010/Aimlabs/', '_blank', 'noopener'], link
 
 
 def styles(browser):
@@ -237,7 +244,7 @@ def fits(browser):
 def section(browser):
     browser.js('location.hash = "sensitivity"')
     browser.wait(lambda: shown(browser) == SENSITIVITY, 'the page opens')
-    for check in (together, zone, picture, styles, pages, paired, kept, fits):
+    for check in (together, zone, picture, store, styles, pages, paired, kept, fits):
         check(browser)
     browser.js('location.hash = ""')
     browser.wait(lambda: shown(browser) == PLAYGROUND, 'the playground is back')
