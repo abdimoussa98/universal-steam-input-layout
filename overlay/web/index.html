@@ -100,8 +100,9 @@
         </div>
         <p id="sens-dots-note"></p>
         <p>No Aimlabs yet? <a href="https://store.steampowered.com/app/714010/Aimlabs/" target="_blank" rel="noopener">Get it on Steam</a>, it’s free to play.</p>
-        <h3><label for="sens-rws-slide">Gyro <span>RWS: degrees the game turns for one of your hand</span></label></h3>
-        <div class="set"><input type="range" id="sens-rws-slide" min="0" max="1000"><input type="number" id="sens-rws" aria-label="RWS" min="0" max="30" step="0.01" inputmode="decimal"></div>
+        <h3><label for="sens-rws-slide">Gyro <span>RWS, Real World Sensitivity</span></label></h3>
+        <p>How many degrees the game turns when your hand turns one. At 1 the game turns exactly as far as your hand, and a higher number is faster.</p>
+        <div class="set"><input type="range" id="sens-rws-slide" min="0" max="1000"><input type="number" id="sens-rws" aria-label="RWS, Real World Sensitivity" min="0" max="30" step="0.01" inputmode="decimal"></div>
         <p id="sens-rws-note"></p>
         <h3><label for="sens-zone-slide">Precision zone <span>°/s: slower than this, the gyro gets weaker</span></label></h3>
         <div class="set"><input type="range" id="sens-zone-slide" min="0" max="1000"><input type="number" id="sens-zone" aria-label="Precision zone in degrees a second" min="0" max="15" step="0.1" inputmode="decimal"></div>
@@ -120,29 +121,29 @@
       <section class="card" aria-labelledby="sens-turns">
         <h2 id="sens-turns">Your hand, and the game</h2>
         <div class="dials">
-          <figure id="sens-across"><figcaption><b>Sideways</b> <span></span></figcaption></figure>
-          <figure id="sens-up"><figcaption><b>Up and down</b> <span></span></figcaption></figure>
+          <figure id="sens-across"><figcaption><b>Horizontal</b> <span></span></figcaption></figure>
+          <figure id="sens-up"><figcaption><b>Vertical</b> <span></span></figcaption></figure>
         </div>
-        <h3 id="sens-line-title">RWS sideways at each speed of the hand</h3>
+        <h3 id="sens-line-title">Horizontal RWS at each speed of the hand</h3>
         <ul class="keys"><li class="of-aim" id="sens-zone-key"></li><li class="of-cursor" id="sens-cursor-key"></li></ul>
         <div id="sens-line"></div>
         <p id="sens-said" class="said"></p>
         <table><caption>RWS, step by step up to the zone’s end</caption><tbody id="sens-steps">
           <tr><th scope="row">Hand, °/s</th><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-          <tr><th scope="row">Sideways</th><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-          <tr><th scope="row">Up and down</th><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><th scope="row">Horizontal</th><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><th scope="row">Vertical</th><td></td><td></td><td></td><td></td><td></td><td></td></tr>
         </tbody></table>
         <p id="sens-cursor-note"></p>
       </section>
       <section class="card" aria-labelledby="sens-steam">
         <h2 id="sens-steam">Change it in Steam</h2>
-        <p>Built for Aimlabs at <b id="sens-built-sens"></b>, with its game profile on Aimlabs, and for RWS <b id="sens-built"></b> sideways and <b id="sens-built-up"></b> up and down. Sideways is double on purpose.</p>
+        <p>Built for Aimlabs at <b id="sens-built-sens"></b>, with its game profile on Aimlabs, and for RWS <b id="sens-built"></b> horizontal and <b id="sens-built-up"></b> vertical. Horizontal is double on purpose.</p>
         <ol>
           <li><b>Another sens in Aimlabs</b><p>Change <em>Dots Per 360°</em>, now <b id="sens-at-dots"></b>. Steam’s <em>Turn Camera 360°</em> action shows whether it is right: one press turns exactly once.</p></li>
           <li><b>Faster or slower gyro</b><p>Change <em>Gyro ° Sensitivity</em>, now <b id="sens-at-rws"></b>. That is the RWS.</p></li>
           <li><b>After either one, the stick</b><p>Change <em>Mouse Sensitivity</em> of the right stick by as much, in Base and in two layers. Keep their <em>Vertical Scale</em> at <span id="sens-at-vertical"></span>.</p>
             <dl><dt>Base</dt><dd id="sens-at-stick-0"></dd><dt>Turning Ramp Up 0</dt><dd id="sens-at-stick-1"></dd><dt>Turning Ramp Up 1</dt><dd id="sens-at-stick-2"></dd></dl></li>
-          <li><b>Up and down against sideways</b><p>Change <em>Vertical/Horizontal Output Mixer</em>, <span id="sens-at-mixer"></span> here: up and down is <span id="sens-at-share"></span> of sideways.</p></li>
+          <li><b>Vertical against horizontal</b><p>Change <em>Vertical/Horizontal Output Mixer</em>, <span id="sens-at-mixer"></span> here: vertical is <span id="sens-at-share"></span> of horizontal.</p></li>
           <li><b>From a turn in 3D to the screen</b><p>That is <em>3DOF to 2D Conversion Style</em>. It goes with the controller, and the numbers above don’t change it.</p><ul id="sens-styles"></ul></li>
         </ol>
       </section>

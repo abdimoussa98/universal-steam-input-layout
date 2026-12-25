@@ -12,8 +12,8 @@ const slide = {
 const plain = hundredths => String(Number((hundredths / 100).toFixed(2)));
 const both = (rws, mixer) => mixed(mixer).map(share => (rws * share / 100).toFixed(2));
 /** Steam's 3DOF to 2D Conversion Styles, by their numbers in the layout. */
-const STYLES = [['Yaw', 'only turning aims sideways'], ['Roll', 'only leaning aims sideways'], ['Yaw + Roll', 'turning and leaning both aim sideways, and add up'],
-  ['Local Space', 'all of it goes by the controller, however it is held'], ['Player Space', 'turning and leaning both aim sideways, measured from gravity'], ['World Space', 'all of it is measured from gravity'],
+const STYLES = [['Yaw', 'only turning moves the aim horizontally'], ['Roll', 'only leaning moves the aim horizontally'], ['Yaw + Roll', 'turning and leaning both move the aim horizontally, and add up'],
+  ['Local Space', 'all of it goes by the controller, however it is held'], ['Player Space', 'turning and leaning both move the aim horizontally, measured from gravity'], ['World Space', 'all of it is measured from gravity'],
   ['Laser Pointer', 'the controller points at the screen']];
 const times = n => `${Number(n.toFixed(2))}×`;
 
@@ -89,14 +89,14 @@ export class SensitivityPanel {
   notes({own, rws, dots, zone, suggested, capped, stick}) {
     const {find} = this, [across, up] = both(rws, own.mixer), pointer = rws * dots / own.rws / own.dots;
     put(find('dots-note'), dots === LIMITS.dots[1] ? 'Steam stops at 32,000 dots, so a lower sens can’t be matched.' : 'The two are one number. Dots are the mouse counts that a full turn takes.');
-    put(find('rws-note'), `${across} sideways, ${up} up and down.`);
+    put(find('rws-note'), `${across} horizontal, ${up} vertical.`);
     mark(find('suggest'), 'hidden', suggested === zone);
     put(find('suggest'), `Use ${plain(suggested)} °/s, which goes with RWS ${plain(rws)}`);
     mark(find('capped'), 'hidden', !capped);
-    // Up and down is a share of the number above it, and in the layout it comes to the same in all three.
+    // Vertical is a share of the number above it, and in the layout it comes to the same in all three.
     const vertical = stick.map((value, i) => Math.round(value * own.vertical[i] / 100));
     vertical.forEach((value, i) => put(find(`vertical-${i}`), `Vertical ${own.vertical[i]}%: ${value}`));
-    put(find('stick-note'), vertical.every(value => Math.abs(value - vertical[0]) <= 1) ? 'A ramp-up turns faster sideways only. Up and down stays the same.' : 'Each vertical is Steam’s Vertical Scale, a share of the number above it.');
+    put(find('stick-note'), vertical.every(value => Math.abs(value - vertical[0]) <= 1) ? 'A ramp-up is faster horizontally only. Vertical stays the same.' : 'Each vertical is Steam’s Vertical Scale, a share of the number above it.');
     put(find('zone-key'), `Aiming, full from ${plain(zone)} °/s`);
     put(find('cursor-key'), `Cursor Gyro, always ${plain(own.cursor)} °/s`);
     put(find('cursor-note'), `The pointer in Cursor Gyro goes by the same RWS and dots${Math.abs(pointer - 1) < 0.005 ? '' : `, so with these it is ${times(pointer)} as fast`}. Its zone and its small steps never change.`);

@@ -18,7 +18,7 @@ export function sensFor(dots) {
   }
   return Number(exact.toPrecision(6));
 }
-/** Steam's Vertical/Horizontal Output Mixer, 0 to 800: how much is left of a turn sideways and of one up. In the middle both are whole. */
+/** Steam's Vertical/Horizontal Output Mixer, 0 to 800: how much is left of a horizontal turn and of a vertical one. In the middle both are whole. */
 export const mixed = mixer => [800 - mixer, mixer].map(side => Math.min(1, Math.max(0, side / 400)));
 
 export class Sensitivity {
@@ -63,7 +63,7 @@ export class Sensitivity {
   get capped() { return this.wanted.some(value => value < LIMITS.stick[0] - 0.5 || value > LIMITS.stick[1] + 0.5); }
   /** A zone for this RWS in which a small movement feels as it does in the layout. In tenths of a degree, as it is shown. */
   get suggested() { return within('zone', Math.round(this.own.zone * this.rws / this.own.rws / 10) * 10); }
-  /** RWS sideways and up and down, for a hand this fast. The gyro weakens evenly below the zone. */
+  /** RWS, horizontal and vertical, for a hand this fast. The gyro weakens evenly below the zone. */
   at(speed, zone = this.zone) {
     const gain = zone ? Math.min(1, speed / zone) : 1;
     return mixed(this.own.mixer).map(share => this.rws * share * gain);

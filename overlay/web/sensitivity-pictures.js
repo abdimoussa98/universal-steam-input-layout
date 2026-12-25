@@ -83,6 +83,6 @@ export class ZoneLine {
     mark(hair, 'd', `M${this.x(speed)} ${TOP}V${this.y(0)}`);
     mark(dot, 'cx', this.x(speed));
     mark(dot, 'cy', this.y(across / 100));
-    put(this.said, `At ${speed} °/s: ${[across, up].map(rws => (rws / 100).toFixed(2)).join(' sideways, ')} up and down. Cursor Gyro ${(cursor / 100).toFixed(2)}.`);
+    put(this.said, `At ${speed} °/s: ${[across, up].map(rws => (rws / 100).toFixed(2)).join(' horizontal, ')} vertical. Cursor Gyro ${(cursor / 100).toFixed(2)}.`);
   }
 }

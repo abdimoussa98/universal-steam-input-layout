@@ -350,6 +350,7 @@ progress::-moz-progress-bar { background:currentColor }
 :is(.game,.sticks) { display:grid; grid-auto-columns:minmax(0,1fr); grid-auto-flow:column; gap:10px }
 :is(.game,.sticks) label { display:grid; gap:4px; align-content:start; color:var(--muted); font-size:12px }
 .set { display:grid; grid-template-columns:minmax(0,1fr) 76px; gap:14px; align-items:center }
+p + .set { margin-top:10px }
 /* A dot where the layout has it. */
 .set [type=range] { width:100%; background:radial-gradient(circle at calc(var(--thumb)/2 + var(--own)*(100% - var(--thumb))) 50%,#8a94a8 2.2px,transparent 2.8px),var(--line) }
 #sens-suggest { margin-top:8px }

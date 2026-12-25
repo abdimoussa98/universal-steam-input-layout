@@ -41,7 +41,7 @@ def together(browser):
     assert browser.js('return document.querySelector("#sens-sens").value') == said == words(browser, 'built-sens'), said
     vertical = lambda: [words(browser, f'vertical-{i}') for i in range(3)]
     shares = [f'Vertical {share}%: {round(value * share / 100)}' for value, share in zip(aim['stick'], aim['vertical'])]
-    assert vertical() == shares and 'sideways only' in words(browser, 'stick-note'), vertical()
+    assert vertical() == shares and 'horizontally only' in words(browser, 'stick-note'), vertical()
     give(browser, 'sens', 1.25)
     turn = 5760 / aim['dots']
     assert numbers(browser, 'dots', 'stick-0', 'stick-1', 'stick-2') == [5760, *(round(v * turn) for v in aim['stick'])], numbers(browser)
@@ -68,7 +68,7 @@ def together(browser):
     leave(browser)
     give(browser, 'keep', None)
     assert numbers(browser, 'stick-0') == [60], 'and what was typed stays when the stick goes with the RWS again'
-    assert 'sideways only' not in words(browser, 'stick-note')
+    assert 'horizontally only' not in words(browser, 'stick-note')
     give(browser, 'zone', 5)
     browser.click('#sens-reset')
     assert numbers(browser, *FIELDS[1:]) == opened and browser.js('return document.querySelector("#sens-reset").disabled') and browser.js('return document.querySelector("#sens-keep").checked'), 'all of it is the layout’s own again'
@@ -103,6 +103,9 @@ def zone(browser):
 def picture(browser):
     """What the dials show, and what the line says of the place under the pointer."""
     rws = own(browser)['rws'] / 100
+    assert words(browser, 'rws-note') == f'{rws:.2f} horizontal, {rws / 2:.2f} vertical.', words(browser, 'rws-note')
+    page = browser.text('#sensitivity')
+    assert 'Real World Sensitivity' in page and not [word for word in ('ideways', 'p and down') if word in page], 'it says what RWS is, and has one pair of words for the two ways'
     assert f'the game {rws * 10:g}°' in browser.text('#sens-across figcaption') and f'the game {rws * 5:g}°' in browser.text('#sens-up figcaption')
     give(browser, 'rws', 30)
     assert 'the game 300°' in browser.text('#sens-across figcaption') and browser.js('return document.querySelector("#sens-across .game").getAttribute("d")').count(' 1 1 ') == 1, 'more than half way round'
@@ -113,7 +116,7 @@ def picture(browser):
     browser.js('document.querySelector("#sens-line").scrollIntoView({block: "center", behavior: "instant"})')
     x, y, width = browser.js('const box = document.querySelector("#sens-line svg").getBoundingClientRect(); return [box.x, box.y, box.width]')
     browser.mouse('Moved', x + 30 + (width - 36) * .15, y + 60)
-    browser.wait(lambda: words(browser, 'said').startswith('At 1.5 °/s: 2.00 sideways, 1.00 up and down. Cursor Gyro 0.80'), f'it reads the line, not "{words(browser, "said")}"')
+    browser.wait(lambda: words(browser, 'said').startswith('At 1.5 °/s: 2.00 horizontal, 1.00 vertical. Cursor Gyro 0.80'), f'it reads the line, not "{words(browser, "said")}"')
     browser.mouse('Moved', x + 4, y + 60)
     browser.wait(lambda: words(browser, 'said').startswith('Below 3 °/s'), 'beside the line it says what that is about')
     browser.mouse('Moved', 2, 2)
