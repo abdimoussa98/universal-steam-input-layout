@@ -11,6 +11,7 @@ import browser_look
 import browser_page as page
 import browser_phone
 import browser_scenes as scenes
+import browser_sensitivity
 import browser_ways as ways
 
 
@@ -57,6 +58,7 @@ PARTS = {
     'policy': policy,
     'page': each(page.layouts, page.speed, page.timing, page.countdown, page.pace, page.sizing, page.clock, page.slow, page.hands, page.lookup),
     'files': files.downloads,
+    'sensitivity': browser_sensitivity.section,
     'layers': each(page.layers, page.clicking, page.touching, page.resting, page.aiming, page.tilt),
     'scenes': each(scenes.sorted_out, scenes.put_away, scenes.stepping),
     **{f'scenes-{controller}': scenes.played(controller, variant) for controller, variant in scenes.LAYOUTS},

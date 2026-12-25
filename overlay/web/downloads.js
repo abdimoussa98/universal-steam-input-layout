@@ -1,4 +1,6 @@
 // Loose Steam templates and browser-owned save dialogs. No paths leave the device.
+import {renamed, rewritten} from './sensitivity-file.js';
+
 export function detectOS(nav = navigator) {
   const platform = nav.userAgentData?.platform || nav.platform || nav.userAgent || '';
   if (/android|iphone|ipad/i.test(nav.userAgent || '')) return 'other';
@@ -124,6 +126,19 @@ export async function loadFiles(entries, base, fetcher = fetch) {
     return {entry: {...entry, sha256}, bytes};
   }));
 }
+/** The same files with a visitor's sensitivity in them, under names of their own. They were checked as they were released. */
+export async function customFiles(files, chosen) {
+  return Promise.all(files.map(async ({entry, bytes}) => {
+    let changed;
+    try { changed = rewritten(bytes, chosen); }
+    catch (error) { throw new Error(`${entry.filename} can’t take your sensitivity: ${error.message}. Choose “As it comes” for the original.`); }
+    return {entry: {...entry, filename: renamed(entry.filename, chosen), sha256: await hash(changed)}, bytes: changed};
+  }));
+}
+/** What is chosen, in the words of the page. */
+export function sensitivityText({rws, dots, zone, stick}) {
+  return `RWS ${(rws / 100).toFixed(2)}, ${dots} dots, zone ${zone / 100}\u00a0°/s, stick ${stick.join('\u00a0/\u00a0')}`;
+}
 export async function saveFiles(directory, files, progress = () => {}) {
   // Check every existing filename before writing anything. Preserve edited templates.
   const pending = [];
@@ -166,7 +181,23 @@ export function installDownloads(assetUrl) {
   list.before(source);
   const demoIdentity = document.createElement('p'); demoIdentity.className = 'demo-identity';
   list.before(demoIdentity);
-  let entries, busy = false, loadGeneration = 0;
+  const [mine, own, change] = ['mine', 'own', 'change'].map(name => dialog.querySelector(`#download-${name}`));
+  const yours = dialog.querySelector('.yours');
+  // `chosen` is the visitor's sensitivity, and `used` what of it goes into the files: nothing, for the originals.
+  let entries, busy = false, loadGeneration = 0, chosen = null, used = null, opener, edit;
+  const nameOf = filename => used ? renamed(filename, used) : filename;
+  function use(values) {
+    if (busy) return;
+    used = values;
+    for (const [button, on] of [[mine, used], [own, !used]]) button.setAttribute('aria-pressed', String(Boolean(on)));
+    for (const link of list.querySelectorAll('a')) link.download = nameOf(link.dataset.filename);
+  }
+  mine.onclick = () => use(chosen); own.onclick = () => use(null);
+  change.onclick = () => { opener = null; dialog.close(); edit(); };
+  const fetched = async wanted => {
+    const files = await loadFiles(wanted, assetUrl('./layouts/'));
+    return used ? customFiles(files, used) : files;
+  };
   const supported = isSecureContext && typeof window.showDirectoryPicker === 'function';
   const saveAsSupported = isSecureContext && typeof window.showSaveFilePicker === 'function';
   save.hidden = !supported;
@@ -193,7 +224,7 @@ export function installDownloads(assetUrl) {
   os.onchange = renderPaths; renderPaths();
   close.onclick = () => dialog.close();
   dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
-  dialog.addEventListener('close', () => document.querySelector('#download').focus());
+  dialog.addEventListener('close', () => opener?.focus());
   async function load() {
     const generation = ++loadGeneration;
     entries = null;
@@ -214,22 +245,26 @@ export function installDownloads(assetUrl) {
         for (const entry of entries.filter(entry => entry.controller === controller)) {
           const link = document.createElement('a');
           link.href = layoutUrl(entry, assetUrl('./layouts/'));
-          link.download = entry.filename;
+          link.dataset.filename = entry.filename;
+          link.download = nameOf(entry.filename);
           link.textContent = `${entry.variant === 'default' ? 'Default' : 'Alternative'} · v${entry.version}`;
-          if (entry.release || saveAsSupported) link.onclick = async event => {
+          link.onclick = async event => {
+            // The file that came with the page, as it is, needs nothing but its link.
+            if (!entry.release && !saveAsSupported && !used) return;
             event.preventDefault();
             if (busy) return;
+            const filename = nameOf(entry.filename);
             busy = true; save.disabled = true; close.disabled = true;
             let choosing = saveAsSupported;
             try {
               // Open before any fetch/await can consume the click's user activation.
               const handle = saveAsSupported ? await window.showSaveFilePicker({
-                id: 'steam-layout-file', startIn: 'downloads', suggestedName: entry.filename,
+                id: 'steam-layout-file', startIn: 'downloads', suggestedName: filename,
                 types: [{description: 'Steam Input template', accept: {'application/octet-stream': ['.vdf']}}],
               }) : null;
               choosing = false;
-              status.textContent = `Downloading ${entry.filename}…`;
-              const [file] = await loadFiles([entry], assetUrl('./layouts/'));
+              status.textContent = `Downloading ${filename}…`;
+              const [file] = await fetched([entry]);
               if (handle) {
                 await writeFile(handle, file.bytes);
                 status.textContent = `Saved ${handle.name}.`;
@@ -237,10 +272,10 @@ export function installDownloads(assetUrl) {
               }
               const url = URL.createObjectURL(new Blob([file.bytes], {type: 'application/octet-stream'}));
               const download = document.createElement('a');
-              download.href = url; download.download = entry.filename;
+              download.href = url; download.download = filename;
               document.body.append(download); download.click(); download.remove();
               setTimeout(() => URL.revokeObjectURL(url), 30000);
-              status.textContent = `Sent ${entry.filename} to your browser’s downloads.`;
+              status.textContent = `Sent ${filename} to your browser’s downloads.`;
             } catch (error) {
               status.textContent = choosing && error.name === 'AbortError'
                 ? 'File selection canceled. No file saved.'
@@ -256,8 +291,12 @@ export function installDownloads(assetUrl) {
       save.disabled = false;
     } catch (error) { if (generation === loadGeneration) status.textContent = error.message; }
   }
-  window.openLayoutDownloads = () => {
+  window.openLayoutDownloads = ({chosen: values, change: back}) => {
     if (dialog.open) return;
+    [chosen, edit, opener] = [values, back, document.activeElement];
+    mine.parentNode.hidden = !chosen;
+    yours.textContent = chosen ? `Your sensitivity: ${sensitivityText(chosen)}.` : 'With the layout’s own sensitivity.';
+    use(chosen);
     const demo = window.keybindApp && JSON.parse(window.keybindApp.diagnostic_snapshot());
     demoIdentity.textContent = demo ? `The demo runs ${demo.layout}. Newer downloads may differ from this built-in version.` : '';
     dialog.showModal();
@@ -272,7 +311,7 @@ export function installDownloads(assetUrl) {
       const directory = await window.showDirectoryPicker({id: 'steam-layout-templates', mode: 'readwrite', startIn: 'downloads'});
       choosing = false;
       status.textContent = 'Preparing layouts…';
-      const files = await loadFiles(entries, assetUrl('./layouts/'));
+      const files = await fetched(entries);
       const result = await saveFiles(directory, files, count => {
         saved = count; status.textContent = `Saved ${count} files…`;
       });

@@ -121,7 +121,7 @@ LOOK = '''
   if (innerWidth >= 1400) {
     const side = document.querySelector('.side.right');
     if (side.scrollHeight > side.clientHeight + 1) wrong.push(`the right side needs ${side.scrollHeight} px and has ${side.clientHeight}`);
-    if (document.documentElement.scrollHeight > innerHeight + 1) wrong.push('the page scrolls');
+    if (document.querySelector('.play').offsetHeight > innerHeight + 1) wrong.push('the playground is higher than the window');
   }
   // Words keep off the edge of their key, and in a stick's ring off both its edges.
   const outlines = new Map(), outline = path => {
@@ -193,9 +193,14 @@ LOOK = '''
   // Whatever the screen, the controller is what you see first.
   if (!(wide && innerWidth < 350) && svg.getBoundingClientRect().y > innerHeight * (innerHeight < 500 ? .9 : phone ? .61 : .55)) wrong.push(`the controller starts ${Math.round(svg.getBoundingClientRect().y)} px down`);
   const cards = [...document.querySelectorAll('.card, #stage, .moment, .rail, header, nav')].filter(node => node.checkVisibility());
+  // A side of the page scrolls by itself, and what of a card is past its end isn't there to see.
+  const inView = node => {
+    const {x, y, right, bottom} = node.getBoundingClientRect(), side = node.parentNode.closest('.side')?.getBoundingClientRect();
+    return side?.width ? {x, right, y: Math.max(y, side.y), bottom: Math.min(bottom, side.bottom)} : {x, y, right, bottom};
+  };
   cards.forEach((node, i) => cards.slice(0, i).forEach(other => {
     if (node.contains(other) || other.contains(node)) return;
-    const [a, b] = [node.getBoundingClientRect(), other.getBoundingClientRect()];
+    const [a, b] = [node, other].map(inView);
     if (Math.min(a.right, b.right) - Math.max(a.x, b.x) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.y, b.y) > 1) {
       const name = one => one.id || one.getAttribute('aria-labelledby') || one.className;
       wrong.push(`${name(node)} covers ${name(other)}`);

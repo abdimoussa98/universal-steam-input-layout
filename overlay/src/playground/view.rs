@@ -1,6 +1,8 @@
 //! What the page draws, as plain data. Everything in it is read from the running engine.
 use super::{
-    Playground, gestures,
+    Playground,
+    aim::aim,
+    gestures,
     labels::{Does, Labels, PADS, STICKS, has},
     names,
 };
@@ -13,7 +15,7 @@ impl Playground {
         let layouts: Vec<_> = self
             .catalog
             .iter()
-            .map(|l| json!({"controller": l.controller, "variant": l.variant, "version": l.version, "tag": l.tag, "feels": feels(l)}))
+            .map(|l| json!({"controller": l.controller, "variant": l.variant, "version": l.version, "tag": l.tag, "feels": feels(l), "aim": aim(l)}))
             .collect();
         json!({"layouts": layouts, "selection": self.selection, "scenes": self.scenes()})
     }

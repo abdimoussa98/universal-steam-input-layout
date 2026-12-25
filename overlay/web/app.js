@@ -11,6 +11,7 @@ import {Motion} from './motion.js';
 import {Pointer} from './pointer.js';
 import {Tilt} from './tilt.js';
 import {Keep, Size, Stage} from './stage.js';
+import {SensitivityPanel} from './sensitivity-panel.js';
 import {Strip} from './strip.js';
 import {cancelSound, enableSound, tick} from './sound.js';
 
@@ -35,6 +36,7 @@ export class Page {
     this.keep = new Keep(find);
     this.pointer = new Pointer(find, () => this.wake());
     this.motion = new Motion(find);
+    this.sensitivity = new SensitivityPanel(find, () => this.download());
     this.tilt = new Tilt(find, app, {pointer: this.pointer, wake: () => this.wake(), aims: () => this.view.gyro.state === 'on'});
     this.release = installHands(this.stage.node, {app, pointer: this.pointer, controller: () => this.controller, keeping: () => this.keep.use(), wake: () => this.wake()});
     this.pickers();
@@ -63,6 +65,7 @@ export class Page {
     for (const node of find('controllers').children) press(node, node.dataset.controller === layout.controller);
     for (const node of find('variants').children) press(node, node.dataset.variant === layout.variant);
     put(find('version'), layout.tag);
+    this.sensitivity.load(layout.aim);
     this.scenes.load(scenes);
   }
   /** What the layout says, in the names that are printed on this controller. */
@@ -121,8 +124,13 @@ export class Page {
     });
     on('connect', () => this.act(this.view.input.source ? 'disconnect' : 'connect'));
     on('calibrate', () => this.act('calibrate'));
-    on('download', () => window.openLayoutDownloads());
+    on('download', () => this.download());
+    on('aim', () => this.sensitivity.look());
     find('device').addEventListener('change', event => this.act('select', event.target.value || undefined));
+  }
+  /** The layouts to download, with the visitor's sensitivity in them where that isn't the layout's own. */
+  download() {
+    window.openLayoutDownloads({chosen: this.sensitivity.values, change: () => this.sensitivity.look()});
   }
   /** Point at a control to read it on every layer. */
   looking() {

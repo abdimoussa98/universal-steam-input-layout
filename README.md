@@ -19,6 +19,10 @@ one folder per controller. Copy your controller's two `.vdf` files into Steam's
 `/home/deck/.steam/steam/controller_base/templates/`. What changed is in
 [CHANGELOG.md](CHANGELOG.md).
 
+The gyro is built for RWS 4.66 and 2479 dots per 360°, which is Overwatch at 22. For
+another game or speed, set yours under **Sensitivity** in the [web playground](overlay/README.md)
+and download from there. It also says how to change it in Steam.
+
 ## The two variants
 
 | Layout | Triggers | Modifiers |

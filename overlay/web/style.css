@@ -17,8 +17,10 @@
 [hidden] { display:none !important }
 html,body { margin:0; min-height:100%; height:100% }
 html { -webkit-text-size-adjust:100%; -webkit-tap-highlight-color:transparent; touch-action:manipulation }
-body { display:flex; flex-direction:column; background:var(--bg); color:var(--text); font:13px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Noto Sans',Arial,sans-serif; -webkit-font-smoothing:antialiased }
-body:not(.ready) > :is(header,nav,main) { visibility:hidden }
+/* The playground fills the window, and what is under it comes with the scrolling. */
+.play { display:flex; flex-direction:column; height:100%; min-height:min-content }
+body { background:var(--bg); color:var(--text); font:13px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Noto Sans',Arial,sans-serif; -webkit-font-smoothing:antialiased }
+body:not(.ready) > :is(.play,section) { visibility:hidden }
 h1,h2,p,ul,ol { margin:0; padding:0; list-style:none }
 h1 { font-size:15px; font-weight:650; letter-spacing:-.01em; margin-right:10px; white-space:nowrap }
 h2 { font-size:12px; font-weight:600; color:var(--text); margin-bottom:8px; display:flex; gap:8px; align-items:baseline }
@@ -44,7 +46,7 @@ button[aria-pressed=true] { background:#e9ecf2; border-color:#e9ecf2; color:#0e1
 button.main { background:#e9ecf2; border-color:#e9ecf2; color:#0e1014; font-weight:600 }
 :focus-visible { outline:2px solid #8fc1ff; outline-offset:2px }
 .gap { flex:1 }
-.top { display:flex; align-items:center; gap:12px; padding:8px 18px; border-bottom:1px solid var(--line) }
+.top { display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:8px 18px; border-bottom:1px solid var(--line) }
 .pick { display:flex; background:#14171d; border:1px solid var(--line); border-radius:9px; padding:2px }
 .pick button { border-color:transparent; background:none; border-radius:7px; padding:5px 13px; color:#c2c9d6 }
 .pick button[aria-pressed=true] { background:#2b313e; border-color:#3a4150; color:#fff }
@@ -318,6 +320,96 @@ progress::-moz-progress-bar { background:currentColor }
 #stage[data-live] { cursor:default }
 .shell,.panel { cursor:grab }
 .body[data-level] { transition:transform .28s ease-out }
+/* The sensitivity section, under the window that the playground fills. */
+#sensitivity { padding:14px 18px 24px; border-top:1px solid var(--line); container-type:inline-size; outline:none }
+#sensitivity > header { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin-bottom:12px }
+#sensitivity > header h2 { flex:1; flex-wrap:wrap; gap:0 12px; margin:0; font-size:15px; font-weight:650 }
+.sens-parts { display:grid; gap:12px; align-items:start }
+#sensitivity .card { padding:14px 18px 18px }
+#sensitivity :is(p,.keys) { color:#b3bbca; font-size:12.5px; line-height:1.5; text-wrap:pretty }
+#sensitivity .card > p { margin-top:6px }
+#sensitivity h3 { display:flex; align-items:baseline; flex-wrap:wrap; gap:0 8px; margin:18px 0 6px; font-size:12.5px; font-weight:600 }
+#sensitivity h3 label span { margin-left:4px }
+#sensitivity h3 span { color:var(--muted); font-weight:450; font-size:12px }
+#sensitivity :is([type=number],select) { width:100%; min-width:0; min-height:32px; padding:5px 9px; border:1px solid #323947; border-radius:8px; background:#0e1015; color:var(--text); font:inherit; font-size:13px; font-variant-numeric:tabular-nums }
+#sensitivity [type=number] { appearance:textfield }
+#sensitivity [type=number]::-webkit-inner-spin-button { display:none }
+:is(.game,.sticks) { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px }
+:is(.game,.sticks) label { display:grid; gap:4px; align-content:end; color:var(--muted); font-size:12px }
+.game { grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr) }
+.set { display:grid; grid-template-columns:minmax(0,1fr) 76px; gap:14px; align-items:center }
+/* A dot where the layout has it. */
+.set [type=range] { width:100%; background:radial-gradient(circle at calc(var(--thumb)/2 + var(--own)*(100% - var(--thumb))) 50%,#8a94a8 2.2px,transparent 2.8px),var(--line) }
+#sens-suggest { margin-top:8px }
+.tick { display:flex; align-items:center; gap:8px; margin:2px 0 10px; cursor:pointer }
+/* The box is drawn inside what there is to press, which for a finger is larger. */
+.tick input { appearance:none; flex:none; display:grid; place-items:center; width:16px; height:16px; margin:0; border-radius:4px; cursor:pointer }
+.tick input::before { content:''; display:grid; place-items:center; box-sizing:border-box; width:16px; height:16px; border:1px solid #4a5366; border-radius:4px; background:#0e1015; color:#0e1014; font-size:12px; font-weight:700; line-height:1 }
+.tick input:checked::before { content:'✓'; border-color:#e9ecf2; background:#e9ecf2 }
+.dials { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr)); gap:14px 18px }
+.dials figure { margin:0; display:grid; grid-template-columns:92px minmax(0,1fr); gap:14px; align-items:center }
+.dials svg { width:100%; overflow:visible }
+.dials circle { fill:#0e1015; stroke:#2b313e }
+.dials .game { fill:#39414f }
+.dials .hand { fill:#e9ecf2 }
+.dials figcaption { font-size:12.5px; line-height:1.45; color:#b3bbca }
+.dials b { display:block; color:var(--text); font-weight:600 }
+.keys { display:flex; flex-wrap:wrap; gap:2px 16px }
+.keys li { display:flex; align-items:center; gap:7px }
+.keys li::before { content:''; width:16px; height:2px; border-radius:1px; background:#e9ecf2 }
+.keys .of-cursor::before { background:#5ad3e2; opacity:.7 }
+#sens-line { height:178px; margin-top:6px }
+#sens-line svg { display:block; width:100%; height:178px; touch-action:pan-y; cursor:crosshair }
+#sens-line path { fill:none; stroke-width:2; stroke-linejoin:round; stroke-linecap:round }
+#sens-line .grid path { stroke:#232732; stroke-width:1 }
+#sens-line text { fill:var(--muted); font-size:11px; font-variant-numeric:tabular-nums }
+#sens-line .full { fill:var(--text); font-size:12px; font-weight:600 }
+#sens-line .of-aim { stroke:#e9ecf2 }
+#sens-line .of-cursor { stroke:#5ad3e2; opacity:.55 }
+#sens-line .knee { stroke:#5a6478; stroke-width:1 }
+#sens-line .dots circle,#sens-line .over circle { fill:#e9ecf2; stroke:var(--panel); stroke-width:2 }
+#sens-line .hair { stroke:#8a94a8; stroke-width:1 }
+.said { min-height:19px; font-variant-numeric:tabular-nums }
+#sensitivity table { width:100%; margin-top:10px; border-collapse:collapse; font-size:12px; font-variant-numeric:tabular-nums }
+#sensitivity caption { padding-bottom:3px; text-align:left; color:var(--muted) }
+#sensitivity :is(th,td) { padding:4px 0; border-top:1px solid var(--line); text-align:right; font-weight:450 }
+#sensitivity th { text-align:left; color:var(--muted) }
+#sensitivity ol { display:grid; grid-template-columns:minmax(0,1fr); overflow-wrap:anywhere; gap:14px; margin-top:14px; counter-reset:step }
+#sensitivity ol > li { position:relative; padding-left:28px; counter-increment:step }
+#sensitivity ol > li::before { content:counter(step); position:absolute; left:0; top:0; width:19px; height:19px; border-radius:50%; display:grid; place-items:center; font-size:11px; font-weight:600; color:#c6ccd8; background:#2b313e }
+#sensitivity li b { font-weight:600; color:var(--text) }
+#sensitivity em { font-style:normal; font-weight:550; color:#d5dae4 }
+#sensitivity dl { display:grid; grid-template-columns:auto 1fr; gap:3px 14px; margin:6px 0 0; font-size:12.5px; font-variant-numeric:tabular-nums }
+#sensitivity dt { color:var(--muted) }
+#sensitivity dd { margin:0; font-weight:600 }
+.tips ul { display:grid; gap:14px 26px }
+@container (min-width:640px) { .tips ul { grid-template-columns:1fr 1fr } }
+@container (min-width:760px) and (max-width:1139px) {
+  .sens-parts { grid-template-columns:1fr 1fr }
+  .sens-parts > :nth-child(n+3) { grid-column:1 / -1 }
+}
+@container (min-width:1140px) {
+  .sens-parts { grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr); align-items:stretch }
+  .tips { grid-column:1 / -1 }
+  .tips ul { grid-template-columns:repeat(4,1fr) }
+}
+@container (max-width:460px) {
+  #sensitivity > header h2 { flex-basis:100% }
+  #sensitivity > header button { flex:1; white-space:normal }
+  .game > :first-child { grid-column:1 / -1 }
+  .game { grid-template-columns:1fr 1fr }
+}
+/* Beside the drawing on a small phone on its side. */
+@container (max-width:290px) {
+  .sticks { grid-template-columns:minmax(0,1fr) }
+  .dials figure { grid-template-columns:minmax(0,1fr); gap:8px }
+  .dials svg { width:92px }
+  #sensitivity .card { padding-inline:12px }
+  #sensitivity table { font-size:11px }
+  /* Every other step. */
+  #sens-steps td:nth-child(even) { display:none }
+}
+@media (pointer:coarse) { #sensitivity :is([type=number],select) { min-height:40px; font-size:16px } .tick { gap:2px; margin-left:-8px } .tick input { width:40px; height:40px } .tick input::before { width:22px; height:22px; font-size:16px } }
 /* Here the page is as high as the window. The slider stands in its margin, so that the drawing keeps its room. */
 @media (min-width:1400px) {
   .under { margin-bottom:-7px }
@@ -351,13 +443,15 @@ progress::-moz-progress-bar { background:currentColor }
 }
 @media (min-width:1181px) and (max-width:1279px) {
   .kind em { display:none }
+  .top { gap:8px }
+  .top h1 { margin-right:4px }
+  .top :is(button,.pick button) { padding-inline:9px }
 }
 @media (max-width:1180px) {
   main { grid-template:auto / minmax(0,1fr) minmax(0,1fr) }
   .centre { grid-area:1 / 1 / 2 / 3; position:static }
   .left { grid-area:auto; display:flex; align-items:stretch }
   .right { grid-area:auto }
-  .top { flex-wrap:wrap }
   .body { max-width:calc(900px*var(--size)) }
   .controller { max-height:calc(var(--size)*max(270px,100dvh - 330px)) }
   /* Two rows: Base and what is held, and what stays. */
@@ -385,7 +479,7 @@ progress::-moz-progress-bar { background:currentColor }
   html { scroll-padding:8px 0 }
   .body { width:calc(100%*var(--size)) }
   main { overflow-x:clip }
-  .top,.strip,main { padding-left:var(--left); padding-right:var(--right) }
+  .top,.strip,main,#sensitivity { padding-left:var(--left); padding-right:var(--right) }
   .top h1 { overflow:hidden; text-overflow:ellipsis }
   .top { gap:8px; padding-top:max(8px,env(safe-area-inset-top)); padding-bottom:8px }
   .top h1 { flex:1; margin:0 }
@@ -394,6 +488,7 @@ progress::-moz-progress-bar { background:currentColor }
   .top > #controllers { order:2; width:100% }
   .top > #variants { flex:1 }
   .top > .gap { display:none }
+  .top > button { flex:1 0 auto }
   .pick button { flex:1; padding:3px 6px; white-space:normal; line-height:1.15 }
   .strip { padding-top:8px }
   /* Five to a row, by name alone: how each is reached is told below, by the gestures to watch. */
@@ -449,7 +544,8 @@ progress::-moz-progress-bar { background:currentColor }
 @media (max-height:520px) and (max-width:1180px) and (orientation:landscape) {
   :root { --beside:max(200px,calc(100vw - 142dvh)); --left:12px }
   :root:has([data-controller=dse]#stage) { --beside:max(200px,calc(100vw - 160dvh)) }
-  body { padding-left:calc(100vw - var(--beside)); height:auto }
+  body { padding-left:calc(100vw - var(--beside)) }
+  body,.play { height:auto }
   .top { font-size:12px }
   #chips b { font-size:10.5px }
   .top > h1 { position:absolute; clip-path:inset(50%) }
@@ -463,7 +559,7 @@ progress::-moz-progress-bar { background:currentColor }
   #keep { flex:1 0 auto; padding:7px 10px }
   /* What says how a finger presses stays in reach, under the page. */
   .reach { flex-wrap:wrap; position:fixed; right:0; bottom:0; z-index:1; width:var(--beside); padding:8px var(--right) max(8px,env(safe-area-inset-bottom)) var(--left); background:var(--bg); border-top:1px solid var(--line) }
-  main { padding-bottom:112px }
+  #sensitivity { padding-bottom:112px }
   #stage { --form:controls; grid-template-rows:minmax(0,1fr); position:fixed; inset:0 auto 0 0; width:calc(100vw - var(--beside)); padding-left:env(safe-area-inset-left) }
   .body { height:calc(100%*var(--size)); max-height:none }
   .controller { height:100%; max-height:none }
@@ -495,3 +591,8 @@ progress::-moz-progress-bar { background:currentColor }
 .spinner { display:block; width:34px; height:34px; margin:0 auto 18px; border:3px solid #28303a; border-top-color:#7dd3b8; border-radius:50%; animation:turn .9s linear infinite }
 @keyframes turn { to { transform:rotate(360deg) } }
 @media(prefers-reduced-motion:reduce) { .spinner { animation:none } }
+#downloads .download-sensitivity { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; margin:14px 0; padding:12px 14px; border:1px solid #303842; border-radius:12px }
+#downloads .yours { flex:1 1 260px; margin:0; color:#e6e9ef }
+#downloads .pick { flex:none; background:none; border-color:#3c4651 }
+#downloads .pick button { border-color:transparent; background:none; padding:6px 12px; white-space:nowrap }
+#downloads .pick [aria-pressed=true] { background:#3a434e; color:#fff }

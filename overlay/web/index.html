@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
+  <div class="play">
   <header class="top">
     <h1>Layout playground</h1>
     <div class="pick" id="controllers" role="group" aria-label="Controller"></div>
@@ -21,6 +22,7 @@
     <button type="button" id="calibrate" hidden>Calibrate gyro</button>
     <button type="button" id="connect">Connect a controller</button>
     <button type="button" id="sound" aria-pressed="false">Sound</button>
+    <button type="button" id="aim">Sensitivity</button>
     <button type="button" id="download" class="main">Download</button>
   </header>
   <nav class="strip" aria-label="Layers">
@@ -82,10 +84,82 @@
       </div>
     </section>
   </main>
+  </div>
+  <section id="sensitivity" aria-labelledby="sensitivity-title" tabindex="-1">
+    <header>
+      <h2 id="sensitivity-title">Sensitivity <span>What you set here goes into the layouts you download</span></h2>
+      <button type="button" id="sens-reset">Reset to the layout’s own</button>
+      <button type="button" id="sens-download" class="main">Download with this</button>
+    </header>
+    <div class="sens-parts">
+      <section class="card" aria-labelledby="sens-yours">
+        <h2 id="sens-yours">Your numbers</h2>
+        <div class="game">
+          <label>Game<select id="sens-game"></select></label>
+          <label>In-game sens<input type="number" id="sens-sens" min="0" step="any" inputmode="decimal"></label>
+          <label>Dots per 360°<input type="number" id="sens-dots" min="1" max="32000" step="1" inputmode="numeric"></label>
+        </div>
+        <p id="sens-dots-note"></p>
+        <h3><label for="sens-rws-slide">Gyro <span>RWS: degrees the game turns for one of your hand</span></label></h3>
+        <div class="set"><input type="range" id="sens-rws-slide" min="0" max="1000"><input type="number" id="sens-rws" aria-label="RWS" min="0" max="30" step="0.01" inputmode="decimal"></div>
+        <p id="sens-rws-note"></p>
+        <h3><label for="sens-zone-slide">Precision zone <span>°/s: slower than this, the gyro gets weaker</span></label></h3>
+        <div class="set"><input type="range" id="sens-zone-slide" min="0" max="1000"><input type="number" id="sens-zone" aria-label="Precision zone in degrees a second" min="0" max="15" step="0.1" inputmode="decimal"></div>
+        <button type="button" id="sens-suggest"></button>
+        <h3>Right stick <span>Steam’s Mouse Sensitivity, %</span></h3>
+        <label class="tick"><input type="checkbox" id="sens-keep">Keep it relative to the gyro</label>
+        <div class="sticks">
+          <label>Base<input type="number" id="sens-stick-0" min="10" max="10000" step="1" inputmode="numeric"></label>
+          <label>Ramp Up 0<input type="number" id="sens-stick-1" min="10" max="10000" step="1" inputmode="numeric"></label>
+          <label>Ramp Up 1<input type="number" id="sens-stick-2" min="10" max="10000" step="1" inputmode="numeric"></label>
+        </div>
+        <p id="sens-capped">Steam’s stick goes from 10 to 10,000, so not all of this fits.</p>
+        <p>The right trackpad has no sensitivity of its own. It follows the game’s, as a real mouse does.</p>
+      </section>
+      <section class="card" aria-labelledby="sens-turns">
+        <h2 id="sens-turns">Your hand, and the game</h2>
+        <div class="dials">
+          <figure id="sens-across"><figcaption><b>Sideways</b> <span></span></figcaption></figure>
+          <figure id="sens-up"><figcaption><b>Up and down</b> <span></span></figcaption></figure>
+        </div>
+        <h3 id="sens-line-title">RWS sideways at each speed of the hand</h3>
+        <ul class="keys"><li class="of-aim" id="sens-zone-key"></li><li class="of-cursor" id="sens-cursor-key"></li></ul>
+        <div id="sens-line"></div>
+        <p id="sens-said" class="said"></p>
+        <table><caption>RWS, step by step up to the zone’s end</caption><tbody id="sens-steps">
+          <tr><th scope="row">Hand, °/s</th><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><th scope="row">Sideways</th><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><th scope="row">Up and down</th><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        </tbody></table>
+        <p id="sens-cursor-note"></p>
+      </section>
+      <section class="card" aria-labelledby="sens-steam">
+        <h2 id="sens-steam">Change it in Steam</h2>
+        <p>Built for RWS <b id="sens-built"></b> sideways and <b id="sens-built-up"></b> up and down. Sideways is double on purpose.</p>
+        <ol>
+          <li><b>New game, or new in-game sens</b><p>Change <em>Dots Per 360°</em>, now <b id="sens-at-dots"></b>. Steam’s <em>Turn Camera 360°</em> action shows whether it is right: one press turns exactly once.</p></li>
+          <li><b>Faster or slower gyro</b><p>Change <em>Gyro ° Sensitivity</em>, now <b id="sens-at-rws"></b>. That is the RWS.</p></li>
+          <li><b>After either one, the stick</b><p>Change <em>Mouse Sensitivity</em> of the right stick by as much, in Base and in two layers. Keep their <em>Vertical Scale</em> at <span id="sens-at-vertical"></span>.</p>
+            <dl><dt>Base</dt><dd id="sens-at-stick-0"></dd><dt>Turning Ramp Up 0</dt><dd id="sens-at-stick-1"></dd><dt>Turning Ramp Up 1</dt><dd id="sens-at-stick-2"></dd></dl></li>
+          <li><b>Up and down against sideways</b><p>Change <em>Vertical/Horizontal Output Mixer</em>, <span id="sens-at-mixer"></span> here.</p></li>
+        </ol>
+      </section>
+      <section class="card tips" aria-labelledby="sens-tips">
+        <h2 id="sens-tips">Tips</h2>
+        <ul>
+          <li><b>Precision zone</b><p>At a high RWS a shaking hand moves the aim. The zone weakens only slow movement, so you can aim finely and still turn fast. A lower RWS needs less of it.</p></li>
+          <li><b>Gyro and stick</b><p>The stick turns, the gyro aims. Keep this layout’s balance and move both together. Change the stick alone only if big turns overshoot.</p></li>
+          <li><b>Toggle ADS</b><p>Holding a trigger tightens the hand that aims. With toggle, you press once and let go.</p></li>
+          <li><b>Tension</b><p>Hold the controller loosely and rest your arms. If the aim shakes, relax your grip before you lower the RWS.</p></li>
+        </ul>
+      </section>
+    </div>
+  </section>
   <div id="status" role="status"><span class="spinner"></span>Loading the layout playground…</div>
   <dialog id="downloads" aria-labelledby="downloads-title">
     <header><h2 id="downloads-title">Download layouts</h2><button type="button" class="close-downloads" aria-label="Close downloads">Close</button></header>
     <p>ibex, neptune, and dse. Both variants, ready for Steam’s templates folder.</p>
+    <div class="download-sensitivity"><p class="yours"></p><div class="pick" role="group" aria-label="Which sensitivity"><button type="button" id="download-mine">With mine</button><button type="button" id="download-own">As it comes</button></div><button type="button" id="download-change">Change it</button></div>
     <p class="download-help"></p>
     <button type="button" id="save-layouts" disabled>Choose folder &amp; save all</button>
     <div class="layout-list"></div>

@@ -21,7 +21,7 @@ because the author reports buggy behavior with Steam action sets.
 
 - [x] **The layout: built as Ibex 1.6, Neptune 90.82 and DSE 1.7, from Ibex 1.5** (author, 2026-12-24; [record](findings/2026-12-24-gyro-rws-and-dots/README.md) · [plan](plans/2026-12-24-sensitivity-section.md)). Base's gyro at 4.66 and 2479 dots, the same feel as 3.00 and 3853.
 - [ ] **On any device:** Base's gyro settings show 4.66, 2479 and a Vertical/Horizontal Output Mixer of −50% (A83), and aiming feels as before.
-- [ ] **The web page's sensitivity section** and the demo's vertical (the plan, steps 2 to 6).
+- [x] **The web page's sensitivity section** and the demo's vertical (the plan, steps 2 to 4 of its order).
 - [ ] **Aimlabs:** its number, with Steam's Turn Camera 360° (the plan's Checks).
 
 ## Start and Select while scrolling (2026-12-24)

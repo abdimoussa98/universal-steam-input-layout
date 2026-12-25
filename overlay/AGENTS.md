@@ -32,6 +32,9 @@ visible behavior when reorganizing code. Keep unrelated layout files untouched.
   What feels a touch comes with the layout. Anything new to press has to answer to each. A
   click reaches the engine as a thumb that isn't felt (`Input::Feel`), so no touch bind runs.
   The drawing says what both do in either mode; `data-lead` on a stick or pad says which words are the brighter ones.
+- The sensitivity section: `sensitivity.js` has only the sums, `sensitivity-file.js` finds and writes the values in a VDF by
+  the names Steam shows, and the panel and pictures draw. It opens with the layout's own numbers (`playground/aim.rs`), so
+  write none of them into the page. The cursor gyro's own zone and steps are never written to.
 - Preserve the existing public API during refactors. Do not add blanket lint
   allowances or raise thresholds to pass. A necessary compatibility exception
   must use a narrowly scoped `#[expect(..., reason = "...")]`. The existing
@@ -48,7 +51,7 @@ cargo clippy --locked --manifest-path overlay/Cargo.toml --all-targets --no-defa
 (cd overlay && cargo cover)   # the native tests, with coverage: cargo install cargo-llvm-cov
 python3 overlay/scripts/page_coverage.py --rust overlay/target/coverage.json
 cargo clippy --locked --manifest-path overlay/Cargo.toml --all-targets --target wasm32-unknown-unknown --features web -- -D warnings
-node --test overlay/scripts/test_downloads.mjs overlay/scripts/test_webhid.mjs
+node --test overlay/scripts/test_downloads.mjs overlay/scripts/test_webhid.mjs overlay/scripts/test_sensitivity.mjs
 python3 -m unittest discover -s overlay/scripts -p 'test_*.py'
 ```
 

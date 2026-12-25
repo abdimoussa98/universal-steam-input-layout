@@ -1,8 +1,19 @@
 # Plan: a sensitivity section in the web app, and a layout release for its numbers
 
-**Status, 2026-12-24:** being built, in the order below, on the author's go ("go ahead
-and start implementing this"). Step 1, the layout release, is built: Ibex 1.6, Neptune
-90.82 and DSE 1.7 ([record](../findings/2026-12-24-gyro-rws-and-dots/README.md)).
+**Status, 2026-12-24:** built, on the author's go ("go ahead and start implementing
+this"): Ibex 1.6, Neptune 90.82 and DSE 1.7
+([record](../findings/2026-12-24-gyro-rws-and-dots/README.md)), the demo's vertical, and
+the page's section with its downloads. **Left:** the checks on a device and Aimlabs
+([Checks](#checks)).
+
+Built a little differently from what is written below:
+
+- **The zone's name and the stick's** join the file's name only where they aren't what
+  follows from the rest: `…_rws-3.50_dots-2479_zone-1.3.vdf`.
+- **A stick value by hand** follows the gyro from there on, so that a new game still
+  changes it. The box decides what it follows, as for the others.
+- **The demo's scene** *Temporary cursor gyro* tilts further up and down than before:
+  its small circle was drawn for the wrong vertical.
 
 The author, 2026-12-24, asked for: the right RWS and dots in the layout, a page that
 says what it was built for and how to change it in Steam, a way to pick a sensitivity

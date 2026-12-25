@@ -1,4 +1,5 @@
 //! The playground: one layout running live, what its page shows of it, and what hands do to it. No drawing here.
+mod aim;
 mod gestures;
 mod hands;
 mod hardware;

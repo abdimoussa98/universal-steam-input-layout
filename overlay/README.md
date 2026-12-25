@@ -6,12 +6,10 @@ Choose Steam Controller, Steam Deck or DualSense Edge, Default or Alternative;
 the version beside them is the release you are playing. The playground never
 sends keys or mouse events to other applications.
 
-- **The controller** in the middle says on each control what it does right now: a
-  tap on the control's face, a hold under it. A label wears the colour of the
-  layer it comes from. A pad and a stick say what clicking does and, under that,
-  what touching does; the brighter one is in use. A small outlined tag is the
-  control's own name, such as L4 or A. A held button shows what it sends now, and a
-  line round it runs down with its timer. All of it fits any window; **Size** changes that.
+- **The controller** in the middle says on each control what it does right now: a tap on the control's face, a
+  hold under it. A label wears the colour of the layer it comes from. A pad and a stick say what clicking does and,
+  under that, what touching does; the brighter one is in use. A small outlined tag is the control's own name, such as
+  L4 or A. A held button shows what it sends now, and a line round it runs down with its timer. **Size** makes it larger.
 - **The bar above** has every layer, held and stateful, with the gesture that brings
   each. A click performs it and stays there. A layer that is up has its colour.
 - **The bar over the controller** shows a press as it runs: how long until a tap
@@ -20,6 +18,8 @@ sends keys or mouse events to other applications.
   gestures to watch; and what happened, one row for each press.
 - **Right**: the control you point at, on every layer; the keyboard, mouse and Xbox pad
   that the game sees; and the controller's motion. Click a key for the ways to press it.
+- **Under it all, Sensitivity**: your game, RWS, precision zone and stick, what they come to, and where Steam has them.
+  They go into the layouts you download, under a name and title of their own. Nothing changed gives the original.
 
 Every label and forecast is made by doing that press on a copy of the engine that
 runs your input, not by a table.
@@ -129,7 +129,7 @@ any blocked request. Its parts run in parallel browsers (`--part`, `--jobs`):
 | `upright`, `sideways`, `tablet` | The same on small and large phones and tablets, where every control is also big enough for a finger |
 | `touch` | Real touches: beside a key, thumbs, a kept button, two at once, turning the phone; the drawing never moves under a finger |
 | `ways-…` | The table of every way in: each kind of control by mouse, pen, finger and keyboard, to click and to touch, pressed and dragged |
-| `page`, `layers`, `files` | Speed, size, timing, pause and replay, lookup, every layer and gesture, clicks that aren't felt, aiming, tilting, the downloads |
+| `page`, `layers`, `files`, `sensitivity` | Speed, size, timing, pause and replay, lookup, every layer and gesture, clicks that aren't felt, aiming, tilting, the downloads, and the sensitivity in them |
 | `scenes` and `scenes-…` | Every gesture line by line, its outlines against the simulator's ways out, and its room at every size |
 | `policy`, `hid` | What the page may not do; a controller over WebHID with made-up reports, its sticks a hair off their middle |
 

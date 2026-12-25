@@ -1,4 +1,5 @@
 """The downloads: six layouts, saved to a folder at once or one at a time, and what the page says when that fails."""
+import re
 
 # A folder and a file as the browser's own pickers hand them over, and no way to GitHub, so that the page offers the
 # layouts that came with it.
@@ -37,6 +38,42 @@ def loaded(browser, *scripts):
     said(browser, '6 loose VDF files')
 
 
+def chosen(browser):
+    """What the visitor set in the sensitivity section is in the files, under names of their own, and the originals stay a click away."""
+    line = lambda: browser.text('#downloads .yours')
+    assert line() == 'With the layout’s own sensitivity.' and browser.js('return document.querySelector("#download-mine").parentNode.hidden')
+    browser.click('#download-change')
+    browser.wait(lambda: browser.js('return !document.querySelector("#downloads").open && document.activeElement.id === "sensitivity" && Math.abs(document.querySelector("#sensitivity").getBoundingClientRect().y) < 40'), 'Change it goes to the section')
+    browser.run('let y; do { y = scrollY; await demoPage.frames(6); } while (scrollY !== y)')   # It glides there.
+    browser.js("const field = document.querySelector('#sens-rws'); field.value = 3.5; field.dispatchEvent(new Event('input'))")
+    browser.js('saved = {}')
+    browser.click('#sens-download')
+    browser.wait(lambda: browser.js('return document.querySelector("#downloads").open'), 'the section has a way to the downloads as well')
+    said(browser, '6 loose VDF files')
+    assert line().startswith('Your sensitivity: RWS 3.50, '), line()
+    browser.click('#save-layouts')
+    said(browser, 'Saved 6 files to templates.')
+    files = browser.js("return Promise.all(Object.entries(saved).map(async ([name, bytes]) => [name, new TextDecoder().decode(bytes)])).then(all => all)")
+    for name, text in files:
+        assert '_rws-3.50_dots-' in name and re.search(r'"gyro_natural_sensitivity"\s+"350"', text) and re.search(r'^\t"title"\s+"[^"]* :: rws 3\.50 :: dots \d+"$', text, re.M), name
+    browser.click('#save-layouts')
+    said(browser, 'Saved 0 files to templates. 6 identical files already present.')
+    browser.click('#downloads .layout-list a')
+    said(browser, '_rws-3.50_')
+    browser.click('#download-own')
+    browser.click('#save-layouts')
+    said(browser, 'Saved 6 files to templates.')
+    assert len(browser.js('return Object.keys(saved)')) == 12, 'the originals beside them'
+    browser.click('#download-mine')
+    # A file that has them somewhere else: here the whole of it is something else, with the size and the mark it should have.
+    browser.js("""window.decode = TextDecoder.prototype.decode; TextDecoder.prototype.decode = () => '"controller_mappings" { }'; saved = {}""")
+    browser.click('#save-layouts')
+    said(browser, 'can’t take your sensitivity: it has no title. Choose “As it comes” for the original.')
+    assert browser.js('TextDecoder.prototype.decode = decode; return Object.keys(saved).length') == 0, 'nothing is saved then'
+    browser.click('.close-downloads')
+    browser.wait(lambda: browser.js('return document.activeElement.id === "sens-download"'), 'closing gives the focus back to what opened it')
+
+
 def downloads(browser):
     browser.cdp('Page.enable', {})
     loaded(browser, FAKES)
@@ -73,9 +110,16 @@ def downloads(browser):
     assert browser.js('return Object.values(saved).map(bytes => bytes.byteLength > 1e5)') == [True], 'one file by itself'
     browser.click('.close-downloads')
     browser.wait(lambda: browser.js('return !document.querySelector("#downloads").open && document.activeElement.id === "download"'), 'closing gives the focus back')
+    loaded(browser, FAKES)
+    chosen(browser)
     loaded(browser, FAKES, NONE)
+    browser.click('#downloads .layout-list a')
+    said(browser, 'Sent ')
+    assert '_rws-3.50_' in browser.js('return sent[0]'), 'without a picker it goes to the downloads'
+    browser.click('#download-own')
     assert browser.js('return document.querySelector("#save-layouts").hidden'), 'no folder to choose where the browser has no picker'
     href = browser.js('const link = document.querySelector("#downloads .layout-list a"); return [link.download, link.getAttribute("href")]')
     assert href[0].endswith('.vdf') and href[0] in href[1], 'each is a plain link there'
+    browser.js('localStorage.clear()')
     browser.reload()
     print('PASS: six layouts to download, to a folder or one at a time, and what goes wrong is said and changes nothing', flush=True)
