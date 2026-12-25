@@ -36,7 +36,6 @@ fn begin(play: &mut Playground, index: usize, wall: &mut f64) {
 }
 /// Next plays one line and stops at its end, and the last one ends the scene. Back goes to the start of the line, and from
 /// there to the one before, down to the first.
-#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[test]
 fn a_scene_goes_line_by_line_and_back() {
     on_each_layout(|index, layout| {
@@ -77,7 +76,6 @@ fn a_scene_goes_line_by_line_and_back() {
     });
 }
 /// Wherever it is gone to, everything is as if it had played until there, and from there it goes on as ever.
-#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[test]
 fn a_line_that_is_gone_to_is_as_it_was_when_it_played() {
     on_each_layout(|index, layout| {
@@ -154,7 +152,6 @@ fn a_pause_ends_the_stop_and_a_hand_ends_the_scene() {
     assert_eq!(play.line(), (0, false), "no such line");
 }
 /// What the bar offers is for free hands again once they are, wherever in a gesture it was asked for.
-#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[test]
 fn every_layer_is_offered_after_a_reset() {
     on_each_layout(|index, layout| {
