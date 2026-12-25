@@ -586,10 +586,24 @@ def layers(browser):
     print(f'PASS: {len(goals)} layers are reached by their own gestures, and every gesture on show plays out', flush=True)
 
 
-def drag(browser, target, dx, dy, y=0):
-    """Drag from the middle of something, and return how the drawing leans and what the card says while it is held."""
+def soon(browser, *acts):
+    """Do these 30 ms after each other. Two taps are a double tap by the time between them, which must not be how long this
+    machine takes for them."""
+    browser.js('demoClock.begin()')
+    try:
+        for act in acts:
+            act()
+            browser.run('await demoPage.settle(30)')
+    finally:
+        browser.js('demoClock.end()')
+
+
+def drag(browser, target, dx, dy, y=0, again=False):
+    """Drag from the middle of something, or from the second touch of a double tap on it, and return how the drawing leans and
+    what the card says while it is held."""
     x, y = browser.at(target, 0, y)
-    browser.mouse('Pressed', x, y)
+    acts = [lambda kind=kind: browser.mouse(kind, x, y) for kind in ('Pressed', 'Released', 'Pressed')]
+    soon(browser, *acts) if again else acts[0]()
     for step in range(1, 7):
         browser.run('await demoPage.frames(1)')
         browser.mouse('Moved', x + dx * step / 6, y + dy * step / 6)
@@ -769,13 +783,11 @@ def aiming(browser):
     browser.click('stick:right_joystick')
     browser.wait(lambda: engine(browser, 'held') == [] and browser.text('#gyro-state') == 'Gyro off', 'the next tap lifts the thumb')
     fresh(browser)
-    browser.click('stick:right_joystick')
-    lean, axes = drag(browser, 'stick:right_joystick', 90, 0)
+    lean, axes = drag(browser, 'stick:right_joystick', 90, 0, again=True)
     assert 'rotate' in lean and axes['Yaw'] > 10 and engine(browser, 'output', 'pointer')[0] > 0 and engine(browser, 'held') == [], ('a second touch that is held and dragged aims until it ends', lean, axes)
     fresh(browser)
     browser.js('demoPage.find("stick:right_joystick").focus()')
-    for _ in range(2):
-        browser.keys(' ')
+    soon(browser, *[lambda: browser.keys(' ')] * 2)
     browser.wait(lambda: browser.text('#gyro-state') == 'Gyro on', 'Space twice does it as well')
     mode(browser, 'click')
     fresh(browser)

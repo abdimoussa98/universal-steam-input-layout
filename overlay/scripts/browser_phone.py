@@ -2,7 +2,7 @@
 import time
 
 from browser_labels import choose
-from browser_page import A, L1, engine, held, tapped
+from browser_page import A, L1, engine, held, soon, tapped
 
 UPRIGHT, SIDEWAYS = (390, 664), (844, 340)
 UP, CLICK, STICK = 'control:dpad/dpad_north', 'control:joystick/click', 'stick:joystick'
@@ -125,9 +125,7 @@ def aiming(browser):
 
     def moved():
         return engine(browser, 'output', 'pointer')[0]
-    for _ in range(2):
-        browser.fingers('touchStart', stick)
-        browser.fingers('touchEnd')
+    soon(browser, *[lambda: browser.fingers('touchStart', stick), lambda: browser.fingers('touchEnd')] * 2)
     browser.wait(lambda: browser.text('#gyro-state') == 'Gyro on', 'a double tap has the gyro on')
     browser.drag(body, [body[0] + 50, body[1] - 30])
     browser.wait(lambda: moved() > 0 and 'rotate' in browser.js('return demoPage.find(".body").style.transform'), 'and one finger on the body aims')
