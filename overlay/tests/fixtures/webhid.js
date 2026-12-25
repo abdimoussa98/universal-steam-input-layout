@@ -20,10 +20,14 @@
     async open() { this.opened = true; this.timer = setInterval(() => this.emit(), 8); }
     async close() { this.opened = false; clearInterval(this.timer); }
     async sendFeatureReport() {}
+    async receiveFeatureReport(id) {
+      this.asked = id;
+      throw new DOMException('This one says nothing of it', 'NotAllowedError');
+    }
     emit() {
       if (!this.opened || !this.powered) return;
       const event = new Event('inputreport');
-      event.reportId = this.productId === 0x1205 ? 0 : 0x47;
+      event.reportId = this.vendorId === 0x054c ? 1 : this.productId === 0x1205 ? 0 : 0x47;
       event.data = new DataView(this.report.buffer);
       this.dispatchEvent(event);
     }
@@ -37,6 +41,13 @@
       }
       view.setUint32(deck ? 8 : 1, buttons, true);
       for (const [offset, value] of Object.entries(values)) view.setInt16(Number(offset), value, true);
+      this.emit();
+    }
+    /** A DualSense by cable, with these bytes in its report. At rest its sticks are in the middle and nothing touches it. */
+    sony(bytes = {}) {
+      this.report = new Uint8Array(63);
+      const rest = {0: 128, 1: 128, 2: 128, 3: 128, 7: 8, 32: 0x80, 36: 0x80};
+      for (const [at, value] of Object.entries({...rest, ...bytes})) this.report[at] = value;
       this.emit();
     }
     radio(on) {
@@ -62,6 +73,12 @@
     deck() {
       this.slots = null;
       this.device = new Device(0x1205);
+    }
+    edge(productId = 0x0df2) {
+      this.slots = null;
+      this.device = Object.assign(new Device(productId), {vendorId: 0x054c, powered: true, productName: 'DualSense Edge Wireless Controller',
+        collections: [{usagePage: 1, usage: 5, inputReports: [{reportId: 1}]}]});
+      this.device.sony();
     }
     async requestDevice(options) {
       this.requests.push({options, activated: navigator.userActivation.isActive});

@@ -1,6 +1,6 @@
 # Plan: any controller plays, touch and click together, and tests that cover it
 
-**Status, 2026-12-24:** steps 1 to 4 are built. Step 5, the Edge's own reader, is next. The author's answers are at
+**Status, 2026-12-24:** all five steps are built. The Edge's own reader still needs a check on a real Edge. The author's answers are at
 the end, and win over the text where they differ.
 
 The author, 2026-12-24, asked for a plan on: any connected controller working on
@@ -142,3 +142,13 @@ Each step is pushed by itself, so you can test it:
   press. A click on a layer does so with any controller.
 - One controller that is there twice, as itself and as Steam's Xbox pad, plays once:
   what the page reads itself comes first.
+
+## Settled while building step 5
+
+- The page only reads from an Edge: its lights, triggers and settings stay as they
+  are. A plain DualSense is read the same way and lacks only the four back buttons.
+- Over Bluetooth, asking for its gyro's calibration makes it send full reports until
+  it is switched off, as SDL does. A program that only knows the short ones may not read it until then.
+- An Edge can report more often than once a millisecond, which is as fine as the
+  layout counts. So a turn is passed on for whole milliseconds, and the rest waits
+  for the next report.

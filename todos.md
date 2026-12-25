@@ -29,6 +29,11 @@ because the author reports buggy behavior with Steam action sets.
 - [x] **Built as Ibex 1.5, Neptune 90.81 and DSE 1.6, from Ibex 1.4** (author, 2026-12-24; [record](findings/2026-12-24-scroll-layer-menu-buttons/README.md)). With a modifier button tapped and held, Select types Escape and Start types Tab; they were backtick and middle mouse.
 - [ ] **On the Deck and the Edge:** tap and hold L1, then R1, and tap Select and Start in each: Escape and Tab once, and the wheel goes on.
 
+## Any controller plays in the Layout playground (plan of 2026-12-24)
+
+- [x] **Built** (author, 2026-12-24: their answers to the plan's four questions; [plan](plans/2026-12-24-controllers-touch-and-coverage.md)): a controller plays at its first press, on its own screen; the mouse plays what it lacks; a Steam Controller 2, a Deck, a DualSense and an Edge are read whole after **Connect a controller**.
+- [ ] **With real controllers:** only made-up ones were tested. On the Edge, by cable and then over Bluetooth: Mute, the two front buttons (L4, R4), the two paddles (L5, R5), a swipe and a click on the touchpad, and a turn of the gyro, left, up and leaning.
+
 ## Every layout release shows in the UI (plan of 2026-12-24)
 
 - [x] **Built** (author, 2026-12-24: "Yeah, I think that's fine"; [plan](plans/2026-12-24-layout-releases-reach-the-ui.md)): a release check that the UI can play the layout, the UI's job right after a release, a safer `latest`, no generated UI files in a layout release. DSE 1.5 went through it first.

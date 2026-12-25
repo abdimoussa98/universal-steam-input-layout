@@ -51,11 +51,11 @@ fn motion_clock_wraps_and_rejects_stalls_or_changed_clock_domains() {
     };
     let mut next = previous.clone();
     next.timestamp = 100;
-    assert_eq!(next.elapsed_ms(&previous), Some(3));
+    assert_eq!(next.elapsed_us(&previous), Some(106 * 32));
     next.timestamp = 10000;
-    assert_eq!(next.elapsed_ms(&previous), None);
+    assert_eq!(next.elapsed_us(&previous), None);
     next.modulus = 0;
-    assert_eq!(next.elapsed_ms(&previous), None);
+    assert_eq!(next.elapsed_us(&previous), None);
     next.modulus = 1_u64 << 32;
-    assert_eq!(next.elapsed_ms(&previous), None);
+    assert_eq!(next.elapsed_us(&previous), None);
 }

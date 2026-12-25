@@ -252,3 +252,45 @@ def reader(browser):
     browser.js('fakeHid.device.frame(0)')
     says(browser, 'Your Steam Deck plays.', 'with all it has')
     print('PASS: a controller that the page reads itself is asked for once, and comes back by itself after that', flush=True)
+
+
+def edge(browser):
+    """An Edge that the page reads itself has all of its screen: a touchpad, Mute, four buttons on its back, and a gyro. A plain
+    DualSense has all but those four."""
+    browser.js('fakeHid.edge()')
+    browser.click('#connect')
+    says(browser, 'Your DualSense Edge plays.', 'it plays at once')
+    up(browser, 'dse default', 'on its screen')
+    assert browser.js('return document.querySelectorAll("[data-beyond],[data-untouched]").length') == 0, 'it has all there is'
+    assert browser.js('return fakeHid.device.asked') == 5, 'it is asked how its gyro was measured'
+    names = {'button_diamond/button_a': {7: 0x28}, 'switch/button_capture': {9: 4}, 'switch/button_back_left_upper': {9: 0x10}, 'switch/button_back_left': {9: 0x40},
+             'switch/button_back_right_upper': {9: 0x20}, 'switch/button_back_right': {9: 0x80}, 'joystick/dpad_north': {1: 0}, 'right_joystick/click': {8: 0x80}}
+    for control, report in names.items():
+        browser.js('fakeHid.device.sony(arguments[0])', report)
+        browser.wait(lambda: control in held(browser), f'{control}, not {held(browser)}')
+        browser.js('fakeHid.device.sony()')
+        browser.wait(lambda: held(browser) == [], f'{control} is let go')
+    # A finger at the right of the touchpad, at rest, and then pressing it. Then one that swipes from the left to the right.
+    finger = lambda x, y=535: {32: 1, 33: x & 255, 34: x >> 8 | (y & 15) << 4, 35: y >> 4}
+    browser.js('fakeHid.device.sony(arguments[0])', finger(1700))
+    browser.wait(lambda: seen(browser) == 'touch', 'a thumb that rests is felt')
+    assert browser.js('return demoPage.find("pad:center_trackpad").dataset.lead') == 'touch', 'and brings the swipes forward'
+    browser.js('fakeHid.device.sony(arguments[0])', {**finger(1700), 9: 2})
+    browser.wait(lambda: 'push' in seen(browser), 'pressing it presses')
+    assert browser.js('return demoPage.find("pad:center_trackpad").dataset.lead') == 'click', 'and brings the clicks forward'
+    browser.js('fakeHid.device.sony()')
+    browser.click('#reset')
+    browser.run('for (const report of args[0]) { fakeHid.device.sony(report); await demoPage.frames(2); } fakeHid.device.sony();', [finger(x) for x in range(300, 1500, 200)])
+    browser.wait(lambda: 'swipe' in seen(browser), 'a swipe sends what it says')
+    # Its gyro, 1000 reports a second for a tenth of a second, 90 degrees a second to the left.
+    browser.js("""fakeHid.device.sony({8: 0x10}); fakeHid.device.sony({8: 0x90}); fakeHid.device.sony({8: 0x10}); fakeHid.device.sony();""")
+    browser.wait(lambda: engine(browser, 'mode') == 'Cursor Gyro', 'Create and R3 bring Cursor Gyro')
+    browser.js("""clearInterval(fakeHid.device.timer);
+      for (let i = 0; i < 101; i++) { const tick = 1e6 + i * 3000, turn = 90 * 16; fakeHid.device.sony({17: turn & 255, 18: turn >> 8, 27: tick & 255, 28: tick >> 8 & 255, 29: tick >> 16 & 255, 30: tick >> 24}); }""")
+    turned = lambda: engine(browser, 'gyro', 'motion', 'pose')[1]
+    browser.wait(lambda: abs(turned() - 9) < .2, f'nine degrees of a tenth of a second at ninety, not {turned()}')
+    browser.click('#connect')
+    browser.js('fakeHid.edge(0x0ce6)')
+    browser.click('#connect')
+    says(browser, 'DualSense plays. Use the mouse for the back buttons.', 'a plain one lacks only those')
+    print('PASS: an Edge that the page reads itself plays all of its screen: touchpad, Mute, back buttons and gyro', flush=True)

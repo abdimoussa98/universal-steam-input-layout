@@ -385,3 +385,41 @@ test('one that is plugged in later is read by itself, and trouble that nobody as
   await later();
   assert.equal(states.length, count, 'Nothing starts after the page is left');
 });
+
+for (const [productId, name] of [[0x0df2, 'DualSense Edge'], [0x0ce6, 'DualSense']]) {
+  test(`${name} is only read, and says first how its gyro was measured`, async () => {
+    const {hid, device, states, reports, client} = setup();
+    Object.assign(device, {vendorId: 0x054c, productId, collections: [{usagePage: 1, usage: 5, inputReports: [{reportId: 1}]}]});
+    const asked = [];
+    device.receiveFeatureReport = async id => { asked.push(id); await null; device.input(1, [9]); return new DataView(Uint8Array.of(0, 5, 1, 2).buffer, 1); };
+    try {
+      await client.connect();
+      assert.deepEqual([asked, device.writes], [[5], []]);
+      assert.equal(states.at(-1)[0], 'connected');
+      assert(states.at(-1)[1].startsWith(`${name} `));
+      assert.deepEqual(reports, [[5, [5, 1, 2]], [1, [9]]], 'and what it said meanwhile comes after that');
+      device.input(0x31, [1]); device.input(2, [1]);
+      assert.deepEqual(reports.slice(2), [[0x31, [1]]], 'Nothing else that it sends is for the layout');
+      assert.equal(client.timer, null);
+      await client.disconnect();
+      device.receiveFeatureReport = async () => { throw new DOMException('No', 'NotAllowedError'); };
+      hid.selected = [device];
+      await client.connect();
+      assert.equal(states.at(-1)[0], 'connected', 'Without that its gyro reads as they all do');
+    } finally { await client.destroy(); }
+  });
+}
+
+test('an Edge that is let go while it is asked stays closed', async () => {
+  const {device, reports, states, client} = setup();
+  Object.assign(device, {vendorId: 0x054c, productId: 0x0df2, collections: [{inputReports: [{reportId: 0x31}]}]});
+  let answer;
+  device.receiveFeatureReport = () => new Promise(resolve => { answer = resolve; });
+  const connecting = client.connect();
+  await settled();
+  await client.disconnect();
+  answer(new DataView(new ArrayBuffer(41)));
+  await connecting;
+  assert.deepEqual([device.opened, reports, states.at(-1)[0]], [false, [], 'disconnected']);
+  await client.destroy();
+});

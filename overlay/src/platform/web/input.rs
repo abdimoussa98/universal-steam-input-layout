@@ -1,5 +1,5 @@
 use super::{WebState, now_ms, page_hidden};
-use crate::core::{Control, Device, InputStatus, steam_hid};
+use crate::core::{Control, Device, InputStatus, SonyHid, steam_hid};
 use crate::frame::BrowserConnection;
 use std::{cell::RefCell, rc::Rc};
 use wasm_bindgen::{JsCast, prelude::*};
@@ -75,7 +75,11 @@ impl WebState {
         if self.paused || page_hidden() || !self.hid_connected() {
             return;
         }
-        match steam_hid::decode_report(id, bytes) {
+        let read = match &mut self.sony {
+            Some(sony) => sony.read(id, bytes),
+            None => steam_hid::decode_report(id, bytes),
+        };
+        match read {
             Ok(Some(frame)) => {
                 let now = now_ms();
                 let changed = self.hid_input.as_ref() != Some(&frame);
@@ -122,6 +126,9 @@ impl WebState {
         connection.connected = matches!(status, "connected" | "waiting");
         self.trouble = (status == "error").then(|| message.clone());
         connection.message = message;
+        if status == "connected" {
+            self.sony = SonyHid::of(&make);
+        }
         self.hid_make = make;
         self.hid_input = None;
         self.hid_received = None;

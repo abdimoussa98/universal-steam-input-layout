@@ -76,6 +76,13 @@ pub struct InputFrame {
     /// L4, L5, R4, R5. Unknown is different from released.
     pub back_buttons: [Option<bool>; 4],
     pub motion: Option<MotionSample>,
+    /// The one touchpad of a DualSense, and the button beside it. Left out where there is none: older viewers don't know them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub touchpad: Option<PadContact>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub touchpad_click: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mute: Option<bool>,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -88,7 +95,8 @@ pub struct MotionSample {
     pub modulus: u64,
 }
 impl MotionSample {
-    pub fn elapsed_ms(&self, previous: &Self) -> Option<u64> {
+    /// Microseconds from that one to this, or nothing where they don't follow each other.
+    pub fn elapsed_us(&self, previous: &Self) -> Option<u64> {
         if self.modulus != previous.modulus
             || self.tick_us != previous.tick_us
             || !(1..=1_u64 << 32).contains(&self.modulus)
@@ -99,8 +107,8 @@ impl MotionSample {
         }
         let elapsed = (u64::from(self.timestamp) + self.modulus - u64::from(previous.timestamp))
             % self.modulus;
-        let ms = elapsed.checked_mul(u64::from(self.tick_us))? / 1000;
-        (1..=100).contains(&ms).then_some(ms)
+        let us = elapsed.checked_mul(u64::from(self.tick_us))?;
+        (1..=100_000).contains(&us).then_some(us)
     }
 }
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

@@ -1,19 +1,24 @@
 // Browser permissions and raw HID transport only. Rust decodes reports and owns
 // controller state, bindings and gesture timing. No input is sent to a server.
-// SDL 3.4.18 controller_list.h / usb_ids.h: Deck, Triton USB, Proteus, Nereid.
+// SDL 3.4.18 controller_list.h / usb_ids.h: Deck, Triton USB, Proteus, Nereid, and Sony's DualSense and DualSense Edge.
 const PRODUCTS = [0x1205, 0x1302, 0x1304, 0x1305];
+const SONY = {0x0ce6: 'DualSense', 0x0df2: 'DualSense Edge'};
+const isSony = device => device.vendorId === 0x054c && device.productId in SONY;
+// By cable, and over Bluetooth. Reading the calibration of its gyro has it say all it has over Bluetooth too.
+const SONY_REPORTS = new Set([0x01, 0x31]), CALIBRATION = 0x05;
 const INPUT_REPORTS = new Set([0x42, 0x45, 0x47]);
 const WIRELESS_STATUS = new Set([0x46, 0x79]);
 const isDeck = device => device.productId === 0x1205;
 const isReceiver = device => [0x1304, 0x1305].includes(device.productId);
-function hasInput(collections, deck) {
-  return collections.some(c => (c.inputReports || []).some(r => deck
-    ? c.usagePage >= 0xff00 && r.reportId === 0
-    : INPUT_REPORTS.has(r.reportId)) || hasInput(c.children || [], deck));
+/** Whether this is the part of a controller that says what is pressed. Others are its mouse, its keyboard and the like. */
+function hasInput(collections, says) {
+  return collections.some(c => (c.inputReports || []).some(r => says(r.reportId, c)) || hasInput(c.children || [], says));
 }
 function supported(device) {
+  const {collections = []} = device;
+  if (isSony(device)) return hasInput(collections, id => SONY_REPORTS.has(id));
   return device.vendorId === 0x28de && PRODUCTS.includes(device.productId)
-    && hasInput(device.collections || [], isDeck(device));
+    && hasInput(collections, isDeck(device) ? (id, c) => c.usagePage >= 0xff00 && id === 0 : id => INPUT_REPORTS.has(id));
 }
 
 export class SteamHid {
@@ -22,7 +27,7 @@ export class SteamHid {
     this.available = !!secure && !!hid;
     this.supportMessage = !secure ? 'Open this viewer over HTTPS to connect a controller.'
       : !hid ? 'Direct USB connection needs WebHID. Use a desktop browser with WebHID enabled, such as Chrome or Edge.'
-      : 'Connect your Steam Controller 2 by USB cable or wireless receiver, or use the Steam Deck’s built-in controller in Desktop Mode. Choose it in the browser picker.';
+      : 'Connect a Steam Controller 2 by cable or receiver, a DualSense or DualSense Edge by cable or Bluetooth, or use a Steam Deck in Desktop Mode. Choose it in the browser picker.';
     this.onInput = onInput;
     this.onState = onState;
     this.generation = 0;
@@ -73,7 +78,7 @@ export class SteamHid {
     this.busy = true;
     this.quiet = false;
     const generation = ++this.generation;
-    this.emit('requesting', 'Choose your Steam Controller or Steam Deck in the browser picker.');
+    this.emit('requesting', 'Choose your controller in the browser picker.');
     try {
       // Invoke directly from the button action, before awaiting any other work.
       // Leave discovery unrestricted. Compatibility is checked only after the
@@ -93,7 +98,7 @@ export class SteamHid {
         const hex = value => value.toString(16).padStart(4, '0');
         const names = [...new Set(devices.map(device =>
           `${device.productName || 'HID device'} (${hex(device.vendorId)}:${hex(device.productId)})`))];
-        const error = new Error(`No compatible controller input found for ${names.join(', ')}. Other gamepads may be available under Settings → Controller.`);
+        const error = new Error(`No compatible controller input found for ${names.join(', ')}. Any other plays without this: press a button on it.`);
         error.name = 'UnsupportedDeviceError';
         throw error;
       }
@@ -145,7 +150,7 @@ export class SteamHid {
     const device = event.target;
     if (this.stopped || !this.devices.has(device) || (this.device && device !== this.device)) return;
     const bytes = new Uint8Array(event.data.buffer, event.data.byteOffset, event.data.byteLength);
-    if (isDeck(device) && event.reportId !== 0) return;
+    if (isDeck(device) && event.reportId !== 0 || isSony(device) && !SONY_REPORTS.has(event.reportId)) return;
     if (isReceiver(device)) {
       // SDL's TritonWirelessStatus_t: one byte, 1 = off, 2 = connected.
       if (WIRELESS_STATUS.has(event.reportId)) {
@@ -174,48 +179,51 @@ export class SteamHid {
     // Deck streams native reports without initialization. Read only: Triton's
     // lizard-mode command is not Deck's protocol, and changing Deck mappings or
     // pressure thresholds would interfere with the Steam Input being viewed.
-    if (isDeck(device)) {
-      this.initialized = true;
-      this.emit('connected', 'Steam Deck connected directly to this browser.');
-      const pending = this.pendingReport;
-      this.pendingReport = null;
-      if (pending) this.onInput?.(...pending);
-      return;
-    }
+    if (isDeck(device)) return this.connected('Steam Deck connected directly to this browser.');
     const generation = this.generation;
     const epoch = ++this.epoch;
     const current = () => !this.stopped && generation === this.generation && epoch === this.epoch;
+    const start = isSony(device) ? this.calibrated(device, current) : this.steam(device, current, generation);
+    const activation = start.catch(error => { if (current()) return this.failed(error, generation); });
+    this.activation = activation;
+    activation.finally(() => { if (this.activation === activation) this.activation = null; });
+    return activation;
+  }
+  /** Everything it said from here on goes to the layout. */
+  connected(message, first) {
+    this.initialized = true;
+    this.emit('connected', message);
+    const pending = this.pendingReport;
+    this.pendingReport = null;
+    for (const report of [first, pending]) if (report) this.onInput?.(...report);
+  }
+  /** Only read from: its lights and its triggers stay as they are. */
+  async calibrated(device, current) {
+    // One that won't say how its gyro was measured reads as they all do.
+    const data = await device.receiveFeatureReport(CALIBRATION).catch(() => null);
+    if (!current()) return;
+    this.connected(`${SONY[device.productId]} connected directly to this browser.`,
+      data && [CALIBRATION, new Uint8Array(data.buffer, data.byteOffset, data.byteLength).slice()]);
+  }
+  async steam(device, current, generation) {
     // Match SDL's transient Triton setting: stop desktop mouse emulation while
     // connected. The controller's watchdog restores it when these writes stop.
     const data = new Uint8Array(63);
     data.set([0x87, 3, 9, 0, 0]); // SET_SETTINGS_VALUES, LIZARD_MODE = OFF.
-    const activation = (async () => {
-      try {
-        await device.sendFeatureReport(1, data);
-        if (!current()) return;
-        this.initialized = true;
-        let writing = false;
-        this.timer = setInterval(() => {
-          // Behind another page it is a mouse again, as it is without this page.
-          if (writing || globalThis.document?.hidden || !current()) return;
-          writing = true;
-          device.sendFeatureReport(1, data)
-            .catch(error => { if (current()) return this.failed(error, generation); })
-            .finally(() => { writing = false; });
-        }, 3000);
-        this.emit('connected', isReceiver(device)
-          ? 'Steam Controller connected through its wireless receiver.'
-          : 'Steam Controller connected directly to this browser.');
-        const pending = this.pendingReport;
-        this.pendingReport = null;
-        if (pending) this.onInput?.(...pending);
-      } catch (error) {
-        if (current()) await this.failed(error, generation);
-      }
-    })();
-    this.activation = activation;
-    activation.finally(() => { if (this.activation === activation) this.activation = null; });
-    return activation;
+    await device.sendFeatureReport(1, data);
+    if (!current()) return;
+    let writing = false;
+    this.timer = setInterval(() => {
+      // Behind another page it is a mouse again, as it is without this page.
+      if (writing || globalThis.document?.hidden || !current()) return;
+      writing = true;
+      device.sendFeatureReport(1, data)
+        .catch(error => { if (current()) return this.failed(error, generation); })
+        .finally(() => { writing = false; });
+    }, 3000);
+    this.connected(isReceiver(device)
+      ? 'Steam Controller connected through its wireless receiver.'
+      : 'Steam Controller connected directly to this browser.');
   }
   async failed(error, generation) {
     if (this.stopped || generation !== this.generation) return;

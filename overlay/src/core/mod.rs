@@ -8,6 +8,7 @@ mod input;
 mod kind;
 mod preferences;
 mod profile;
+mod sony_hid;
 mod state;
 mod trackpads;
 mod turns;
@@ -28,6 +29,7 @@ pub use input::{
 pub use kind::Kind;
 pub use preferences::{Preferences, can_enter_hud, page_shortcut};
 pub use profile::{Binding, Bindings, Context, Mode, Profile, ProfileSlot};
+pub use sony_hid::SonyHid;
 pub use state::{InputStatus, State, View};
 pub use trackpads::{PadDoubleTap, PadRegions, PadZone, TrackpadBindings};
 pub use turns::Turns;

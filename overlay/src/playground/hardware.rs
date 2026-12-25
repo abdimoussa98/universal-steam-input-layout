@@ -4,7 +4,7 @@ use super::{
     hands::{Move, PAD, Thumb},
 };
 use crate::{
-    core::{Control, InputFrame},
+    core::{Control, InputFrame, PadContact},
     demo::Input,
 };
 
@@ -32,6 +32,8 @@ const BACK: [&str; 4] = [
 ];
 const STICKS: [&str; 2] = ["joystick", "right_joystick"];
 const PADS: [&str; 2] = ["left_trackpad", "right_trackpad"];
+const TOUCHPAD: &str = "center_trackpad";
+const MUTE: &str = "switch/button_capture";
 /// The name of turning the controller, beside those of its controls.
 pub(super) const GYRO: &str = "gyro";
 /// How far from its middle a stick may rest without a thumb on it. The layouts' own dead zones are at least twice this.
@@ -46,6 +48,8 @@ pub(super) struct Real {
     has: Option<InputFrame>,
     /// A hand was doing something with it when it last reported.
     used: bool,
+    /// How far it has turned since the layout was last told, in degrees, and in how many microseconds.
+    turned: ([f64; 3], u64),
     id: Option<String>,
 }
 /// Whether a controller that reports this has that control, as far as the reports say.
@@ -62,6 +66,8 @@ fn has(frame: &InputFrame, control: &str) -> bool {
     }
     match source {
         GYRO => frame.motion.is_some(),
+        TOUCHPAD => frame.touchpad.is_some(),
+        _ if control == MUTE => frame.mute.is_some(),
         "left_trigger" | "right_trigger" => true,
         _ => BUTTONS.iter().any(|(_, name)| *name == control),
     }
@@ -155,6 +161,7 @@ impl Playground {
                 });
             }
         }
+        self.touchpad(&old, &frame);
         self.turn(&old, &frame);
         self.real.last = Some(frame);
     }
@@ -164,7 +171,9 @@ impl Playground {
             let down = |f: &InputFrame| f.back_buttons[side].unwrap_or(false);
             (BACK[side], down(old), down(frame))
         };
-        for (name, was, down) in front.into_iter().chain((0..4).map(back)) {
+        let mute = [(MUTE, old.mute == Some(true), frame.mute == Some(true))];
+        let all = front.into_iter().chain((0..4).map(back)).chain(mute);
+        for (name, was, down) in all {
             let stick = name.strip_suffix("/click");
             if was != down && !stick.is_some_and(|stick| self.leans(stick, frame)) {
                 self.session.input(Input::control(name, down));
@@ -230,29 +239,51 @@ impl Playground {
         let Some(pad) = frame.pads[side].as_ref().filter(|_| !same) else {
             return;
         };
-        let source = PADS[side];
-        let surface = self.session.engine.surfaces.get(source);
+        let surface = self.session.engine.surfaces.get(PADS[side]);
         let pressed = surface.is_some_and(|s| s.click);
+        self.rest_on(PADS[side], pad, frame.pad_pressed(side, 500, pressed));
+    }
+    fn touchpad(&mut self, old: &InputFrame, frame: &InputFrame) {
+        let of = |frame: &InputFrame| (frame.touchpad.clone(), frame.touchpad_click);
+        if let (Some(pad), click) = of(frame)
+            && of(old) != of(frame)
+        {
+            self.rest_on(TOUCHPAD, &pad, click == Some(true));
+        }
+    }
+    fn rest_on(&mut self, source: &str, pad: &PadContact, click: bool) {
         self.session.input(Input::Surface {
             source: source.into(),
             position: pad.position.map(|v| f64::from(v) / 1000.),
             touching: pad.touching,
-            click: frame.pad_pressed(side, 500, pressed),
+            click,
         });
     }
     fn turn(&mut self, old: &InputFrame, frame: &InputFrame) {
         let (Some(sample), Some(previous)) = (&frame.motion, &old.motion) else {
             return;
         };
-        let Some(ms) = sample.elapsed_ms(previous) else {
+        let Some(us) = sample.elapsed_us(previous) else {
+            self.real.turned = Default::default();
             return;
         };
-        let degrees = std::array::from_fn(|i| {
-            (f64::from(sample.rate[i]) - f64::from(self.bias[i])) * ms as f64 / 1_000_000.
-        });
+        let (far, time) = &mut self.real.turned;
+        for (i, far) in far.iter_mut().enumerate() {
+            *far += f64::from(sample.rate[i] - self.bias[i]) * us as f64 / 1e9;
+        }
+        *time += us;
+        // The layout counts in whole milliseconds. What is left of one waits for the next report, so that no speed is off.
+        let duration_ms = *time / 1000;
+        if duration_ms == 0 {
+            return;
+        }
+        let share = (duration_ms * 1000) as f64 / *time as f64;
+        let degrees = far.map(|far| far * share);
+        *far = far.map(|far| far * (1. - share));
+        *time %= 1000;
         self.session.input(Input::Motion {
             degrees,
-            duration_ms: ms,
+            duration_ms,
         });
     }
     /// The controller stopped reporting: nothing it held is held any more.

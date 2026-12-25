@@ -11,7 +11,7 @@ pub struct Kind {
     pub readable: bool,
 }
 const VALVE: u16 = 0x28de;
-const SONY: u16 = 0x054c;
+pub(super) const SONY: u16 = 0x054c;
 const MICROSOFT: u16 = 0x045e;
 const NINTENDO: u16 = 0x057e;
 /// By SDL 3.4.18's `usb_ids.h` and `controller_list.h`.
@@ -28,8 +28,11 @@ const KNOWN: [(u16, &[u16], &str, &str); 6] = [
     (SONY, &[0x0ce6], "DualSense", "dse"),
     (SONY, &[0x05c4, 0x09cc, 0x0ba0], "DualShock 4", "dse"),
 ];
-/// Those that `steam_hid` reads.
-const READ: [u16; 4] = [0x1205, 0x1302, 0x1304, 0x1305];
+/// Those that `steam_hid` and `sony_hid` read.
+const READ: [(u16, &[u16]); 2] = [
+    (VALVE, &[0x1205, 0x1302, 0x1304, 0x1305]),
+    (SONY, &[0x0df2, 0x0ce6]),
+];
 const LONGEST: usize = 24;
 
 impl Kind {
@@ -37,6 +40,9 @@ impl Kind {
     /// `054c-0df2-Name`.
     pub fn of(id: &str) -> Self {
         let maker = usb(id);
+        let among = |(vendor, products): &(u16, &[u16])| {
+            maker.is_some_and(|(v, p)| v == *vendor && products.contains(&p))
+        };
         let known = KNOWN.iter().find(|(vendor, products, ..)| {
             maker.is_some_and(|(v, p)| v == *vendor && products.contains(&p))
         });
@@ -45,7 +51,7 @@ impl Kind {
                 name: (*name).into(),
                 screen: Some(screen),
                 stand_in: false,
-                readable: maker.is_some_and(|(v, p)| v == VALVE && READ.contains(&p)),
+                readable: READ.iter().any(among),
             };
         }
         let text = id.to_lowercase();
@@ -67,7 +73,7 @@ impl Kind {
     }
 }
 /// The numbers of its maker and its make.
-fn usb(id: &str) -> Option<(u16, u16)> {
+pub(super) fn usb(id: &str) -> Option<(u16, u16)> {
     let number = |text: &str| u16::from_str_radix(text.get(..4)?, 16).ok();
     let after = |label: &str| number(id.split_once(label)?.1);
     if let (Some(vendor), Some(product)) = (after("Vendor: "), after("Product: ")) {
@@ -117,7 +123,7 @@ mod tests {
             let kind = Kind::of(&id);
             assert_eq!((kind.name.as_str(), kind.screen), (name, Some(screen)));
             assert!(!kind.stand_in, "{id}");
-            assert_eq!(kind.readable, name.starts_with("Steam"), "{id}");
+            assert_eq!(kind.readable, name != "DualShock 4", "{id}");
         }
     }
     #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
@@ -147,6 +153,7 @@ mod tests {
                 "8BitDo Ultimate",
             ),
             ("2dc8-3106-8BitDo-Ultimate", "8BitDo-Ultimate"),
+            ("2dc8-0ce6-Numbered as Sony's", "Numbered as Sony's"),
             (
                 "The controller with the very longest name (Vendor: 1)",
                 "The controller with the…",
@@ -158,6 +165,7 @@ mod tests {
             let kind = Kind::of(id);
             assert_eq!((kind.name.as_str(), kind.screen), (name, None), "{id}");
             assert_eq!(kind.stand_in, name == "Xbox controller", "{id}");
+            assert!(!kind.readable, "{id}");
         }
     }
 }

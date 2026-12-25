@@ -27,6 +27,8 @@ struct WebState {
     hid_error: Option<String>,
     /// What the controller that the page reads itself is, as `Kind` has it.
     hid_make: String,
+    /// How to read that, where it is one of Sony's.
+    sony: Option<SonyHid>,
     /// The connection was asked for, so it plays without a press.
     asked: bool,
     /// Why there is no connection, where one was asked for.
@@ -59,6 +61,7 @@ impl WebState {
             hid_received: None,
             hid_error: None,
             hid_make: String::new(),
+            sony: None,
             asked: false,
             trouble: None,
             turns: Turns::default(),

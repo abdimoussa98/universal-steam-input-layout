@@ -19,7 +19,9 @@ impl InputFrame {
             || some(&self.touches)
             || some(&self.pad_clicks)
             || some(&self.back_buttons)
+            || some(&[self.touchpad_click, self.mute])
             || self.pads.iter().flatten().any(|pad| pad.touching)
+            || self.touchpad.as_ref().is_some_and(|pad| pad.touching)
             || self.stick_positions.iter().flatten().any(stick)
     }
 }

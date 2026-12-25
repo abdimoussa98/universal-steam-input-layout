@@ -235,3 +235,67 @@ fn what_one_controller_held_is_let_go_for_the_next() {
     assert!(table.held().is_empty());
     assert_eq!(table.0.view(0, 0)["live"], false);
 }
+/// What the page reads itself of an Edge, a report of which comes every millisecond or a little sooner.
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[test]
+fn an_edge_plays_its_touchpad_its_mute_button_and_a_gyro_that_reports_often() {
+    let sample = |yaw, micros| {
+        Some(MotionSample {
+            rate: [0, yaw, 0],
+            timestamp: micros,
+            tick_us: 1,
+            modulus: 1 << 32,
+        })
+    };
+    let finger = |position, touching| Some(PadContact { touching, position });
+    let edge = || InputFrame {
+        touchpad: finger([0; 2], false),
+        touchpad_click: Some(false),
+        mute: Some(false),
+        back_buttons: [Some(false); 4],
+        motion: sample(0, 0),
+        ..plain(&[], [0; 2])
+    };
+    let mut table = Table::with(edge());
+    table.0.show("dse");
+    table.report(edge());
+    assert_eq!(table.0.view(0, 0)["beyond"], serde_json::json!([]));
+    let pad = |table: &Table| {
+        let surface = &table.0.session.engine.surfaces["center_trackpad"];
+        (surface.position, surface.touching, surface.click)
+    };
+    table.report(InputFrame {
+        touchpad: finger([800, 0], true),
+        mute: Some(true),
+        ..edge()
+    });
+    assert_eq!(pad(&table), ([0.8, 0.], true, false));
+    assert!(table.held().contains(&"switch/button_capture"));
+    table.report(InputFrame {
+        touchpad: finger([800, 0], true),
+        touchpad_click: Some(true),
+        ..edge()
+    });
+    assert_eq!(pad(&table), ([0.8, 0.], true, true));
+    assert!(!table.held().contains(&"switch/button_capture"));
+    table.report(edge());
+    assert!(!pad(&table).1 && !pad(&table).2);
+
+    // 90 degrees a second for 100 ms, in reports of 0.8 ms. None of them is lost, and the time isn't made longer.
+    for n in 1..=125 {
+        table.0.hardware(InputFrame {
+            motion: sample(90_000, n * 800),
+            ..edge()
+        });
+    }
+    let yaw = table.0.session.engine.gyro.pose[1];
+    assert!((yaw - 9.).abs() < 1e-9, "{yaw}");
+    // After a gap what was left over is not added to what comes next.
+    for micros in [100_800, 900_000, 900_800, 901_600] {
+        table.0.hardware(InputFrame {
+            motion: sample(0, micros),
+            ..edge()
+        });
+    }
+    assert!((table.0.session.engine.gyro.pose[1] - 9.).abs() < 1e-9);
+}

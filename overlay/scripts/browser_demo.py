@@ -80,6 +80,7 @@ PARTS = {
     'players': players.kinds,
     'players-two': each(players.swaps, players.odd),
     'hid': each(page.hardware, players.reader),
+    'hid-edge': players.edge,
 }
 
 
@@ -120,7 +121,7 @@ def main():
     args = parser.parse_args()
     if not args.driver:
         parser.error('ChromeDriver required')
-    names = args.part or [name for name in PARTS if name != 'hid' or args.webhid]
+    names = args.part or [name for name in PARTS if not name.startswith('hid') or args.webhid]
     with ThreadPoolExecutor(args.jobs) as pool:
         failures = [report for report in pool.map(lambda name: check(name, args), names) if report]
     for report in failures:

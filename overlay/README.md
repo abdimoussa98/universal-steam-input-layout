@@ -55,13 +55,12 @@ and leans, and is never felt as a touch. *Touch* only feels a thumb there. Butto
 
 Press a button on any controller and it plays, at full speed, on its own screen if it has one. The one used
 last plays. What it lacks, or a browser doesn't pass on, is greyed out and left to the mouse. **Connect a
-controller** reads all of a Steam Controller 2 or a Steam Deck over WebHID, with its pads, touches, grips and
-gyro: once, on HTTPS or localhost. After that it connects by itself. A look at another screen or a click on a
+controller** reads all of a Steam Controller 2, a Steam Deck, a DualSense or a DualSense Edge over WebHID, with its
+pads, touches, grips and gyro: once, on HTTPS or localhost. After that it connects by itself. A look at another screen or a click on a
 layer puts it down until its next press, as **Put it down** does. While Steam runs, any controller can look like an Xbox one.
 
-Ibex/Deck IMU axes, scales, timestamps and grip bits follow the pinned SDL 3.4.18
-protocols and have synthetic-report tests. Calibrate at rest removes a stationary
-bias. Made-up reports don't prove live hardware. The optional native companion supplies
+The reports, gyro scales and clocks follow the pinned SDL 3.4.18 and have synthetic-report tests. **Calibrate**
+at rest removes a stationary bias. Made-up reports don't prove live hardware. The optional native companion supplies
 sampled input to the browser and retains its existing executable/pairing URL.
 
 ## Fidelity
@@ -131,7 +130,7 @@ any blocked request. Its parts run in parallel browsers (`--part`, `--jobs`):
 | `ways-…` | The table of every way in: each kind of control by mouse, pen, finger and keyboard, to click and to touch, pressed and dragged |
 | `page`, `layers`, `files`, `sensitivity` | Speed, size, timing, pause and replay, lookup, every layer and gesture, clicks that aren't felt, aiming, tilting, the downloads, and the sensitivity in them |
 | `scenes` and `scenes-…` | Every gesture line by line, its outlines against the simulator's ways out, and its room at every size |
-| `policy`, `hid`, `players…` | What the page may not do; seven kinds of made-up controllers: their screens, every way in by them and by the mouse beside them, two at once, and WebHID that comes back by itself |
+| `policy`, `hid…`, `players…` | What the page may not do; seven kinds of made-up controllers: their screens, every way in by them and by the mouse beside them, two at once, WebHID that comes back by itself, and an Edge read whole |
 
 Gestures run on a clock the suite moves, so a slow machine can't turn a tap into
 a hold. A Rust test also checks inheritance against the Python layout audit for
