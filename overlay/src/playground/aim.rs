@@ -6,32 +6,39 @@ use serde_json::{Value, json};
 const RAMPS: [&str; 2] = ["Turning Ramp Up 0", "Turning Ramp Up 1"];
 const STICK: &str = "right_joystick";
 
+fn number(layout: &Layout, title: &str, source: &str, name: &str) -> Option<u32> {
+    let layer = layout.layers.iter().find(|layer| layer.title == title)?;
+    let group = &layout.groups[*layer.sources.get(source)?];
+    group.settings.get(name)?.parse().ok()
+}
 pub(super) fn aim(layout: &Layout) -> Value {
-    let number = |title: &str, source: &str, name: &str| -> Option<u32> {
-        let layer = layout.layers.iter().find(|layer| layer.title == title)?;
-        let group = &layout.groups[*layer.sources.get(source)?];
-        group.settings.get(name)?.parse().ok()
-    };
+    let number = |title: &str, source: &str, name: &str| number(layout, title, source, name);
     let gyro = |name| number("Base", "gyro", name);
     let stick = ["Base", RAMPS[0], RAMPS[1]];
     // A layer that says nothing about it has the stick as fast up and down as sideways.
     let vertical = |title| number(title, STICK, "sensitivity_vert_scale").unwrap_or(100);
-    // How long the stick is at its edge before the second of them follows the first.
-    let after = || -> Option<u64> {
-        let layer = layout.layers.iter().find(|layer| layer.title == RAMPS[0])?;
-        let edge = layout.groups[*layer.sources.get(STICK)?]
-            .inputs
-            .get("edge")?;
-        edge.iter()
-            .map(|entry| entry.value("delay_start"))
-            .find(|&delay| delay > 0)
-    };
+    // How far the stick goes before the second of them, and how long it is there first.
+    let (edge, after) = layout
+        .layers
+        .iter()
+        .find(|layer| layer.title == RAMPS[0])
+        .and_then(|layer| layout.groups[*layer.sources.get(STICK)?].inputs.get("edge"))
+        .and_then(|edge| edge.iter().find(|entry| entry.value("delay_start") > 0))
+        .map(|entry| {
+            (
+                entry.value("activation_threshold"),
+                entry.value("delay_start"),
+            )
+        })
+        .unzip();
+    let base = |name| number("Base", STICK, name).map(u64::from);
     json!({
         "rws": gyro("gyro_natural_sensitivity"), "dots": gyro("flickstick_rotation_sensitivity"),
         "mixer": gyro("gyro_vertical_horizontal_ratio"), "zone": gyro("gyro_precision_speed"),
         "style": gyro("gyro_to_2d_conversion_style"),
         "stick": stick.map(|title| number(title, STICK, "sensitivity")), "vertical": stick.map(vertical),
-        "after": after(),
+        "after": after,
+        "reach": [base("deadzone_inner_radius"), base("deadzone_outer_radius"), edge],
     })
 }
 #[cfg(test)]
@@ -57,6 +64,9 @@ mod tests {
             assert_eq!(aim["stick"], json!([150, 200, 250]));
             assert_eq!(aim["vertical"], json!([100, 75, 60]));
             assert_eq!(of("after"), 250);
+            assert_eq!(aim["reach"], json!([3280, 32000, 29031]));
+            // The page draws a straight line, which is Steam's first response curve.
+            assert_eq!(number(&layout, "Base", STICK, "curve_exponent"), Some(0));
         }
     }
 }

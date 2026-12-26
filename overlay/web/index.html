@@ -107,11 +107,11 @@
         <p id="sens-rws-note"></p>
         <h3><label for="sens-zone-slide">Precision zone <span>°/s: slower than this, the gyro gets weaker</span></label></h3>
         <div class="set"><input type="range" id="sens-zone-slide" min="0" max="1000"><input type="number" id="sens-zone" aria-label="Precision zone in degrees a second" min="0" max="15" step="0.1" inputmode="decimal"></div>
-        <label class="tick"><input type="checkbox" id="sens-keep-zone">Keep it relative to the gyro</label>
+        <label class="tick"><input type="checkbox" id="sens-keep-zone">Tied to the gyro</label>
         <p id="sens-zone-note"></p>
         <h3><label for="sens-stick-slide">Right stick <span>Steam’s Mouse Sensitivity, %</span></label></h3>
         <div class="set"><input type="range" id="sens-stick-slide" min="0" max="1000"><input type="number" id="sens-stick" aria-label="Right stick, Steam’s Mouse Sensitivity in %" min="10" max="10000" step="1" inputmode="numeric"></div>
-        <label class="tick"><input type="checkbox" id="sens-keep">Keep it relative to the gyro</label>
+        <label class="tick"><input type="checkbox" id="sens-keep">Tied to the gyro</label>
         <p id="sens-stick-note"></p>
         <p id="sens-capped">Steam’s stick goes from 10 to 10,000, so not all of this fits.</p>
         <p>The right trackpad has no sensitivity of its own. It follows the game’s, as a real mouse does.</p>
@@ -134,9 +134,9 @@
           <tr><th scope="row">Vertical</th><td></td><td></td><td></td><td></td><td></td><td></td></tr>
         </tbody></table>
         <p id="sens-cursor-note"></p>
-        <h3 id="sens-ramp-title">Right stick, held at its edge</h3>
-        <div id="sens-ramp" class="graph"></div>
-        <p id="sens-ramp-said" class="said"></p>
+        <h3 id="sens-curve-title">Right stick curve</h3>
+        <div id="sens-curve" class="graph"></div>
+        <p id="sens-curve-said" class="said"></p>
       </section>
       <section class="card" aria-labelledby="sens-steam">
         <h2 id="sens-steam">Change it in Steam</h2>
@@ -154,7 +154,7 @@
         <h2 id="sens-tips">Tips</h2>
         <ul>
           <li><b>Precision zone</b><p>At a high RWS a shaking hand moves the aim. The zone weakens only slow movement, so you can aim finely and still turn fast. A lower RWS needs less of it.</p></li>
-          <li><b>Gyro and stick</b><p>The stick turns, the gyro aims. Keep this layout’s balance and move both together. Change the stick alone only if big turns overshoot.</p></li>
+          <li><b>Gyro and stick</b><p>The stick turns, the gyro aims. Keep this layout’s balance and move both together. Untie the stick and change it alone only if big turns overshoot.</p></li>
           <li><b>Toggle ADS</b><p>Holding a trigger tightens the hand that aims. With toggle, you press once and let go.</p></li>
           <li><b>Tension</b><p>Hold the controller loosely and rest your arms. If the aim shakes, relax your grip before you lower the RWS.</p></li>
         </ul>

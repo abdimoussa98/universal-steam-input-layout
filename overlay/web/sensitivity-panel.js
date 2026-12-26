@@ -2,7 +2,7 @@
 import {h, mark, put, remember, remembered} from './dom.js';
 import {LIMITS, Sensitivity, mixed} from './sensitivity.js';
 import {inName, inTitle, suffixFrom} from './sensitivity-file.js';
-import {Dial, RampLine, ZoneLine} from './sensitivity-pictures.js';
+import {Dial, StickCurve, ZoneLine} from './sensitivity-pictures.js';
 
 /** What a slider says from one end to the other. Each step of these is as large a change as the next, so that the usual ones have the most room. */
 const evenly = (least, most) => ({to: at => least * (most / least) ** at, from: value => Math.min(1, Math.log(Math.max(least, value) / least) / Math.log(most / least))});
@@ -26,7 +26,7 @@ export class SensitivityPanel {
     this.find = name => find(`sens-${name}`);
     this.chosen = JSON.parse(remembered('sensitivity') ?? '{}');
     this.dials = [new Dial(this.find('across'), false), new Dial(this.find('up'), true)];
-    this.pictures = [new ZoneLine(find), new RampLine(find)];
+    this.pictures = [new ZoneLine(find), new StickCurve(find)];
     this.suffix = remembered('sensitivity-suffix') ?? '';
     this.find('reset').addEventListener('click', () => { this.chosen = {}; this.name(''); this.begin(this.sens.own); });
     this.find('download').addEventListener('click', download);
@@ -105,15 +105,15 @@ export class SensitivityPanel {
     both(sens.rws, own.mixer).forEach((rws, i) => this.dials[i].update(rws * 100));
     for (const picture of this.pictures) picture.update(sens);
   }
-  notes({own, rws, dots, zone, keepZone, capped, stick}) {
+  notes({own, rws, dots, zone, keep, keepZone, capped, stick}) {
     const {find} = this, [across, up] = both(rws, own.mixer), pointer = rws * dots / own.rws / own.dots;
     put(find('dots-note'), dots === LIMITS.dots[1] ? 'Steam stops at 32,000 dots, so a lower sens can’t be matched.' : 'The two are one number. Dots are the mouse counts that a full turn takes.');
     put(find('rws-note'), `${across} horizontal, ${up} vertical.`);
-    put(find('zone-note'), keepZone ? 'The zone grows and shrinks with the RWS, so fine aim feels the same at any RWS.' : `The zone stays at ${plain(zone)} °/s, so a higher RWS makes fine aim faster too.`);
+    put(find('zone-note'), keepZone ? 'Moving the zone moves the RWS by as much, and the other way round, so fine aim feels the same.' : `The zone stays at ${plain(zone)} °/s, so a higher RWS makes fine aim faster too.`);
     mark(find('capped'), 'hidden', !capped);
     mark(find('cursor-note'), 'hidden', Math.abs(pointer - 1) < 0.005);
     put(find('cursor-note'), `Cursor Gyro goes by the same RWS and dots, so with these its pointer is ${times(pointer)} as fast.`);
-    put(find('stick-note'), `Held at its edge, it speeds up to ${stick[1]} and then ${stick[2]}. Those two always go with it.`);
+    put(find('stick-note'), `Held at its edge, it speeds up to ${stick[1]} and then ${stick[2]}. Those two always go with it.${keep ? ' Moving it moves the RWS by as much, and the other way round.' : ''}`);
   }
   /** Where Steam has each of them, with what is chosen now. */
   steps({own, built, rws, dots, zone, stick, wanted, capped}) {

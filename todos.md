@@ -22,7 +22,7 @@ because the author reports buggy behavior with Steam action sets.
 - [x] **The layout: built as Ibex 1.6, Neptune 90.82 and DSE 1.7, from Ibex 1.5** (author, 2026-12-24; [record](findings/2026-12-24-gyro-rws-and-dots/README.md) · [plan](plans/2026-12-24-sensitivity-section.md)). Base's gyro at 4.66 and 2479 dots, the same feel as 3.00 and 3853.
 - [ ] **On any device:** Base's gyro settings show 4.66, 2479 and a Vertical/Horizontal Output Mixer of −50% (A83), and aiming feels as before.
 - [x] **The web page's sensitivity**, a page of its own, and the demo's vertical (the plan, steps 2 to 4 of its order).
-- [x] **The zone goes with the RWS, one slider for the stick, and its ramps over time in a graph** (author, 2026-12-26). The ramps and the held modifiers keep their share of Base in every download.
+- [x] **RWS, zone and stick are tied and move together, with one slider for the stick and its curve in a graph** (author, 2026-12-26). The ramps and the held modifiers keep their share of Base in every download.
 - [ ] **Aimlabs at 2.90:** Steam's Turn Camera 360° turns exactly once (the plan's Checks).
 
 ## The right stick with a modifier held (2026-12-26)

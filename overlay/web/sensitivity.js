@@ -22,8 +22,10 @@ export function sensFor(dots) {
 /** Steam's Vertical/Horizontal Output Mixer, 0 to 800: how much is left of a horizontal turn and of a vertical one. In the middle both are whole. */
 export const mixed = mixer => [800 - mixer, mixer].map(side => Math.min(1, Math.max(0, side / 400)));
 
-/** What goes with the gyro, by its box: where what the visitor made of it is kept, and what it is at the layout's own RWS. */
+/** What is tied to the gyro, by its box, and where the visitor's own ratio of it is kept: what it is at the layout's own RWS. */
 const FOLLOWS = {keep: 'stick', keepZone: 'zone'}, KEPT = {stick: 'base', zone: 'slow'};
+/** A stick that is pushed all the way, in the units of the layout files. */
+const WHOLE = 32767;
 const tenths = zone => Math.round(zone / 10) * 10;
 
 export class Sensitivity {
@@ -34,7 +36,7 @@ export class Sensitivity {
     const {zone, stick} = chosen;
     delete chosen.zone;
     delete chosen.stick;
-    if (zone !== undefined) this.set('zone', zone);
+    if (zone !== undefined) this.type('zone', zone);
     if (stick?.[0]) chosen.base = stick[0];
   }
   get dots() { return this.chosen.dots ?? this.own.dots; }
@@ -42,12 +44,12 @@ export class Sensitivity {
   get built() { return (dotsFor(1) / this.own.dots).toFixed(2); }
   get sens() { return this.dots === this.own.dots ? this.built : String(sensFor(this.dots)); }
   get rws() { return this.chosen.rws ?? this.own.rws; }
-  /** Whether the stick, and the zone, go with the gyro. The stick goes with the dots either way, or another sens would change how fast it turns. */
+  /** Whether the stick, and the zone, are tied to the gyro: then a change of one changes the other by as much. The stick goes with the dots either way, or another sens would change how fast it turns. */
   get keep() { return this.chosen.keep ?? true; }
   get keepZone() { return this.chosen.keepZone ?? true; }
   set(kind, value) {
     if (kind in FOLLOWS) return this.follow(kind, value);
-    if (kind in KEPT) return this.type(kind, value);
+    if (kind in KEPT) return (kind === 'zone' ? this.keepZone : this.keep) ? this.pull(kind, value) : this.type(kind, value);
     if (kind === 'sens') return this.set('dots', value === Number(this.built) ? this.own.dots : dotsFor(value));
     const next = within(kind, value);
     if (next === this.own[kind]) delete this.chosen[kind];
@@ -60,6 +62,7 @@ export class Sensitivity {
   }
   /** The zone in which a small movement feels as it does in the layout, or as the visitor made it, at any RWS. In tenths of a degree, as it is shown. */
   get zone() {
+    if (this.chosen.off) return 0;
     const zone = (this.chosen.slow ?? this.own.zone) * this.factor.zone;
     return zone === this.own.zone ? zone : within('zone', tenths(zone));
   }
@@ -69,15 +72,28 @@ export class Sensitivity {
     return this.own.stick.map(value => value * times);
   }
   get stick() { return this.wanted.map(value => within('stick', value)); }
-  /** The zone or the stick by hand. From here on it follows as it did before. */
+  /** The zone or the stick while it is tied: it goes as far as an RWS can take it, and all that is tied goes along. */
+  pull(kind, value) {
+    const next = within(kind, kind === 'zone' ? tenths(value) : value), {own, chosen} = this;
+    if (kind === 'zone' && !next) return this.type(kind, 0);
+    delete chosen.off;
+    // Worked out from the layout's own each time, so that a slider that goes there and back ends where it began.
+    const at = kind === 'zone' ? chosen.slow || own.zone : (chosen.base ?? own.stick[0]) * this.dots / own.dots;
+    this.set('rws', own.rws * next / at);
+  }
+  /** The zone or the stick alone, by hand. No zone is no ratio, so the one from before is there again after it. */
   type(kind, value) {
     const next = within(kind, kind === 'zone' ? tenths(value) : value), now = () => kind === 'zone' ? this.zone : this.stick[0];
+    if (kind === 'zone') {
+      delete this.chosen.off;
+      if (!next) return void (this.chosen.off = true);
+    }
     delete this.chosen[KEPT[kind]];
     if (now() !== next) this.chosen[KEPT[kind]] = next / (this.factor[kind] || 1);
   }
-  /** What was typed stays as it is now, and the rest is worked out anew. */
+  /** Tied or let go, what was typed stays as it is now, and the rest is worked out anew. */
   follow(box, keep) {
-    const kind = FOLLOWS[box], typed = KEPT[kind] in this.chosen, now = kind === 'zone' ? this.zone : this.stick[0];
+    const kind = FOLLOWS[box], typed = KEPT[kind] in this.chosen && !(kind === 'zone' && this.chosen.off), now = kind === 'zone' ? this.zone : this.stick[0];
     if (keep) delete this.chosen[box];
     else this.chosen[box] = false;
     if (typed) this.type(kind, now);
@@ -89,10 +105,12 @@ export class Sensitivity {
     const gain = this.zone ? Math.min(1, speed / this.zone) : 1;
     return mixed(this.own.mixer).map(share => this.rws * share * gain);
   }
-  /** The stick, horizontal and vertical, so many milliseconds after it got to its edge. It isn't there yet before 0. */
-  turning(ms) {
-    const step = ms < 0 ? 0 : ms < this.own.after ? 1 : 2;
-    return [this.stick[step], this.stick[step] * this.own.vertical[step] / 100];
+  /** How far the stick has to go before it turns, before it turns at full speed, and before it turns faster: each a share of the whole way. */
+  get reach() { return this.own.reach.map(way => way / WHOLE); }
+  /** The stick, horizontal and vertical, pushed this share of the way. It rises evenly from where it starts, at the speed of Base or of one of the two faster layers. */
+  pushed(share, step = share < this.reach[2] ? 0 : 2) {
+    const [start, full] = this.reach, across = this.stick[step] * Math.min(1, Math.max(0, (share - start) / (full - start)));
+    return [across, across * this.own.vertical[step] / 100];
   }
   /** What goes into the files, or nothing where it is all as the layout has it. */
   get values() {
@@ -104,6 +122,6 @@ export class Sensitivity {
   get named() {
     const {chosen, rws, dots, zone, stick} = this;
     return [['rws', (rws / 100).toFixed(2)], ['dots', String(dots)],
-      ...('slow' in chosen || !this.keepZone ? [['zone', String(zone / 100)]] : []), ...('base' in chosen || !this.keep ? [['stick', String(stick[0])]] : [])];
+      ...('slow' in chosen || chosen.off || !this.keepZone ? [['zone', String(zone / 100)]] : []), ...('base' in chosen || !this.keep ? [['stick', String(stick[0])]] : [])];
   }
 }

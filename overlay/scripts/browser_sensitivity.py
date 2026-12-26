@@ -40,7 +40,7 @@ def together(browser):
     assert browser.js('return document.querySelector("#sens-reset").disabled'), 'nothing to reset'
     said = f"{7200 / aim['dots']:.2f}"
     assert browser.js('return document.querySelector("#sens-sens").value') == said == words(browser, 'built-sens'), said
-    ramps = lambda: browser.js('return [...document.querySelectorAll("#sens-ramp .full")].map(node => Number(node.textContent))')
+    ramps = lambda: browser.js('return [...document.querySelectorAll("#sens-curve .full")].map(node => Number(node.textContent))')
     assert ramps() == aim['stick'], ramps()
     give(browser, 'sens', 1.25)
     turn = 5760 / aim['dots']
@@ -63,16 +63,22 @@ def together(browser):
     assert numbers(browser, 'stick') == [aim['stick'][0]], 'let go, it goes with the dots alone'
     give(browser, 'stick', 9)
     leave(browser)
-    assert numbers(browser, 'stick') == [10], 'and by hand no lower than Steam goes'
-    give(browser, 'stick', 60)
-    leave(browser)
+    assert numbers(browser, 'stick', 'rws') == [10, aim['rws'] / 200], 'by hand no lower than Steam goes, and it moves alone'
     give(browser, 'keep', None)
-    assert numbers(browser, 'stick') == [60], 'and what was typed stays when the stick goes with the RWS again'
-    assert ramps() == [60, 80, 100], 'with both ramps by as much'
+    assert numbers(browser, 'stick') == [10], 'what was typed stays when it is tied again'
+    browser.click('#sens-reset')
+    for name, twice in (('stick', aim['stick'][0] * 2), ('zone', aim['zone'] / 50), ('rws', aim['rws'] / 50)):
+        give(browser, name, twice)
+        assert numbers(browser, 'rws', 'zone', 'stick') == [aim['rws'] / 50, aim['zone'] / 50, aim['stick'][0] * 2], (name, 'moves the two others by as much', numbers(browser))
+        assert ramps() == [v * 2 for v in aim['stick']], 'with both ramps'
+        browser.click('#sens-reset')
     give(browser, 'stick', 113)
     assert words(browser, 'at-stick-2') == '188, 1.67× Base', 'their share is the layout’s, not that of the rounded numbers'
     give(browser, 'stick-slide', 1000)
-    assert numbers(browser, 'stick') == [1500] and ramps() == [1500, 2000, 2500], 'its slider moves all three'
+    assert numbers(browser, 'rws') == [30] and numbers(browser, 'stick') == [round(aim['stick'][0] * 3000 / aim['rws'])], 'its slider goes as far as the RWS does'
+    give(browser, 'keep', None)
+    give(browser, 'stick-slide', 1000)
+    assert numbers(browser, 'stick') == [1500] and ramps() == [1500, 2000, 2500], 'and alone to its end'
     give(browser, 'zone', 5)
     browser.click('#sens-reset')
     assert numbers(browser, *FIELDS[1:]) == opened and browser.js('return document.querySelector("#sens-reset").disabled') and browser.js('return document.querySelector("#sens-keep").checked'), 'all of it is the layout’s own again'
@@ -86,6 +92,7 @@ def suffix(browser):
     title, name = f":: rws {aim['rws'] / 100:.2f} :: dots {aim['dots']} :: zone 5", f"_rws-{aim['rws'] / 100:.2f}_dots-{aim['dots']}_zone-5"
     plain = f'The title in Steam will end in “{title}”, and the file name in “{name}.vdf”.'
     assert field('disabled') and note().startswith('Once a number is changed'), 'as it comes there is nothing to name'
+    give(browser, 'keep-zone', None)
     give(browser, 'zone', 5)
     assert not field('disabled') and note() == plain, note()
     give(browser, 'suffix', ' my "aim" ')
@@ -119,7 +126,7 @@ def zone(browser):
     line = lambda name: browser.js('return document.querySelector(`#sens-line .${arguments[0]}`).getAttribute("d")', name)
     before = line('of-aim')
     give(browser, 'zone-slide', 0)
-    assert numbers(browser, 'zone') == [0] and 'full strength at any speed' in words(browser, 'said') and line('of-aim') != before
+    assert numbers(browser, 'zone', 'rws') == [0, 2] and 'full strength at any speed' in words(browser, 'said') and line('of-aim') != before
     give(browser, 'zone-slide', 600)
     assert numbers(browser, 'zone') == [9]
     give(browser, 'rws-slide', 1000)
@@ -153,20 +160,18 @@ def picture(browser):
     browser.click('#sens-reset')
 
 
-def ramp(browser):
-    """The stick over time: Base until it gets to its edge, then its two faster speeds, and what it is under the pointer."""
-    aim = own(browser)
-    base, first, second = aim['stick']
-    told = lambda: words(browser, 'ramp-said')
-    assert told().startswith(f"It turns faster at once, and again after {aim['after'] / 1000:g} s."), told()
-    browser.js('document.querySelector("#sens-ramp").scrollIntoView({block: "center", behavior: "instant"})')
-    x, y, width = browser.js('const box = document.querySelector("#sens-ramp svg").getBoundingClientRect(); return [box.x, box.y, box.width]')
-    # The axis goes from as long before the edge as the second speed comes after it, to three times that.
-    for share, said in ((.125, f'Before the edge: {base} horizontal'), (.375, f' s at the edge: {first} horizontal'), (.75, f'After 0.5 s at the edge: {second} horizontal')):
+def curve(browser):
+    """The stick's curve: nothing in its dead zone, then evenly faster, and near the edge up to the last of its speeds."""
+    base, first, second = own(browser)['stick']
+    told = lambda: words(browser, 'curve-said')
+    assert told() == f'Nothing up to 10%, then evenly faster. From 89% it jumps to the {first} line, and after 0.25 s to the {second} line.', told()
+    browser.js('document.querySelector("#sens-curve").scrollIntoView({block: "center", behavior: "instant"})')
+    x, y, width = browser.js('const box = document.querySelector("#sens-curve svg").getBoundingClientRect(); return [box.x, box.y, box.width]')
+    for share, said in ((.05, r'Pushed 5%: 0 horizontal, 0 vertical\.'), (.5, r'Pushed 50%: (6[78]) horizontal, \1 vertical\.'), (.99, rf'Pushed 99%: {second} horizontal, {base} vertical, after 0\.25 s\.')):
         browser.mouse('Moved', x + 30 + (width - 36) * share, y + 60)
-        browser.wait(lambda: said in told() and told().endswith(f' {base} vertical.'), f'it reads "{said}", not "{told()}"')
+        browser.wait(lambda: re.fullmatch(said, told()), f'it reads "{said}", not "{told()}"')
     browser.mouse('Moved', 2, 2)
-    browser.wait(lambda: told().startswith('It turns'), 'and beside it what it is about')
+    browser.wait(lambda: told().startswith('Nothing'), 'and beside it what it is about')
 
 
 def store(browser):
@@ -293,7 +298,7 @@ def fits(browser):
 def section(browser):
     browser.js('location.hash = "sensitivity"')
     browser.wait(lambda: shown(browser) == SENSITIVITY, 'the page opens')
-    for check in (together, suffix, zone, picture, ramp, store, styles, pages, paired, kept, fits):
+    for check in (together, suffix, zone, picture, curve, store, styles, pages, paired, kept, fits):
         check(browser)
     browser.js('location.hash = ""')
     browser.wait(lambda: shown(browser) == PLAYGROUND, 'the playground is back')

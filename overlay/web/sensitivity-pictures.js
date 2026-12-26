@@ -56,7 +56,7 @@ class Graph {
     const {wide} = this, floor = this.y(0);
     mark(this.svg, 'viewBox', `0 0 ${wide} ${TALL}`);
     this.grid.replaceChildren(...marks(this.high).flatMap(value => [s('path', {d: `M${LEFT} ${this.y(value)}H${wide - 6}`}), s('text', {x: LEFT - 7, y: this.y(value) + 4, 'text-anchor': 'end'}, value < 1000 ? String(value) : `${value / 1000}k`)]),
-      ...under.map(([at, text]) => s('text', {x: this.x(at), y: floor + 16, 'text-anchor': 'middle'}, text)),
+      ...under.map(([at, text]) => s('text', {x: this.x(at), y: floor + 16, 'text-anchor': at === from ? 'start' : at === to ? 'end' : 'middle'}, text)),
       s('text', {x: wide - 6, y: floor + 31, 'text-anchor': 'end'}, title), ...words);
   }
   x(at) { return round(LEFT + (this.wide - LEFT - 6) * (at - this.from) / (this.to - this.from), 1); }
@@ -105,25 +105,29 @@ export class ZoneLine extends Graph {
     return [across, `At ${speed} °/s: ${across.toFixed(2)} horizontal, ${up.toFixed(2)} vertical.`];
   }
 }
-/** The stick over time: it gets to its edge at 0, turns faster at once, and faster still a moment later. */
-export class RampLine extends Graph {
+/** The stick's curve: nothing at first, then evenly faster the further it is pushed, and near the edge up to the faster speeds. */
+export class StickCurve extends Graph {
   constructor(find) {
-    super(find('sens-ramp'), find('sens-ramp-said'), 'sens-ramp-title', 'of-up', 'of-aim');
+    super(find('sens-curve'), find('sens-curve-said'), 'sens-curve-title', 'of-up', 'of-aim');
   }
   draw(sens) {
-    const {after} = sens.own, [from, to] = [-after, after * 3], starts = [from, 0, after], ends = [0, after, to];
-    const speeds = starts.map(at => sens.turning(at)), words = speeds.map(([across]) => s('text', {class: 'full', 'text-anchor': 'middle'}, String(across)));
-    const seconds = at => String(round(at / 1000, 2));
-    this.axes([from, to], speeds[2][0], [0, after, after * 2, to].map(at => [at === to ? to - after * 0.08 : at, seconds(at)]), 'Seconds at the edge', ...words);
-    words.forEach((word, i) => {
-      mark(word, 'x', this.x((starts[i] + ends[i]) / 2));
-      mark(word, 'y', this.y(speeds[i][0]) - 6);
+    const [start, full, edge] = sens.reach, [faint, line] = this.lines, ends = sens.stick.map((_, step) => sens.pushed(1, step)[0]);
+    const words = ends.map(end => s('text', {class: 'full', 'text-anchor': 'end'}, String(end)));
+    this.axes([0, 1], ends[2], [0, 0.25, 0.5, 0.75, 1].map(at => [at, `${at * 100}%`]), 'How far the stick is pushed', ...words);
+    const at = (share, step) => `${this.x(share)} ${this.y(sens.pushed(share, step)[0])}`, rest = step => `L${at(full, step)}H${this.wide - 6}`;
+    words.forEach((word, step) => {
+      mark(word, 'x', this.wide - 6);
+      mark(word, 'y', this.y(ends[step]) - 5);
+      // Where Steam's limit makes two of them the same, one word is enough.
+      mark(word, 'hidden', step < 2 && this.y(ends[step]) - this.y(ends[step + 1]) < 13);
     });
-    [1, 0].forEach((way, line) => mark(this.lines[line], 'd', speeds.map((speed, i) => `${i ? 'V' : `M${this.x(from)} `}${this.y(speed[way])}H${this.x(ends[i])}`).join('')));
+    mark(line, 'd', `M${this.x(0)} ${this.y(0)}H${this.x(start)}L${at(edge, 0)}L${at(edge, 2)}${rest(2)}`);
+    mark(faint, 'd', [0, 1].map(step => `M${at(edge, step)}${rest(step)}`).join(''));
   }
   say(sens, at) {
-    if (at === null) return [0, `It turns faster at once, and again after ${sens.own.after / 1000} s. The dashed line is vertical, which stays the same.`];
-    const ms = Math.round(at / 10) * 10, [across, up] = sens.turning(ms);
-    return [across, `${ms < 0 ? 'Before the edge' : `After ${round(ms / 1000, 2)} s at the edge`}: ${across} horizontal, ${Math.round(up)} vertical.`];
+    const [start, , edge] = sens.reach.map(share => Math.round(share * 100)), wait = `${sens.own.after / 1000} s`;
+    if (at === null) return [0, `Nothing up to ${start}%, then evenly faster. From ${edge}% it jumps to the ${sens.stick[1]} line, and after ${wait} to the ${sens.stick[2]} line.`];
+    const [across, up] = sens.pushed(at);
+    return [across, `Pushed ${Math.round(at * 100)}%: ${Math.round(across)} horizontal, ${Math.round(up)} vertical${at < sens.reach[2] ? '' : `, after ${wait}`}.`];
   }
 }

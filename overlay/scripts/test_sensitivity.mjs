@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {Sensitivity, dotsFor, mixed, sensFor} from '../web/sensitivity.js';
 import {places, renamed, rewritten, suffixFrom, written} from '../web/sensitivity-file.js';
 
-const OWN = {rws: 466, dots: 2479, mixer: 200, zone: 300, stick: [150, 200, 250], vertical: [100, 75, 60], after: 250};
+const OWN = {rws: 466, dots: 2479, mixer: 200, zone: 300, stick: [150, 200, 250], vertical: [100, 75, 60], after: 250, reach: [3280, 32000, 29031]};
 const own = (chosen = {}) => new Sensitivity(OWN, chosen);
 const CONTROLLERS = {ibex: 'ibex_', neptune: '', dse: 'dse_'};
 const FILES = Object.entries(CONTROLLERS).flatMap(([controller, prefix]) => ['default', 'alternative'].map(variant =>
@@ -46,6 +46,7 @@ test('the zone goes with the RWS, so that a small movement feels the same, and s
   sens.set('keepZone', false);
   assert.deepEqual([sens.zone, sens.values.named.at(-1)], [300, ['zone', '3']]);
   sens.set('zone', 200);
+  assert.equal(sens.rws, 932, 'let go, it moves alone');
   sens.set('keepZone', true);
   assert.equal(sens.zone, 200, 'one by hand stays as the box is ticked');
   sens.set('rws', 466);
@@ -63,19 +64,51 @@ test('the stick goes with the gyro, and only with the dots where it is let go', 
   assert.deepEqual([sens.stick, sens.chosen], [[165, 220, 275], {dots: 5455, rws: 233}]);
 });
 test('one number moves all three speeds of the stick by as much, and stays when the box is ticked or not', () => {
-  const sens = own({rws: 233});
-  sens.set('stick', 150);
-  assert.deepEqual(sens.stick, [150, 200, 250]);
+  const sens = own({rws: 233, keep: false});
+  sens.set('stick', 180);
+  sens.set('keep', true);
+  assert.deepEqual(sens.stick, [180, 240, 300]);
   sens.set('keep', false);
-  assert.deepEqual(sens.stick, [150, 200, 250]);
+  assert.deepEqual(sens.stick, [180, 240, 300]);
   sens.set('dots', 4958);
-  assert.deepEqual(sens.stick, [300, 400, 500]);
+  assert.deepEqual(sens.stick, [360, 480, 600]);
   sens.set('stick', 60);
-  assert.deepEqual(sens.stick, [60, 80, 100]);
+  assert.deepEqual([sens.stick, sens.rws], [[60, 80, 100], 233]);
 });
-test('over time the stick is at Base, then at its edge, then faster, and vertically the same throughout', () => {
-  assert.deepEqual([-1, 0, 249, 250, 9e3].map(ms => own().turning(ms)), [[150, 150], [200, 150], [200, 150], [250, 150], [250, 150]]);
-  assert.deepEqual(own({dots: 4958}).turning(300), [500, 300]);
+test('all that is tied moves by as much, whichever of them is moved, and ends where it began', () => {
+  const all = sens => [sens.rws, sens.zone, sens.stick[0]];
+  for (const [kind, value] of [['rws', 932], ['zone', 600], ['stick', 300]]) {
+    const sens = own();
+    sens.set(kind, value);
+    assert.deepEqual([all(sens), sens.values.named.length], [[932, 600, 300], 2], kind);
+    for (const other of [1e9, 0, 10, value / 2]) sens.set(kind, other);
+    assert.deepEqual([all(sens), sens.chosen], [[466, 300, 150], {}], `${kind} there and back`);
+  }
+  const loose = own({keep: false});
+  loose.set('zone', 600);
+  assert.deepEqual(all(loose), [932, 600, 150], 'a stick that is let go stays');
+  loose.set('stick', 90);
+  assert.deepEqual(all(loose), [932, 600, 90], 'and moves nothing else');
+  const sped = own({dots: 4958});
+  sped.set('stick', 600);
+  assert.deepEqual([all(sped), sped.dots], [[932, 600, 600], 4958], 'the dots stay as they are');
+});
+test('no zone turns only the zone off, and the ratio from before comes back with it', () => {
+  const sens = own({slow: 200});
+  sens.set('zone', 0);
+  assert.deepEqual([sens.zone, sens.rws, sens.stick[0], sens.values.named.at(-1)], [0, 466, 150, ['zone', '0']]);
+  sens.set('rws', 932);
+  sens.set('keepZone', false);
+  sens.set('keepZone', true);
+  assert.equal(sens.zone, 0, 'and it stays off');
+  sens.set('zone', 200);
+  assert.deepEqual([sens.zone, sens.rws], [200, 466]);
+});
+test('the stick rises evenly from its dead zone, and jumps near its edge', () => {
+  const sens = own(), across = share => Math.round(sens.pushed(share)[0]);
+  assert.deepEqual([0, 0.1, 0.3, 0.5, 0.88].map(across), [0, 0, 34, 68, 133]);
+  assert.deepEqual([0.89, 0.98, 1].map(across), [225, 250, 250]);
+  assert.deepEqual([0, 1, 2].map(step => sens.pushed(1, step)), [[150, 150], [200, 150], [250, 150]], 'and vertically it is the same throughout');
 });
 test('what an earlier visit kept is there as it was', () => {
   assert.deepEqual([own({rws: 233, zone: 130}).zone, own({rws: 233, keepZone: false}).zone], [130, 300]);
@@ -84,7 +117,7 @@ test('what an earlier visit kept is there as it was', () => {
 });
 test('nothing goes past Steam’s own limits, and a stick cut short is said to be', () => {
   const sens = own();
-  for (const [kind, low, high] of [['rws', 0, 3000], ['dots', 1, 32000], ['zone', 0, 1500]]) {
+  for (const [kind, low, high] of [['dots', 1, 32000], ['zone', 0, 1500], ['rws', 0, 3000]]) {
     sens.set(kind, -5);
     assert.equal(sens[kind], low);
     sens.set(kind, 1e9);
