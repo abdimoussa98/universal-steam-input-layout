@@ -69,6 +69,8 @@ def together(browser):
     give(browser, 'keep', None)
     assert numbers(browser, 'stick') == [60], 'and what was typed stays when the stick goes with the RWS again'
     assert ramps() == [60, 80, 100], 'with both ramps by as much'
+    give(browser, 'stick', 113)
+    assert words(browser, 'at-stick-2') == '188, 1.67× Base', 'their share is the layout’s, not that of the rounded numbers'
     give(browser, 'stick-slide', 1000)
     assert numbers(browser, 'stick') == [1500] and ramps() == [1500, 2000, 2500], 'its slider moves all three'
     give(browser, 'zone', 5)

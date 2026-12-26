@@ -24,7 +24,8 @@ should be default"), and leaves it in place in `Gyro`.
 - In `Cursor Gyro` the plain modifiers are used, so there it is 75 too.
 - In `Gyro`: 150 throughout. In `Steering`: 150, since it has modifiers of its own.
 - A modifier pressed during a turning ramp ends the ramp, and the stick goes from
-  250 to 75. A ramp can't start while a modifier is held.
+  250 to 75. In the alternative that takes a full pull, as in 1.6: a ramp leaves
+  L2 and R2's soft pull empty. A ramp can't start while a modifier is held.
 
 "In gyro" is read as the stateful layer `Gyro`. The temporary cursor gyro stays
 halved, or every hold over 300 ms would end the halving.
@@ -34,4 +35,4 @@ The web page's Sensitivity writes these two with Base's, at the same share.
 The fix pipeline changed nothing; Neptune 90.83 and DSE 1.8 are `tools.convert`'s
 conversions. No binding, layer or transition changes, so no new scenario.
 [The tests](../../tests/contracts/ibex/test_modifier_stick_half_1_7.py) hold the
-values and walk the presses above. Not yet checked on a device.
+values and walk a held modifier at Base, in `Gyro` and during a ramp. Not yet checked on a device.

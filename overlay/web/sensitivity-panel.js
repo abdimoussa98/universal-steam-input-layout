@@ -116,12 +116,12 @@ export class SensitivityPanel {
     put(find('stick-note'), `Held at its edge, it speeds up to ${stick[1]} and then ${stick[2]}. Those two always go with it.`);
   }
   /** Where Steam has each of them, with what is chosen now. */
-  steps({own, built, rws, dots, zone, stick}) {
+  steps({own, built, rws, dots, zone, stick, wanted, capped}) {
     const {find} = this, told = {'built-sens': built, built: both(own.rws, own.mixer)[0], 'built-up': both(own.rws, own.mixer)[1], 'at-dots': dots, 'at-rws': (rws / 100).toFixed(2), 'at-zone': plain(zone), 'at-mixer': `${(own.mixer - 400) / 4}%`.replace('-', '−')};
     const [across, up] = mixed(own.mixer);
     told['at-share'] = `${Math.round(up / across * 100)}%`;
     for (const [name, text] of Object.entries(told)) put(find(name), String(text));
-    stick.forEach((value, i) => put(find(`at-stick-${i}`), i ? `${value}, ${times(value / stick[0])} Base` : String(value)));
+    stick.forEach((value, i) => put(find(`at-stick-${i}`), i ? `${value}, ${times(capped ? value / stick[0] : wanted[i] / wanted[0])} Base` : String(value)));
     put(find('at-vertical'), own.vertical.slice(1).join(' and '));
   }
 }

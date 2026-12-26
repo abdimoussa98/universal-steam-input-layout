@@ -14,13 +14,13 @@ from steam_layout import controllers
 from steam_layout.model import Layout
 from tests.scenario import Pad
 
-BUTTONS = {'default': ('L1', 'R1'), 'alternative': ('L2', 'R2')}
+BUTTONS = ('L1', 'R1')          # the simulator presses L2 and R2 for these in the alternative
 
 
 def stick(pad):
     """The right stick's sensitivity where the pad is now."""
     stated = (((pad.layout.active(title).get('right_joystick') or {}).get('settings') or {}).get('sensitivity')
-              for title in reversed(pad.names()))
+              for title in reversed(pad.stack))
     return next(int(value) for value in stated if value)
 
 
@@ -29,9 +29,8 @@ class ModifierStickHalf(unittest.TestCase):
         for controller in controllers.CONTROLLERS:
             for variant in controllers.VARIANTS:
                 data = json.loads(controller.working_json(variant).read_text())
-                for button in BUTTONS[variant]:
-                    with self.subTest(controller=controller.name, variant=variant, button=button):
-                        yield Pad(variant, start=start, data=data), button
+                for button in BUTTONS:
+                    yield Pad(variant, start=start, data=data), button, f'{controller.name} {variant} {button}'
 
     def test_only_modifier_0_and_1_state_half_of_base(self):
         for controller in controllers.CONTROLLERS:
@@ -48,30 +47,33 @@ class ModifierStickHalf(unittest.TestCase):
                         self.assertEqual(int(value) * 2, base)
 
     def test_a_held_modifier_halves_it_and_letting_go_brings_it_back(self):
-        for pad, button in self.pads():
+        for pad, button, where in self.pads():
             whole = stick(pad)
             pad.hold(button).wait(100)
-            self.assertEqual(stick(pad) * 2, whole)
+            self.assertEqual(stick(pad) * 2, whole, where)
             pad.wait(400)
-            self.assertEqual(stick(pad) * 2, whole, 'also once the hold has its cursor gyro on')
+            self.assertEqual(stick(pad) * 2, whole, f'{where}: also once the hold has its cursor gyro on')
             pad.let_go(button).wait(500)
-            self.assertEqual(stick(pad), whole)
+            self.assertEqual(stick(pad), whole, where)
 
     def test_in_gyro_it_stays_whole(self):
-        for pad, button in self.pads(start=('Base', 'Gyro')):
+        for pad, button, where in self.pads(start=('Base', 'Gyro')):
             whole = stick(pad)
             pad.hold(button)
             for ms in (100, 400):
                 pad.wait(ms)
-                self.assertEqual(stick(pad), whole)
+                self.assertEqual(stick(pad), whole, where)
 
     def test_a_modifier_ends_a_turning_ramp(self):
-        for pad, button in self.pads():
+        for pad, button, where in self.pads():
             whole = stick(pad)
             pad.push('RS').wait(500)
-            self.assertGreater(stick(pad), whole)
-            pad.hold(button).wait(100)
-            self.assertEqual(stick(pad) * 2, whole)
+            self.assertGreater(stick(pad), whole, where)
+            pad.hold(button)
+            if pad.variant == 'alternative':        # a ramp leaves a trigger's soft pull empty and ends on the full one
+                pad.hold({'L1': 'LT full', 'R1': 'RT full'}[button])
+            pad.wait(100)
+            self.assertEqual(stick(pad) * 2, whole, where)
 
 
 if __name__ == '__main__':
