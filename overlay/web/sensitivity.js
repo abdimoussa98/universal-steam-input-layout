@@ -107,10 +107,15 @@ export class Sensitivity {
   }
   /** How far the stick has to go before it turns, before it turns at full speed, and before it turns faster: each a share of the whole way. */
   get reach() { return this.own.reach.map(way => way / WHOLE); }
-  /** The stick, horizontal and vertical, pushed this share of the way. It rises evenly from where it starts, at the speed of Base or of one of the two faster layers. */
-  pushed(share, step = share < this.reach[2] ? 0 : 2) {
-    const [start, full] = this.reach, across = this.stick[step] * Math.min(1, Math.max(0, (share - start) / (full - start)));
-    return [across, across * this.own.vertical[step] / 100];
+  /** The stick, horizontal and vertical, pushed this share of the way. It rises evenly from where it starts, at the speed of Base. */
+  pushed(share) {
+    const [start, full] = this.reach, across = this.stick[0] * Math.min(1, Math.max(0, (share - start) / (full - start)));
+    return [across, across * this.own.vertical[0] / 100];
+  }
+  /** The same all the way out, so many milliseconds after it got to its edge. */
+  held(ms) {
+    const step = ms < this.own.after ? 1 : 2;
+    return [this.stick[step], this.stick[step] * this.own.vertical[step] / 100];
   }
   /** What goes into the files, or nothing where it is all as the layout has it. */
   get values() {

@@ -104,11 +104,11 @@ test('no zone turns only the zone off, and the ratio from before comes back with
   sens.set('zone', 200);
   assert.deepEqual([sens.zone, sens.rws], [200, 466]);
 });
-test('the stick rises evenly from its dead zone, and jumps near its edge', () => {
-  const sens = own(), across = share => Math.round(sens.pushed(share)[0]);
-  assert.deepEqual([0, 0.1, 0.3, 0.5, 0.88].map(across), [0, 0, 34, 68, 133]);
-  assert.deepEqual([0.89, 0.98, 1].map(across), [225, 250, 250]);
-  assert.deepEqual([0, 1, 2].map(step => sens.pushed(1, step)), [[150, 150], [200, 150], [250, 150]], 'and vertically it is the same throughout');
+test('the stick rises evenly from its dead zone, and held at its edge it turns faster, and then faster still', () => {
+  const sens = own();
+  assert.deepEqual([0, 0.1, 0.3, 0.5, 0.98, 1].map(share => Math.round(sens.pushed(share)[0])), [0, 0, 34, 68, 150, 150]);
+  assert.deepEqual([0, 249, 250, 9e3].map(ms => sens.held(ms)), [[200, 150], [200, 150], [250, 150], [250, 150]], 'and vertically it is the same throughout');
+  assert.deepEqual([own({dots: 4958}).pushed(1), own({dots: 4958}).held(300)], [[300, 300], [500, 300]]);
 });
 test('what an earlier visit kept is there as it was', () => {
   assert.deepEqual([own({rws: 233, zone: 130}).zone, own({rws: 233, keepZone: false}).zone], [130, 300]);

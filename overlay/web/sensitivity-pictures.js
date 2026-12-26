@@ -105,29 +105,33 @@ export class ZoneLine extends Graph {
     return [across, `At ${speed} °/s: ${across.toFixed(2)} horizontal, ${up.toFixed(2)} vertical.`];
   }
 }
-/** The stick's curve: nothing at first, then evenly faster the further it is pushed, and near the edge up to the faster speeds. */
+/** How far right of the edge the time goes on, where the whole way of the stick is 1, and how many times the wait for the second speed that is. */
+const BEYOND = 0.6, WAITS = 3;
+/** The stick in two parts: up to its edge by how far it is pushed, and from there by how long it is held. */
 export class StickCurve extends Graph {
   constructor(find) {
-    super(find('sens-curve'), find('sens-curve-said'), 'sens-curve-title', 'of-up', 'of-aim');
+    super(find('sens-curve'), find('sens-curve-said'), 'sens-curve-title', 'knee', 'of-aim');
   }
   draw(sens) {
-    const [start, full, edge] = sens.reach, [faint, line] = this.lines, ends = sens.stick.map((_, step) => sens.pushed(1, step)[0]);
-    const words = ends.map(end => s('text', {class: 'full', 'text-anchor': 'end'}, String(end)));
-    this.axes([0, 1], ends[2], [0, 0.25, 0.5, 0.75, 1].map(at => [at, `${at * 100}%`]), 'How far the stick is pushed', ...words);
-    const at = (share, step) => `${this.x(share)} ${this.y(sens.pushed(share, step)[0])}`, rest = step => `L${at(full, step)}H${this.wide - 6}`;
-    words.forEach((word, step) => {
-      mark(word, 'x', this.wide - 6);
-      mark(word, 'y', this.y(ends[step]) - 5);
-      // Where Steam's limit makes two of them the same, one word is enough.
-      mark(word, 'hidden', step < 2 && this.y(ends[step]) - this.y(ends[step + 1]) < 13);
+    const [start, full] = sens.reach, {after} = sens.own, [edge, line] = this.lines, end = 1 + BEYOND, then = 1 + BEYOND / WAITS;
+    const word = (text, anchor, name = '') => s('text', {class: name, 'text-anchor': anchor}, String(text));
+    const speeds = [[word(sens.stick[0], 'end', 'full'), 0.98], [word(sens.stick[1], 'middle', 'full'), (1 + then) / 2], [word(sens.stick[2], 'middle', 'full'), (then + end) / 2]];
+    const way = word('Stick push', 'end');
+    this.axes([0, end], sens.stick[2], [[0, '0%'], [0.5, '50%'], [0.88, '100%'], [then, `${after / 1000} s`]], 'Time held', ...speeds.map(([node]) => node), way);
+    const [base, first, second] = sens.stick.map(speed => this.y(speed));
+    speeds.forEach(([node, at], i) => {
+      mark(node, 'x', this.x(at));
+      mark(node, 'y', [base, first, second][i] - 6);
     });
-    mark(line, 'd', `M${this.x(0)} ${this.y(0)}H${this.x(start)}L${at(edge, 0)}L${at(edge, 2)}${rest(2)}`);
-    mark(faint, 'd', [0, 1].map(step => `M${at(edge, step)}${rest(step)}`).join(''));
+    mark(way, 'x', this.x(0.98));
+    mark(way, 'y', this.y(0) + 31);
+    mark(edge, 'd', `M${this.x(1)} ${TOP}V${this.y(0) + 32}`);
+    mark(line, 'd', `M${this.x(0)} ${this.y(0)}H${this.x(start)}L${this.x(full)} ${base}H${this.x(1)}M${this.x(1)} ${first}H${this.x(then)}V${second}H${this.x(end)}`);
   }
   say(sens, at) {
-    const [start, , edge] = sens.reach.map(share => Math.round(share * 100)), wait = `${sens.own.after / 1000} s`;
-    if (at === null) return [0, `Nothing up to ${start}%, then evenly faster. From ${edge}% it jumps to the ${sens.stick[1]} line, and after ${wait} to the ${sens.stick[2]} line.`];
-    const [across, up] = sens.pushed(at);
-    return [across, `Pushed ${Math.round(at * 100)}%: ${Math.round(across)} horizontal, ${Math.round(up)} vertical${at < sens.reach[2] ? '' : `, after ${wait}`}.`];
+    const {after} = sens.own, [start, , edge] = sens.reach.map(share => Math.round(share * 100));
+    if (at === null) return [0, `Nothing up to ${start}%, then evenly faster. Held at the edge, which is from ${edge}% on, it turns at ${sens.stick[1]}, and after ${after / 1000} s at ${sens.stick[2]}.`];
+    const ms = (at - 1) / BEYOND * WAITS * after, [across, up] = at < 1 ? sens.pushed(at) : sens.held(ms);
+    return [across, `${at < 1 ? `Pushed ${Math.round(at * 100)}%` : `Held at the edge for ${round(ms / 1000, 2)} s`}: ${Math.round(across)} horizontal, ${Math.round(up)} vertical.`];
   }
 }

@@ -411,7 +411,6 @@ p + .set { margin-top:10px }
 .graph text { fill:var(--muted); font-size:11px; font-variant-numeric:tabular-nums }
 .graph .full { fill:var(--text); font-size:12px; font-weight:600 }
 .graph .of-aim { stroke:#e9ecf2 }
-.graph .of-up { stroke:#8a94a8; stroke-dasharray:3 5 }
 .graph .knee { stroke:#5a6478; stroke-width:1 }
 .graph .dots circle,.graph .over circle { fill:#e9ecf2; stroke:var(--panel); stroke-width:2 }
 .graph .hair { stroke:#8a94a8; stroke-width:1 }

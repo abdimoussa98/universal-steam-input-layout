@@ -161,14 +161,15 @@ def picture(browser):
 
 
 def curve(browser):
-    """The stick's curve: nothing in its dead zone, then evenly faster, and near the edge up to the last of its speeds."""
+    """The stick by how far it is pushed, and right of its edge by how long it is held there."""
     base, first, second = own(browser)['stick']
     told = lambda: words(browser, 'curve-said')
-    assert told() == f'Nothing up to 10%, then evenly faster. From 89% it jumps to the {first} line, and after 0.25 s to the {second} line.', told()
+    assert told() == f'Nothing up to 10%, then evenly faster. Held at the edge, which is from 89% on, it turns at {first}, and after 0.25 s at {second}.', told()
     browser.js('document.querySelector("#sens-curve").scrollIntoView({block: "center", behavior: "instant"})')
     x, y, width = browser.js('const box = document.querySelector("#sens-curve svg").getBoundingClientRect(); return [box.x, box.y, box.width]')
-    for share, said in ((.05, r'Pushed 5%: 0 horizontal, 0 vertical\.'), (.5, r'Pushed 50%: (6[78]) horizontal, \1 vertical\.'), (.99, rf'Pushed 99%: {second} horizontal, {base} vertical, after 0\.25 s\.')):
-        browser.mouse('Moved', x + 30 + (width - 36) * share, y + 60)
+    for at, said in ((.05, r'Pushed 5%: 0 horizontal, 0 vertical\.'), (.5, r'Pushed 50%: (6[78]) horizontal, \1 vertical\.'),
+                     (1.1, rf'Held at the edge for 0\.1[23]? s: {first} horizontal, {base} vertical\.'), (1.4, rf'Held at the edge for 0\.5 s: {second} horizontal, {base} vertical\.')):
+        browser.mouse('Moved', x + 30 + (width - 36) * at / 1.6, y + 60)
         browser.wait(lambda: re.fullmatch(said, told()), f'it reads "{said}", not "{told()}"')
     browser.mouse('Moved', 2, 2)
     browser.wait(lambda: told().startswith('Nothing'), 'and beside it what it is about')
