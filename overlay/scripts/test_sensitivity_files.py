@@ -13,7 +13,7 @@ from tests.support import vdf
 WRITE = """import {readFileSync} from 'node:fs';
 import {written} from './overlay/web/sensitivity-file.js';
 process.stdout.write(written(readFileSync(process.argv[1], 'utf8'), JSON.parse(process.argv[2])));"""
-VALUES = dict(rws=350, dots=5455, zone=130, stick=[248, 331, 413], suffix='my aim')
+VALUES = dict(rws=350, dots=5455, zone=130, stick=[248, 331, 413], named=[['rws', '3.50'], ['dots', '5455']], suffix='my aim')
 
 
 def differences(old, new, path=()):
@@ -45,7 +45,7 @@ class SensitivityFiles(unittest.TestCase):
                     for path, value in differences(before, after):
                         changed[path[-1]].append(value)
                     title = before['controller_mappings']['title']
-                    self.assertEqual(changed, {'title': [f'{title} :: my aim'], 'gyro_natural_sensitivity': ['350'],
+                    self.assertEqual(changed, {'title': [f'{title} :: rws 3.50 :: dots 5455 :: my aim'], 'gyro_natural_sensitivity': ['350'],
                                                'flickstick_rotation_sensitivity': ['5455'], 'gyro_precision_speed': ['130'],
                                                'sensitivity': ['248', '331', '413']})
 

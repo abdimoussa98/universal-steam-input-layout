@@ -72,6 +72,12 @@ export class Sensitivity {
   get values() {
     const {own, rws, dots, zone, stick} = this;
     const same = rws === own.rws && dots === own.dots && zone === own.zone && stick.every((value, i) => value === own.stick[i]);
-    return same ? null : {rws, dots, zone, stick};
+    return same ? null : {rws, dots, zone, stick, named: this.named};
+  }
+  /** What tells one such file from another: the two that matter always, and the others where they aren't what follows. */
+  get named() {
+    const {own, chosen, rws, dots, zone, stick} = this;
+    return [['rws', (rws / 100).toFixed(2)], ['dots', String(dots)],
+      ...(zone === own.zone ? [] : [['zone', String(zone / 100)]]), ...(chosen.stick || !this.keep ? [['stick', stick.join('-')]] : [])];
   }
 }

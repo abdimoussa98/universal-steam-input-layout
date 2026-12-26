@@ -26,7 +26,7 @@ export class SensitivityPanel {
     this.line = new ZoneLine(find);
     this.suffix = remembered('sensitivity-suffix') ?? '';
     this.find('reset').addEventListener('click', () => { this.chosen = {}; this.name(''); this.begin(this.sens.own); });
-    this.find('download').addEventListener('click', () => { if (this.unnamed) this.ask(); else download(); });
+    this.find('download').addEventListener('click', download);
     this.find('suffix').addEventListener('input', event => { this.name(event.target.value); this.naming(); });
     this.find('suffix').addEventListener('change', () => this.show(true));
     this.find('suggest').addEventListener('click', () => this.change('zone', this.sens.suggested));
@@ -68,29 +68,18 @@ export class SensitivityPanel {
     this.sens.set(kind, value);
     this.show();
   }
-  /** What goes into the files, with the suffix for their names. That is empty until there is one. */
+  /** What goes into the files, with the suffix for their names, which can be empty. */
   get values() { return this.sens.values && {...this.sens.values, suffix: this.suffix}; }
-  /** Whether the numbers are changed and have no suffix yet, without which none of it can be downloaded. */
-  get unnamed() { return Boolean(this.sens.values) && !this.suffix; }
   name(typed) {
     this.suffix = suffixFrom(typed);
     remember('sensitivity-suffix', this.suffix);
-    this.asked = false;
   }
-  /** Go to the field for the suffix, which is what is missing. */
-  ask() {
-    this.asked = true;
-    this.naming();
-    this.find('suffix').focus();
-  }
+  /** What the files will be called. Only a layout with changed numbers gets another name. */
   naming() {
-    const {find, suffix, unnamed} = this, field = find('suffix');
-    mark(field, 'disabled', !this.sens.values);
-    mark(field, 'aria-invalid', unnamed && this.asked && 'true');
-    mark(find('suffix-note'), 'data-needed', unnamed);
-    put(find('suffix-note'), !this.sens.values ? 'A layout with changed numbers needs one. As it comes, it keeps its own name.'
-      : unnamed ? 'You changed the layout, so it needs a suffix before you can download it.'
-        : `The title in Steam ends in “${inTitle(suffix).trim()}”, and the file name in “${inName(suffix)}.vdf”.`);
+    const {find, values} = this;
+    mark(find('suffix'), 'disabled', !values);
+    put(find('suffix-note'), values ? `The title in Steam will end in “${inTitle(values).trim()}”, and the file name in “${inName(values)}.vdf”.`
+      : 'Once a number is changed, the layout’s name says so by itself, and you can add words of your own.');
   }
   /** `all` puts even the field that is being typed in as it is kept. */
   show(all = false) {

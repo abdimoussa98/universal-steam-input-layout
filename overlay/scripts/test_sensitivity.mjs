@@ -86,7 +86,7 @@ test('in all six files only the chosen values and the title change', () => {
     for (const choice of CHOICES) {
       const values = {...new Sensitivity({...OWN, rws, dots, zone, stick}, structuredClone(choice)).values, suffix: 'my aim'}, next = written(text, values), after = places(next);
       assert.deepEqual([after.rws, after.dots, after.zone, ...after.stick].map(place => Number(place.value)), [values.rws, values.dots, values.zone, ...values.stick]);
-      assert.equal(after.title.value, `${before.title.value} :: my aim`);
+      assert.equal(after.title.value, `${before.title.value}${values.named.map(([name, value]) => ` :: ${name} ${value}`).join('')} :: my aim`);
       const [old, now] = [text, next].map(all => all.split('\n')), changed = [before.title, before.rws, before.dots, before.zone, ...before.stick];
       const lines = new Set(changed.map(place => text.slice(0, place.at[0]).split('\n').length - 1));
       assert.equal(old.length, now.length);
@@ -94,10 +94,17 @@ test('in all six files only the chosen values and the title change', () => {
     }
   }
 });
-test('the bytes are the text, and the name ends in the suffix', () => {
+test('the bytes are the text, and the name says what is in it, and then the suffix', () => {
   const bytes = file(`${FILES[0]}.vdf`), values = {...own({rws: 350}).values, suffix: 'my aim'};
   assert.equal(Buffer.from(rewritten(bytes, values)).toString(), written(bytes.toString(), values));
-  assert.equal(renamed('ibex_single-set-default_hold-gyro_1.6.vdf', values), 'ibex_single-set-default_hold-gyro_1.6_my-aim.vdf');
+  const name = values => renamed('ibex_single-set-default_hold-gyro_1.6.vdf', values);
+  assert.equal(name(values), 'ibex_single-set-default_hold-gyro_1.6_rws-3.50_dots-2479_my-aim.vdf');
+  for (const suffix of ['', undefined]) {
+    assert.equal(name({...values, suffix}), 'ibex_single-set-default_hold-gyro_1.6_rws-3.50_dots-2479.vdf', 'it can be left out');
+    assert(places(written(bytes.toString(), {...values, suffix})).title.value.endsWith(' :: rws 3.50 :: dots 2479'));
+  }
+  assert.equal(name(own({zone: 130}).values), 'ibex_single-set-default_hold-gyro_1.6_rws-4.66_dots-2479_zone-1.3.vdf');
+  assert.equal(name(own({dots: 5455, keep: false}).values), 'ibex_single-set-default_hold-gyro_1.6_rws-4.66_dots-5455_stick-330-440-550.vdf');
   assert.throws(() => rewritten(new Uint8Array([0xff, 0xfe, 0x22]), values), 'what is no text is left alone');
 });
 test('a suffix keeps only what a title and a file name can both have', () => {

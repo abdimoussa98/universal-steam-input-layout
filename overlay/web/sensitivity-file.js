@@ -59,13 +59,13 @@ export function places(text) {
 }
 /** What the visitor typed, as a title and a file name can both have it: words, with nothing that ends a VDF value or that a system forbids in a name. */
 export const suffixFrom = typed => typed.normalize('NFC').replace(/[^\p{L}\p{M}\p{N}._-]+/gu, ' ').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{M}\p{N}]+$/gu, '');
-/** What a suffix adds to a title, and to a file's name. */
-export const inTitle = suffix => ` :: ${suffix}`;
-export const inName = suffix => `_${suffix.replaceAll(' ', '-')}`;
-/** The same file with these values, and the visitor's suffix on its title, by which Steam lists it. */
-export function written(text, {rws, dots, zone, stick, suffix}) {
-  const at = places(text);
-  const changes = [[at.title, at.title.value + inTitle(suffix)],
+/** What a title and a file's name get at their end: the changed numbers, and after them the visitor's own suffix where there is one. */
+export const inTitle = ({named: words, suffix}) => [...words.map(([name, value]) => `${name} ${value}`), ...(suffix ? [suffix] : [])].map(part => ` :: ${part}`).join('');
+export const inName = ({named: words, suffix}) => [...words.map(([name, value]) => `${name}-${value}`), ...(suffix ? [suffix.replaceAll(' ', '-')] : [])].map(part => `_${part}`).join('');
+/** The same file with these values, and a title of its own, by which Steam lists it. */
+export function written(text, values) {
+  const {rws, dots, zone, stick} = values, at = places(text);
+  const changes = [[at.title, at.title.value + inTitle(values)],
     [at.rws, rws], [at.dots, dots], [at.zone, zone], ...at.stick.map((place, i) => [place, stick[i]])];
   let next = text;
   // From the end to the start, so that no change moves the place of another.
@@ -73,7 +73,7 @@ export function written(text, {rws, dots, zone, stick, suffix}) {
   return next;
 }
 /** What to call it, so that it can stand beside the original in one folder. */
-export const renamed = (filename, {suffix}) => filename.replace(/\.vdf$/, () => `${inName(suffix)}.vdf`);
+export const renamed = (filename, values) => filename.replace(/\.vdf$/, () => `${inName(values)}.vdf`);
 /** The bytes of a file with these values in it. */
 export function rewritten(bytes, values) {
   const text = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(bytes);

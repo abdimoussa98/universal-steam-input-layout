@@ -19,8 +19,8 @@ sends keys or mouse events to other applications.
 - **Right**: the control you point at, on every layer; the keyboard, mouse and Xbox pad
   that the game sees; and the controller's motion. Click a key for the ways to press it.
 - **Sensitivity**, the other tab: Aimlabs sens, RWS, precision zone and stick, what they come to, and where Steam has them.
-  They go into the layouts you download, with a suffix you choose on their file name and title;
-  changed numbers can't be downloaded without one. Nothing changed gives the original.
+  They go into the layouts you download, under a name and title that say what you changed,
+  with a suffix of your own after that if you like. Nothing changed gives the original.
 
 Every label and forecast is made by doing that press on a copy of the engine that
 runs your input, not by a table.

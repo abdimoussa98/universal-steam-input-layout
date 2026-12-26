@@ -135,12 +135,7 @@ export class Page {
   }
   /** The layouts to download, with the visitor's sensitivity in them where that isn't the layout's own. */
   download() {
-    window.openLayoutDownloads({chosen: this.sensitivity.values, change: () => {
-      // The page takes the focus as it opens, and the field for a missing suffix has it after that.
-      if (this.sensitivity.unnamed) addEventListener('hashchange', () => this.sensitivity.ask(), {once: true});
-      location.hash = 'sensitivity';
-      find('sensitivity').focus();
-    }});
+    window.openLayoutDownloads({chosen: this.sensitivity.values, change: () => { location.hash = 'sensitivity'; find('sensitivity').focus(); }});
   }
   /** Two pages, the playground and Sensitivity. The address says which one is open, so each can be linked to, and Back works. */
   pages() {

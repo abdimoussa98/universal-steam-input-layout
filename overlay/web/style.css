@@ -389,9 +389,7 @@ p + .set { margin-top:10px }
 .set [type=range] { width:100%; background:radial-gradient(circle at calc(var(--thumb)/2 + var(--own)*(100% - var(--thumb))) 50%,#8a94a8 2.2px,transparent 2.8px),var(--line) }
 #sens-suggest { margin-top:8px }
 #sens-suffix:disabled { opacity:.5 }
-#sens-suffix[aria-invalid] { border-color:#e08a7c }
-#sensitivity #sens-suffix-note { margin-top:6px }
-#sens-suffix-note[data-needed] { color:#efb0a5 }
+#sensitivity #sens-suffix-note { margin-top:6px; overflow-wrap:anywhere }
 .tick { display:flex; align-items:center; gap:8px; margin:2px 0 10px; cursor:pointer }
 /* The box is drawn inside what there is to press, which for a finger is larger. */
 .tick input { appearance:none; flex:none; display:grid; place-items:center; width:16px; height:16px; margin:0; border-radius:4px; cursor:pointer }

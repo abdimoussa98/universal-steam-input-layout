@@ -76,20 +76,24 @@ def together(browser):
 
 
 def suffix(browser):
-    """Changed numbers need a suffix for the layout's name, and the page says what it makes of the one that is typed."""
+    """Changed numbers name the layout by themselves, a suffix can follow them, and the page says what comes of it."""
+    aim = own(browser)
     field = lambda what: browser.js('return document.querySelector("#sens-suffix")[arguments[0]]', what)
     note = lambda: words(browser, 'suffix-note')
-    assert field('disabled') and 'keeps its own name' in note(), 'as it comes there is nothing to name'
+    title, name = f":: rws {aim['rws'] / 100:.2f} :: dots {aim['dots']} :: zone 5", f"_rws-{aim['rws'] / 100:.2f}_dots-{aim['dots']}_zone-5"
+    plain = f'The title in Steam will end in “{title}”, and the file name in “{name}.vdf”.'
+    assert field('disabled') and note().startswith('Once a number is changed'), 'as it comes there is nothing to name'
     give(browser, 'zone', 5)
-    assert not field('disabled') and 'needs a suffix' in note(), note()
+    assert not field('disabled') and note() == plain, note()
     give(browser, 'suffix', ' my "aim" ')
-    assert field('value') == ' my "aim" ' and note() == 'The title in Steam ends in “:: my aim”, and the file name in “_my-aim.vdf”.', note()
+    named = f'The title in Steam will end in “{title} :: my aim”, and the file name in “{name}_my-aim.vdf”.'
+    assert field('value') == ' my "aim" ' and note() == named, note()
     leave(browser)
     assert field('value') == 'my aim', 'and it is put in order when the field is left'
     browser.reload()
-    assert field('value') == 'my aim', 'it is there on the next visit'
+    assert field('value') == 'my aim' and note() == named, 'it is there on the next visit'
     give(browser, 'suffix', '"::"')
-    assert 'needs a suffix' in note(), 'signs alone are none'
+    assert note() == plain, 'signs alone are none'
     give(browser, 'suffix', 'my aim')
     browser.click('#sens-reset')
     assert field('value') == '' and field('disabled'), 'Reset takes it away as well'
