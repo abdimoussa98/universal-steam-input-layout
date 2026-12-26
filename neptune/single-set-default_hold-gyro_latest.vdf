@@ -2,7 +2,7 @@
 {
 	"version"				"3"
 	"revision"				"12896"
-	"title"					"single-set-default :: always-gyro :: 90.82"
+	"title"					"single-set-default :: always-gyro :: 90.83"
 	"description"			"WASD movement, gyro aiming, right-stick turn assist, and circular trackpad scrolling. L2/R2: mouse buttons; L1/R1: modifiers. Includes Fn controls, Steering, Cursor Gyro, and Gamepad modes."
 	"creator"				"76561198079670632"
 	"progenitor"			""
@@ -1617,6 +1617,7 @@
 		{
 			"layer"						"1"
 			"edge_binding_invert"		"0"
+			"sensitivity"				"75"
 		}
 	}
 	"group"
@@ -2471,6 +2472,7 @@
 		{
 			"layer"						"1"
 			"edge_binding_invert"		"0"
+			"sensitivity"				"75"
 		}
 	}
 	"group"

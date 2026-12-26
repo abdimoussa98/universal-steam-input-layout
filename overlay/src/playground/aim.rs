@@ -16,11 +16,22 @@ pub(super) fn aim(layout: &Layout) -> Value {
     let stick = ["Base", RAMPS[0], RAMPS[1]];
     // A layer that says nothing about it has the stick as fast up and down as sideways.
     let vertical = |title| number(title, STICK, "sensitivity_vert_scale").unwrap_or(100);
+    // How long the stick is at its edge before the second of them follows the first.
+    let after = || -> Option<u64> {
+        let layer = layout.layers.iter().find(|layer| layer.title == RAMPS[0])?;
+        let edge = layout.groups[*layer.sources.get(STICK)?]
+            .inputs
+            .get("edge")?;
+        edge.iter()
+            .map(|entry| entry.value("delay_start"))
+            .find(|&delay| delay > 0)
+    };
     json!({
         "rws": gyro("gyro_natural_sensitivity"), "dots": gyro("flickstick_rotation_sensitivity"),
         "mixer": gyro("gyro_vertical_horizontal_ratio"), "zone": gyro("gyro_precision_speed"),
         "style": gyro("gyro_to_2d_conversion_style"),
         "stick": stick.map(|title| number(title, STICK, "sensitivity")), "vertical": stick.map(vertical),
+        "after": after(),
     })
 }
 #[cfg(test)]
@@ -45,6 +56,7 @@ mod tests {
             assert_eq!(of("style"), style, "{}", layout.label());
             assert_eq!(aim["stick"], json!([150, 200, 250]));
             assert_eq!(aim["vertical"], json!([100, 75, 60]));
+            assert_eq!(of("after"), 250);
         }
     }
 }

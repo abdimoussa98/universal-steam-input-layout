@@ -44,10 +44,11 @@ class SensitivityFiles(unittest.TestCase):
                     changed = {path[-1]: [] for path, _ in differences(before, after)}
                     for path, value in differences(before, after):
                         changed[path[-1]].append(value)
+                    changed['sensitivity'].sort(key=int)   # the file has the held modifiers between Base and the ramps
                     title = before['controller_mappings']['title']
                     self.assertEqual(changed, {'title': [f'{title} :: rws 3.50 :: dots 5455 :: my aim'], 'gyro_natural_sensitivity': ['350'],
                                                'flickstick_rotation_sensitivity': ['5455'], 'gyro_precision_speed': ['130'],
-                                               'sensitivity': ['248', '331', '413']})
+                                               'sensitivity': ['124', '124', '248', '331', '413']})
 
 
 if __name__ == '__main__':

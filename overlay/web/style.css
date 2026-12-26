@@ -381,13 +381,14 @@ main { flex:1 0 auto; min-height:680px; height:0; display:grid; grid-template:mi
 #sensitivity :is([type=number],[type=text],select) { width:100%; min-width:0; min-height:32px; padding:5px 9px; border:1px solid #323947; border-radius:8px; background:#0e1015; color:var(--text); font:inherit; font-size:13px; font-variant-numeric:tabular-nums }
 #sensitivity [type=number] { appearance:textfield }
 #sensitivity [type=number]::-webkit-inner-spin-button { display:none }
-:is(.game,.sticks) { display:grid; grid-auto-columns:minmax(0,1fr); grid-auto-flow:column; gap:10px }
-:is(.game,.sticks) label { display:grid; gap:4px; align-content:start; color:var(--muted); font-size:12px }
+.game { display:grid; grid-auto-columns:minmax(0,1fr); grid-auto-flow:column; gap:10px }
+.game label { display:grid; gap:4px; align-content:start; color:var(--muted); font-size:12px }
 .set { display:grid; grid-template-columns:minmax(0,1fr) 76px; gap:14px; align-items:center }
 p + .set { margin-top:10px }
 /* A dot where the layout has it. */
 .set [type=range] { width:100%; background:radial-gradient(circle at calc(var(--thumb)/2 + var(--own)*(100% - var(--thumb))) 50%,#8a94a8 2.2px,transparent 2.8px),var(--line) }
-#sens-suggest { margin-top:8px }
+.set + .tick { margin:8px 0 0 }
+.tick + p { margin-top:6px }
 #sens-suffix:disabled { opacity:.5 }
 #sensitivity #sens-suffix-note { margin-top:6px; overflow-wrap:anywhere }
 .tick { display:flex; align-items:center; gap:8px; margin:2px 0 10px; cursor:pointer }
@@ -403,16 +404,17 @@ p + .set { margin-top:10px }
 .dials .hand { fill:#e9ecf2 }
 .dials figcaption { font-size:12.5px; line-height:1.45; color:#b3bbca }
 .dials b { display:block; color:var(--text); font-weight:600 }
-#sens-line { height:178px; margin-top:6px }
-#sens-line svg { display:block; width:100%; height:178px; touch-action:pan-y; cursor:crosshair }
-#sens-line path { fill:none; stroke-width:2; stroke-linejoin:round; stroke-linecap:round }
-#sens-line .grid path { stroke:#232732; stroke-width:1 }
-#sens-line text { fill:var(--muted); font-size:11px; font-variant-numeric:tabular-nums }
-#sens-line .full { fill:var(--text); font-size:12px; font-weight:600 }
-#sens-line .of-aim { stroke:#e9ecf2 }
-#sens-line .knee { stroke:#5a6478; stroke-width:1 }
-#sens-line .dots circle,#sens-line .over circle { fill:#e9ecf2; stroke:var(--panel); stroke-width:2 }
-#sens-line .hair { stroke:#8a94a8; stroke-width:1 }
+.graph { height:178px; margin-top:6px }
+.graph svg { display:block; width:100%; height:178px; touch-action:pan-y; cursor:crosshair }
+.graph path { fill:none; stroke-width:2; stroke-linejoin:round; stroke-linecap:round }
+.graph .grid path { stroke:#232732; stroke-width:1 }
+.graph text { fill:var(--muted); font-size:11px; font-variant-numeric:tabular-nums }
+.graph .full { fill:var(--text); font-size:12px; font-weight:600 }
+.graph .of-aim { stroke:#e9ecf2 }
+.graph .of-up { stroke:#8a94a8; stroke-dasharray:3 5 }
+.graph .knee { stroke:#5a6478; stroke-width:1 }
+.graph .dots circle,.graph .over circle { fill:#e9ecf2; stroke:var(--panel); stroke-width:2 }
+.graph .hair { stroke:#8a94a8; stroke-width:1 }
 .said { min-height:19px; font-variant-numeric:tabular-nums }
 #sensitivity table { width:100%; margin-top:10px; border-collapse:collapse; font-size:12px; font-variant-numeric:tabular-nums }
 #sensitivity caption { padding-bottom:3px; text-align:left; color:var(--muted) }

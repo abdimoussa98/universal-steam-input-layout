@@ -2,14 +2,17 @@
 import {h, mark, put, remember, remembered} from './dom.js';
 import {LIMITS, Sensitivity, mixed} from './sensitivity.js';
 import {inName, inTitle, suffixFrom} from './sensitivity-file.js';
-import {Dial, ZoneLine} from './sensitivity-pictures.js';
+import {Dial, RampLine, ZoneLine} from './sensitivity-pictures.js';
 
-/** RWS from one end of its slider to the other. Each step is as large a change as the next, so that the usual ones have the most room. */
-const [SLOW, QUICK] = [50, 3000];
+/** What a slider says from one end to the other. Each step of these is as large a change as the next, so that the usual ones have the most room. */
+const evenly = (least, most) => ({to: at => least * (most / least) ** at, from: value => Math.min(1, Math.log(Math.max(least, value) / least) / Math.log(most / least))});
 const slide = {
-  rws: {to: at => SLOW * (QUICK / SLOW) ** at, from: rws => Math.log(Math.max(SLOW, rws) / SLOW) / Math.log(QUICK / SLOW)},
+  rws: evenly(50, 3000),
+  stick: evenly(15, 1500),
   zone: {to: at => Math.round(at * LIMITS.zone[1] / 10) * 10, from: zone => zone / LIMITS.zone[1]},
 };
+const SLIDERS = ['rws', 'zone', 'stick'], UNIT = {rws: 100, zone: 100, stick: 1};
+const BOXES = [['keep', 'keep'], ['keep-zone', 'keepZone']];
 const plain = hundredths => String(Number((hundredths / 100).toFixed(2)));
 const both = (rws, mixer) => mixed(mixer).map(share => (rws * share / 100).toFixed(2));
 /** Steam's 3DOF to 2D Conversion Styles, by their numbers in the layout. */
@@ -23,21 +26,19 @@ export class SensitivityPanel {
     this.find = name => find(`sens-${name}`);
     this.chosen = JSON.parse(remembered('sensitivity') ?? '{}');
     this.dials = [new Dial(this.find('across'), false), new Dial(this.find('up'), true)];
-    this.line = new ZoneLine(find);
+    this.pictures = [new ZoneLine(find), new RampLine(find)];
     this.suffix = remembered('sensitivity-suffix') ?? '';
     this.find('reset').addEventListener('click', () => { this.chosen = {}; this.name(''); this.begin(this.sens.own); });
     this.find('download').addEventListener('click', download);
     this.find('suffix').addEventListener('input', event => { this.name(event.target.value); this.naming(); });
     this.find('suffix').addEventListener('change', () => this.show(true));
-    this.find('suggest').addEventListener('click', () => this.change('zone', this.sens.suggested));
-    this.find('keep').addEventListener('change', event => this.change('keep', event.target.checked));
+    for (const [box, kind] of BOXES) this.find(box).addEventListener('change', event => this.change(kind, event.target.checked));
     this.number('sens', value => value > 0 && this.change('sens', value));
     this.number('dots', value => this.change('dots', value));
-    for (const kind of ['rws', 'zone']) {
-      this.number(kind, value => this.change(kind, value * 100));
+    for (const kind of SLIDERS) {
+      this.number(kind, value => this.change(kind, value * UNIT[kind]));
       this.find(`${kind}-slide`).addEventListener('input', event => this.change(kind, slide[kind].to(event.target.value / 1000)));
     }
-    for (const index of [0, 1, 2]) this.number(`stick-${index}`, value => { this.sens.type(index, value); this.show(); });
   }
   /** A field to type a number in. What is typed counts at once, and is put in order when the field is left. */
   number(name, use) {
@@ -47,7 +48,7 @@ export class SensitivityPanel {
   }
   /** `styles` has a name, a variant and the conversion style of each layout. */
   load(own, styles) {
-    for (const kind of ['rws', 'zone']) this.find(`${kind}-slide`).style.setProperty('--own', slide[kind].from(own[kind]).toFixed(4));
+    for (const kind of SLIDERS) this.find(`${kind}-slide`).style.setProperty('--own', slide[kind].from([own[kind]].flat()[0]).toFixed(4));
     this.styles(styles);
     this.begin(own);
   }
@@ -88,39 +89,35 @@ export class SensitivityPanel {
     remember('sensitivity', JSON.stringify(sens.chosen));
     field('sens', sens.sens);
     field('dots', sens.dots);
-    for (const kind of ['rws', 'zone']) {
-      field(kind, kind === 'rws' ? (sens.rws / 100).toFixed(2) : plain(sens.zone));
-      const slider = find(`${kind}-slide`);
-      slider.value = slide[kind].from(sens[kind]) * 1000;
-      mark(slider, 'aria-valuetext', plain(sens[kind]));
+    const now = {rws: [sens.rws, (sens.rws / 100).toFixed(2)], zone: [sens.zone, plain(sens.zone)], stick: [stick[0], String(stick[0])]};
+    for (const kind of SLIDERS) {
+      const [value, text] = now[kind], slider = find(`${kind}-slide`);
+      field(kind, text);
+      slider.value = slide[kind].from(value) * 1000;
+      mark(slider, 'aria-valuetext', text);
     }
-    stick.forEach((value, i) => field(`stick-${i}`, value));
-    find('keep').checked = sens.keep;
+    for (const [box, kind] of BOXES) find(box).checked = sens[kind];
     field('suffix', this.suffix);
     this.naming();
     mark(find('reset'), 'disabled', !Object.keys(sens.chosen).length);
     this.notes(sens);
     this.steps(sens);
     both(sens.rws, own.mixer).forEach((rws, i) => this.dials[i].update(rws * 100));
-    this.line.update(sens);
+    for (const picture of this.pictures) picture.update(sens);
   }
-  notes({own, rws, dots, zone, suggested, capped, stick}) {
+  notes({own, rws, dots, zone, keepZone, capped, stick}) {
     const {find} = this, [across, up] = both(rws, own.mixer), pointer = rws * dots / own.rws / own.dots;
     put(find('dots-note'), dots === LIMITS.dots[1] ? 'Steam stops at 32,000 dots, so a lower sens can’t be matched.' : 'The two are one number. Dots are the mouse counts that a full turn takes.');
     put(find('rws-note'), `${across} horizontal, ${up} vertical.`);
-    mark(find('suggest'), 'hidden', suggested === zone);
-    put(find('suggest'), `Use ${plain(suggested)} °/s, which goes with RWS ${plain(rws)}`);
+    put(find('zone-note'), keepZone ? 'The zone grows and shrinks with the RWS, so fine aim feels the same at any RWS.' : `The zone stays at ${plain(zone)} °/s, so a higher RWS makes fine aim faster too.`);
     mark(find('capped'), 'hidden', !capped);
     mark(find('cursor-note'), 'hidden', Math.abs(pointer - 1) < 0.005);
     put(find('cursor-note'), `Cursor Gyro goes by the same RWS and dots, so with these its pointer is ${times(pointer)} as fast.`);
-    // Vertical is a share of the number above it, and in the layout it comes to the same in all three.
-    const vertical = stick.map((value, i) => Math.round(value * own.vertical[i] / 100));
-    vertical.forEach((value, i) => put(find(`vertical-${i}`), `Vertical ${own.vertical[i]}%: ${value}`));
-    put(find('stick-note'), vertical.every(value => Math.abs(value - vertical[0]) <= 1) ? 'A ramp-up is faster horizontally only. Vertical stays the same.' : 'Each vertical is Steam’s Vertical Scale, a share of the number above it.');
+    put(find('stick-note'), `Held at its edge, it speeds up to ${stick[1]} and then ${stick[2]}. Those two always go with it.`);
   }
   /** Where Steam has each of them, with what is chosen now. */
-  steps({own, built, rws, dots, stick}) {
-    const {find} = this, told = {'built-sens': built, built: both(own.rws, own.mixer)[0], 'built-up': both(own.rws, own.mixer)[1], 'at-dots': dots, 'at-rws': (rws / 100).toFixed(2), 'at-mixer': `${(own.mixer - 400) / 4}%`.replace('-', '−')};
+  steps({own, built, rws, dots, zone, stick}) {
+    const {find} = this, told = {'built-sens': built, built: both(own.rws, own.mixer)[0], 'built-up': both(own.rws, own.mixer)[1], 'at-dots': dots, 'at-rws': (rws / 100).toFixed(2), 'at-zone': plain(zone), 'at-mixer': `${(own.mixer - 400) / 4}%`.replace('-', '−')};
     const [across, up] = mixed(own.mixer);
     told['at-share'] = `${Math.round(up / across * 100)}%`;
     for (const [name, text] of Object.entries(told)) put(find(name), String(text));

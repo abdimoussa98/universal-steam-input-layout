@@ -59,9 +59,10 @@ class NeptuneGyroTests(unittest.TestCase):
                     with self.subTest(variant=variant, layer=title):
                         sources = active_sources(layout, title)
                         # No outer ring radius since 90.31: 7209 and 4915 were below what the editor can set (R173).
-                        # No sensitivity since 90.79: the stick has the layer under it's (author, 2026-12-21).
+                        # Half of Base's outside Gyro (author, 2026-12-26); from 90.79 to 90.82 neither stated one.
+                        half = {} if title.startswith("Gyro | ") else {"sensitivity": "75"}
                         self.assertEqual(sources["right_joystick"]["settings"], {
-                            "layer": "1", "edge_binding_invert": "0"})
+                            "layer": "1", "edge_binding_invert": "0", **half})
                         self.assertEqual(sources["joystick"]["settings"], {
                             "layer": "1", "edge_binding_invert": "0"})
 

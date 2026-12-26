@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {Sensitivity, dotsFor, mixed, sensFor} from '../web/sensitivity.js';
 import {places, renamed, rewritten, suffixFrom, written} from '../web/sensitivity-file.js';
 
-const OWN = {rws: 466, dots: 2479, mixer: 200, zone: 300, stick: [150, 200, 250], vertical: [100, 75, 60]};
+const OWN = {rws: 466, dots: 2479, mixer: 200, zone: 300, stick: [150, 200, 250], vertical: [100, 75, 60], after: 250};
 const own = (chosen = {}) => new Sensitivity(OWN, chosen);
 const CONTROLLERS = {ibex: 'ibex_', neptune: '', dse: 'dse_'};
 const FILES = Object.entries(CONTROLLERS).flatMap(([controller, prefix]) => ['default', 'alternative'].map(variant =>
@@ -27,14 +27,29 @@ test('the layout’s own dots are 2.90 in Aimlabs, and 2.90 is the layout’s ow
 });
 test('it opens with what the layout has, and then there is nothing to write', () => {
   const sens = own();
-  assert.deepEqual([sens.rws, sens.dots, sens.zone, sens.stick, sens.keep], [466, 2479, 300, [150, 200, 250], true]);
+  assert.deepEqual([sens.rws, sens.dots, sens.zone, sens.stick, sens.keep, sens.keepZone], [466, 2479, 300, [150, 200, 250], true, true]);
   assert.equal(sens.values, null);
-  for (const [kind, value] of [['rws', 350], ['dots', 5455], ['zone', 130]]) {
+  for (const [kind, value, back] of [['rws', 350, 466], ['dots', 5455, 2479], ['zone', 130, 300], ['stick', 90, 150]]) {
     sens.set(kind, value);
-    assert.equal(sens.values[kind], value);
-    sens.set(kind, OWN[kind]);
-    assert.equal(sens.values, null, `${kind} back where it was`);
+    assert.equal([sens.values[kind]].flat()[0], value);
+    sens.set(kind, back);
+    assert.deepEqual([sens.values, sens.chosen], [null, {}], `${kind} back where it was`);
   }
+});
+test('the zone goes with the RWS, so that a small movement feels the same, and stays where it is let go', () => {
+  for (const [rws, zone] of [[200, 130], [350, 230], [466, 300], [800, 520], [3000, 1500]]) assert.equal(own({rws}).zone, zone, String(rws));
+  const slow = rws => own({rws}).at(100)[0];
+  for (const rws of [300, 800, 1600]) assert(Math.abs(slow(rws) / slow(466) - 1) < 0.02, String(rws));
+  assert.equal(own({dots: 5455}).zone, 300, 'the dots have nothing to do with it');
+  const sens = own({rws: 932});
+  assert.equal(sens.zone, 600);
+  sens.set('keepZone', false);
+  assert.deepEqual([sens.zone, sens.values.named.at(-1)], [300, ['zone', '3']]);
+  sens.set('zone', 200);
+  sens.set('keepZone', true);
+  assert.equal(sens.zone, 200, 'one by hand stays as the box is ticked');
+  sens.set('rws', 466);
+  assert.equal(sens.zone, 100, 'and goes with the RWS from there');
 });
 test('the stick goes with the gyro, and only with the dots where it is let go', () => {
   const sens = own({dots: 5455});
@@ -47,14 +62,25 @@ test('the stick goes with the gyro, and only with the dots where it is let go', 
   sens.set('keep', true);
   assert.deepEqual([sens.stick, sens.chosen], [[165, 220, 275], {dots: 5455, rws: 233}]);
 });
-test('a stick value by hand stays when the box is ticked or not, and follows from there', () => {
+test('one number moves all three speeds of the stick by as much, and stays when the box is ticked or not', () => {
   const sens = own({rws: 233});
-  sens.type(0, 100);
-  assert.deepEqual(sens.stick, [100, 100, 125]);
+  sens.set('stick', 150);
+  assert.deepEqual(sens.stick, [150, 200, 250]);
   sens.set('keep', false);
-  assert.deepEqual(sens.stick, [100, 200, 250]);
+  assert.deepEqual(sens.stick, [150, 200, 250]);
   sens.set('dots', 4958);
-  assert.deepEqual(sens.stick, [200, 400, 500]);
+  assert.deepEqual(sens.stick, [300, 400, 500]);
+  sens.set('stick', 60);
+  assert.deepEqual(sens.stick, [60, 80, 100]);
+});
+test('over time the stick is at Base, then at its edge, then faster, and vertically the same throughout', () => {
+  assert.deepEqual([-1, 0, 249, 250, 9e3].map(ms => own().turning(ms)), [[150, 150], [200, 150], [200, 150], [250, 150], [250, 150]]);
+  assert.deepEqual(own({dots: 4958}).turning(300), [500, 300]);
+});
+test('what an earlier visit kept is there as it was', () => {
+  assert.deepEqual([own({rws: 233, zone: 130}).zone, own({rws: 233, keepZone: false}).zone], [130, 300]);
+  assert.deepEqual(own({rws: 233, stick: [200, null, 90]}).stick, [100, 133, 167], 'the ramps go with Base now');
+  assert.deepEqual(own({stick: [null, 90, null]}).stick, OWN.stick);
 });
 test('nothing goes past Steam’s own limits, and a stick cut short is said to be', () => {
   const sens = own();
@@ -74,11 +100,10 @@ test('the zone: how strong the gyro is at each speed, and what goes with an RWS'
     near(at[1] / 100, up);
   }
   assert.deepEqual(own({zone: 0}).at(1), [466, 233], 'no zone is full strength at once');
-  assert.deepEqual([200, 466, 800].map(rws => own({rws}).suggested), [130, 300, 520]);
   assert.deepEqual([0, 200, 400, 600, 800].map(mixed), [[1, 0], [1, 0.5], [1, 1], [0.5, 1], [0, 1]]);
 });
 
-const CHOICES = [{dots: 5455}, {rws: 350}, {zone: 130}, {rws: 350, dots: 1234, zone: 0, keep: false}, {stick: [null, 1, null]}];
+const CHOICES = [{dots: 5455}, {rws: 350}, {zone: 130}, {rws: 350, dots: 1234, zone: 0, keep: false}, {base: 61}, {base: 11}];
 test('in all six files only the chosen values and the title change', () => {
   for (const name of FILES) {
     const text = file(`${name}.vdf`).toString(), before = places(text);
@@ -87,11 +112,21 @@ test('in all six files only the chosen values and the title change', () => {
       const values = {...new Sensitivity({...OWN, rws, dots, zone, stick}, structuredClone(choice)).values, suffix: 'my aim'}, next = written(text, values), after = places(next);
       assert.deepEqual([after.rws, after.dots, after.zone, ...after.stick].map(place => Number(place.value)), [values.rws, values.dots, values.zone, ...values.stick]);
       assert.equal(after.title.value, `${before.title.value}${values.named.map(([name, value]) => ` :: ${name} ${value}`).join('')} :: my aim`);
-      const [old, now] = [text, next].map(all => all.split('\n')), changed = [before.title, before.rws, before.dots, before.zone, ...before.stick];
+      assert.deepEqual(after.held.map(place => Number(place.value)), before.held.map(place => Math.max(10, Math.round(place.value * values.stick[0] / stick[0]))));
+      const [old, now] = [text, next].map(all => all.split('\n')), changed = [before.title, before.rws, before.dots, before.zone, ...before.stick, ...before.held];
       const lines = new Set(changed.map(place => text.slice(0, place.at[0]).split('\n').length - 1));
       assert.equal(old.length, now.length);
       for (const [i, line] of old.entries()) if (line !== now[i]) assert(lines.has(i), `${name}, line ${i + 1}: ${line} → ${now[i]}`);
     }
+  }
+});
+test('a held bumper or trigger has half of Base’s stick, and none of its own in Gyro', () => {
+  for (const name of FILES) {
+    const text = file(`${name}.vdf`).toString(), held = file => places(file).held.map(place => Number(place.value));
+    assert.deepEqual(held(text), [75, 75], name);
+    assert.deepEqual(held(written(text, own({dots: 4958}).values)), [150, 150], name);
+    const without = text.replace(/"sensitivity"\s+"75"/g, '"layer" "1"');
+    assert.deepEqual(held(written(without, own({dots: 4958}).values)), [], 'a release without any keeps it so');
   }
 });
 test('the bytes are the text, and the name says what is in it, and then the suffix', () => {
@@ -104,7 +139,7 @@ test('the bytes are the text, and the name says what is in it, and then the suff
     assert(places(written(bytes.toString(), {...values, suffix})).title.value.endsWith(' :: rws 3.50 :: dots 2479'));
   }
   assert.equal(name(own({zone: 130}).values), 'ibex_single-set-default_hold-gyro_1.6_rws-4.66_dots-2479_zone-1.3.vdf');
-  assert.equal(name(own({dots: 5455, keep: false}).values), 'ibex_single-set-default_hold-gyro_1.6_rws-4.66_dots-5455_stick-330-440-550.vdf');
+  assert.equal(name(own({dots: 5455, keep: false}).values), 'ibex_single-set-default_hold-gyro_1.6_rws-4.66_dots-5455_stick-330.vdf');
   assert.throws(() => rewritten(new Uint8Array([0xff, 0xfe, 0x22]), values), 'what is no text is left alone');
 });
 test('a suffix keeps only what a title and a file name can both have', () => {

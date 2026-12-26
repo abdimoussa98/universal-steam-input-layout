@@ -7,6 +7,24 @@ Steam Deck and `dse` the DualSense Edge. Pushing the tag
 ([publishing](docs/publishing.md)). A conversion's section names the Ibex
 release it is made from, as `From ibex <version>.`
 
+## dse 1.8
+
+From ibex 1.7: the one change below. Not yet checked on an Edge.
+
+## neptune 90.83
+
+From ibex 1.7: the one change below. Not yet checked on the Deck.
+
+## ibex 1.7
+
+The author's change of 2026-12-26
+([record](findings/2026-12-26-modifier-stick-half/README.md)):
+
+- **The right stick is half as fast while a modifier is held:** with L1 or R1,
+  L2 or R2 in the alternative, it turns at 75 where Base has 150. In Gyro mode
+  it keeps its full speed. Until 1.2 it was halved in both, and from 1.3 to
+  1.6 in neither. Nothing else changes.
+
 ## dse 1.7
 
 From ibex 1.6: the one change below. Not yet checked on an Edge.

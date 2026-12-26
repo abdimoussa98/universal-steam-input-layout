@@ -2,7 +2,7 @@
 {
 	"version"				"3"
 	"revision"				"12896"
-	"title"					"single-set-default :: always-gyro :: 1.7"
+	"title"					"single-set-default :: always-gyro :: 1.8"
 	"description"			"WASD movement, gyro aiming, right-stick turn assist, and touchpad swipes for Escape, Enter, Tab and Backspace. L2/R2: mouse buttons; L1/R1: modifiers; mute: middle mouse. Includes Fn controls, Steering, Cursor Gyro, and Gamepad modes."
 	"creator"				"76561198079670632"
 	"progenitor"			""
@@ -1403,6 +1403,7 @@
 		{
 			"layer"						"1"
 			"edge_binding_invert"		"0"
+			"sensitivity"				"75"
 		}
 	}
 	"group"
@@ -2141,6 +2142,7 @@
 		{
 			"layer"						"1"
 			"edge_binding_invert"		"0"
+			"sensitivity"				"75"
 		}
 	}
 	"group"

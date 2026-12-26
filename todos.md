@@ -22,7 +22,13 @@ because the author reports buggy behavior with Steam action sets.
 - [x] **The layout: built as Ibex 1.6, Neptune 90.82 and DSE 1.7, from Ibex 1.5** (author, 2026-12-24; [record](findings/2026-12-24-gyro-rws-and-dots/README.md) · [plan](plans/2026-12-24-sensitivity-section.md)). Base's gyro at 4.66 and 2479 dots, the same feel as 3.00 and 3853.
 - [ ] **On any device:** Base's gyro settings show 4.66, 2479 and a Vertical/Horizontal Output Mixer of −50% (A83), and aiming feels as before.
 - [x] **The web page's sensitivity**, a page of its own, and the demo's vertical (the plan, steps 2 to 4 of its order).
+- [x] **The zone goes with the RWS, one slider for the stick, and its ramps over time in a graph** (author, 2026-12-26). The ramps and the held modifiers keep their share of Base in every download.
 - [ ] **Aimlabs at 2.90:** Steam's Turn Camera 360° turns exactly once (the plan's Checks).
+
+## The right stick with a modifier held (2026-12-26)
+
+- [x] **Built as Ibex 1.7, Neptune 90.83 and DSE 1.8, from Ibex 1.6** (author, 2026-12-26; [record](findings/2026-12-26-modifier-stick-half/README.md)). Modifier 0 and 1 have the right stick at 75, half of Base's 150; in Gyro mode it stays whole.
+- [ ] **On any device:** hold L1 and turn with the right stick: half as fast, also after 300 ms with the cursor gyro on. The same in Gyro mode: full speed.
 
 ## Start and Select while scrolling (2026-12-24)
 

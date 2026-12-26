@@ -5,7 +5,8 @@
 const YAW = 0.05;
 /** As far as Steam's own sliders go. */
 export const LIMITS = {rws: [0, 3000], dots: [1, 32000], zone: [0, 1500], stick: [10, 10000]};
-const within = (kind, value) => Math.min(LIMITS[kind][1], Math.max(LIMITS[kind][0], Math.round(value)));
+/** A value as Steam's slider takes it. */
+export const within = (kind, value) => Math.min(LIMITS[kind][1], Math.max(LIMITS[kind][0], Math.round(value)));
 
 /** The mouse counts of a full turn, from what the menu of Aimlabs says. */
 export const dotsFor = sens => 360 / (YAW * sens);
@@ -21,52 +22,77 @@ export function sensFor(dots) {
 /** Steam's Vertical/Horizontal Output Mixer, 0 to 800: how much is left of a horizontal turn and of a vertical one. In the middle both are whole. */
 export const mixed = mixer => [800 - mixer, mixer].map(side => Math.min(1, Math.max(0, side / 400)));
 
+/** What goes with the gyro, by its box: where what the visitor made of it is kept, and what it is at the layout's own RWS. */
+const FOLLOWS = {keep: 'stick', keepZone: 'zone'}, KEPT = {stick: 'base', zone: 'slow'};
+const tenths = zone => Math.round(zone / 10) * 10;
+
 export class Sensitivity {
   /** `own` is what the layout has, and `chosen` what the visitor made of it, with nothing in it that is still the layout's. */
   constructor(own, chosen = {}) {
     Object.assign(this, {own, chosen});
+    // What an earlier visit kept: a zone as it was, whatever the RWS, and a value for each of the stick's three speeds.
+    const {zone, stick} = chosen;
+    delete chosen.zone;
+    delete chosen.stick;
+    if (zone !== undefined) this.set('zone', zone);
+    if (stick?.[0]) chosen.base = stick[0];
   }
   get dots() { return this.chosen.dots ?? this.own.dots; }
   /** The layout's own dots as Aimlabs says them. In two digits, since what that leaves out is less than a hand can feel. */
   get built() { return (dotsFor(1) / this.own.dots).toFixed(2); }
   get sens() { return this.dots === this.own.dots ? this.built : String(sensFor(this.dots)); }
   get rws() { return this.chosen.rws ?? this.own.rws; }
-  get zone() { return this.chosen.zone ?? this.own.zone; }
-  /** Whether the stick goes with the gyro. It goes with the dots either way, or another sens would change how fast it turns. */
+  /** Whether the stick, and the zone, go with the gyro. The stick goes with the dots either way, or another sens would change how fast it turns. */
   get keep() { return this.chosen.keep ?? true; }
+  get keepZone() { return this.chosen.keepZone ?? true; }
   set(kind, value) {
-    if (kind === 'keep') return this.follow(value);
+    if (kind in FOLLOWS) return this.follow(kind, value);
+    if (kind in KEPT) return this.type(kind, value);
     if (kind === 'sens') return this.set('dots', value === Number(this.built) ? this.own.dots : dotsFor(value));
     const next = within(kind, value);
     if (next === this.own[kind]) delete this.chosen[kind];
     else this.chosen[kind] = next;
   }
-  /** How much faster than the layout's own the stick has to be. */
-  get factor() { return this.dots / this.own.dots * (this.keep ? this.rws / this.own.rws : 1); }
-  /** What each of the three comes to before Steam's limits: Base, and the two layers that turn faster. */
-  get wanted() { return this.own.stick.map((value, i) => (this.chosen.stick?.[i] ?? value) * this.factor); }
+  /** How many times the layout's own each of them is, for what it goes with. */
+  get factor() {
+    const pace = this.rws / this.own.rws;
+    return {stick: this.dots / this.own.dots * (this.keep ? pace : 1), zone: this.keepZone ? pace : 1};
+  }
+  /** The zone in which a small movement feels as it does in the layout, or as the visitor made it, at any RWS. In tenths of a degree, as it is shown. */
+  get zone() {
+    const zone = (this.chosen.slow ?? this.own.zone) * this.factor.zone;
+    return zone === this.own.zone ? zone : within('zone', tenths(zone));
+  }
+  /** What each of the three comes to before Steam's limits: Base, and the two layers that turn faster, always by as much. */
+  get wanted() {
+    const times = (this.chosen.base ?? this.own.stick[0]) / this.own.stick[0] * this.factor.stick;
+    return this.own.stick.map(value => value * times);
+  }
   get stick() { return this.wanted.map(value => within('stick', value)); }
-  /** A stick value by hand. From here on it follows as the others do. */
-  type(index, value) {
-    const stick = this.chosen.stick ?? this.own.stick.map(() => null);
-    stick[index] = within('stick', value) / (this.factor || 1);
-    this.chosen.stick = stick;
+  /** The zone or the stick by hand. From here on it follows as it did before. */
+  type(kind, value) {
+    const next = within(kind, kind === 'zone' ? tenths(value) : value), now = () => kind === 'zone' ? this.zone : this.stick[0];
+    delete this.chosen[KEPT[kind]];
+    if (now() !== next) this.chosen[KEPT[kind]] = next / (this.factor[kind] || 1);
   }
   /** What was typed stays as it is now, and the rest is worked out anew. */
-  follow(keep) {
-    const typed = this.stick;
-    if (keep) delete this.chosen.keep;
-    else this.chosen.keep = false;
-    this.chosen.stick?.forEach((value, i) => { if (value !== null) this.type(i, typed[i]); });
+  follow(box, keep) {
+    const kind = FOLLOWS[box], typed = KEPT[kind] in this.chosen, now = kind === 'zone' ? this.zone : this.stick[0];
+    if (keep) delete this.chosen[box];
+    else this.chosen[box] = false;
+    if (typed) this.type(kind, now);
   }
   /** Whether Steam's limit cut the stick short, so that its three speeds no longer go together. */
   get capped() { return this.wanted.some(value => value < LIMITS.stick[0] - 0.5 || value > LIMITS.stick[1] + 0.5); }
-  /** A zone for this RWS in which a small movement feels as it does in the layout. In tenths of a degree, as it is shown. */
-  get suggested() { return within('zone', Math.round(this.own.zone * this.rws / this.own.rws / 10) * 10); }
   /** RWS, horizontal and vertical, for a hand this fast. The gyro weakens evenly below the zone. */
   at(speed) {
     const gain = this.zone ? Math.min(1, speed / this.zone) : 1;
     return mixed(this.own.mixer).map(share => this.rws * share * gain);
+  }
+  /** The stick, horizontal and vertical, so many milliseconds after it got to its edge. It isn't there yet before 0. */
+  turning(ms) {
+    const step = ms < 0 ? 0 : ms < this.own.after ? 1 : 2;
+    return [this.stick[step], this.stick[step] * this.own.vertical[step] / 100];
   }
   /** What goes into the files, or nothing where it is all as the layout has it. */
   get values() {
@@ -76,8 +102,8 @@ export class Sensitivity {
   }
   /** What tells one such file from another: the two that matter always, and the others where they aren't what follows. */
   get named() {
-    const {own, chosen, rws, dots, zone, stick} = this;
+    const {chosen, rws, dots, zone, stick} = this;
     return [['rws', (rws / 100).toFixed(2)], ['dots', String(dots)],
-      ...(zone === own.zone ? [] : [['zone', String(zone / 100)]]), ...(chosen.stick || !this.keep ? [['stick', stick.join('-')]] : [])];
+      ...('slow' in chosen || !this.keepZone ? [['zone', String(zone / 100)]] : []), ...('base' in chosen || !this.keep ? [['stick', String(stick[0])]] : [])];
   }
 }

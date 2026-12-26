@@ -3,7 +3,8 @@
 The record is findings/2026-12-21-layout-fixes/README.md; the plan is plans/2026-12-21-layout-fixes.md.
 
 - The left pad's swipe overrides have Momentum off, `scroll_friction` 0 (R172, A79); Base's swipe keeps it.
-- The bumper and trigger modifier layers state no right stick sensitivity: the stick is the layer's below.
+- The bumper and trigger modifier layers state no right stick sensitivity, but for Modifier 0 and 1 outside `Gyro`, which
+  Ibex 1.7 halved again (test_modifier_stick_half_1_7).
 - Their hold waits 300 ms, and the reset beside it repeats at 350 ms (R121); the Steering stick modifiers keep
   200 ms and 250.
 - Only the Fn layers and the layers after them turn the gyro off (R142).
@@ -77,14 +78,15 @@ class LayoutFixes(unittest.TestCase):
                 self.assertEqual(layout.active(title)[pad]['settings'].get('scroll_friction'), '0', title)
             self.assertNotIn('scroll_friction', layout.active('Base')[pad].get('settings') or {})
 
-    def test_no_modifier_layer_states_a_right_stick_sensitivity(self):
+    def test_only_modifier_0_and_1_outside_gyro_state_a_right_stick_sensitivity(self):
         for name, layout in self.each():
             mods = [title for title in layout.presets if MOD_LAYER.match(title)]
             self.assertEqual(len(mods), 8)
             for title in mods:
                 stick = layout.active(title).get('right_joystick')
                 self.assertIsNotNone(stick, title)
-                self.assertNotIn('sensitivity', stick.get('settings') or {}, title)
+                self.assertEqual('sensitivity' in (stick.get('settings') or {}),
+                                 bool(re.fullmatch(r'[LR][12]: Modifier [01]', title)), title)
 
     def test_the_modifier_holds_wait_300_ms_and_the_steering_ones_200(self):              # R121
         for name, layout in self.each():

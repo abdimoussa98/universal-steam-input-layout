@@ -5,7 +5,7 @@ from browser_look import SIDEWAYS, WIDE, wear
 from browser_phone import UPRIGHT
 from browser_players import BUTTON, EDGE, does, plug, pull, up
 
-FIELDS = ('sens', 'dots', 'rws', 'zone', 'stick-0', 'stick-1', 'stick-2')
+FIELDS = ('sens', 'dots', 'rws', 'zone', 'stick')
 
 
 def numbers(browser, *names):
@@ -35,18 +35,17 @@ def own(browser):
 def together(browser):
     """Aimlabs' sens and the dots are one number, the stick goes with the gyro, and Reset brings the layout's own back."""
     aim = own(browser)
-    opened = [aim['dots'], aim['rws'] / 100, aim['zone'] / 100, *aim['stick']]
+    opened = [aim['dots'], aim['rws'] / 100, aim['zone'] / 100, aim['stick'][0]]
     assert numbers(browser, *FIELDS[1:]) == opened, ('it opens with what the layout has', opened)
     assert browser.js('return document.querySelector("#sens-reset").disabled'), 'nothing to reset'
     said = f"{7200 / aim['dots']:.2f}"
     assert browser.js('return document.querySelector("#sens-sens").value') == said == words(browser, 'built-sens'), said
-    vertical = lambda: [words(browser, f'vertical-{i}') for i in range(3)]
-    shares = [f'Vertical {share}%: {round(value * share / 100)}' for value, share in zip(aim['stick'], aim['vertical'])]
-    assert vertical() == shares and 'horizontally only' in words(browser, 'stick-note'), vertical()
+    ramps = lambda: browser.js('return [...document.querySelectorAll("#sens-ramp .full")].map(node => Number(node.textContent))')
+    assert ramps() == aim['stick'], ramps()
     give(browser, 'sens', 1.25)
     turn = 5760 / aim['dots']
-    assert numbers(browser, 'dots', 'stick-0', 'stick-1', 'stick-2') == [5760, *(round(v * turn) for v in aim['stick'])], numbers(browser)
-    assert vertical()[1] == f"Vertical {aim['vertical'][1]}%: {round(round(aim['stick'][1] * turn) * aim['vertical'][1] / 100)}", vertical()
+    assert numbers(browser, 'dots', 'stick') == [5760, round(aim['stick'][0] * turn)], numbers(browser)
+    assert ramps() == [round(v * turn) for v in aim['stick']], 'both ramps go with it'
     give(browser, 'sens', '')
     give(browser, 'sens', 0)
     assert numbers(browser, 'dots') == [5760], 'a field that is empty, or none at all, changes nothing'
@@ -59,17 +58,19 @@ def together(browser):
     give(browser, 'sens', float(said))
     assert numbers(browser, *FIELDS[1:]) == opened, 'the sens it was built with is the layout’s own dots'
     give(browser, 'rws', aim['rws'] / 200)
-    assert numbers(browser, 'stick-0') == [round(aim['stick'][0] / 2)], 'half the RWS, half the stick'
+    assert numbers(browser, 'stick', 'zone') == [round(aim['stick'][0] / 2), aim['zone'] / 200], 'half the RWS, half the stick and half the zone'
     give(browser, 'keep', None)
-    assert numbers(browser, 'stick-0') == [aim['stick'][0]], 'let go, it goes with the dots alone'
-    give(browser, 'stick-0', 9)
+    assert numbers(browser, 'stick') == [aim['stick'][0]], 'let go, it goes with the dots alone'
+    give(browser, 'stick', 9)
     leave(browser)
-    assert numbers(browser, 'stick-0') == [10], 'and by hand no lower than Steam goes'
-    give(browser, 'stick-0', 60)
+    assert numbers(browser, 'stick') == [10], 'and by hand no lower than Steam goes'
+    give(browser, 'stick', 60)
     leave(browser)
     give(browser, 'keep', None)
-    assert numbers(browser, 'stick-0') == [60], 'and what was typed stays when the stick goes with the RWS again'
-    assert 'horizontally only' not in words(browser, 'stick-note')
+    assert numbers(browser, 'stick') == [60], 'and what was typed stays when the stick goes with the RWS again'
+    assert ramps() == [60, 80, 100], 'with both ramps by as much'
+    give(browser, 'stick-slide', 1000)
+    assert numbers(browser, 'stick') == [1500] and ramps() == [1500, 2000, 2500], 'its slider moves all three'
     give(browser, 'zone', 5)
     browser.click('#sens-reset')
     assert numbers(browser, *FIELDS[1:]) == opened and browser.js('return document.querySelector("#sens-reset").disabled') and browser.js('return document.querySelector("#sens-keep").checked'), 'all of it is the layout’s own again'
@@ -100,15 +101,17 @@ def suffix(browser):
 
 
 def zone(browser):
-    """The zone stays where it is until it is moved. The page only says which one goes with an RWS."""
+    """The zone goes with the RWS, or stays where it is once its box is let go."""
     aim = own(browser)
     shown = lambda name: browser.js('return !document.getElementById(`sens-${arguments[0]}`).hidden', name)
-    assert not shown('suggest') and not shown('capped')
+    assert not shown('capped')
     give(browser, 'rws', 2)
     good = round(aim['zone'] * 200 / aim['rws'] / 10) / 10
-    assert numbers(browser, 'zone') == [aim['zone'] / 100] and f'{good:g} °/s' in words(browser, 'suggest'), words(browser, 'suggest')
-    browser.click('#sens-suggest')
-    assert numbers(browser, 'zone') == [good] and not shown('suggest')
+    assert numbers(browser, 'zone') == [good] and f'{good:g}' == words(browser, 'at-zone') and 'feels the same' in words(browser, 'zone-note')
+    give(browser, 'keep-zone', None)
+    assert numbers(browser, 'zone') == [aim['zone'] / 100] and 'stays at 3 °/s' in words(browser, 'zone-note'), words(browser, 'zone-note')
+    give(browser, 'keep-zone', None)
+    assert numbers(browser, 'zone') == [good]
     steps = browser.js('return [...document.querySelectorAll("#sens-steps tr")].map(row => [...row.querySelectorAll("td")].map(cell => cell.textContent))')
     assert steps[1][2] == '1.00' and steps[1][5] == '2.00' and steps[2][5] == '1.00' and steps[0][5].endswith('+'), ('half way up is half of it', steps)
     line = lambda name: browser.js('return document.querySelector(`#sens-line .${arguments[0]}`).getAttribute("d")', name)
@@ -117,7 +120,6 @@ def zone(browser):
     assert numbers(browser, 'zone') == [0] and 'full strength at any speed' in words(browser, 'said') and line('of-aim') != before
     give(browser, 'zone-slide', 600)
     assert numbers(browser, 'zone') == [9]
-    give(browser, 'zone', 3)
     give(browser, 'rws-slide', 1000)
     give(browser, 'dots', 32000)
     assert numbers(browser, 'rws') == [30] and shown('capped'), 'a stick that Steam cuts short is said to be'
@@ -136,6 +138,7 @@ def picture(browser):
     assert 'the game 300°' in browser.text('#sens-across figcaption') and browser.js('return document.querySelector("#sens-across .game").getAttribute("d")').count(' 1 1 ') == 1, 'more than half way round'
     give(browser, 'rws', 0)
     assert 'full turn' not in browser.text('#sens-across figcaption')
+    give(browser, 'keep-zone', None)
     give(browser, 'rws', 4)
     assert browser.text('#sens-line .full') == '4.00', 'the line says where it ends'
     browser.js('document.querySelector("#sens-line").scrollIntoView({block: "center", behavior: "instant"})')
@@ -146,6 +149,22 @@ def picture(browser):
     browser.wait(lambda: words(browser, 'said').startswith('Below 3 °/s'), 'beside the line it says what that is about')
     browser.mouse('Moved', 2, 2)
     browser.click('#sens-reset')
+
+
+def ramp(browser):
+    """The stick over time: Base until it gets to its edge, then its two faster speeds, and what it is under the pointer."""
+    aim = own(browser)
+    base, first, second = aim['stick']
+    told = lambda: words(browser, 'ramp-said')
+    assert told().startswith(f"It turns faster at once, and again after {aim['after'] / 1000:g} s."), told()
+    browser.js('document.querySelector("#sens-ramp").scrollIntoView({block: "center", behavior: "instant"})')
+    x, y, width = browser.js('const box = document.querySelector("#sens-ramp svg").getBoundingClientRect(); return [box.x, box.y, box.width]')
+    # The axis goes from as long before the edge as the second speed comes after it, to three times that.
+    for share, said in ((.125, f'Before the edge: {base} horizontal'), (.375, f' s at the edge: {first} horizontal'), (.75, f'After 0.5 s at the edge: {second} horizontal')):
+        browser.mouse('Moved', x + 30 + (width - 36) * share, y + 60)
+        browser.wait(lambda: said in told() and told().endswith(f' {base} vertical.'), f'it reads "{said}", not "{told()}"')
+    browser.mouse('Moved', 2, 2)
+    browser.wait(lambda: told().startswith('It turns'), 'and beside it what it is about')
 
 
 def store(browser):
@@ -262,7 +281,7 @@ def fits(browser):
                 if (x < box(section).x - 1 || right > box(section).right + 1) wrong.push(`${node.tagName} ${node.id} sticks out`);
                 if (!node.closest('svg') && node.scrollWidth > node.clientWidth + 1 && node.clientWidth) wrong.push(`${node.tagName} ${node.id} is cut off`);
               }
-              const all = [...section.querySelectorAll('#sens-line text')], over = (a, b) => a.right > b.x && b.right > a.x && a.bottom > b.y + 2 && b.bottom > a.y + 2;
+              const all = [...section.querySelectorAll('.graph text')], over = (a, b) => a.right > b.x && b.right > a.x && a.bottom > b.y + 2 && b.bottom > a.y + 2;
               all.forEach((a, i) => all.slice(i + 1).forEach(b => { if (over(box(a), box(b))) wrong.push(`${a.textContent} is on ${b.textContent}`); }));
               return wrong;""", size[0])
             assert not wrong, (font, size, wrong)
@@ -272,7 +291,7 @@ def fits(browser):
 def section(browser):
     browser.js('location.hash = "sensitivity"')
     browser.wait(lambda: shown(browser) == SENSITIVITY, 'the page opens')
-    for check in (together, suffix, zone, picture, store, styles, pages, paired, kept, fits):
+    for check in (together, suffix, zone, picture, ramp, store, styles, pages, paired, kept, fits):
         check(browser)
     browser.js('location.hash = ""')
     browser.wait(lambda: shown(browser) == PLAYGROUND, 'the playground is back')

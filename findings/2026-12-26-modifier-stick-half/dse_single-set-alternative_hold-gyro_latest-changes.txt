@@ -1,0 +1,14 @@
+Changes from dse_single-set-alternative_hold-gyro_1.7.json to dse_single-set-alternative_hold-gyro_latest.json
+Layers: 72 -> 72 (added: none; removed: none)
+
+== L2: Modifier 0
+  right_joystick: settings
+    before: {"sensitivity": null}
+    after:  {"sensitivity": "75"}
+
+== R2: Modifier 1
+  right_joystick: settings
+    before: {"sensitivity": null}
+    after:  {"sensitivity": "75"}
+
+2 layers changed, 2 changes

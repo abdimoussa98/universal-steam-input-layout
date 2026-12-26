@@ -107,14 +107,11 @@
         <p id="sens-rws-note"></p>
         <h3><label for="sens-zone-slide">Precision zone <span>°/s: slower than this, the gyro gets weaker</span></label></h3>
         <div class="set"><input type="range" id="sens-zone-slide" min="0" max="1000"><input type="number" id="sens-zone" aria-label="Precision zone in degrees a second" min="0" max="15" step="0.1" inputmode="decimal"></div>
-        <button type="button" id="sens-suggest"></button>
-        <h3>Right stick <span>Steam’s Mouse Sensitivity, %</span></h3>
+        <label class="tick"><input type="checkbox" id="sens-keep-zone">Keep it relative to the gyro</label>
+        <p id="sens-zone-note"></p>
+        <h3><label for="sens-stick-slide">Right stick <span>Steam’s Mouse Sensitivity, %</span></label></h3>
+        <div class="set"><input type="range" id="sens-stick-slide" min="0" max="1000"><input type="number" id="sens-stick" aria-label="Right stick, Steam’s Mouse Sensitivity in %" min="10" max="10000" step="1" inputmode="numeric"></div>
         <label class="tick"><input type="checkbox" id="sens-keep">Keep it relative to the gyro</label>
-        <div class="sticks">
-          <label>Base<input type="number" id="sens-stick-0" min="10" max="10000" step="1" inputmode="numeric"><span id="sens-vertical-0"></span></label>
-          <label>Ramp Up 0<input type="number" id="sens-stick-1" min="10" max="10000" step="1" inputmode="numeric"><span id="sens-vertical-1"></span></label>
-          <label>Ramp Up 1<input type="number" id="sens-stick-2" min="10" max="10000" step="1" inputmode="numeric"><span id="sens-vertical-2"></span></label>
-        </div>
         <p id="sens-stick-note"></p>
         <p id="sens-capped">Steam’s stick goes from 10 to 10,000, so not all of this fits.</p>
         <p>The right trackpad has no sensitivity of its own. It follows the game’s, as a real mouse does.</p>
@@ -129,7 +126,7 @@
           <figure id="sens-up"><figcaption><b>Vertical</b> <span></span></figcaption></figure>
         </div>
         <h3 id="sens-line-title">Horizontal RWS at each speed of the hand</h3>
-        <div id="sens-line"></div>
+        <div id="sens-line" class="graph"></div>
         <p id="sens-said" class="said"></p>
         <table><caption>RWS, step by step up to the zone’s end</caption><tbody id="sens-steps">
           <tr><th scope="row">Hand, °/s</th><td></td><td></td><td></td><td></td><td></td><td></td></tr>
@@ -137,14 +134,17 @@
           <tr><th scope="row">Vertical</th><td></td><td></td><td></td><td></td><td></td><td></td></tr>
         </tbody></table>
         <p id="sens-cursor-note"></p>
+        <h3 id="sens-ramp-title">Right stick, held at its edge</h3>
+        <div id="sens-ramp" class="graph"></div>
+        <p id="sens-ramp-said" class="said"></p>
       </section>
       <section class="card" aria-labelledby="sens-steam">
         <h2 id="sens-steam">Change it in Steam</h2>
         <p>Built for Aimlabs at <b id="sens-built-sens"></b>, with its game profile on Aimlabs, and for RWS <b id="sens-built"></b> horizontal and <b id="sens-built-up"></b> vertical. Horizontal is double on purpose.</p>
         <ol>
           <li><b>Another sens in Aimlabs</b><p>Change <em>Dots Per 360°</em>, now <b id="sens-at-dots"></b>. Steam’s <em>Turn Camera 360°</em> action shows whether it is right: one press turns exactly once.</p></li>
-          <li><b>Faster or slower gyro</b><p>Change <em>Gyro ° Sensitivity</em>, now <b id="sens-at-rws"></b>. That is the RWS.</p></li>
-          <li><b>After either one, the stick</b><p>Change <em>Mouse Sensitivity</em> of the right stick by as much, in Base and in two layers. Keep their <em>Vertical Scale</em> at <span id="sens-at-vertical"></span>.</p>
+          <li><b>Faster or slower gyro</b><p>Change <em>Gyro ° Sensitivity</em>, now <b id="sens-at-rws"></b>. That is the RWS. For fine aim to feel the same, <em>Gyro Precision Speed</em> goes with it, now <b id="sens-at-zone"></b>.</p></li>
+          <li><b>After either one, the stick</b><p>Change <em>Mouse Sensitivity</em> of the right stick by as much, in Base and in two layers. Keep their <em>Vertical Scale</em> at <span id="sens-at-vertical"></span>. The layers <em>Modifier 0</em> and <em>Modifier 1</em> have half of Base.</p>
             <dl><dt>Base</dt><dd id="sens-at-stick-0"></dd><dt>Turning Ramp Up 0</dt><dd id="sens-at-stick-1"></dd><dt>Turning Ramp Up 1</dt><dd id="sens-at-stick-2"></dd></dl></li>
           <li><b>Vertical against horizontal</b><p>Change <em>Vertical/Horizontal Output Mixer</em>, <span id="sens-at-mixer"></span> here: vertical is <span id="sens-at-share"></span> of horizontal.</p></li>
           <li><b>From a turn in 3D to the screen</b><p>That is <em>3DOF to 2D Conversion Style</em>. It goes with the controller, and the numbers above don’t change it.</p><ul id="sens-styles"></ul></li>
