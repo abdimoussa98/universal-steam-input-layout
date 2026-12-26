@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Sensitivity, dotsFor, mixed, sensFor} from '../web/sensitivity.js';
-import {places, renamed, rewritten, written} from '../web/sensitivity-file.js';
+import {places, renamed, rewritten, suffixFrom, written} from '../web/sensitivity-file.js';
 
 const OWN = {rws: 466, dots: 2479, mixer: 200, zone: 300, stick: [150, 200, 250], vertical: [100, 75, 60]};
 const own = (chosen = {}) => new Sensitivity(OWN, chosen);
@@ -84,9 +84,9 @@ test('in all six files only the chosen values and the title change', () => {
     const text = file(`${name}.vdf`).toString(), before = places(text);
     const [rws, dots, zone, ...stick] = [before.rws, before.dots, before.zone, ...before.stick].map(place => Number(place.value));
     for (const choice of CHOICES) {
-      const {values} = new Sensitivity({...OWN, rws, dots, zone, stick}, structuredClone(choice)), next = written(text, values), after = places(next);
+      const values = {...new Sensitivity({...OWN, rws, dots, zone, stick}, structuredClone(choice)).values, suffix: 'my aim'}, next = written(text, values), after = places(next);
       assert.deepEqual([after.rws, after.dots, after.zone, ...after.stick].map(place => Number(place.value)), [values.rws, values.dots, values.zone, ...values.stick]);
-      assert(after.title.value.startsWith(`${before.title.value} :: rws ${(values.rws / 100).toFixed(2)} :: dots ${values.dots}`), after.title.value);
+      assert.equal(after.title.value, `${before.title.value} :: my aim`);
       const [old, now] = [text, next].map(all => all.split('\n')), changed = [before.title, before.rws, before.dots, before.zone, ...before.stick];
       const lines = new Set(changed.map(place => text.slice(0, place.at[0]).split('\n').length - 1));
       assert.equal(old.length, now.length);
@@ -94,17 +94,21 @@ test('in all six files only the chosen values and the title change', () => {
     }
   }
 });
-test('the bytes are the text, and the name says what is in it', () => {
-  const bytes = file(`${FILES[0]}.vdf`), {values} = own({rws: 350});
+test('the bytes are the text, and the name ends in the suffix', () => {
+  const bytes = file(`${FILES[0]}.vdf`), values = {...own({rws: 350}).values, suffix: 'my aim'};
   assert.equal(Buffer.from(rewritten(bytes, values)).toString(), written(bytes.toString(), values));
-  const name = values => renamed('ibex_single-set-default_hold-gyro_1.6.vdf', values);
-  assert.equal(name(values), 'ibex_single-set-default_hold-gyro_1.6_rws-3.50_dots-2479.vdf');
-  assert.equal(name(own({zone: 130}).values), 'ibex_single-set-default_hold-gyro_1.6_rws-4.66_dots-2479_zone-1.3.vdf');
-  assert.equal(name(own({dots: 5455, keep: false}).values), 'ibex_single-set-default_hold-gyro_1.6_rws-4.66_dots-5455_stick-330-440-550.vdf');
+  assert.equal(renamed('ibex_single-set-default_hold-gyro_1.6.vdf', values), 'ibex_single-set-default_hold-gyro_1.6_my-aim.vdf');
   assert.throws(() => rewritten(new Uint8Array([0xff, 0xfe, 0x22]), values), 'what is no text is left alone');
 });
+test('a suffix keeps only what a title and a file name can both have', () => {
+  for (const [typed, suffix] of [['my aim', 'my aim'], ['  Rocket   League ', 'Rocket League'], ['v1.2_low-sens', 'v1.2_low-sens'], ['a" "b\\c\n{d}', 'a b c d'],
+    ['../../x:y*?', 'x y'], ['...', ''], [' :: ', ''], ['', ''], ['🎮', ''], ['Zie\u0301l 狙い', 'Zi\u00e9l 狙い'], ['हिन्दी', 'हिन्दी'], ['cost $& 5', 'cost 5']]) {
+    assert.equal(suffixFrom(typed), suffix, typed);
+    assert.equal(suffixFrom(suffix), suffix, 'and it stays so');
+  }
+});
 test('a file that keeps them somewhere else is not written to, and it says what is missing', () => {
-  const text = file(`${FILES[0]}.vdf`).toString(), {values} = own({rws: 350});
+  const text = file(`${FILES[0]}.vdf`).toString(), values = {...own({rws: 350}).values, suffix: 'my aim'};
   for (const [change, says] of [
     [all => all.replace('"gyro_natural_sensitivity"', '"gyro_sensitivity"'), /no gyro_natural_sensitivity in Base/],
     [all => all.replace(/("flickstick_rotation_sensitivity"\s*"2479")/, '$1\n$1'), /more than one flickstick_rotation_sensitivity in Base/],

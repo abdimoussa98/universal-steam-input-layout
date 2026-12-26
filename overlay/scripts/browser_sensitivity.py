@@ -75,6 +75,26 @@ def together(browser):
     assert numbers(browser, *FIELDS[1:]) == opened and browser.js('return document.querySelector("#sens-reset").disabled') and browser.js('return document.querySelector("#sens-keep").checked'), 'all of it is the layout’s own again'
 
 
+def suffix(browser):
+    """Changed numbers need a suffix for the layout's name, and the page says what it makes of the one that is typed."""
+    field = lambda what: browser.js('return document.querySelector("#sens-suffix")[arguments[0]]', what)
+    note = lambda: words(browser, 'suffix-note')
+    assert field('disabled') and 'keeps its own name' in note(), 'as it comes there is nothing to name'
+    give(browser, 'zone', 5)
+    assert not field('disabled') and 'needs a suffix' in note(), note()
+    give(browser, 'suffix', ' my "aim" ')
+    assert field('value') == ' my "aim" ' and note() == 'The title in Steam ends in “:: my aim”, and the file name in “_my-aim.vdf”.', note()
+    leave(browser)
+    assert field('value') == 'my aim', 'and it is put in order when the field is left'
+    browser.reload()
+    assert field('value') == 'my aim', 'it is there on the next visit'
+    give(browser, 'suffix', '"::"')
+    assert 'needs a suffix' in note(), 'signs alone are none'
+    give(browser, 'suffix', 'my aim')
+    browser.click('#sens-reset')
+    assert field('value') == '' and field('disabled'), 'Reset takes it away as well'
+
+
 def zone(browser):
     """The zone stays where it is until it is moved. The page only says which one goes with an RWS."""
     aim = own(browser)
@@ -248,7 +268,7 @@ def fits(browser):
 def section(browser):
     browser.js('location.hash = "sensitivity"')
     browser.wait(lambda: shown(browser) == SENSITIVITY, 'the page opens')
-    for check in (together, zone, picture, store, styles, pages, paired, kept, fits):
+    for check in (together, suffix, zone, picture, store, styles, pages, paired, kept, fits):
         check(browser)
     browser.js('location.hash = ""')
     browser.wait(lambda: shown(browser) == PLAYGROUND, 'the playground is back')

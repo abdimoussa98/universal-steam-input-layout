@@ -1,6 +1,7 @@
 // The page Sensitivity: the numbers to choose, what they come to, and where Steam has them.
 import {h, mark, put, remember, remembered} from './dom.js';
 import {LIMITS, Sensitivity, mixed} from './sensitivity.js';
+import {inName, inTitle, suffixFrom} from './sensitivity-file.js';
 import {Dial, ZoneLine} from './sensitivity-pictures.js';
 
 /** RWS from one end of its slider to the other. Each step is as large a change as the next, so that the usual ones have the most room. */
@@ -23,8 +24,11 @@ export class SensitivityPanel {
     this.chosen = JSON.parse(remembered('sensitivity') ?? '{}');
     this.dials = [new Dial(this.find('across'), false), new Dial(this.find('up'), true)];
     this.line = new ZoneLine(find);
-    this.find('reset').addEventListener('click', () => { this.chosen = {}; this.begin(this.sens.own); });
-    this.find('download').addEventListener('click', download);
+    this.suffix = remembered('sensitivity-suffix') ?? '';
+    this.find('reset').addEventListener('click', () => { this.chosen = {}; this.name(''); this.begin(this.sens.own); });
+    this.find('download').addEventListener('click', () => { if (this.unnamed) this.ask(); else download(); });
+    this.find('suffix').addEventListener('input', event => { this.name(event.target.value); this.naming(); });
+    this.find('suffix').addEventListener('change', () => this.show(true));
     this.find('suggest').addEventListener('click', () => this.change('zone', this.sens.suggested));
     this.find('keep').addEventListener('change', event => this.change('keep', event.target.checked));
     this.number('sens', value => value > 0 && this.change('sens', value));
@@ -64,7 +68,30 @@ export class SensitivityPanel {
     this.sens.set(kind, value);
     this.show();
   }
-  get values() { return this.sens.values; }
+  /** What goes into the files, with the suffix for their names. That is empty until there is one. */
+  get values() { return this.sens.values && {...this.sens.values, suffix: this.suffix}; }
+  /** Whether the numbers are changed and have no suffix yet, without which none of it can be downloaded. */
+  get unnamed() { return Boolean(this.sens.values) && !this.suffix; }
+  name(typed) {
+    this.suffix = suffixFrom(typed);
+    remember('sensitivity-suffix', this.suffix);
+    this.asked = false;
+  }
+  /** Go to the field for the suffix, which is what is missing. */
+  ask() {
+    this.asked = true;
+    this.naming();
+    this.find('suffix').focus();
+  }
+  naming() {
+    const {find, suffix, unnamed} = this, field = find('suffix');
+    mark(field, 'disabled', !this.sens.values);
+    mark(field, 'aria-invalid', unnamed && this.asked && 'true');
+    mark(find('suffix-note'), 'data-needed', unnamed);
+    put(find('suffix-note'), !this.sens.values ? 'A layout with changed numbers needs one. As it comes, it keeps its own name.'
+      : unnamed ? 'You changed the layout, so it needs a suffix before you can download it.'
+        : `The title in Steam ends in “${inTitle(suffix).trim()}”, and the file name in “${inName(suffix)}.vdf”.`);
+  }
   /** `all` puts even the field that is being typed in as it is kept. */
   show(all = false) {
     const {sens, find} = this, {own, stick} = sens;
@@ -80,6 +107,8 @@ export class SensitivityPanel {
     }
     stick.forEach((value, i) => field(`stick-${i}`, value));
     find('keep').checked = sens.keep;
+    field('suffix', this.suffix);
+    this.naming();
     mark(find('reset'), 'disabled', !Object.keys(sens.chosen).length);
     this.notes(sens);
     this.steps(sens);

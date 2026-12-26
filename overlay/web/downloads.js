@@ -1,5 +1,5 @@
 // Loose Steam templates and browser-owned save dialogs. No paths leave the device.
-import {renamed, rewritten} from './sensitivity-file.js';
+import {inName, renamed, rewritten} from './sensitivity-file.js';
 
 export function detectOS(nav = navigator) {
   const platform = nav.userAgentData?.platform || nav.platform || nav.userAgent || '';
@@ -188,7 +188,8 @@ export function installDownloads(assetUrl) {
   const nameOf = filename => used ? renamed(filename, used) : filename;
   function use(values) {
     if (busy) return;
-    used = values;
+    // Without a suffix they would have the originals' names, so then there are only the originals.
+    used = values?.suffix ? values : null;
     for (const [button, on] of [[mine, used], [own, !used]]) button.setAttribute('aria-pressed', String(Boolean(on)));
     for (const link of list.querySelectorAll('a')) link.download = nameOf(link.dataset.filename);
   }
@@ -294,8 +295,11 @@ export function installDownloads(assetUrl) {
   window.openLayoutDownloads = ({chosen: values, change: back}) => {
     if (dialog.open) return;
     [chosen, edit, opener] = [values, back, document.activeElement];
-    mine.parentNode.hidden = !chosen;
-    yours.textContent = chosen ? `Your sensitivity: ${sensitivityText(chosen)}.` : 'With the layout’s own sensitivity.';
+    mine.parentNode.hidden = !chosen?.suffix;
+    yours.textContent = !chosen ? 'With the layout’s own sensitivity.'
+      : chosen.suffix ? `Your sensitivity: ${sensitivityText(chosen)}. The names end in “${inName(chosen.suffix)}”.`
+        : 'Your sensitivity needs a suffix for the layout’s name first. Until then, these are the layouts as they come.';
+    change.textContent = chosen && !chosen.suffix ? 'Add a suffix' : 'Change it';
     use(chosen);
     const demo = window.keybindApp && JSON.parse(window.keybindApp.diagnostic_snapshot());
     demoIdentity.textContent = demo ? `The demo runs ${demo.layout}. Newer downloads may differ from this built-in version.` : '';

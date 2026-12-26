@@ -37,6 +37,7 @@ visible behavior when reorganizing code. Keep unrelated layout files untouched.
 - Sensitivity: `sensitivity.js` has only the sums, `sensitivity-file.js` finds and writes the values in a VDF by
   the names Steam shows, and the panel and pictures draw. It opens with the layout's own numbers (`playground/aim.rs`), so
   write none of them into the page. The cursor gyro's own zone and steps are never written to.
+  A changed layout is only downloaded with the visitor's suffix, on its file name and its title; `suffixFrom` says what one can have.
 - Preserve the existing public API during refactors. Do not add blanket lint
   allowances or raise thresholds to pass. A necessary compatibility exception
   must use a narrowly scoped `#[expect(..., reason = "...")]`. The existing

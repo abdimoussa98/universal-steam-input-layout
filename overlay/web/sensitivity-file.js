@@ -57,10 +57,15 @@ export function places(text) {
   return {title: named(root, 'title'), rws: gyro('gyro_natural_sensitivity'), dots: gyro('flickstick_rotation_sensitivity'),
     zone: gyro('gyro_precision_speed'), stick: [stick('actions', 'Base'), ...RAMPS.map(title => stick('action_layers', title))]};
 }
-/** The same file with these values, and a title of its own, by which Steam lists it. */
-export function written(text, {rws, dots, zone, stick, named: words}) {
+/** What the visitor typed, as a title and a file name can both have it: words, with nothing that ends a VDF value or that a system forbids in a name. */
+export const suffixFrom = typed => typed.normalize('NFC').replace(/[^\p{L}\p{M}\p{N}._-]+/gu, ' ').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{M}\p{N}]+$/gu, '');
+/** What a suffix adds to a title, and to a file's name. */
+export const inTitle = suffix => ` :: ${suffix}`;
+export const inName = suffix => `_${suffix.replaceAll(' ', '-')}`;
+/** The same file with these values, and the visitor's suffix on its title, by which Steam lists it. */
+export function written(text, {rws, dots, zone, stick, suffix}) {
   const at = places(text);
-  const changes = [[at.title, [at.title.value, ...words.map(([name, value]) => `${name} ${value}`)].join(' :: ')],
+  const changes = [[at.title, at.title.value + inTitle(suffix)],
     [at.rws, rws], [at.dots, dots], [at.zone, zone], ...at.stick.map((place, i) => [place, stick[i]])];
   let next = text;
   // From the end to the start, so that no change moves the place of another.
@@ -68,7 +73,7 @@ export function written(text, {rws, dots, zone, stick, named: words}) {
   return next;
 }
 /** What to call it, so that it can stand beside the original in one folder. */
-export const renamed = (filename, {named: words}) => filename.replace(/\.vdf$/, `${words.map(([name, value]) => `_${name}-${value}`).join('')}.vdf`);
+export const renamed = (filename, {suffix}) => filename.replace(/\.vdf$/, () => `${inName(suffix)}.vdf`);
 /** The bytes of a file with these values in it. */
 export function rewritten(bytes, values) {
   const text = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(bytes);
