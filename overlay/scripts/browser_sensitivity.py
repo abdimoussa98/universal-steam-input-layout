@@ -84,29 +84,23 @@ def together(browser):
     assert numbers(browser, *FIELDS[1:]) == opened and browser.js('return document.querySelector("#sens-reset").disabled') and browser.js('return document.querySelector("#sens-keep").checked'), 'all of it is the layout’s own again'
 
 
-def suffix(browser):
-    """Changed numbers name the layout by themselves, a suffix can follow them, and the page says what comes of it."""
-    aim = own(browser)
-    field = lambda what: browser.js('return document.querySelector("#sens-suffix")[arguments[0]]', what)
-    note = lambda: words(browser, 'suffix-note')
-    title, name = f":: rws {aim['rws'] / 100:.2f} :: dots {aim['dots']} :: zone 5", f"_rws-{aim['rws'] / 100:.2f}_dots-{aim['dots']}_zone-5"
-    plain = f'The title in Steam will end in “{title}”, and the file name in “{name}.vdf”.'
-    assert field('disabled') and note().startswith('Once a number is changed'), 'as it comes there is nothing to name'
-    give(browser, 'keep-zone', None)
-    give(browser, 'zone', 5)
-    assert not field('disabled') and note() == plain, note()
-    give(browser, 'suffix', ' my "aim" ')
-    named = f'The title in Steam will end in “{title} :: my aim”, and the file name in “{name}_my-aim.vdf”.'
-    assert field('value') == ' my "aim" ' and note() == named, note()
+def dead(browser):
+    """The stick's two dead zones stand under its curve, change it, and stay apart."""
+    assert numbers(browser, 'inner', 'outer') == [10, 97.7]
+    line = lambda: browser.js('return document.querySelector("#sens-curve .of-aim").getAttribute("d")')
+    before = line()
+    give(browser, 'inner-slide', 250)
+    assert numbers(browser, 'inner') == [25] and line() != before and words(browser, 'curve-said').startswith('Nothing up to 25%, then evenly faster up to 97.7%.')
+    give(browser, 'outer', 9)
     leave(browser)
-    assert field('value') == 'my aim', 'and it is put in order when the field is left'
+    assert numbers(browser, 'inner', 'outer') == [25, 30], 'the outer stops short of the inner'
+    assert [words(browser, 'at-inner'), words(browser, 'at-outer')] == ['8192', '9830'], 'the steps for Steam have its own numbers'
+    give(browser, 'inner', 0)
+    assert words(browser, 'curve-said').startswith('Evenly faster up to 30%.')
     browser.reload()
-    assert field('value') == 'my aim' and note() == named, 'it is there on the next visit'
-    give(browser, 'suffix', '"::"')
-    assert note() == plain, 'signs alone are none'
-    give(browser, 'suffix', 'my aim')
+    assert numbers(browser, 'inner', 'outer') == [0, 30], 'they are there on the next visit'
     browser.click('#sens-reset')
-    assert field('value') == '' and field('disabled'), 'Reset takes it away as well'
+    assert numbers(browser, 'inner', 'outer') == [10, 97.7] and line() == before
 
 
 def zone(browser):
@@ -164,7 +158,7 @@ def curve(browser):
     """The stick by how far it is pushed, and right of its edge by how long it is held there."""
     base, first, second = own(browser)['stick']
     told = lambda: words(browser, 'curve-said')
-    assert told() == f'Nothing up to 10%, then evenly faster. Held at the edge, which is from 89% on, it turns at {first}, and after 0.25 s at {second}.', told()
+    assert told() == f'Nothing up to 10%, then evenly faster up to 97.7%. Held at the edge, which is from 89% on, it turns at {first}, and after 0.25 s at {second}.', told()
     browser.js('document.querySelector("#sens-curve").scrollIntoView({block: "center", behavior: "instant"})')
     x, y, width = browser.js('const box = document.querySelector("#sens-curve svg").getBoundingClientRect(); return [box.x, box.y, box.width]')
     for at, said in ((.05, r'Pushed 5%: 0 horizontal, 0 vertical\.'), (.5, r'Pushed 50%: (6[78]) horizontal, \1 vertical\.'),
@@ -299,7 +293,7 @@ def fits(browser):
 def section(browser):
     browser.js('location.hash = "sensitivity"')
     browser.wait(lambda: shown(browser) == SENSITIVITY, 'the page opens')
-    for check in (together, suffix, zone, picture, curve, store, styles, pages, paired, kept, fits):
+    for check in (together, dead, zone, picture, curve, store, styles, pages, paired, kept, fits):
         check(browser)
     browser.js('location.hash = ""')
     browser.wait(lambda: shown(browser) == PLAYGROUND, 'the playground is back')

@@ -64,14 +64,15 @@ def chosen(browser):
     said(browser, 'Saved 6 files to templates.')
     assert len(browser.js('return Object.keys(saved)')) == 12, 'the originals beside them'
     browser.click('.close-downloads')
-    browser.js("const field = document.querySelector('#sens-suffix'); field.value = 'my aim'; field.dispatchEvent(new Event('input')); saved = {}")
+    browser.js("const field = document.querySelector('#sens-inner'); field.value = 15; field.dispatchEvent(new Event('input')); saved = {}")
     browser.click('#sens-download')
     said(browser, '6 loose VDF files')
+    assert 'dead zones 15\u00a0% and\u00a097.7\u00a0%.' in browser.js('return document.querySelector("#downloads").textContent')
     browser.click('#save-layouts')
     said(browser, 'Saved 6 files to templates.')
     files = browser.js("return Object.entries(saved).map(([name, bytes]) => [name, new TextDecoder().decode(bytes)])")
     for name, text in files:
-        assert re.search(r'_rws-3\.50_dots-\d+_my-aim\.vdf$', name) and re.search(r'^\t"title"\s+"[^"]* :: rws 3\.50 :: dots \d+ :: my aim"$', text, re.M), name
+        assert re.search(r'_rws-3\.50_dots-\d+_deadzone-15-97\.7\.vdf$', name) and re.search(r'"deadzone_inner_radius"\s+"4915"', text), name
     browser.click('#download-mine')
     # A file that has them somewhere else: here the whole of it is something else, with the size and the mark it should have.
     browser.js("""window.decode = TextDecoder.prototype.decode; TextDecoder.prototype.decode = function (...bytes) {

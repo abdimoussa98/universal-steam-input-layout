@@ -66,18 +66,17 @@ export function places(text) {
     .filter(title => settings('action_layers', title, 'right_joystick').some(({key}) => key === 'sensitivity'));
   return {title, rws: gyro('gyro_natural_sensitivity'), dots: gyro('flickstick_rotation_sensitivity'),
     zone: gyro('gyro_precision_speed'), stick: [stick('actions', 'Base'), ...RAMPS.map(title => stick('action_layers', title))],
+    inner: setting('actions', 'Base', 'right_joystick', 'deadzone_inner_radius'), outer: setting('actions', 'Base', 'right_joystick', 'deadzone_outer_radius'),
     held: held.map(title => stick('action_layers', title))};
 }
-/** What the visitor typed, as a title and a file name can both have it: words, with nothing that ends a VDF value or that a system forbids in a name. */
-export const suffixFrom = typed => typed.normalize('NFC').replace(/[^\p{L}\p{M}\p{N}._-]+/gu, ' ').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{M}\p{N}]+$/gu, '');
-/** What a title and a file's name get at their end: the changed numbers, and after them the visitor's own suffix where there is one. */
-export const inTitle = ({named: words, suffix}) => [...words.map(([name, value]) => `${name} ${value}`), ...(suffix ? [suffix] : [])].map(part => ` :: ${part}`).join('');
-export const inName = ({named: words, suffix}) => [...words.map(([name, value]) => `${name}-${value}`), ...(suffix ? [suffix.replaceAll(' ', '-')] : [])].map(part => `_${part}`).join('');
+/** What a title and a file's name get at their end: the changed numbers. */
+const inTitle = ({named: words}) => words.map(([name, value]) => ` :: ${name} ${value}`).join('');
+const inName = ({named: words}) => words.map(([name, value]) => `_${name}-${value}`).join('');
 /** The same file with these values, and a title of its own, by which Steam lists it. */
 export function written(text, values) {
-  const {rws, dots, zone, stick} = values, at = places(text);
+  const {rws, dots, zone, stick, inner, outer} = values, at = places(text);
   const changes = [[at.title, at.title.value + inTitle(values)],
-    [at.rws, rws], [at.dots, dots], [at.zone, zone], ...at.stick.map((place, i) => [place, stick[i]]),
+    [at.rws, rws], [at.dots, dots], [at.zone, zone], [at.inner, inner], [at.outer, outer], ...at.stick.map((place, i) => [place, stick[i]]),
     // The modifiers keep their share of Base.
     ...at.held.map(place => [place, within('stick', place.value * stick[0] / at.stick[0].value)])];
   let next = text;

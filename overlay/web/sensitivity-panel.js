@@ -1,7 +1,6 @@
 // The page Sensitivity: the numbers to choose, what they come to, and where Steam has them.
 import {h, mark, put, remember, remembered} from './dom.js';
 import {LIMITS, Sensitivity, mixed} from './sensitivity.js';
-import {inName, inTitle, suffixFrom} from './sensitivity-file.js';
 import {Dial, StickCurve, ZoneLine} from './sensitivity-pictures.js';
 
 /** What a slider says from one end to the other. Each step of these is as large a change as the next, so that the usual ones have the most room. */
@@ -9,11 +8,15 @@ const evenly = (least, most) => ({to: at => least * (most / least) ** at, from: 
 const slide = {
   rws: evenly(50, 3000),
   stick: evenly(15, 1500),
+  inner: {to: at => Math.round(at * 100), from: way => way / 100},
+  outer: {to: at => Math.round(at * 100), from: way => way / 100},
   zone: {to: at => Math.round(at * LIMITS.zone[1] / 10) * 10, from: zone => zone / LIMITS.zone[1]},
 };
-const SLIDERS = ['rws', 'zone', 'stick'], UNIT = {rws: 100, zone: 100, stick: 1};
+const SLIDERS = ['rws', 'zone', 'stick', 'inner', 'outer'], UNIT = {rws: 100, zone: 100, stick: 1, inner: 1, outer: 1};
 const BOXES = [['keep', 'keep'], ['keep-zone', 'keepZone']];
 const plain = hundredths => String(Number((hundredths / 100).toFixed(2)));
+/** What each slider is at, and how that is written. */
+const reading = ({rws, zone, stick, zones: {inner, outer}}) => ({rws: [rws, (rws / 100).toFixed(2)], zone: [zone, plain(zone)], stick: [stick[0], String(stick[0])], inner: [inner, String(inner)], outer: [outer, String(outer)]});
 const both = (rws, mixer) => mixed(mixer).map(share => (rws * share / 100).toFixed(2));
 /** Steam's 3DOF to 2D Conversion Styles, by their numbers in the layout. */
 const STYLES = [['Yaw', 'only turning moves the aim horizontally'], ['Roll', 'only leaning moves the aim horizontally'], ['Yaw + Roll', 'turning and leaning both move the aim horizontally, and add up'],
@@ -27,11 +30,8 @@ export class SensitivityPanel {
     this.chosen = JSON.parse(remembered('sensitivity') ?? '{}');
     this.dials = [new Dial(this.find('across'), false), new Dial(this.find('up'), true)];
     this.pictures = [new ZoneLine(find), new StickCurve(find)];
-    this.suffix = remembered('sensitivity-suffix') ?? '';
-    this.find('reset').addEventListener('click', () => { this.chosen = {}; this.name(''); this.begin(this.sens.own); });
+    this.find('reset').addEventListener('click', () => { this.chosen = {}; this.begin(this.sens.own); });
     this.find('download').addEventListener('click', download);
-    this.find('suffix').addEventListener('input', event => { this.name(event.target.value); this.naming(); });
-    this.find('suffix').addEventListener('change', () => this.show(true));
     for (const [box, kind] of BOXES) this.find(box).addEventListener('change', event => this.change(kind, event.target.checked));
     this.number('sens', value => value > 0 && this.change('sens', value));
     this.number('dots', value => this.change('dots', value));
@@ -48,7 +48,8 @@ export class SensitivityPanel {
   }
   /** `styles` has a name, a variant and the conversion style of each layout. */
   load(own, styles) {
-    for (const kind of SLIDERS) this.find(`${kind}-slide`).style.setProperty('--own', slide[kind].from([own[kind]].flat()[0]).toFixed(4));
+    const built = reading(new Sensitivity(own));
+    for (const kind of SLIDERS) this.find(`${kind}-slide`).style.setProperty('--own', slide[kind].from(built[kind][0]).toFixed(4));
     this.styles(styles);
     this.begin(own);
   }
@@ -69,27 +70,16 @@ export class SensitivityPanel {
     this.sens.set(kind, value);
     this.show();
   }
-  /** What goes into the files, with the suffix for their names, which can be empty. */
-  get values() { return this.sens.values && {...this.sens.values, suffix: this.suffix}; }
-  name(typed) {
-    this.suffix = suffixFrom(typed);
-    remember('sensitivity-suffix', this.suffix);
-  }
-  /** What the files will be called. Only a layout with changed numbers gets another name. */
-  naming() {
-    const {find, values} = this;
-    mark(find('suffix'), 'disabled', !values);
-    put(find('suffix-note'), values ? `The title in Steam will end in “${inTitle(values).trim()}”, and the file name in “${inName(values)}.vdf”.`
-      : 'Once a number is changed, the layout’s name says so by itself, and you can add words of your own.');
-  }
+  /** What goes into the files, or nothing where all is as the layout has it. */
+  get values() { return this.sens.values; }
   /** `all` puts even the field that is being typed in as it is kept. */
   show(all = false) {
-    const {sens, find} = this, {own, stick} = sens;
+    const {sens, find} = this, {own} = sens;
     const field = (name, value) => { const node = find(name); if (all || node !== document.activeElement) node.value = value; };
     remember('sensitivity', JSON.stringify(sens.chosen));
     field('sens', sens.sens);
     field('dots', sens.dots);
-    const now = {rws: [sens.rws, (sens.rws / 100).toFixed(2)], zone: [sens.zone, plain(sens.zone)], stick: [stick[0], String(stick[0])]};
+    const now = reading(sens);
     for (const kind of SLIDERS) {
       const [value, text] = now[kind], slider = find(`${kind}-slide`);
       field(kind, text);
@@ -97,8 +87,6 @@ export class SensitivityPanel {
       mark(slider, 'aria-valuetext', text);
     }
     for (const [box, kind] of BOXES) find(box).checked = sens[kind];
-    field('suffix', this.suffix);
-    this.naming();
     mark(find('reset'), 'disabled', !Object.keys(sens.chosen).length);
     this.notes(sens);
     this.steps(sens);
@@ -116,8 +104,8 @@ export class SensitivityPanel {
     put(find('stick-note'), `Held at its edge, it speeds up to ${stick[1]} and then ${stick[2]}. Those two always go with it.${keep ? ' Moving it moves the RWS by as much, and the other way round.' : ''}`);
   }
   /** Where Steam has each of them, with what is chosen now. */
-  steps({own, built, rws, dots, zone, stick, wanted, capped}) {
-    const {find} = this, told = {'built-sens': built, built: both(own.rws, own.mixer)[0], 'built-up': both(own.rws, own.mixer)[1], 'at-dots': dots, 'at-rws': (rws / 100).toFixed(2), 'at-zone': plain(zone), 'at-mixer': `${(own.mixer - 400) / 4}%`.replace('-', '−')};
+  steps({own, inner, outer, built, rws, dots, zone, stick, wanted, capped}) {
+    const {find} = this, told = {'built-sens': built, built: both(own.rws, own.mixer)[0], 'built-up': both(own.rws, own.mixer)[1], 'at-dots': dots, 'at-rws': (rws / 100).toFixed(2), 'at-zone': plain(zone), 'at-inner': inner, 'at-outer': outer, 'at-mixer': `${(own.mixer - 400) / 4}%`.replace('-', '−')};
     const [across, up] = mixed(own.mixer);
     told['at-share'] = `${Math.round(up / across * 100)}%`;
     for (const [name, text] of Object.entries(told)) put(find(name), String(text));

@@ -129,8 +129,8 @@ export class StickCurve extends Graph {
     mark(line, 'd', `M${this.x(0)} ${this.y(0)}H${this.x(start)}L${this.x(full)} ${base}H${this.x(1)}M${this.x(1)} ${first}H${this.x(then)}V${second}H${this.x(end)}`);
   }
   say(sens, at) {
-    const {after} = sens.own, [start, , edge] = sens.reach.map(share => Math.round(share * 100));
-    if (at === null) return [0, `Nothing up to ${start}%, then evenly faster. Held at the edge, which is from ${edge}% on, it turns at ${sens.stick[1]}, and after ${after / 1000} s at ${sens.stick[2]}.`];
+    const {after} = sens.own, {inner, outer} = sens.zones, edge = Math.round(sens.reach[2] * 100);
+    if (at === null) return [0, `${inner ? `Nothing up to ${inner}%, then evenly` : 'Evenly'} faster up to ${outer}%. Held at the edge, which is from ${edge}% on, it turns at ${sens.stick[1]}, and after ${after / 1000} s at ${sens.stick[2]}.`];
     const ms = (at - 1) / BEYOND * WAITS * after, [across, up] = at < 1 ? sens.pushed(at) : sens.held(ms);
     return [across, `${at < 1 ? `Pushed ${Math.round(at * 100)}%` : `Held at the edge for ${round(ms / 1000, 2)} s`}: ${Math.round(across)} horizontal, ${Math.round(up)} vertical.`];
   }

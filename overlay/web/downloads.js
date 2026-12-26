@@ -136,8 +136,9 @@ export async function customFiles(files, chosen) {
   }));
 }
 /** What is chosen, in the words of the page. */
-export function sensitivityText({rws, dots, zone, stick}) {
-  return `RWS ${(rws / 100).toFixed(2)}, ${dots} dots, zone ${zone / 100}\u00a0°/s, stick ${stick.join('\u00a0/\u00a0')}`;
+export function sensitivityText({rws, dots, zone, stick, named}) {
+  const dead = named.find(([name]) => name === 'deadzone');
+  return `RWS ${(rws / 100).toFixed(2)}, ${dots} dots, zone ${zone / 100}\u00a0°/s, stick ${stick.join('\u00a0/\u00a0')}${dead ? `, dead zones ${dead[1].replace('-', '\u00a0% and\u00a0')}\u00a0%` : ''}`;
 }
 export async function saveFiles(directory, files, progress = () => {}) {
   // Check every existing filename before writing anything. Preserve edited templates.

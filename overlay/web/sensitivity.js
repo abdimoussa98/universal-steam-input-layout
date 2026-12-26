@@ -26,6 +26,9 @@ export const mixed = mixer => [800 - mixer, mixer].map(side => Math.min(1, Math.
 const FOLLOWS = {keep: 'stick', keepZone: 'zone'}, KEPT = {stick: 'base', zone: 'slow'};
 /** A stick that is pushed all the way, in the units of the layout files. */
 const WHOLE = 32767;
+/** The stick's dead zones, in percent of the way: nothing up to the inner, and full speed from the outer. As far as each goes, and what is left between them. */
+const ZONES = {inner: [0, 80], outer: [20, 100]}, BETWEEN = 5;
+const percent = way => Number((way / WHOLE * 100).toFixed(1));
 const tenths = zone => Math.round(zone / 10) * 10;
 
 export class Sensitivity {
@@ -50,10 +53,22 @@ export class Sensitivity {
   set(kind, value) {
     if (kind in FOLLOWS) return this.follow(kind, value);
     if (kind in KEPT) return (kind === 'zone' ? this.keepZone : this.keep) ? this.pull(kind, value) : this.type(kind, value);
+    if (kind in ZONES) return this.reaching(kind, value);
     if (kind === 'sens') return this.set('dots', value === Number(this.built) ? this.own.dots : dotsFor(value));
     const next = within(kind, value);
     if (next === this.own[kind]) delete this.chosen[kind];
     else this.chosen[kind] = next;
+  }
+  get inner() { return this.chosen.inner ?? this.own.reach[0]; }
+  get outer() { return this.chosen.outer ?? this.own.reach[1]; }
+  /** Both dead zones in percent, as they are shown and typed. */
+  get zones() { return {inner: percent(this.inner), outer: percent(this.outer)}; }
+  /** A dead zone from a percentage. It stops short of the other one. */
+  reaching(kind, value) {
+    const [least, most] = ZONES[kind], {inner, outer} = this.zones, own = this.own.reach[kind === 'inner' ? 0 : 1];
+    const next = kind === 'inner' ? Math.max(least, Math.min(most, outer - BETWEEN, value)) : Math.min(most, Math.max(least, inner + BETWEEN, value));
+    if (percent(next / 100 * WHOLE) === percent(own)) delete this.chosen[kind];
+    else this.chosen[kind] = Math.round(next / 100 * WHOLE);
   }
   /** How many times the layout's own each of them is, for what it goes with. */
   get factor() {
@@ -106,7 +121,7 @@ export class Sensitivity {
     return mixed(this.own.mixer).map(share => this.rws * share * gain);
   }
   /** How far the stick has to go before it turns, before it turns at full speed, and before it turns faster: each a share of the whole way. */
-  get reach() { return this.own.reach.map(way => way / WHOLE); }
+  get reach() { return [this.inner, this.outer, this.own.reach[2]].map(way => way / WHOLE); }
   /** The stick, horizontal and vertical, pushed this share of the way. It rises evenly from where it starts, at the speed of Base. */
   pushed(share) {
     const [start, full] = this.reach, across = this.stick[0] * Math.min(1, Math.max(0, (share - start) / (full - start)));
@@ -119,14 +134,15 @@ export class Sensitivity {
   }
   /** What goes into the files, or nothing where it is all as the layout has it. */
   get values() {
-    const {own, rws, dots, zone, stick} = this;
-    const same = rws === own.rws && dots === own.dots && zone === own.zone && stick.every((value, i) => value === own.stick[i]);
-    return same ? null : {rws, dots, zone, stick, named: this.named};
+    const {own, rws, dots, zone, stick, inner, outer} = this;
+    const same = rws === own.rws && dots === own.dots && zone === own.zone && stick.every((value, i) => value === own.stick[i]) && inner === own.reach[0] && outer === own.reach[1];
+    return same ? null : {rws, dots, zone, stick, inner, outer, named: this.named};
   }
   /** What tells one such file from another: the two that matter always, and the others where they aren't what follows. */
   get named() {
-    const {chosen, rws, dots, zone, stick} = this;
+    const {chosen, rws, dots, zone, stick, zones} = this;
     return [['rws', (rws / 100).toFixed(2)], ['dots', String(dots)],
-      ...('slow' in chosen || chosen.off || !this.keepZone ? [['zone', String(zone / 100)]] : []), ...('base' in chosen || !this.keep ? [['stick', String(stick[0])]] : [])];
+      ...('slow' in chosen || chosen.off || !this.keepZone ? [['zone', String(zone / 100)]] : []), ...('base' in chosen || !this.keep ? [['stick', String(stick[0])]] : []),
+      ...('inner' in chosen || 'outer' in chosen ? [['deadzone', `${zones.inner}-${zones.outer}`]] : [])];
   }
 }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Sensitivity, dotsFor, mixed, sensFor} from '../web/sensitivity.js';
-import {places, renamed, rewritten, suffixFrom, written} from '../web/sensitivity-file.js';
+import {places, renamed, rewritten, written} from '../web/sensitivity-file.js';
 
 const OWN = {rws: 466, dots: 2479, mixer: 200, zone: 300, stick: [150, 200, 250], vertical: [100, 75, 60], after: 250, reach: [3280, 32000, 29031]};
 const own = (chosen = {}) => new Sensitivity(OWN, chosen);
@@ -104,6 +104,25 @@ test('no zone turns only the zone off, and the ratio from before comes back with
   sens.set('zone', 200);
   assert.deepEqual([sens.zone, sens.rws], [200, 466]);
 });
+test('the dead zones are typed in percent, stay apart, and shape the curve', () => {
+  const sens = own();
+  assert.deepEqual(sens.zones, {inner: 10, outer: 97.7});
+  for (const kind of ['inner', 'outer']) sens.set(kind, sens.zones[kind]);
+  assert.deepEqual([sens.chosen, sens.values], [{}, null], 'the layout’s own, typed, is the layout’s own');
+  sens.set('inner', 20);
+  assert.deepEqual([sens.values.inner, sens.values.outer, sens.values.named.at(-1)], [6553, 32000, ['deadzone', '20-97.7']]);
+  sens.set('outer', 60);
+  assert.deepEqual([0.2, 0.4, 0.6, 1].map(share => Math.round(sens.pushed(share)[0])), [0, 75, 150, 150]);
+  sens.set('inner', 99);
+  assert.deepEqual(sens.zones, {inner: 55, outer: 60});
+  sens.set('outer', 1);
+  assert.deepEqual(sens.zones, {inner: 55, outer: 60});
+  for (const [kind, value, kept] of [['outer', 200, 100], ['inner', 99, 80], ['inner', -5, 0], ['outer', 1, 20]]) {
+    sens.set(kind, value);
+    assert.equal(sens.zones[kind], kept);
+  }
+  near(sens.pushed(0.1)[0], 75, 'none at all rises from the start');
+});
 test('the stick rises evenly from its dead zone, and held at its edge it turns faster, and then faster still', () => {
   const sens = own();
   assert.deepEqual([0, 0.1, 0.3, 0.5, 0.98, 1].map(share => Math.round(sens.pushed(share)[0])), [0, 0, 34, 68, 150, 150]);
@@ -136,17 +155,17 @@ test('the zone: how strong the gyro is at each speed, and what goes with an RWS'
   assert.deepEqual([0, 200, 400, 600, 800].map(mixed), [[1, 0], [1, 0.5], [1, 1], [0.5, 1], [0, 1]]);
 });
 
-const CHOICES = [{dots: 5455}, {rws: 350}, {zone: 130}, {rws: 350, dots: 1234, zone: 0, keep: false}, {base: 61}, {base: 11}];
+const CHOICES = [{dots: 5455}, {rws: 350}, {zone: 130}, {rws: 350, dots: 1234, zone: 0, keep: false}, {base: 61}, {base: 11}, {inner: 5000}, {rws: 350, inner: 0, outer: 30000}];
 test('in all six files only the chosen values and the title change', () => {
   for (const name of FILES) {
     const text = file(`${name}.vdf`).toString(), before = places(text);
     const [rws, dots, zone, ...stick] = [before.rws, before.dots, before.zone, ...before.stick].map(place => Number(place.value));
     for (const choice of CHOICES) {
-      const values = {...new Sensitivity({...OWN, rws, dots, zone, stick}, structuredClone(choice)).values, suffix: 'my aim'}, next = written(text, values), after = places(next);
-      assert.deepEqual([after.rws, after.dots, after.zone, ...after.stick].map(place => Number(place.value)), [values.rws, values.dots, values.zone, ...values.stick]);
-      assert.equal(after.title.value, `${before.title.value}${values.named.map(([name, value]) => ` :: ${name} ${value}`).join('')} :: my aim`);
+      const values = new Sensitivity({...OWN, rws, dots, zone, stick}, structuredClone(choice)).values, next = written(text, values), after = places(next);
+      assert.deepEqual([after.rws, after.dots, after.zone, after.inner, after.outer, ...after.stick].map(place => Number(place.value)), [values.rws, values.dots, values.zone, values.inner, values.outer, ...values.stick]);
+      assert.equal(after.title.value, `${before.title.value}${values.named.map(([name, value]) => ` :: ${name} ${value}`).join('')}`);
       assert.deepEqual(after.held.map(place => Number(place.value)), before.held.map(place => Math.max(10, Math.round(place.value * values.stick[0] / stick[0]))));
-      const [old, now] = [text, next].map(all => all.split('\n')), changed = [before.title, before.rws, before.dots, before.zone, ...before.stick, ...before.held];
+      const [old, now] = [text, next].map(all => all.split('\n')), changed = [before.title, before.rws, before.dots, before.zone, before.inner, before.outer, ...before.stick, ...before.held];
       const lines = new Set(changed.map(place => text.slice(0, place.at[0]).split('\n').length - 1));
       assert.equal(old.length, now.length);
       for (const [i, line] of old.entries()) if (line !== now[i]) assert(lines.has(i), `${name}, line ${i + 1}: ${line} → ${now[i]}`);
@@ -162,28 +181,19 @@ test('a held bumper or trigger has half of Base’s stick, and none of its own i
     assert.deepEqual(held(written(without, own({dots: 4958}).values)), [], 'a release without any keeps it so');
   }
 });
-test('the bytes are the text, and the name says what is in it, and then the suffix', () => {
-  const bytes = file(`${FILES[0]}.vdf`), values = {...own({rws: 350}).values, suffix: 'my aim'};
+test('the bytes are the text, and the name says what is in it', () => {
+  const bytes = file(`${FILES[0]}.vdf`), values = own({rws: 350}).values;
   assert.equal(Buffer.from(rewritten(bytes, values)).toString(), written(bytes.toString(), values));
   const name = values => renamed('ibex_single-set-default_hold-gyro_1.6.vdf', values);
-  assert.equal(name(values), 'ibex_single-set-default_hold-gyro_1.6_rws-3.50_dots-2479_my-aim.vdf');
-  for (const suffix of ['', undefined]) {
-    assert.equal(name({...values, suffix}), 'ibex_single-set-default_hold-gyro_1.6_rws-3.50_dots-2479.vdf', 'it can be left out');
-    assert(places(written(bytes.toString(), {...values, suffix})).title.value.endsWith(' :: rws 3.50 :: dots 2479'));
-  }
+  assert.equal(name(values), 'ibex_single-set-default_hold-gyro_1.6_rws-3.50_dots-2479.vdf');
+  assert(places(written(bytes.toString(), values)).title.value.endsWith(' :: rws 3.50 :: dots 2479'));
+  assert.equal(name(own({inner: 5000}).values), 'ibex_single-set-default_hold-gyro_1.6_rws-4.66_dots-2479_deadzone-15.3-97.7.vdf');
   assert.equal(name(own({zone: 130}).values), 'ibex_single-set-default_hold-gyro_1.6_rws-4.66_dots-2479_zone-1.3.vdf');
   assert.equal(name(own({dots: 5455, keep: false}).values), 'ibex_single-set-default_hold-gyro_1.6_rws-4.66_dots-5455_stick-330.vdf');
   assert.throws(() => rewritten(new Uint8Array([0xff, 0xfe, 0x22]), values), 'what is no text is left alone');
 });
-test('a suffix keeps only what a title and a file name can both have', () => {
-  for (const [typed, suffix] of [['my aim', 'my aim'], ['  Rocket   League ', 'Rocket League'], ['v1.2_low-sens', 'v1.2_low-sens'], ['a" "b\\c\n{d}', 'a b c d'],
-    ['../../x:y*?', 'x y'], ['...', ''], [' :: ', ''], ['', ''], ['🎮', ''], ['Zie\u0301l 狙い', 'Zi\u00e9l 狙い'], ['हिन्दी', 'हिन्दी'], ['cost $& 5', 'cost 5']]) {
-    assert.equal(suffixFrom(typed), suffix, typed);
-    assert.equal(suffixFrom(suffix), suffix, 'and it stays so');
-  }
-});
 test('a file that keeps them somewhere else is not written to, and it says what is missing', () => {
-  const text = file(`${FILES[0]}.vdf`).toString(), values = {...own({rws: 350}).values, suffix: 'my aim'};
+  const text = file(`${FILES[0]}.vdf`).toString(), values = own({rws: 350}).values;
   for (const [change, says] of [
     [all => all.replace('"gyro_natural_sensitivity"', '"gyro_sensitivity"'), /no gyro_natural_sensitivity in Base/],
     [all => all.replace(/("flickstick_rotation_sensitivity"\s*"2479")/, '$1\n$1'), /more than one flickstick_rotation_sensitivity in Base/],
