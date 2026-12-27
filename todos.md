@@ -17,6 +17,16 @@ its supporting layers separately. This replaces the earlier “stateful set”
 wording. These features use layers throughout; action-set switching is excluded
 because the author reports buggy behavior with Steam action sets.
 
+## Both sticks out, Steering's second driver, opening Menu Keys, and a real Steam (2026-12-27)
+
+- [x] **Built as Ibex 1.8, Neptune 90.84 and DSE 1.9, from Ibex 1.7** (author, 2026-12-27; [record](findings/2026-12-27-right-stick-ring-and-steering-order/README.md)). Both sticks out end Cursor Gyro, Menu Keys and the held modifiers' cursor whichever goes last, and a second bumper after a flick in Steering no longer leaves the wrong key down.
+- [x] **A bug bash of Steering and Menu Keys, their ways in and out** (author, 2026-12-27: "those aren't used that frequently by me and I just want to make sure that they're working properly"): in the same record.
+- [x] **The key left down as Menu Keys opens, and the lost taps of Start or Select** (author, 2026-12-27), in the same release.
+- [x] **The assumptions about Steam, played on a real one**, and the simulator's `MEASURED` options.
+- [ ] **On any device:** in Cursor Gyro and Menu Keys push both sticks out, the right one last: the mode ends, and not while you still want it.
+- [ ] **On any device:** open Menu Keys a few times with the two buttons a little apart; it opens as before. Select held, Start tapped three times gives three Enters.
+- [ ] **Open question, A6:** why the simulator gets worse with the first repeat an interval later, as it was measured.
+
 ## Sensitivity (plan of 2026-12-24)
 
 - [x] **The layout: built as Ibex 1.6, Neptune 90.82 and DSE 1.7, from Ibex 1.5** (author, 2026-12-24; [record](findings/2026-12-24-gyro-rws-and-dots/README.md) · [plan](plans/2026-12-24-sensitivity-section.md)). Base's gyro at 4.66 and 2479 dots, the same feel as 3.00 and 3853.

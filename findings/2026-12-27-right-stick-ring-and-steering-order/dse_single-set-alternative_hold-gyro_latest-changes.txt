@@ -1,0 +1,64 @@
+Changes from dse_single-set-alternative_hold-gyro_1.8.json to dse_single-set-alternative_hold-gyro_latest.json
+Layers: 72 -> 72 (added: none; removed: none)
+
+== Cursor Gyro
+  right_joystick: settings
+    before: {"edge_binding_radius": null}
+    after:  {"edge_binding_radius": "21700"}
+
+== Menu Keys
+  right_joystick: settings
+    before: {"edge_binding_radius": null}
+    after:  {"edge_binding_radius": "21700"}
+
+== L2: Temp Cursor Gyro
+  right_joystick: settings
+    before: {"edge_binding_radius": null}
+    after:  {"edge_binding_radius": "21700"}
+
+== R2: Temp Cursor Gyro
+  right_joystick: settings
+    before: {"edge_binding_radius": null}
+    after:  {"edge_binding_radius": "21700"}
+
+== Menu Left!Right: Entry Point
+  switch/button_escape: binding
+    before: release(haptic_intensity=0): remove_layer Menu Left!Right: Entry Point ; add_layer Menu Left!Right: Double Tap
+    before: chord(chord_button=15,delay_start=200,haptic_intensity=1): remove_layer Gyro ; remove_layer CTP: Escape ; remove_layer CTP: Tab ; remove_layer CTP: Backspace ; remove_layer CTP: Enter ; remove_layer Menu Left: Fn Layer ; remove_layer Menu Left: Entry Point ; remove_layer Menu Left!Right: Entry Point ; add_layer Menu Keys 0 1
+    before: Full_Press(hold_repeats=1,interruptable=0,repeat_rate=250): remove_layer Menu Keys
+    after:  release(haptic_intensity=0): remove_layer Menu Left!Right: Entry Point ; add_layer Menu Left!Right: Double Tap
+    after:  Full_Press(hold_repeats=1,interruptable=0,repeat_rate=250): remove_layer Menu Keys
+  switch/button_menu: input added
+    after:  chord(chord_button=14,delay_start=200,haptic_intensity=1): remove_layer Gyro ; remove_layer CTP: Escape ; remove_layer CTP: Tab ; remove_layer CTP: Backspace ; remove_layer CTP: Enter ; remove_layer Menu Left: Entry Point ; remove_layer Menu Left!Right: Entry Point ; add_layer Menu Keys 0 1 ; remove_layer Menu Left: Fn Layer
+    after:  release(haptic_intensity=0): remove_layer Menu Left!Right: Entry Point ; remove_layer Menu Left: Entry Point ; remove_layer Menu Left: Fn Layer
+
+== Menu Right!Left: Entry Point
+  switch/button_menu: binding
+    before: release(haptic_intensity=0): remove_layer Menu Right!Left: Entry Point ; add_layer Menu Right!Left: Double Tap
+    before: chord(chord_button=14,delay_start=200,haptic_intensity=1): remove_layer Gyro ; remove_layer CTP: Escape ; remove_layer CTP: Tab ; remove_layer CTP: Backspace ; remove_layer CTP: Enter ; remove_layer Menu Right: Fn Layer ; remove_layer Menu Right: Entry Point ; remove_layer Menu Right!Left: Entry Point ; add_layer Menu Keys 0 1
+    before: Full_Press(hold_repeats=1,interruptable=0,repeat_rate=250): remove_layer Menu Keys
+    after:  release(haptic_intensity=0): remove_layer Menu Right!Left: Entry Point ; add_layer Menu Right!Left: Double Tap
+    after:  Full_Press(hold_repeats=1,interruptable=0,repeat_rate=250): remove_layer Menu Keys
+  switch/button_escape: input added
+    after:  chord(chord_button=15,delay_start=200,haptic_intensity=1): remove_layer Gyro ; remove_layer CTP: Escape ; remove_layer CTP: Tab ; remove_layer CTP: Backspace ; remove_layer CTP: Enter ; remove_layer Menu Right: Entry Point ; remove_layer Menu Right!Left: Entry Point ; add_layer Menu Keys 0 1 ; remove_layer Menu Right: Fn Layer
+    after:  release(haptic_intensity=0): remove_layer Menu Right!Left: Entry Point ; remove_layer Menu Right: Entry Point ; remove_layer Menu Right: Fn Layer
+
+== Steering | R2: W Key
+  left_trigger/edge: binding
+    before: Full_Press(haptic_intensity=0,hold_repeats=1): add_layer Steering | LS: Entry Guard ; remove_layer Steering | R2: W Key ; remove_layer Steering | LS Up: Modifier 1 ; remove_layer Steering | LS Down: Modifier 0 ; remove_layer Steering | LS: Tap Cover ; remove_layer Steering | LS: Double Tap Cover ; remove_layer Steering | LS Down: Scroll Down ; remove_layer Steering | LS Up: Scroll Up
+    before: chord(gyro_ratchet_button_mask=16777217,gyro_ratchet_button_requireany_or_all=0,haptic_intensity=0,hold_repeats=1,interruptable=0,repeat_rate=50): remove_layer Steering | LS: Double Tap Cover ; remove_layer Steering | LS Down: Scroll Down ; remove_layer Steering | LS Up: Scroll Up ; remove_layer Steering | LS: Tap Cover ; remove_layer Steering | LS Down: Modifier 0 ; remove_layer Steering | LS Up: Modifier 1 ; add_layer Steering | L2: S Key ; add_layer Steering | R2!L2: Modifier 2
+    before: release(haptic_intensity=0): remove_layer Steering | LS: Double Tap Cover ; remove_layer Steering | LS Down: Scroll Down ; remove_layer Steering | LS Up: Scroll Up ; remove_layer Steering | LS: Tap Cover ; remove_layer Steering | LS Down: Modifier 0 ; remove_layer Steering | LS Up: Modifier 1
+    after:  Full_Press(haptic_intensity=0,hold_repeats=1): add_layer Steering | LS: Entry Guard ; remove_layer Steering | R2: W Key ; remove_layer Steering | LS Up: Modifier 1 ; remove_layer Steering | LS Down: Modifier 0 ; remove_layer Steering | LS: Tap Cover ; remove_layer Steering | LS: Double Tap Cover ; remove_layer Steering | LS Down: Scroll Down ; remove_layer Steering | LS Up: Scroll Up
+    after:  chord(gyro_ratchet_button_mask=16777217,gyro_ratchet_button_requireany_or_all=0,haptic_intensity=0,hold_repeats=1,interruptable=0,repeat_rate=50): add_layer Steering | L2: S Key ; add_layer Steering | R2!L2: Modifier 2 ; remove_layer Steering | LS: Double Tap Cover ; remove_layer Steering | LS Down: Scroll Down ; remove_layer Steering | LS Up: Scroll Up ; remove_layer Steering | LS: Tap Cover ; remove_layer Steering | LS Down: Modifier 0 ; remove_layer Steering | LS Up: Modifier 1
+    after:  release(haptic_intensity=0): remove_layer Steering | LS: Double Tap Cover ; remove_layer Steering | LS Down: Scroll Down ; remove_layer Steering | LS Up: Scroll Up ; remove_layer Steering | LS: Tap Cover ; remove_layer Steering | LS Down: Modifier 0 ; remove_layer Steering | LS Up: Modifier 1
+
+== Steering | L2: S Key
+  right_trigger/edge: binding
+    before: Full_Press(haptic_intensity=0,hold_repeats=1): add_layer Steering | LS: Entry Guard ; remove_layer Steering | L2: S Key ; remove_layer Steering | LS Up: Modifier 1 ; remove_layer Steering | LS Down: Modifier 0 ; remove_layer Steering | LS: Tap Cover ; remove_layer Steering | LS: Double Tap Cover ; remove_layer Steering | LS Down: Scroll Down ; remove_layer Steering | LS Up: Scroll Up
+    before: chord(gyro_ratchet_button_mask=33554434,gyro_ratchet_button_requireany_or_all=0,haptic_intensity=0,hold_repeats=1,interruptable=0,repeat_rate=50): remove_layer Steering | LS: Double Tap Cover ; remove_layer Steering | LS Down: Scroll Down ; remove_layer Steering | LS Up: Scroll Up ; remove_layer Steering | LS: Tap Cover ; remove_layer Steering | LS Down: Modifier 0 ; remove_layer Steering | LS Up: Modifier 1 ; add_layer Steering | R2: W Key ; add_layer Steering | L2!R2: Modifier 2
+    before: release(haptic_intensity=0): remove_layer Steering | LS: Double Tap Cover ; remove_layer Steering | LS Down: Scroll Down ; remove_layer Steering | LS Up: Scroll Up ; remove_layer Steering | LS: Tap Cover ; remove_layer Steering | LS Down: Modifier 0 ; remove_layer Steering | LS Up: Modifier 1
+    after:  Full_Press(haptic_intensity=0,hold_repeats=1): add_layer Steering | LS: Entry Guard ; remove_layer Steering | L2: S Key ; remove_layer Steering | LS Up: Modifier 1 ; remove_layer Steering | LS Down: Modifier 0 ; remove_layer Steering | LS: Tap Cover ; remove_layer Steering | LS: Double Tap Cover ; remove_layer Steering | LS Down: Scroll Down ; remove_layer Steering | LS Up: Scroll Up
+    after:  chord(gyro_ratchet_button_mask=33554434,gyro_ratchet_button_requireany_or_all=0,haptic_intensity=0,hold_repeats=1,interruptable=0,repeat_rate=50): add_layer Steering | R2: W Key ; add_layer Steering | L2!R2: Modifier 2 ; remove_layer Steering | LS: Double Tap Cover ; remove_layer Steering | LS Down: Scroll Down ; remove_layer Steering | LS Up: Scroll Up ; remove_layer Steering | LS: Tap Cover ; remove_layer Steering | LS Down: Modifier 0 ; remove_layer Steering | LS Up: Modifier 1
+    after:  release(haptic_intensity=0): remove_layer Steering | LS: Double Tap Cover ; remove_layer Steering | LS Down: Scroll Down ; remove_layer Steering | LS Up: Scroll Up ; remove_layer Steering | LS: Tap Cover ; remove_layer Steering | LS Down: Modifier 0 ; remove_layer Steering | LS Up: Modifier 1
+
+8 layers changed, 10 changes

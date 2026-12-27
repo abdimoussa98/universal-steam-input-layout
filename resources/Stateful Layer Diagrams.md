@@ -55,7 +55,7 @@ stateDiagram-v2
 - The four menu-plus-click gestures go through the flow in diagrams 2 and 3.
   The clear is any menu button plus any stick click (diagram 4).
 - **The other exits:** in `Steering`, the left stick up or down near full
-  with no driver held; in `Cursor Gyro`, both sticks out about a quarter; in
+  with no driver held; in `Cursor Gyro`, both sticks out (R186); in
   `Menu Keys`, both sticks out, or a stick out plus a face button or D-pad
   direction. `Menu Keys` needs Select and Start held together for 200 ms.
 - Stateful layers never add each other (R157). The clear lands on Base first.

@@ -15,6 +15,23 @@ returning to 90.38 as the working baseline. The exact triggers and Steam's
 internal scheduling remain unresolved. This documentation does not change
 the existing timers, repeat rates, or layer bindings.
 
+## Measured on a real Steam
+
+On 2026-12-26 and 27 these were played on Steam for Linux with a virtual Steam
+Controller 2 ([record](../findings/2026-12-27-right-stick-ring-and-steering-order/README.md#what-a-real-steam-does)).
+They explain much of what is reported below:
+
+- **A delay outlives its press (A87).** Letting go doesn't cancel a start delay,
+  so it can land during a later press of the same input. That looks like a delay
+  firing at once.
+- **No removal or addition moved a running delay (A13)**, and repeats kept their
+  schedule through one (A31).
+- **No repeat is faster than once in 68 ms (A85),** whatever its rate.
+- **The entry stored last goes first** when two are due together (A32).
+
+The rest of this page is what the author saw on the Deck. Where the two differ,
+the Deck has not been measured the same way.
+
 ## What the settings mean
 
 | Setting | Intended behavior | Limit during layer changes |

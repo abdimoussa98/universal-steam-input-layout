@@ -1,0 +1,114 @@
+{
+  "from": "ibex 1.7",
+  "version": "1.8",
+  "ringed": {
+    "Cursor Gyro": "21700",
+    "Menu Keys": "21700",
+    "L2: Temp Cursor Gyro": "21700",
+    "R2: Temp Cursor Gyro": "21700"
+  },
+  "adds first": {
+    "Steering | R2: W Key": [
+      "controller_action add_layer {{Base::Steering | R2!L2: Modifier 2}} 0 0, , ",
+      "controller_action add_layer {{Base::Steering | L2: S Key}} 0 0, , "
+    ],
+    "Steering | L2: S Key": [
+      "controller_action add_layer {{Base::Steering | L2!R2: Modifier 2}} 0 0, , ",
+      "controller_action add_layer {{Base::Steering | R2: W Key}} 0 0, , "
+    ]
+  },
+  "opened by the first": {
+    "Menu Left!Right: Entry Point": [
+      "remove_layer Gyro",
+      "remove_layer LST: Temporary Gyro",
+      "remove_layer RST: Temporary Gyro",
+      "remove_layer LTP: Arrow Keys",
+      "remove_layer RTP: Mouse Buttons",
+      "remove_layer RTP: Circular Scroll",
+      "remove_layer Escape",
+      "remove_layer Tab",
+      "remove_layer Backspace",
+      "remove_layer Enter",
+      "remove_layer LST: Entry Point",
+      "remove_layer RST: Entry Point",
+      "remove_layer RTP: Entry Point",
+      "remove_layer Menu Left: Entry Point",
+      "remove_layer LST: Tap Cover",
+      "remove_layer RST: Tap Cover",
+      "remove_layer RTP: Tap Cover",
+      "remove_layer LTP: Click Entry Point",
+      "remove_layer RTP: Click Entry Point",
+      "remove_layer LTP: Middle Click",
+      "remove_layer RTP: Middle Click",
+      "remove_layer Menu Left!Right: Entry Point",
+      "add_layer Menu Keys",
+      "remove_layer Menu Left: Fn Layer"
+    ],
+    "Menu Right!Left: Entry Point": [
+      "remove_layer Gyro",
+      "remove_layer LST: Temporary Gyro",
+      "remove_layer RST: Temporary Gyro",
+      "remove_layer LTP: Arrow Keys",
+      "remove_layer RTP: Mouse Buttons",
+      "remove_layer RTP: Circular Scroll",
+      "remove_layer Escape",
+      "remove_layer Tab",
+      "remove_layer Backspace",
+      "remove_layer Enter",
+      "remove_layer LST: Entry Point",
+      "remove_layer RST: Entry Point",
+      "remove_layer RTP: Entry Point",
+      "remove_layer Menu Right: Entry Point",
+      "remove_layer LST: Tap Cover",
+      "remove_layer RST: Tap Cover",
+      "remove_layer RTP: Tap Cover",
+      "remove_layer LTP: Click Entry Point",
+      "remove_layer RTP: Click Entry Point",
+      "remove_layer LTP: Middle Click",
+      "remove_layer RTP: Middle Click",
+      "remove_layer Menu Right!Left: Entry Point",
+      "add_layer Menu Keys",
+      "remove_layer Menu Right: Fn Layer"
+    ]
+  },
+  "fixes": {
+    "rtp_scroll": {
+      "group": "13185",
+      "changed": []
+    },
+    "dead_groups": {
+      "removed_inactive_slots": [],
+      "removed_groups": [],
+      "remaining_groups": 573,
+      "mode_shift_targets": [
+        "1039",
+        "1043"
+      ]
+    },
+    "cover_resets": {
+      "changed": [],
+      "already": [
+        "L2: Scroll Down / edge",
+        "R2: Scroll Up / edge",
+        "Menu Left: Escape / button_menu",
+        "Menu Right: Tab / button_escape",
+        "Menu Left!Right: Enter / button_escape",
+        "Menu Right!Left: Backspace / button_menu"
+      ]
+    },
+    "menu_combo_keys": {
+      "changed": []
+    },
+    "window_pads": {
+      "changed": []
+    },
+    "cleanup_lists": {
+      "changed": [],
+      "remaining": 0
+    },
+    "window_routes": {
+      "changed": []
+    }
+  },
+  "pipeline changed the layout": false
+}

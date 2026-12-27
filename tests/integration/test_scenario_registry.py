@@ -118,12 +118,12 @@ class ScenarioRegistryTests(unittest.TestCase):
         for entry in self.assumptions.values():
             with self.subTest(entry.id):
                 self.assertEqual(f"\n{entry.id} (" in self.report, not entry.verified)
-        self.assertIn("\nA8 (unverified; relies on it)", self.report)
+        self.assertIn("\nA34 (unverified; relies on it)", self.report)
         # Candidate static tests can import their scenario module before the
-        # live scenarios. Check attribution inside A8, not import order.
-        a8 = self.report.split("\nA8 (", 1)[1].split("\n\n", 1)[0]
-        self.assertIn("  Rules: R111\n", a8)
-        self.assertIn("  90.10 T5  MenuAndTransitions.", a8)
+        # live scenarios. Check attribution inside A43, not import order.
+        a43 = self.report.split("\nA43 (", 1)[1].split("\n\n", 1)[0]
+        self.assertIn("  Rules: R108, R168\n", a43)
+        self.assertIn("  90.22 G2  Gamepad.", a43)
 
     def test_the_release_list_is_written_into_the_record(self):
         observed = {("neptune", "default"): {"Base"}}

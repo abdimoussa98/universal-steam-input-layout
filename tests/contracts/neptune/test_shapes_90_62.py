@@ -17,13 +17,14 @@ class Shapes(unittest.TestCase):
         cls.rows = {variant: inputs(layout) for variant, layout in cls.layouts.items()}
 
     def test_the_second_drivers_press_adds_its_layer_and_then_modifier_2(self):
-        # As `R1: Modifier 1`'s chord on L1 adds `L1: Modifier 0` before `R1!L1: Modifier 2`. As they run (A4).
+        # As `R1: Modifier 1`'s chord on L1 adds `L1: Modifier 0` before `R1!L1: Modifier 2`. As they run (A4):
+        # since Ibex 1.8 before the removes and not after them (R187).
         for variant in VARIANTS:
             layout, name = self.layouts[variant], named(variant)
             for first, own, _, second, other, _, modifier in ORDERS:
                 ran = ops_of(layout, name(own), INPUT[variant][second], 'chord')
-                self.assertEqual(ran[-2:], [('add_layer', name(other)), ('add_layer', name(modifier))], own)
-                self.assertTrue(all(op == 'remove_layer' for op, _ in ran[:-2]), own)
+                self.assertEqual(ran[:2], [('add_layer', name(other)), ('add_layer', name(modifier))], own)
+                self.assertTrue(all(op == 'remove_layer' for op, _ in ran[2:]), own)
 
     def test_no_release_in_modifier_2_adds_a_layer(self):
         # R174. The first driver's Release removes Modifier 2 and its own layer; the second's removes Modifier 2

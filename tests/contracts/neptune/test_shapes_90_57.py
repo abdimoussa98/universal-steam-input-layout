@@ -38,7 +38,7 @@ class Shapes(unittest.TestCase):
                         self.assertEqual(removed & answering, set(), (own, driver, kind))
                         self.assertTrue({name(t) for t in STICK} <= removed, (own, driver, kind))   # those stay
                 entry = dict(self.found(layout, name(own), INPUT[variant][second]))['chord']
-                self.assertEqual(layout.layer_ops(entry)[-1], ('add_layer', name(modifier)))
+                self.assertEqual(layout.layer_ops(entry)[1], ('add_layer', name(modifier)))      # the second to run since Ibex 1.8 (R187)
 
     def test_no_steering_layer_names_a_bumper_cover_and_no_cover_names_a_steering_layer(self):
         for variant, layout, name in self.each():

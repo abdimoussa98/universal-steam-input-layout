@@ -38,10 +38,13 @@ scenario coverage remain separate from the live layouts.
 ## The builder
 
 The current live builder is
-[findings/2026-12-26-modifier-stick-half](../findings/2026-12-26-modifier-stick-half/README.md),
-for Ibex 1.7. It reads the Ibex 1.6 snapshot, halves the right stick in
-Modifier 0 and 1, and writes `ibex/`; Neptune 90.83 and DSE 1.8 are its
-conversions. Ibex 1.6's builder
+[findings/2026-12-27-right-stick-ring-and-steering-order](../findings/2026-12-27-right-stick-ring-and-steering-order/README.md),
+for Ibex 1.8. It reads the Ibex 1.7 snapshot, gives the right stick's ring the
+left one's radius in the four layers that both sticks end, reorders two Steering
+chords, moves the opener of `Menu Keys` to the first menu button, and writes `ibex/`; Neptune 90.84 and DSE 1.9 are its conversions. Ibex 1.7's builder
+([modifier-stick-half](../findings/2026-12-26-modifier-stick-half/README.md)) reads
+the Ibex 1.6 snapshot and halves the right stick in Modifier 0 and 1; Neptune
+90.83 and DSE 1.8 are its conversions. Ibex 1.6's builder
 ([gyro-rws-and-dots](../findings/2026-12-24-gyro-rws-and-dots/README.md)) reads
 the Ibex 1.5 snapshot and states Base's gyro as 4.66 and 2479 dots; Neptune
 90.82 and DSE 1.7 are its conversions. Ibex 1.5's builder
@@ -73,8 +76,8 @@ says what they were. A separately named testing candidate does not become the li
 builder merely by having a newer version number.
 
 ```bash
-python3 findings/2026-12-26-modifier-stick-half/build_candidate.py            # candidates in that folder
-python3 findings/2026-12-26-modifier-stick-half/build_candidate.py --install  # writes ibex/*_latest.json
+python3 findings/2026-12-27-right-stick-ring-and-steering-order/build_candidate.py            # candidates in that folder
+python3 findings/2026-12-27-right-stick-ring-and-steering-order/build_candidate.py --install  # writes ibex/*_latest.json
 ```
 
 A test holds Ibex's working layouts to their builder (R156,
@@ -97,6 +100,7 @@ Each builder extends the one before it and loads it by file path, back to the
 
 | Release | Builder | What it added |
 |---|---|---|
+| Ibex 1.8 | [right-stick-ring-and-steering-order](../findings/2026-12-27-right-stick-ring-and-steering-order/README.md) | From Ibex 1.7. `Cursor Gyro`, `Menu Keys` and both `Temp Cursor Gyro` layers state 21700 on the right stick's ring; in `Steering \| R1: W Key` and `Steering \| L1: S Key` the second driver's chord adds before it removes; the chord that opens `Menu Keys` is on the first menu button. Neptune 90.84 and DSE 1.9 are its conversions |
 | Ibex 1.7 | [modifier-stick-half](../findings/2026-12-26-modifier-stick-half/README.md) | From Ibex 1.6. `Modifier 0` and `Modifier 1` state the right stick at 75, half of Base's 150; their `Gyro \|` counterparts state none, so it stays whole there. Neptune 90.83 and DSE 1.8 are its conversions. Removes and adds unchanged |
 | Ibex 1.6 | [gyro-rws-and-dots](../findings/2026-12-24-gyro-rws-and-dots/README.md) | From Ibex 1.5. Base's gyro at RWS 4.66 (466) and 2479 dots, where it had 300 and 3853: the same output. Neptune 90.82 and DSE 1.7 are its conversions. Removes and adds unchanged |
 | Ibex 1.5 | [scroll-layer-menu-buttons](../findings/2026-12-24-scroll-layer-menu-buttons/README.md) | From Ibex 1.4. In both scroll layers Select's chord types Escape and Start's Tab, where they were backtick and middle mouse. Neptune 90.81 and DSE 1.6 are its conversions. Removes and adds unchanged |

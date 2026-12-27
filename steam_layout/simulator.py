@@ -21,6 +21,14 @@ Every behaviour below is an assumption about Steam, by ID from
 resources/Steam Behaviour Assumptions.md. An unverified one is modelled as
 stated; the ones the layout must work either way under are switches.
 
+A real Steam was measured in December 2026 and does five of them differently.
+`Simulator(layout, **MEASURED)` plays it that way; the defaults are still the
+older reading, which the web playground's engine and the frozen releases'
+scenarios are written to. Of 1,924 gestures played on that Steam, the defaults
+get 1,369 right and MEASURED 1,469. What neither gets right, and why some
+measured rules are left out, is in the findings record
+findings/2026-12-27-right-stick-ring-and-steering-order/README.md.
+
     A1, A2   the topmost layer that defines an input answers it (flow_model.resolve)
     A3, A4   re-adding doesn't move a layer; an array runs bottom to top
     A5, A6   a layer that lands on a held input doesn't fire its immediate layer command
@@ -29,11 +37,13 @@ stated; the ones the layout must work either way under are switches.
     A7, A8   a Release fires in the layer that answers the input when it is released,
              also when that layer was added while the input was held
     A9       `exposed_fires`: a layer command exposed by a removal under a held input fires
-             at once (True), or behaves like one that landed (False)
+             at once (True), or behaves like one that landed (False: what Steam did)
     A10, A11 a key or mouse output is a level: it is down while its activator is active,
              also when the layer landed on, or was exposed under, a held input
     A12      removing a delayed add's target restarts that delay; a completed one is rearmed
-    A13      `any_removal_resets`: any removal restarts every pending start delay
+    A87      `delays_outlive_release`: letting go doesn't cancel a start delay that is running; it
+             ends as a tap (True: what Steam did, but for a Soft Press's), or it is cancelled (False)
+    A13      `any_removal_resets`: any removal restarts every pending start delay (False: what Steam did)
     A14, A15 a layer that binds a button ends the delay running on it; when a removal
              exposes the binding again, the delay starts from the beginning
     A16      a delay's clock starts when its binding starts answering the input
@@ -46,10 +56,11 @@ stated; the ones the layout must work either way under are switches.
     A27      an active chord suppresses an interruptible Regular Press on the same input
     A78      an active chord that is not interruptible suppresses an interruptible chord on the same input
     A31      a repeat keeps its schedule when another layer is removed
-    A32      `reverse_ties`: activators due at the same moment run in file order, or reversed
+    A32      `reverse_ties`: activators due at the same moment run in file order, or reversed (what Steam did)
     A35      `default_repeat_ms`: Hold to Repeat with no stated rate uses this interval
+    A85      `min_repeat_ms`: no repeat is faster than this, whatever its rate (68: what Steam did)
     A37      a key handed from one binding to another at the same moment stays down (`typed`)
-    A38      a stick edge is inverted only where its own group says so
+    A38      a stick edge is inverted only where its own group says so (Steam takes the setting of the group below)
     A67      a Soft Press on an edge doesn't follow the ring's inversion, only its own setting
     A42      `hold_releases`: `hold_layer` puts a layer on, and takes it off when the activator
              that holds it ends, whoever added the layer first (False: it only puts it on)
@@ -77,6 +88,9 @@ ALWAYS_ON = "always_on_action"
 LEVEL = re.compile(r"(key_press|mouse_button|xinput_button) ([^,\s]+)")
 NATIVE = ("Long_Press", "Double_Press")
 MOMENTARY = re.compile(r"(mouse_wheel) ([^,\s]+)")
+# How the real Steam was measured, as options of the Simulator.
+MEASURED = {"exposed_fires": False, "any_removal_resets": False, "reverse_ties": True,
+            "delays_outlive_release": True, "min_repeat_ms": 68}
 # The two flags after the target are the on-screen name and then the beep (A49).
 COMMAND = re.compile(r"controller_action (add_layer|remove_layer|hold_layer) (\{\{.+?\}\}|\d+)(?: (\d+))?(?: (\d+))?")
 UNSUPPORTED = re.compile(r"mode_shift |CHANGE_PRESET")
@@ -141,13 +155,15 @@ class Act:
 
 class Simulator:
     def __init__(self, layout, start=None, *, exposed_fires=True, any_removal_resets=True, reverse_ties=False,
-                 default_repeat_ms=100, soft_press_interrupts=True, hold_releases=True):
+                 default_repeat_ms=100, soft_press_interrupts=True, hold_releases=True,
+                 delays_outlive_release=False, min_repeat_ms=0):
         self.layout = layout if isinstance(layout, Layout) else Layout(layout)
         self.base = self.layout.base
         self.stack = tuple(start or (self.base,))
         self.exposed_fires, self.any_removal_resets = exposed_fires, any_removal_resets
         self.reverse_ties, self.default_repeat_ms = reverse_ties, default_repeat_ms
         self.soft_press_interrupts, self.hold_releases = soft_press_interrupts, hold_releases
+        self.delays_outlive_release, self.min_repeat_ms = delays_outlive_release, min_repeat_ms
         self.now, self.held, self.log = 0, set(), []
         self.between = set()            # held controls that are also inside an inverted range (`press_between`)
         self.acts = {}                  # (control, phase, kind, index) -> Act
@@ -343,7 +359,13 @@ class Simulator:
         _, found = self.binding(control)                      # the layer that answers it now (A7, A8)
         waiting = [act for key, act in self.acts.items() if key[:2] == (control, "down") and act.first
                    and act.entry.kind == "Full_Press" and any(e.kind == "Double_Press" for e in found)]
+        late = [act for key, act in self.acts.items() if key[:2] == (control, "down") and act.first and act.due is not None
+                and act.entry.kind != "Soft_Press" and int(act.entry.settings.get("delay_start") or 0)
+                ] if self.delays_outlive_release else []
         self._end(control, "down")
+        for act in late:                                      # a start delay goes on, and ends as a tap (A87)
+            self._order += 1
+            self.acts[(control, "tap", self._order)] = Act(act.entry, act.due, True, act.order)
         for act in waiting:                                   # a tap: the Regular Press fires once, later (A43)
             self.acts[(control, "tap")] = Act(act.entry, act.due, True, act.order)
         self.held.discard(control)
@@ -470,7 +492,8 @@ class Simulator:
     def _repeat(self, entry):
         if entry.settings.get("hold_repeats") != "1":
             return None
-        return int(entry.settings.get("repeat_rate") or self.default_repeat_ms)                    # A35
+        rate = int(entry.settings.get("repeat_rate") or self.default_repeat_ms)                    # A35
+        return max(rate, self.min_repeat_ms)                                                       # A85
 
     def _drain(self):
         """Fire everything that is due now, one activator at a time, until nothing is."""

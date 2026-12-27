@@ -2,7 +2,7 @@
 {
 	"version"				"3"
 	"revision"				"12834"
-	"title"					"single-set-alternative :: always-gyro :: 1.8"
+	"title"					"single-set-alternative :: always-gyro :: 1.9"
 	"description"			"WASD movement, gyro aiming, right-stick turn assist, and touchpad swipes for Escape, Enter, Tab and Backspace. L1/R1: mouse buttons; L2/R2: modifiers; mute: middle mouse. Includes Fn controls, Steering, Cursor Gyro, and Gamepad modes."
 	"creator"				"76561198079670632"
 	"progenitor"			""
@@ -14738,7 +14738,8 @@
 		}
 		"settings"
 		{
-			"layer"		"1"
+			"layer"						"1"
+			"edge_binding_radius"		"21700"
 		}
 	}
 	"group"
@@ -14957,7 +14958,8 @@
 		}
 		"settings"
 		{
-			"layer"		"1"
+			"layer"						"1"
+			"edge_binding_radius"		"21700"
 		}
 	}
 	"group"
@@ -15810,14 +15812,14 @@
 					{
 						"bindings"
 						{
-							"binding"		"controller_action add_layer 60 0 0, , "
-							"binding"		"controller_action add_layer 59 0 0, , "
 							"binding"		"controller_action remove_layer 62 0 0, , "
 							"binding"		"controller_action remove_layer 63 0 0, , "
 							"binding"		"controller_action remove_layer 64 0 0, , "
 							"binding"		"controller_action remove_layer 67 0 0, , "
 							"binding"		"controller_action remove_layer 68 0 0, , "
 							"binding"		"controller_action remove_layer 69 0 0, , "
+							"binding"		"controller_action add_layer 60 0 0, , "
+							"binding"		"controller_action add_layer 59 0 0, , "
 						}
 						"settings"
 						{
@@ -15987,14 +15989,14 @@
 					{
 						"bindings"
 						{
-							"binding"		"controller_action add_layer 61 0 0, , "
-							"binding"		"controller_action add_layer 58 0 0, , "
 							"binding"		"controller_action remove_layer 62 0 0, , "
 							"binding"		"controller_action remove_layer 63 0 0, , "
 							"binding"		"controller_action remove_layer 64 0 0, , "
 							"binding"		"controller_action remove_layer 67 0 0, , "
 							"binding"		"controller_action remove_layer 68 0 0, , "
 							"binding"		"controller_action remove_layer 69 0 0, , "
+							"binding"		"controller_action add_layer 61 0 0, , "
+							"binding"		"controller_action add_layer 58 0 0, , "
 						}
 						"settings"
 						{
@@ -24481,6 +24483,7 @@
 		{
 			"edge_binding_invert"		"0"
 			"layer"						"1"
+			"edge_binding_radius"		"21700"
 		}
 	}
 	"group"
@@ -28850,27 +28853,6 @@
 							"haptic_intensity"		"0"
 						}
 					}
-					"chord"
-					{
-						"bindings"
-						{
-							"binding"		"controller_action add_layer 7 0 1, , "
-							"binding"		"controller_action remove_layer 42 0 0, , "
-							"binding"		"controller_action remove_layer 29 0 0, , "
-							"binding"		"controller_action remove_layer 34 0 0, , "
-							"binding"		"controller_action remove_layer 28 0 0, , "
-							"binding"		"controller_action remove_layer 27 0 0, , "
-							"binding"		"controller_action remove_layer 26 0 0, , "
-							"binding"		"controller_action remove_layer 25 0 0, , "
-							"binding"		"controller_action remove_layer 4 0 0, , "
-						}
-						"settings"
-						{
-							"chord_button"			"15"
-							"delay_start"			"200"
-							"haptic_intensity"		"1"
-						}
-					}
 					"Full_Press"
 					{
 						"bindings"
@@ -28882,6 +28864,49 @@
 							"hold_repeats"		"1"
 							"repeat_rate"		"250"
 							"interruptable"		"0"
+						}
+					}
+				}
+				"disabled_activators"
+				{
+				}
+			}
+			"button_menu"
+			{
+				"activators"
+				{
+					"chord"
+					{
+						"bindings"
+						{
+							"binding"		"controller_action remove_layer 34 0 0, , "
+							"binding"		"controller_action add_layer 7 0 1, , "
+							"binding"		"controller_action remove_layer 42 0 0, , "
+							"binding"		"controller_action remove_layer 29 0 0, , "
+							"binding"		"controller_action remove_layer 28 0 0, , "
+							"binding"		"controller_action remove_layer 27 0 0, , "
+							"binding"		"controller_action remove_layer 26 0 0, , "
+							"binding"		"controller_action remove_layer 25 0 0, , "
+							"binding"		"controller_action remove_layer 4 0 0, , "
+						}
+						"settings"
+						{
+							"chord_button"			"14"
+							"delay_start"			"200"
+							"haptic_intensity"		"1"
+						}
+					}
+					"release"
+					{
+						"bindings"
+						{
+							"binding"		"controller_action remove_layer 34 0 0, , "
+							"binding"		"controller_action remove_layer 29 0 0, , "
+							"binding"		"controller_action remove_layer 42 0 0, , "
+						}
+						"settings"
+						{
+							"haptic_intensity"		"0"
 						}
 					}
 				}
@@ -30356,27 +30381,6 @@
 							"haptic_intensity"		"0"
 						}
 					}
-					"chord"
-					{
-						"bindings"
-						{
-							"binding"		"controller_action add_layer 7 0 1, , "
-							"binding"		"controller_action remove_layer 46 0 0, , "
-							"binding"		"controller_action remove_layer 30 0 0, , "
-							"binding"		"controller_action remove_layer 35 0 0, , "
-							"binding"		"controller_action remove_layer 28 0 0, , "
-							"binding"		"controller_action remove_layer 27 0 0, , "
-							"binding"		"controller_action remove_layer 26 0 0, , "
-							"binding"		"controller_action remove_layer 25 0 0, , "
-							"binding"		"controller_action remove_layer 4 0 0, , "
-						}
-						"settings"
-						{
-							"chord_button"			"14"
-							"delay_start"			"200"
-							"haptic_intensity"		"1"
-						}
-					}
 					"Full_Press"
 					{
 						"bindings"
@@ -30388,6 +30392,49 @@
 							"hold_repeats"		"1"
 							"repeat_rate"		"250"
 							"interruptable"		"0"
+						}
+					}
+				}
+				"disabled_activators"
+				{
+				}
+			}
+			"button_escape"
+			{
+				"activators"
+				{
+					"chord"
+					{
+						"bindings"
+						{
+							"binding"		"controller_action remove_layer 35 0 0, , "
+							"binding"		"controller_action add_layer 7 0 1, , "
+							"binding"		"controller_action remove_layer 46 0 0, , "
+							"binding"		"controller_action remove_layer 30 0 0, , "
+							"binding"		"controller_action remove_layer 28 0 0, , "
+							"binding"		"controller_action remove_layer 27 0 0, , "
+							"binding"		"controller_action remove_layer 26 0 0, , "
+							"binding"		"controller_action remove_layer 25 0 0, , "
+							"binding"		"controller_action remove_layer 4 0 0, , "
+						}
+						"settings"
+						{
+							"chord_button"			"15"
+							"delay_start"			"200"
+							"haptic_intensity"		"1"
+						}
+					}
+					"release"
+					{
+						"bindings"
+						{
+							"binding"		"controller_action remove_layer 35 0 0, , "
+							"binding"		"controller_action remove_layer 30 0 0, , "
+							"binding"		"controller_action remove_layer 46 0 0, , "
+						}
+						"settings"
+						{
+							"haptic_intensity"		"0"
 						}
 					}
 				}
@@ -32357,6 +32404,7 @@
 		{
 			"edge_binding_invert"		"0"
 			"layer"						"1"
+			"edge_binding_radius"		"21700"
 		}
 	}
 	"group"

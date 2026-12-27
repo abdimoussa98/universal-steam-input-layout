@@ -2,7 +2,7 @@
 	"controller_mappings": {
 		"version": "3",
 		"revision": "12834",
-		"title": "single-set-alternative :: always-gyro :: 90.83",
+		"title": "single-set-alternative :: always-gyro :: 90.84",
 		"description": "WASD movement, gyro aiming, right-stick turn assist, and circular trackpad scrolling. L1/R1: mouse buttons; L2/R2: modifiers. Includes Fn controls, Steering, Cursor Gyro, and Gamepad modes.",
 		"creator": "76561198079670632",
 		"progenitor": "",
@@ -15196,7 +15196,8 @@
 					}
 				},
 				"settings": {
-					"layer": "1"
+					"layer": "1",
+					"edge_binding_radius": "21700"
 				}
 			},
 			{
@@ -15442,7 +15443,8 @@
 					}
 				},
 				"settings": {
-					"layer": "1"
+					"layer": "1",
+					"edge_binding_radius": "21700"
 				}
 			},
 			{
@@ -16165,14 +16167,14 @@
 							"chord": {
 								"bindings": {
 									"binding": [
-										"controller_action add_layer 78 0 0, , ",
-										"controller_action add_layer 77 0 0, , ",
 										"controller_action remove_layer 80 0 0, , ",
 										"controller_action remove_layer 81 0 0, , ",
 										"controller_action remove_layer 82 0 0, , ",
 										"controller_action remove_layer 85 0 0, , ",
 										"controller_action remove_layer 86 0 0, , ",
-										"controller_action remove_layer 87 0 0, , "
+										"controller_action remove_layer 87 0 0, , ",
+										"controller_action add_layer 78 0 0, , ",
+										"controller_action add_layer 77 0 0, , "
 									]
 								},
 								"settings": {
@@ -16313,14 +16315,14 @@
 							"chord": {
 								"bindings": {
 									"binding": [
-										"controller_action add_layer 79 0 0, , ",
-										"controller_action add_layer 76 0 0, , ",
 										"controller_action remove_layer 80 0 0, , ",
 										"controller_action remove_layer 81 0 0, , ",
 										"controller_action remove_layer 82 0 0, , ",
 										"controller_action remove_layer 85 0 0, , ",
 										"controller_action remove_layer 86 0 0, , ",
-										"controller_action remove_layer 87 0 0, , "
+										"controller_action remove_layer 87 0 0, , ",
+										"controller_action add_layer 79 0 0, , ",
+										"controller_action add_layer 76 0 0, , "
 									]
 								},
 								"settings": {
@@ -25708,7 +25710,8 @@
 				},
 				"settings": {
 					"edge_binding_invert": "0",
-					"layer": "1"
+					"layer": "1",
+					"edge_binding_radius": "21700"
 				}
 			},
 			{
@@ -29943,9 +29946,25 @@
 									"haptic_intensity": "0"
 								}
 							},
+							"Full_Press": {
+								"bindings": {
+									"binding": "controller_action remove_layer 7 0 0, , "
+								},
+								"settings": {
+									"hold_repeats": "1",
+									"repeat_rate": "250",
+									"interruptable": "0"
+								}
+							}
+						},
+						"disabled_activators": {}
+					},
+					"button_menu": {
+						"activators": {
 							"chord": {
 								"bindings": {
 									"binding": [
+										"controller_action remove_layer 52 0 0, , ",
 										"controller_action add_layer 7 0 1, , ",
 										"controller_action remove_layer 60 0 0, , ",
 										"controller_action remove_layer 42 0 0, , ",
@@ -29959,7 +29978,6 @@
 										"controller_action remove_layer 33 0 0, , ",
 										"controller_action remove_layer 26 0 0, , ",
 										"controller_action remove_layer 25 0 0, , ",
-										"controller_action remove_layer 52 0 0, , ",
 										"controller_action remove_layer 46 0 0, , ",
 										"controller_action remove_layer 45 0 0, , ",
 										"controller_action remove_layer 44 0 0, , ",
@@ -29973,19 +29991,21 @@
 									]
 								},
 								"settings": {
-									"chord_button": "15",
+									"chord_button": "14",
 									"delay_start": "200",
 									"haptic_intensity": "1"
 								}
 							},
-							"Full_Press": {
+							"release": {
 								"bindings": {
-									"binding": "controller_action remove_layer 7 0 0, , "
+									"binding": [
+										"controller_action remove_layer 52 0 0, , ",
+										"controller_action remove_layer 47 0 0, , ",
+										"controller_action remove_layer 60 0 0, , "
+									]
 								},
 								"settings": {
-									"hold_repeats": "1",
-									"repeat_rate": "250",
-									"interruptable": "0"
+									"haptic_intensity": "0"
 								}
 							}
 						},
@@ -31326,9 +31346,25 @@
 									"haptic_intensity": "0"
 								}
 							},
+							"Full_Press": {
+								"bindings": {
+									"binding": "controller_action remove_layer 7 0 0, , "
+								},
+								"settings": {
+									"hold_repeats": "1",
+									"repeat_rate": "250",
+									"interruptable": "0"
+								}
+							}
+						},
+						"disabled_activators": {}
+					},
+					"button_escape": {
+						"activators": {
 							"chord": {
 								"bindings": {
 									"binding": [
+										"controller_action remove_layer 53 0 0, , ",
 										"controller_action add_layer 7 0 1, , ",
 										"controller_action remove_layer 64 0 0, , ",
 										"controller_action remove_layer 42 0 0, , ",
@@ -31342,7 +31378,6 @@
 										"controller_action remove_layer 33 0 0, , ",
 										"controller_action remove_layer 26 0 0, , ",
 										"controller_action remove_layer 25 0 0, , ",
-										"controller_action remove_layer 53 0 0, , ",
 										"controller_action remove_layer 46 0 0, , ",
 										"controller_action remove_layer 45 0 0, , ",
 										"controller_action remove_layer 44 0 0, , ",
@@ -31356,19 +31391,21 @@
 									]
 								},
 								"settings": {
-									"chord_button": "14",
+									"chord_button": "15",
 									"delay_start": "200",
 									"haptic_intensity": "1"
 								}
 							},
-							"Full_Press": {
+							"release": {
 								"bindings": {
-									"binding": "controller_action remove_layer 7 0 0, , "
+									"binding": [
+										"controller_action remove_layer 53 0 0, , ",
+										"controller_action remove_layer 48 0 0, , ",
+										"controller_action remove_layer 64 0 0, , "
+									]
 								},
 								"settings": {
-									"hold_repeats": "1",
-									"repeat_rate": "250",
-									"interruptable": "0"
+									"haptic_intensity": "0"
 								}
 							}
 						},
@@ -33101,7 +33138,8 @@
 				},
 				"settings": {
 					"edge_binding_invert": "0",
-					"layer": "1"
+					"layer": "1",
+					"edge_binding_radius": "21700"
 				}
 			},
 			{

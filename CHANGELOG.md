@@ -7,6 +7,32 @@ Steam Deck and `dse` the DualSense Edge. Pushing the tag
 ([publishing](docs/publishing.md)). A conversion's section names the Ibex
 release it is made from, as `From ibex <version>.`
 
+## dse 1.9
+
+From ibex 1.8: the three fixes below. Not yet checked on an Edge.
+
+## neptune 90.84
+
+From ibex 1.8: the three fixes below. Not yet checked on the Deck.
+
+## ibex 1.8
+
+Three fixes for faults found by playing the layout on a real Steam with a
+virtual controller ([record](findings/2026-12-27-right-stick-ring-and-steering-order/README.md)):
+
+- **Both sticks out now end the mode whichever goes last:** in Cursor Gyro,
+  Menu Keys and the cursor gyro of a held modifier, nothing happened when the
+  right stick went last. Its ring now has the left one's radius there. The
+  right stick everywhere else is as it was.
+- **In Steering, a second bumper right after a flick no longer leaves the wrong
+  one of W and S held.** L2 and R2 in the alternative.
+- **Menu Keys opens without side effects.** A stick pushed as it opens no longer
+  leaves a key down, and with Start or Select held, quick taps of the other all
+  arrive where every second one could be lost. It opens as before, with both held
+  for 200 ms.
+
+Not yet checked with a controller in hand.
+
 ## dse 1.8
 
 From ibex 1.7: the one change below. Not yet checked on an Edge.

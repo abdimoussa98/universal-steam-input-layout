@@ -36,6 +36,10 @@ def ordinary_outputs(side):
     return outputs
 
 
+# The cursor's own ring on the right stick, the left one's radius since Ibex 1.8 (R186).
+RING = {"joystick": {"layer": "1"}, "right_joystick": {"layer": "1", "edge_binding_radius": "21700"}}
+
+
 class NeptuneCursorTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -263,7 +267,7 @@ class NeptuneCursorTests(unittest.TestCase):
                 for source in ("joystick", "right_joystick"):
                     with self.subTest(variant=variant, layer=title, source=source):
                         group = self.source(layout, title, source)
-                        self.assertEqual(group["settings"], {"layer": "1"})
+                        self.assertEqual(group["settings"], RING[source])
                         value = group["inputs"]["edge"]
                         self.assertFalse(value.get("disabled_activators"))
                         activators = value["activators"]
@@ -306,7 +310,7 @@ class NeptuneCursorTests(unittest.TestCase):
                         for stick, prefix in (("joystick", "LST"), ("right_joystick", "RST")):
                             group = self.source(layout, title, stick)
                             self.assertEqual(group["mode"], "dpad" if stick == "joystick" else "joystick_mouse")
-                            self.assertEqual(group["settings"], {"layer": "1"})
+                            self.assertEqual(group["settings"], RING[stick] if suffix == ": Temp Cursor Gyro" else {"layer": "1"})
                             if suffix == ": Temp Cursor Gyro":
                                 # Until 90.23 the cursor left the touch out and inherited the modifier's. Since
                                 # 90.24 it has its own cleanup there (R169), beside a Release that clears the trio.

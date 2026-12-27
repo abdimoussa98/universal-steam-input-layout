@@ -9,6 +9,10 @@ MOVED_CLEARS = {'Menu Left: Entry Point': 'Menu Left: Fn Layer', 'Menu Right: En
                 'Stateful | Menu Right: Entry Point': 'Stateful | Menu Right: Fn Layer'}
 
 
+OPENED_BY_THE_FIRST = {("Menu Left!Right: Entry Point", ("switch", "button_escape")): ("switch", "button_menu"),
+                       ("Menu Right!Left: Entry Point", ("switch", "button_menu")): ("switch", "button_escape")}
+
+
 class Clears(unittest.TestCase):
     def test_a_clear_names_every_layer_that_is_on_the_stack_when_it_fires(self):
         # R163, since 90.58: a clear names every layer that can be on the stack there. A whole list could not go
@@ -24,6 +28,10 @@ class Clears(unittest.TestCase):
             # Since Ibex 1.1 (Neptune 90.77) the eight stick-click Releases of the four menu Entry Points are their Fn
             # layers' (the hand-over, plans/2026-10-16-fn-right-stick-owner.md): the same clears, in the Fn layer.
             keeps = {(MOVED_CLEARS.get(title, title) if control[1] == 'click' else title, control, kind, index): keep
+                     for (title, control, kind, index), keep in keeps.items()}
+            # Since Ibex 1.8 (Neptune 90.84) the two that open `Menu Keys` are the first menu button's first entry (R188).
+            keeps = {((title, OPENED_BY_THE_FIRST[title, control], kind, 0) if (title, control) in OPENED_BY_THE_FIRST
+                      else (title, control, kind, index)): keep
                      for (title, control, kind, index), keep in keeps.items()}
             fired, left = Counter(), []
 
@@ -47,7 +55,7 @@ class Clears(unittest.TestCase):
                 pad._mark, pad._began = 0, tuple(pad.sim.stack)
                 walk.walk(pad, rng, 0.10 if index % 2 else 0.0)
             self.assertEqual(left, [], variant)
-            self.assertEqual(len(fired), 14, variant)                 # every one of the fourteen fired
+            self.assertEqual(set(keeps) - set(fired), set(), variant)                 # every one of the fourteen fired
             self.assertGreater(sum(fired.values()), 300, variant)
 
 
