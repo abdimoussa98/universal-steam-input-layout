@@ -29,7 +29,7 @@ class DiscoveryTests(unittest.TestCase):
     def test_nested_active_modules_are_selected_without_importing_them(self):
         for path in ("tests/unit/test_one.py", "tests/contracts/dse/test_two.py",
                      "tests/support/helper.py", "tests/node/test_export.mjs",
-                     "archived/tests/test_old.py", "overlay/tests/test_ignored.py"):
+                     "archived/tests/test_old.py", "web-app/tests/test_ignored.py"):
             self.write(path)
         self.assertEqual(test_modules(self.root),
                          ["tests.contracts.dse.test_two", "tests.unit.test_one"])

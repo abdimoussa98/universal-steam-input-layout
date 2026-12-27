@@ -244,18 +244,18 @@ The tested development toolchain is Rust 1.99.0; `Cargo.lock` pins dependencies.
 SDL3 is compiled from source and linked statically. Run from the repository root:
 
 ```powershell
-cargo test --locked --manifest-path overlay/Cargo.toml --features desktop
-cargo run --locked --manifest-path overlay/Cargo.toml --features desktop
+cargo test --locked --manifest-path web-app/Cargo.toml --features desktop
+cargo run --locked --manifest-path web-app/Cargo.toml --features desktop
 # Match the static MSVC CRT in Rust and SDL's CMake build:
 $env:RUSTFLAGS = '-C target-feature=+crt-static'
-$env:CMAKE_TOOLCHAIN_FILE = (Resolve-Path overlay/cmake/windows-static-crt.cmake).Path
-cargo test --locked --manifest-path overlay/Cargo.toml --features desktop
-cargo build --locked --manifest-path overlay/Cargo.toml --release --features desktop
-python overlay/scripts/package_windows.py
+$env:CMAKE_TOOLCHAIN_FILE = (Resolve-Path web-app/cmake/windows-static-crt.cmake).Path
+cargo test --locked --manifest-path web-app/Cargo.toml --features desktop
+cargo build --locked --manifest-path web-app/Cargo.toml --release --features desktop
+python web-app/scripts/package_windows.py
 ```
 
-The executable is `overlay/target/release/keybind-overlay.exe`. The packaging
-script produces `overlay/windows-bundle/`, including the source profile and
+The executable is `web-app/target/release/keybind-overlay.exe`. The packaging
+script produces `web-app/windows-bundle/`, including the source profile and
 dependency license notices. CI builds this separately from the Steam layout ZIP.
 A clean Windows machine smoke test is still required before calling it portable.
 
@@ -278,11 +278,11 @@ browser companion cannot fix missing native input.
 ```sh
 rustup target add wasm32-unknown-unknown
 cargo install wasm-pack --version 0.13.1 --locked
-python3 overlay/scripts/build_web.py
-python3 -m http.server 8080 --bind 127.0.0.1 --directory overlay/dist
+python3 web-app/scripts/build_web.py
+python3 -m http.server 8080 --bind 127.0.0.1 --directory web-app/dist
 ```
 
-Open `http://127.0.0.1:8080`. `overlay/dist/` is a static bundle for HTTPS hosting
+Open `http://127.0.0.1:8080`. `web-app/dist/` is a static bundle for HTTPS hosting
 or localhost; opening `index.html` directly with a `file:` URL is unsupported.
 Assets use relative URLs, so a subdirectory deployment works. Rust optimizes the WASM; wasm-pack's older
 optional wasm-opt step is disabled because it rejects current bulk-memory output.
@@ -344,8 +344,8 @@ same web viewer using the existing companion protocol. Steam is not required.
 Install Rust and CMake, build the web bundle above, then run from the repo root:
 
 ```sh
-cargo build --locked --manifest-path overlay/Cargo.toml --release --features desktop
-./overlay/target/release/keybind-overlay --companion overlay/dist
+cargo build --locked --manifest-path web-app/Cargo.toml --release --features desktop
+./web-app/target/release/keybind-overlay --companion web-app/dist
 ```
 
 Open the **new URL printed by the helper**, including its `#companion=` fragment.
@@ -375,7 +375,7 @@ It does not change layout JSON, VDF or version snapshots.
 python3 -m unittest tests.test_overlay_profile
 python3 -m tools.export_overlay_profile \
   versions/ibex/1.0/ibex_single-set-default_hold-gyro_1.0.json \
-  --controller ibex --version 1.0 --output overlay/profiles/ibex-1.0-default.json
+  --controller ibex --version 1.0 --output web-app/profiles/ibex-1.0-default.json
 ```
 
 Schema 2 adds complete sixteen-control pages, gesture recipes, trigger threshold
@@ -400,18 +400,18 @@ The existing public `InputTracker::sample_timed` signature has a documented,
 scoped argument-count exception to preserve compatibility.
 
 ```sh
-python3 overlay/scripts/check_rust_size.py
-cargo test --locked --manifest-path overlay/Cargo.toml --no-default-features
-cargo fmt --manifest-path overlay/Cargo.toml -- --check
-cargo clippy --locked --manifest-path overlay/Cargo.toml --all-targets --features desktop -- -D warnings
-cargo test --locked --manifest-path overlay/Cargo.toml --features desktop
-cargo clippy --locked --manifest-path overlay/Cargo.toml --all-targets --no-default-features -- -D warnings
-cargo clippy --locked --manifest-path overlay/Cargo.toml --all-targets --target wasm32-unknown-unknown --features web -- -D warnings
-wasm-pack test --headless --chrome overlay --no-default-features
-wasm-pack test --headless --firefox overlay --no-default-features
-python3 overlay/scripts/browser_smoke.py --bundle overlay/dist --webhid
-node --test overlay/scripts/test_downloads.mjs overlay/scripts/test_webhid.mjs
-python3 -m unittest discover -s overlay/scripts -p 'test_*.py'
+python3 web-app/scripts/check_rust_size.py
+cargo test --locked --manifest-path web-app/Cargo.toml --no-default-features
+cargo fmt --manifest-path web-app/Cargo.toml -- --check
+cargo clippy --locked --manifest-path web-app/Cargo.toml --all-targets --features desktop -- -D warnings
+cargo test --locked --manifest-path web-app/Cargo.toml --features desktop
+cargo clippy --locked --manifest-path web-app/Cargo.toml --all-targets --no-default-features -- -D warnings
+cargo clippy --locked --manifest-path web-app/Cargo.toml --all-targets --target wasm32-unknown-unknown --features web -- -D warnings
+wasm-pack test --headless --chrome web-app --no-default-features
+wasm-pack test --headless --firefox web-app --no-default-features
+python3 web-app/scripts/browser_smoke.py --bundle web-app/dist --webhid
+node --test web-app/scripts/test_downloads.mjs web-app/scripts/test_webhid.mjs
+python3 -m unittest discover -s web-app/scripts -p 'test_*.py'
 ```
 
 Browser tests need Chrome/ChromeDriver or Firefox/GeckoDriver. The smoke script
@@ -426,11 +426,11 @@ Timed input sequences and timeline observations run inside
 the browser so gesture windows do not include Python/HTTP overhead.
 
 To run the packaged viewer in CI's Ubuntu 24.04 and pinned Chrome environment,
-first build `overlay/dist`, then run from the repository root (Docker required):
+first build `web-app/dist`, then run from the repository root (Docker required):
 
 ```sh
-docker build --platform linux/amd64 -t keybind-browser-check -f overlay/scripts/browser_linux.Dockerfile overlay/scripts
-docker run --rm --platform linux/amd64 --shm-size=1g -v "$PWD/overlay:/work/overlay:ro" keybind-browser-check
+docker build --platform linux/amd64 -t keybind-browser-check -f web-app/scripts/browser_linux.Dockerfile web-app/scripts
+docker run --rm --platform linux/amd64 --shm-size=1g -v "$PWD/web-app:/work/web-app:ro" keybind-browser-check
 ```
 
 Apple Silicon uses Docker's amd64 emulation. This checks the same WASM bundle

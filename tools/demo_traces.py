@@ -8,7 +8,7 @@ from steam_layout.simulator import Simulator
 from tools.release import latest_release, tags
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / 'overlay/tests/fixtures/demo-traces.json'
+OUTPUT = ROOT / 'web-app/tests/fixtures/demo-traces.json'
 
 
 def sequences():

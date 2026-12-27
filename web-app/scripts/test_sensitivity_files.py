@@ -11,7 +11,7 @@ from steam_layout import controllers
 from tests.support import vdf
 
 WRITE = """import {readFileSync} from 'node:fs';
-import {written} from './overlay/web/sensitivity-file.js';
+import {written} from './web-app/web/sensitivity-file.js';
 process.stdout.write(written(readFileSync(process.argv[1], 'utf8'), JSON.parse(process.argv[2])));"""
 VALUES = dict(rws=350, dots=5455, zone=130, stick=[248, 331, 413], named=[['rws', '3.50'], ['dots', '5455']], inner=6553, outer=30000)
 

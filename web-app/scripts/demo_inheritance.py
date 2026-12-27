@@ -17,7 +17,7 @@ from steam_layout.covers import family_view, load_rules
 from steam_layout.flow_model import resolve
 from steam_layout.model import Layout
 
-OUTPUT = ROOT / 'overlay/tests/fixtures/demo-inheritance.json'
+OUTPUT = ROOT / 'web-app/tests/fixtures/demo-inheritance.json'
 
 
 def expectations(item):
@@ -55,7 +55,7 @@ def expectations(item):
 
 
 def generate():
-    catalog = json.loads((ROOT / 'overlay/profiles/demo-layouts.json').read_text())
+    catalog = json.loads((ROOT / 'web-app/profiles/demo-layouts.json').read_text())
     return json.dumps([expectations(item) for item in catalog], separators=(',', ':')) + '\n'
 
 

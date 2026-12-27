@@ -1,7 +1,7 @@
 """Canonical active test paths and durable references, without importing tests.
 
 Only ``tests/**/test_*.py`` belongs to Python discovery. Historical archives,
-findings scripts, Node tests and the excluded overlay directory are separate.
+findings scripts, Node tests and the excluded web-app directory are separate.
 The migration ledger resolves old documentation references after a split;
 unmapped ambiguous basenames fail instead of choosing an arbitrary file.
 """

@@ -1,6 +1,6 @@
 """What ends every layer the playground shows, for checking the exits it outlines.
 
-    python3 -m tools.demo_exits                    # overlay/tests/fixtures/demo-exits.json
+    python3 -m tools.demo_exits                    # web-app/tests/fixtures/demo-exits.json
     python3 -m tools.demo_exits --table ibex       # print one controller's exits to read
 
 For each layer a gesture brings it up, and the reviewed simulator then tries everything a hand could do from there. An
@@ -20,7 +20,7 @@ from tools.demo_fuzz import layouts
 from tools.demo_labels import (BUMPERS, BUTTONS, L3, MODES, R3, SELECT, START, TRIGGERS, Watched, fork, menu_click,
                                play, states)
 
-FIXTURE = Path(__file__).resolve().parents[1] / 'overlay/tests/fixtures/demo-exits.json'
+FIXTURE = Path(__file__).resolve().parents[1] / 'web-app/tests/fixtures/demo-exits.json'
 STICKS = ('joystick', 'right_joystick')
 PADS = ('left_trackpad', 'right_trackpad', 'center_trackpad')
 # A press ends a layer at once. Letting go can leave a window behind, which closes first.

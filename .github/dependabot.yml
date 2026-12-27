@@ -2,7 +2,7 @@
 version: 2
 updates:
   - package-ecosystem: docker
-    directory: /overlay/deploy
+    directory: /web-app/deploy
     # Nginx faces the internet, so its fixes don't wait for the end of a month.
     schedule: {interval: weekly}
   - package-ecosystem: github-actions
@@ -11,7 +11,7 @@ updates:
     groups:
       actions: {patterns: ['*']}
   - package-ecosystem: cargo
-    directory: /overlay
+    directory: /web-app
     schedule: {interval: monthly}
     # Security fixes only: the interface depends on exact versions of its toolkit.
     open-pull-requests-limit: 0

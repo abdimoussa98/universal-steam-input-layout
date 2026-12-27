@@ -46,7 +46,7 @@ or failed shard cannot supply a successful whole-suite report. Keep the actual
 CLI, exporter dependency and native compiler checks: missing prerequisites
 must not silently turn required tests into skips.
 
-`archived/` and `overlay/` are outside this suite's discovery. The Python
+`archived/` and `web-app/` are outside this suite's discovery. The Python
 profile-export tests under `tests/` remain included; the separate overlay
 application and its workflow have their own validation.
 

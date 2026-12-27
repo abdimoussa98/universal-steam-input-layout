@@ -120,7 +120,7 @@ def check(name, args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--bundle', type=Path, default=Path('overlay/dist'))
+    parser.add_argument('--bundle', type=Path, default=Path('web-app/dist'))
     parser.add_argument('--driver', default=shutil.which('chromedriver'))
     parser.add_argument('--browser-binary')
     parser.add_argument('--webhid', action='store_true')

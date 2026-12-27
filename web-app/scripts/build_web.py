@@ -49,7 +49,7 @@ def build_bundle():
     write_web_assets(ROOT / 'dist')
     write_notices(ROOT / 'dist/THIRD_PARTY_NOTICES.txt', 'wasm32-unknown-unknown', 'web')
     print(f'Static viewer: {ROOT / "dist"}')
-    print('Try it with: python3 overlay/scripts/serve_web.py --open')
+    print('Try it with: python3 web-app/scripts/serve_web.py --open')
 
 
 def build_references():

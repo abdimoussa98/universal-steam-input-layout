@@ -2,11 +2,11 @@
 
     python3 -m tools.demo_fuzz out/fuzz.json                 # 8 sessions per layout, seed 1
     python3 -m tools.demo_fuzz out/fuzz.json --sessions 400 --seed 7
-    DEMO_FUZZ_TRACES=$PWD/out/fuzz.json cargo test --manifest-path overlay/Cargo.toml fuzz
+    DEMO_FUZZ_TRACES=$PWD/out/fuzz.json cargo test --manifest-path web-app/Cargo.toml fuzz
 
 Each session is a list of presses, releases and waits that a hand could make on that controller. The Rust test
 replays it and compares the stack, the held outputs and everything typed after every step. The same seed always
-gives the same sessions, and a small set is committed (overlay/tests/fixtures/demo-fuzz.json) so CI runs it.
+gives the same sessions, and a small set is committed (web-app/tests/fixtures/demo-fuzz.json) so CI runs it.
 """
 import argparse
 import collections
@@ -18,8 +18,8 @@ from steam_layout.model import Layout
 from steam_layout.simulator import Simulator
 
 ROOT = Path(__file__).resolve().parents[1]
-CATALOG = ROOT / 'overlay/profiles/demo-layouts.json'
-FIXTURE = ROOT / 'overlay/tests/fixtures/demo-fuzz.json'
+CATALOG = ROOT / 'web-app/profiles/demo-layouts.json'
+FIXTURE = ROOT / 'web-app/tests/fixtures/demo-fuzz.json'
 WAITS = (0, 1, 5, 20, 40, 60, 100, 149, 150, 151, 199, 200, 201, 250, 299, 300, 301, 350, 500, 700)
 DIRECTIONS = ('dpad_north', 'dpad_east', 'dpad_south', 'dpad_west')
 OPPOSITE = {'dpad_north': 'dpad_south', 'dpad_south': 'dpad_north', 'dpad_east': 'dpad_west', 'dpad_west': 'dpad_east'}

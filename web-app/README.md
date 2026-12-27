@@ -27,7 +27,7 @@ runs your input, not by a table.
 
 ## Try it
 
-Start it with `python3 overlay/scripts/serve_web.py --open` (see
+Start it with `python3 web-app/scripts/serve_web.py --open` (see
 [Build and validate](#build-and-validate) for the first build).
 
 **Pointer** under the controller says what a press on a stick or pad does. *Click* presses
@@ -102,8 +102,8 @@ python3 -m tools.demo_traces              # regenerate Python reference traces
 python3 -m tools.demo_fuzz                # regenerate the random-play fixture
 python3 -m tools.demo_labels              # regenerate what every control does in every state
 python3 -m tools.demo_exits               # regenerate the ways out of every layer
-python3 overlay/scripts/build_web.py     # compile releases, Rust/WASM and downloads
-python3 overlay/scripts/serve_web.py --open   # run it here, under the container's headers
+python3 web-app/scripts/build_web.py     # compile releases, Rust/WASM and downloads
+python3 web-app/scripts/serve_web.py --open   # run it here, under the container's headers
 ```
 
 Full Git history/tags and the Rust/WASM toolchain are required. Unknown commands, modes,
@@ -112,9 +112,9 @@ activators and setting names fail compilation. The download dialog can offer a n
 Run the checks in [AGENTS.md](AGENTS.md), including the packaged browser suite:
 
 ```sh
-python3 overlay/scripts/browser_smoke.py --bundle overlay/dist --webhid
+python3 web-app/scripts/browser_smoke.py --bundle web-app/dist --webhid
 docker run --rm --platform linux/amd64 --shm-size=1g \
-  -v "$PWD/overlay:/work/overlay:ro" keybind-browser-check:155
+  -v "$PWD/web-app:/work/web-app:ro" keybind-browser-check:155
 ```
 
 The suite serves the bundle under the container's security headers and fails on
@@ -135,7 +135,7 @@ any blocked request. Its parts run in parallel browsers (`--part`, `--jobs`):
 
 Gestures run on a clock the suite moves, so a slow machine can't turn a tap into
 a hold. A Rust test also checks inheritance against the Python layout audit for
-every declared layer; `python3 overlay/scripts/demo_inheritance.py` makes its fixture.
+every declared layer; `python3 web-app/scripts/demo_inheritance.py` makes its fixture.
 `--coverage` notes how much of each script ran; [coverage.json](coverage.json) holds what must. `--driver` and
 `--browser-binary` select local executables.
 To host the page, and what keeps the server safe: [deploy/README.md](deploy/README.md).
@@ -147,4 +147,4 @@ and macOS executables now start the input-only companion, which CI checks and pu
 Historical UI/gesture code remains for regression tests; [README.legacy.md](README.legacy.md)
 and `scripts/browser_legacy.py` record the retired manual-reference product.
 
-The `overlay/`, executable, WASM and container names stay, for existing deployments.
+The executable, WASM and container names stay, for existing deployments. The folder was `overlay/` until 2026-12-26, and dated records still call it that.

@@ -9,7 +9,7 @@ from steam_layout.demo_compile import compile_layout
 from tools.release import latest_release, tags
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / 'overlay/profiles/demo-layouts.json'
+OUTPUT = ROOT / 'web-app/profiles/demo-layouts.json'
 
 
 def compile_release(name, variant, version, repo=ROOT):

@@ -48,7 +48,7 @@ because the author reports buggy behavior with Steam action sets.
 ## Every layout release shows in the UI (plan of 2026-12-24)
 
 - [x] **Built** (author, 2026-12-24: "Yeah, I think that's fine"; [plan](plans/2026-12-24-layout-releases-reach-the-ui.md)): a release check that the UI can play the layout, the UI's job right after a release, a safer `latest`, no generated UI files in a layout release. DSE 1.5 went through it first.
-- [ ] **On the author's server, once:** the timer that fetches the new image ([steps](overlay/deploy/README.md#let-the-server-update-itself)).
+- [ ] **On the author's server, once:** the timer that fetches the new image ([steps](web-app/deploy/README.md#let-the-server-update-itself)).
 
 ## The Edge's gyro mask and arrow keys (plan of 2026-12-24)
 

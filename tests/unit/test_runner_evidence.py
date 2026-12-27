@@ -214,7 +214,7 @@ class EvidenceTests(unittest.TestCase):
     def test_fingerprint_tracks_pending_fixtures_and_excludes_overlay_and_outputs(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            paths = ("tests/example.py", "findings/frozen.json", "overlay/test.rs", "out/evidence.json")
+            paths = ("tests/example.py", "findings/frozen.json", "web-app/test.rs", "out/evidence.json")
             for name in paths:
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)

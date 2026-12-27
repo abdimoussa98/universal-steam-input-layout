@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check a running viewer's answers: its headers, and what it refuses.
 
-    python3 overlay/scripts/check_site_security.py http://127.0.0.1:18091/
+    python3 web-app/scripts/check_site_security.py http://127.0.0.1:18091/
 
 Works on the container, the local server, and your public address through the tunnel. It only sends a few
 ordinary requests.

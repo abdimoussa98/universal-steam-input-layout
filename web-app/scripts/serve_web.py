@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Run the built playground on this computer, under the same headers as the container.
 
-    python3 overlay/scripts/serve_web.py              # serve overlay/dist and print the address
-    python3 overlay/scripts/serve_web.py --open       # and open it in the browser
-    python3 overlay/scripts/serve_web.py --build      # build it first
+    python3 web-app/scripts/serve_web.py              # serve web-app/dist and print the address
+    python3 web-app/scripts/serve_web.py --open       # and open it in the browser
+    python3 web-app/scripts/serve_web.py --build      # build it first
 
 Only this computer can reach it: it listens on 127.0.0.1 and answers no other host name.
 """

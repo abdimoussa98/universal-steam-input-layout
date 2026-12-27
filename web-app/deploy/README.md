@@ -10,7 +10,7 @@ To try a change before it ships, run it on your own computer. It is served under
 the same security headers as the container:
 
 ```sh
-python3 overlay/scripts/serve_web.py --build --open
+python3 web-app/scripts/serve_web.py --build --open
 ```
 
 The image contains Nginx and the static web bundle. GitHub publishes the image;
@@ -88,7 +88,7 @@ header the tunnel removed or changed. The second runs on the server, needs only 
 one file, and says what your container may do that it shouldn't:
 
 ```sh
-python3 overlay/scripts/check_site_security.py https://your-hostname/
+python3 web-app/scripts/check_site_security.py https://your-hostname/
 sudo python3 check_container.py keybind-viewer-viewer-1
 ```
 
@@ -100,7 +100,7 @@ without one: it controls every container on the server.
 ## Updating and choosing a version
 
 Relevant pushes to `main` publish after the web bundle and container build.
-Relevant paths include `overlay/**`, shared profile/export code, Ibex profile
+Relevant paths include `web-app/**`, shared profile/export code, Ibex profile
 sources and the viewer workflow. Pull requests build without publishing.
 The web image is published as soon as it is built, about two minutes after a push.
 Its tests (formatting, Clippy, Rust, WASM, browser and container) run at the same
@@ -240,18 +240,18 @@ is optional for direct USB browser input. Its usage is documented in the
 ## Local validation
 
 ```sh
-python3 -m unittest discover -s overlay/scripts -p 'test_*.py'
-node --test overlay/scripts/test_webhid.mjs overlay/scripts/test_usb_pad.mjs
-cargo test --locked --manifest-path overlay/Cargo.toml --features desktop
-python3 overlay/scripts/build_web.py
-python3 overlay/scripts/browser_smoke.py --bundle overlay/dist --webhid
-python3 overlay/scripts/release_manifest.py --bundle overlay/dist --revision "$(git rev-parse HEAD)"
-docker build -f overlay/deploy/Dockerfile -t keybind-viewer:test overlay
-python3 overlay/scripts/check_site_security.py http://127.0.0.1:18091/   # with the container running
-python3 overlay/scripts/check_container.py CONTAINER_NAME
+python3 -m unittest discover -s web-app/scripts -p 'test_*.py'
+node --test web-app/scripts/test_webhid.mjs web-app/scripts/test_usb_pad.mjs
+cargo test --locked --manifest-path web-app/Cargo.toml --features desktop
+python3 web-app/scripts/build_web.py
+python3 web-app/scripts/browser_smoke.py --bundle web-app/dist --webhid
+python3 web-app/scripts/release_manifest.py --bundle web-app/dist --revision "$(git rev-parse HEAD)"
+docker build -f web-app/deploy/Dockerfile -t keybind-viewer:test web-app
+python3 web-app/scripts/check_site_security.py http://127.0.0.1:18091/   # with the container running
+python3 web-app/scripts/check_container.py CONTAINER_NAME
 ```
 
 The browser suite needs Chrome and a matching ChromeDriver; `--driver` and
 `--browser-binary` take explicit paths. It serves the bundle under the container's
 security headers. The commands of the retired viewer's suite, including its native
-helper checks, are in `overlay/scripts/browser_legacy.py`.
+helper checks, are in `web-app/scripts/browser_legacy.py`.

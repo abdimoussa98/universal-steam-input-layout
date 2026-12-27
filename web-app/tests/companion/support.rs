@@ -156,7 +156,7 @@ fn test_hub(directory: PathBuf, recovery_available: bool) -> Arc<Mutex<Hub>> {
     )))
 }
 
-/// Everything the page asks for: each script in overlay/web, so a new one can't be forgotten by the companion.
+/// Everything the page asks for: each script in web-app/web, so a new one can't be forgotten by the companion.
 pub fn assets() -> Vec<String> {
     let web = concat!(env!("CARGO_MANIFEST_DIR"), "/web");
     let files = std::fs::read_dir(web).unwrap();

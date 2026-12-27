@@ -21,7 +21,7 @@ one folder per controller. Copy your controller's two `.vdf` files into Steam's
 
 The gyro is built for RWS 4.66 (Real World Sensitivity: how many degrees the game turns
 when your hand turns one) and 2479 dots per 360°, which is Aimlabs at 2.90. For
-another speed, set yours under **Sensitivity** in the [web playground](overlay/README.md)
+another speed, set yours under **Sensitivity** in the [web playground](web-app/README.md)
 and download from there. It also says how to change it in Steam.
 
 ## The two variants

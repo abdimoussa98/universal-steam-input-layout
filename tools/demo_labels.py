@@ -1,6 +1,6 @@
 """What every control really does in every layer, for checking what the playground draws on it.
 
-    python3 -m tools.demo_labels                    # overlay/tests/fixtures/demo-labels.json
+    python3 -m tools.demo_labels                    # web-app/tests/fixtures/demo-labels.json
     python3 -m tools.demo_labels --table ibex       # print one controller's map to read
 
 No binding is read here. A *state* is a gesture that ends with some buttons still held (L1 held is `Mod 0`), and for
@@ -26,7 +26,7 @@ from steam_layout.simulator import Simulator
 from tools.demo_fuzz import layouts
 
 ROOT = Path(__file__).resolve().parents[1]
-FIXTURE = ROOT / 'overlay/tests/fixtures/demo-labels.json'
+FIXTURE = ROOT / 'web-app/tests/fixtures/demo-labels.json'
 SELECT, START = 'switch/button_menu', 'switch/button_escape'
 L3, R3 = 'joystick/click', 'right_joystick/click'
 BUMPERS = ('switch/left_bumper', 'switch/right_bumper')

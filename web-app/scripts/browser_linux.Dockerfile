@@ -1,5 +1,5 @@
 # Match the Ubuntu/Chrome pair used by the browser workflow. Run with
-# --platform linux/amd64 on Apple Silicon; mount only the overlay directory.
+# --platform linux/amd64 on Apple Silicon; mount only the web-app directory.
 FROM ubuntu:24.04
 ARG CHROME_VERSION=155.0.8059.84
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -15,4 +15,4 @@ RUN curl -fsSL "https://storage.googleapis.com/chrome-for-testing-public/${CHROM
     && rm /tmp/chrome.zip /tmp/driver.zip
 ENV PYTHONDONTWRITEBYTECODE=1
 WORKDIR /work
-ENTRYPOINT ["python3", "-u", "overlay/scripts/browser_smoke.py", "--bundle", "overlay/dist", "--webhid", "--driver", "/opt/chromedriver-linux64/chromedriver", "--browser-binary", "/opt/chrome-linux64/chrome"]
+ENTRYPOINT ["python3", "-u", "web-app/scripts/browser_smoke.py", "--bundle", "web-app/dist", "--webhid", "--driver", "/opt/chromedriver-linux64/chromedriver", "--browser-binary", "/opt/chrome-linux64/chrome"]

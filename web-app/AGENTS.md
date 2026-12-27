@@ -7,7 +7,7 @@ visible behavior when reorganizing code. Keep unrelated layout files untouched.
 ## Organization
 
 - Keep every maintained Rust file at or below 400 physical lines, including tests
-  and examples. Run `python3 overlay/scripts/check_rust_size.py` from the repo root.
+  and examples. Run `python3 web-app/scripts/check_rust_size.py` from the repo root.
 - Clippy enforces a maximum of 60 function lines (excluding blank/comment lines),
   cognitive complexity 15, and five arguments including `self`.
 - Split by responsibility: profiles, input, gestures, rendering, and platform
@@ -48,20 +48,20 @@ visible behavior when reorganizing code. Keep unrelated layout files untouched.
 Run these from the repository root before finishing:
 
 ```sh
-python3 overlay/scripts/check_rust_size.py
-cargo fmt --manifest-path overlay/Cargo.toml -- --check
-cargo clippy --locked --manifest-path overlay/Cargo.toml --all-targets --no-default-features -- -D warnings
+python3 web-app/scripts/check_rust_size.py
+cargo fmt --manifest-path web-app/Cargo.toml -- --check
+cargo clippy --locked --manifest-path web-app/Cargo.toml --all-targets --no-default-features -- -D warnings
 (cd overlay && cargo cover)   # the native tests, with coverage: cargo install cargo-llvm-cov
-python3 overlay/scripts/page_coverage.py --rust overlay/target/coverage.json
-cargo clippy --locked --manifest-path overlay/Cargo.toml --all-targets --target wasm32-unknown-unknown --features web -- -D warnings
-node --test overlay/scripts/test_downloads.mjs overlay/scripts/test_webhid.mjs overlay/scripts/test_usb_pad.mjs overlay/scripts/test_sensitivity.mjs
-python3 -m unittest discover -s overlay/scripts -p 'test_*.py'
+python3 web-app/scripts/page_coverage.py --rust web-app/target/coverage.json
+cargo clippy --locked --manifest-path web-app/Cargo.toml --all-targets --target wasm32-unknown-unknown --features web -- -D warnings
+node --test web-app/scripts/test_downloads.mjs web-app/scripts/test_webhid.mjs web-app/scripts/test_usb_pad.mjs web-app/scripts/test_sensitivity.mjs
+python3 -m unittest discover -s web-app/scripts -p 'test_*.py'
 ```
 
 On Windows or macOS, also run strict Clippy and tests with `--features desktop`.
-For viewer/input/rendering changes, build with `python3 overlay/scripts/build_web.py`,
-run `WASM_BINDGEN_TEST_TIMEOUT=120 wasm-pack test --headless --chrome overlay --no-default-features`, then
-`python3 overlay/scripts/browser_smoke.py --bundle overlay/dist --webhid`.
+For viewer/input/rendering changes, build with `python3 web-app/scripts/build_web.py`,
+run `WASM_BINDGEN_TEST_TIMEOUT=120 wasm-pack test --headless --chrome web-app --no-default-features`, then
+`python3 web-app/scripts/browser_smoke.py --bundle web-app/dist --webhid`.
 That suite with `--coverage <folder>`, then `page_coverage.py --browser <folder>`, says how much of each script ran.
 `coverage.json` holds what every number has to reach, never under 90. Raise one that has grown; never lower one.
 Each kind of control × each way to press it × Click and Touch has its outcome in the table of `browser_ways.py`, and each
