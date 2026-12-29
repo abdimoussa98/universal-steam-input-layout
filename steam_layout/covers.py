@@ -29,6 +29,7 @@ checks for a cover with a reason; accepted findings stay listed.
 import json
 from pathlib import Path
 
+from . import controllers
 from .chains import Chains
 from .flow_model import resolve
 from .model import defined, map_title
@@ -46,7 +47,7 @@ def load_rules(path=None, data=None):
 def family_view(layout, rules=None):
     """The chains the cover check runs on, starting from the contexts the rules declare."""
     rules = rules or {}
-    variant = "alternative" if "alternative" in layout.cm.get("title", "") else "default"
+    variant = controllers.title_variant(layout.cm.get("title"))
     mapping = rules.get("variants", {}).get(variant, {})
     contexts = [tuple(map_title(t, mapping) for t in context) for context in rules.get("contexts", [])]
     return Chains(layout, contexts=[c for c in contexts if len(c) > 1], foreign_arrivals=False)

@@ -5,7 +5,7 @@ use super::{
     script::Script,
 };
 use crate::playground::{
-    gestures::{L3, R3, SELECT, START, THUMB, modifiers},
+    gestures::{L3, R3, SELECT, START, THUMB, aim_button, modifiers},
     labels::STICKS,
     names,
 };
@@ -22,6 +22,8 @@ struct Hand {
     left: &'static str,
     right: &'static str,
     feels: bool,
+    /// What hold gyro waits for beside the thumb. Always gyro waits for no button.
+    aim: Option<&'static str>,
 }
 impl Hand {
     fn left(&self) -> String {
@@ -33,11 +35,37 @@ impl Hand {
     fn both(&self) -> String {
         format!("{} and {}", self.left(), self.right())
     }
+    /// Do what lets the gyro move the pointer in its mode. In hold gyro that takes a button, and so a line of its own.
+    fn aims(&self, script: Script, result: &str) -> Script {
+        let Some(button) = self.aim else {
+            return script.using("Tilt", result).aim(self.feels);
+        };
+        let thumb = match self.feels {
+            true => "Rest a thumb on the right stick, hold",
+            false => "Hold",
+        };
+        let act = format!("{thumb} {}", names::control(button));
+        let script = script.using(act, "now the gyro is on").aim(self.feels);
+        script.down(button).wait(200).using("Tilt", result)
+    }
+    /// And take the button away again.
+    fn eases(&self, script: Script) -> Script {
+        match self.aim {
+            Some(button) => script.up(button),
+            None => script,
+        }
+    }
 }
 pub(super) fn of(layout: &Layout) -> Vec<Recipe> {
     let [left, right] = modifiers(layout);
     let feels = layout.controls().contains(THUMB);
-    let hand = Hand { left, right, feels };
+    let aim = layout.holds_gyro().then(|| aim_button(layout));
+    let hand = Hand {
+        left,
+        right,
+        feels,
+        aim,
+    };
     let mut scenes = vec![
         modifier(&hand, "Mod 0", "Modifier 0", left),
         modifier(&hand, "Mod 1", "Modifier 1", right),
@@ -128,10 +156,24 @@ fn temporary_cursor_gyro(hand: &Hand) -> Recipe {
             .enter(format!("Tap {} together", hand.both()), "Gyro is on")
             .tap_both([hand.left, hand.right]),
     };
+    // The temporary gyro of a thumb waits for no button, and the mode's does in hold gyro.
+    let waits = hand.aim.filter(|_| !hand.feels);
+    let script = match waits {
+        Some(button) => script
+            .wait(320)
+            .enter(format!("Hold {}", names::control(button)), "the gyro moves")
+            .down(button),
+        None => script,
+    };
     let script = script
         .wait(320)
         .enter("Tilt", "the pointer glides along")
-        .waver()
+        .waver();
+    let script = match waits {
+        Some(button) => script.up(button),
+        None => script,
+    };
+    let script = script
         .wait(60)
         .enter(
             format!("Hold {label}"),
@@ -181,12 +223,9 @@ fn gyro(hand: &Hand) -> Recipe {
     let script = Script::default()
         .enter(tap.clone(), "Gyro is on and stays on")
         .tap_both(sides)
-        .wait(420)
-        .using("Tilt", "the pointer follows at once")
-        .aim(hand.feels)
-        .swing()
-        .rest(hand.feels)
-        .wait(200);
+        .wait(420);
+    let script = hand.aims(script, "the pointer follows at once").swing();
+    let script = hand.eases(script).rest(hand.feels).wait(200);
     script
         .leave(format!("{tap} again"), "back to Base")
         .tap_both(sides)
@@ -199,11 +238,9 @@ fn cursor_gyro(hand: &Hand) -> Recipe {
         .menu_click(SELECT, R3)
         .enter("Let go", "it is on, over Gyro")
         .up(SELECT)
-        .wait(420)
-        .using("Tilt", "the pointer goes in steps")
-        .aim(hand.feels)
-        .waver()
-        .wait(120);
+        .wait(420);
+    let script = hand.aims(script, "the pointer goes in steps").waver();
+    let script = hand.eases(script).wait(120);
     let script = script
         .leave("Push both sticks out", "Cursor Gyro ends, Gyro stays")
         .both_sticks()

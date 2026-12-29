@@ -13,10 +13,19 @@ import importlib.util
 import json
 
 
+from pathlib import Path
+
+
+import shutil
+
+
+import tempfile
+
+
 import unittest
 
 
-from steam_layout.controllers import without_gyro_style
+from steam_layout.controllers import NEPTUNE, without_gyro_style
 
 
 from steam_layout.model import Layout, actions, entries
@@ -44,7 +53,12 @@ def previous(variant):
     spec = importlib.util.spec_from_file_location('quiet_drivers_previous', path)
     builder = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(builder)
-    data, _ = builder.build(variant)
+    # It takes the title and description from the live Deck layout, by the file name that had then (R189).
+    with tempfile.TemporaryDirectory() as folder:
+        builder.ROOT = Path(folder)
+        (builder.ROOT / 'neptune').mkdir()
+        shutil.copyfile(NEPTUNE.working_json(variant), builder.ROOT / f'neptune/single-set-{variant}_hold-gyro_latest.json')
+        data, _ = builder.build(variant)
     return Layout(by_title(data))
 
 

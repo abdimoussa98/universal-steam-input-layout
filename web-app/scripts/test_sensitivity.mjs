@@ -6,9 +6,8 @@ import {places, renamed, rewritten, written} from '../web/sensitivity-file.js';
 
 const OWN = {rws: 466, dots: 2479, mixer: 200, zone: 300, stick: [150, 200, 250], vertical: [100, 75, 60], after: 250, reach: [3280, 32000, 29031]};
 const own = (chosen = {}) => new Sensitivity(OWN, chosen);
-const CONTROLLERS = {ibex: 'ibex_', neptune: '', dse: 'dse_'};
-const FILES = Object.entries(CONTROLLERS).flatMap(([controller, prefix]) => ['default', 'alternative'].map(variant =>
-  `${controller}/${prefix}single-set-${variant}_hold-gyro_latest`));
+const FILES = ['ibex', 'neptune', 'dse'].flatMap(controller => ['always', 'hold'].flatMap(gyro => ['default', 'alternative'].map(variant =>
+  `${controller}/${controller}_universal-layout_${gyro}-gyro_${variant}_latest`)));
 const file = name => readFileSync(new URL(`../../${name}`, import.meta.url));
 const near = (found, wanted) => assert(Math.abs(found - wanted) < 0.006, `${found}, not ${wanted}`);
 

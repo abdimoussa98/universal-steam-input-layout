@@ -52,6 +52,9 @@ impl Layout {
                     match name.as_str() {
                         "always_on_action" => always.push(control.clone()),
                         "touch" => drop(marks.felt.insert(source.clone())),
+                        "left_stick_touch" | "right_stick_touch" => {
+                            marks.felt.insert(control.clone());
+                        }
                         _ => {}
                     }
                     let entries = self.entries_of(layer, *gid, &control);
@@ -77,20 +80,30 @@ impl Layout {
     }
 }
 impl Engine {
-    /// The group a held mode shift of this layer puts in place of its own for a source.
+    /// Whether this bind shifts now: a press while it is held, and a chord with Invert Activation while its input and
+    /// the chord's are both let go, from when its layer comes on (A97).
+    fn shifts(&self, binding: &Binding) -> bool {
+        let held = self.held.contains(&binding.control);
+        if binding.inverted_chord() {
+            let chord = binding.entry.condition.as_ref();
+            return !held && chord.is_some_and(|c| !c.any_held(&self.held));
+        }
+        held && binding.entry.kind == "Full_Press"
+    }
+    /// The group a mode shift of this layer puts in place of its own for a source, while something holds that shift.
     fn shift_of(&self, stack: &[usize], layer: usize, source: &str) -> Option<usize> {
-        let held = self.marks.shifts[layer].iter().filter(|control| {
-            self.held.contains(*control)
+        let holds = self.marks.shifts[layer].iter().filter(|control| {
+            (self.held.contains(*control) || self.marks.inverted.contains(*control))
                 && control.split_once('/').is_some_and(|(s, _)| s != source)
         });
-        held.into_iter().find_map(|control| {
+        holds.into_iter().find_map(|control| {
             let (owner, gid) = self.owner_on(stack, control, false)?;
             if owner != layer {
                 return None;
             }
             self.entries_of(layer, gid, control)
                 .iter()
-                .filter(|b| b.entry.kind == "Full_Press")
+                .filter(|b| self.shifts(b))
                 .flat_map(|b| &b.entry.commands)
                 .find_map(|op| match op {
                     super::Operation::ModeShift { source: to, target } if to == source => {
@@ -150,13 +163,17 @@ impl Engine {
     /// The groups a source runs on, from the top of the stack down as far as they share a mode, or the one group a
     /// held mode shift puts in their place. That takes over only while no layer above it answers the directions
     /// itself: the Edge's Fn layers keep their swipes under a press, and its turning ramps let Base's arrow keys
-    /// through (A81).
+    /// through (A81). The gyro's shift takes over from every layer above it as well (A93).
     pub(crate) fn groups_of(&self, source: &str) -> Vec<usize> {
         let mut found: Vec<usize> = vec![];
         let mut answered = false;
         let Some(seats) = self.marks.seats.get(source) else {
             return found;
         };
+        let mut layers = self.stack.iter().rev().filter(|_| source == "gyro");
+        if let Some(shift) = layers.find_map(|l| self.shift_of(&self.stack, *l, source)) {
+            return vec![shift];
+        }
         for &layer in self.stack.iter().rev() {
             let Some(gid) = seats[layer] else {
                 continue;

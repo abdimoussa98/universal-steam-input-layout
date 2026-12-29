@@ -4,11 +4,12 @@ Plan: plans/2026-10-01-backward-chain-audit.md.
 
 Fixture responsibility: contracts/neptune. See docs/testing.md and tests/test-map.csv.
 """
+from steam_layout import controllers
 from tests.support.fixtures.layer_report import *
 
 class NeptuneReportTests(unittest.TestCase):
     def test_a_modifier_on_the_default_layout(self):
-        layout = Layout(json.loads((ROOT / "neptune/single-set-default_hold-gyro_latest.json").read_text()))
+        layout = Layout(json.loads(controllers.NEPTUNE.working_json("default").read_text()))
         result = report(layout, "L1: Modifier 0")
         self.assertIn("LST: Entry Point", result["below"]["layers"])
         # Since 90.46 a bumper pressed in `Gyro Off Ramp Up` removes the ramps, so no ramp layer is under a

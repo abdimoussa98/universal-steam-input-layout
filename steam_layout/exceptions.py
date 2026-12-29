@@ -31,6 +31,7 @@ Scope, by rule:
                                                                           `not_where`, optional: exclude layouts that contain this layer
                                                                           `until`, optional: the last release it holds on ("90.56"), for a
                                                                           removal a later release took out with no layer to tell them apart
+                 `gyro`, optional: "hold" for hold gyro layouts only, on every controller (R190)
     R140         {"target": "...", "source": "...", "input": "..."}       a route the Window audit allows
     R130         {"layers": [...], "inputs": ["joystick/dpad_north", ...]}  an input on which the layer may hide the cleanup function below
     R136         {"kind": "touchpad"}                                     the hidden-exit pairs set aside
@@ -80,6 +81,8 @@ def check(entries):
         scope, shapes = entry["scope"], SCOPES.get(entry["rule"])
         if not scope or (shapes and not any(all(key in scope for key in shape) for shape in shapes)):
             raise ValueError(f"{entry['rule']}: the scope needs one of {shapes or 'something'}: {entry}")
+        if scope.get("gyro", "always") not in ("always", "hold"):
+            raise ValueError(f"an exception's gyro is always or hold: {entry}")
         if entry["rule"] == "R145" and "dormant" in scope:
             if scope["dormant"] is not True or not isinstance(scope.get("layers"), list) or not scope["layers"] \
                     or not all(isinstance(t, str) and t.strip() for t in scope["layers"]) or "inputs" in scope:
@@ -105,7 +108,7 @@ def _controller_view(data):
     if controller is None or controller is controllers.NEPTUNE:
         return None
     cm = data["controller_mappings"]
-    variant = "alternative" if "alternative" in cm.get("title", "") else "default"
+    variant = controllers.title_variant(cm.get("title"))
     mapping = json.loads(REGISTER.read_text(encoding="utf-8")).get("variants", {}).get(variant, {})
     back = {new: old for old, new in mapping.items()}
     present = {map_title(v["title"], back) for section in ("actions", "action_layers") for v in cm[section].values()}
@@ -180,7 +183,11 @@ def for_layout(entries, data):
     over (R177). A conversion such as the DualSense Edge's also has titles renamed as the conversion renames them
     (the left pad's layers to the whole pad's), inputs moved as it moves them (the grips, the left pad), and what the
     layout lacks left out: a layer it deleted, an absent input, and R169 where there is no stick touch (R178 g). An
-    entry left naming nothing is dropped."""
+    entry left naming nothing is dropped. On every controller, an entry with a `gyro` is for the layouts with that
+    gyro only (R190)."""
+    from . import controllers
+    gyro = controllers.title_gyro(data["controller_mappings"].get("title"))
+    entries = [entry for entry in entries if entry["scope"].get("gyro") in (None, gyro)]
     view = _controller_view(data)
     if view is None:
         return entries

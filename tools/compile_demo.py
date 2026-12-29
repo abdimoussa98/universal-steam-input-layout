@@ -12,12 +12,12 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / 'web-app/profiles/demo-layouts.json'
 
 
-def compile_release(name, variant, version, repo=ROOT):
+def compile_release(name, variant, version, repo=ROOT, gyro='always'):
     """One released layout, read from its tag."""
     tag = f'{name}-v{version}'
-    path = f'versions/{name}/{version}/{controllers.get(name).stem(variant)}_{version}.json'
+    path = f'versions/{name}/{version}/{controllers.get(name).stem(variant, gyro, version)}_{version}.json'
     raw = subprocess.run(['git', 'show', f'{tag}:{path}'], cwd=repo, check=True, capture_output=True).stdout
-    return compile_layout(raw, controller=name, variant=variant, version=version, tag=tag)
+    return compile_layout(raw, controller=name, variant=variant, version=version, tag=tag, gyro=gyro)
 
 
 def catalog(repo=ROOT):
@@ -27,7 +27,8 @@ def catalog(repo=ROOT):
         version = latest_release(controller.name, cwd=repo, every=releases)
         if version is None:
             raise ValueError(f'Missing release tags for {controller.name}; fetch tags first')
-        result.extend(compile_release(controller.name, variant, version, repo) for variant in controllers.VARIANTS)
+        result.extend(compile_release(controller.name, variant, version, repo, gyro)
+                      for gyro, variant in controller.layouts(version))
     return json.dumps(result, separators=(',', ':'), ensure_ascii=False) + '\n'
 
 
@@ -42,7 +43,7 @@ def main():
             parser.error('Stale demo catalog; run python3 -m tools.compile_demo')
     else:
         args.output.write_text(data)
-    print(f'{args.output.name}: six released layouts, reviewed construct inventory, source digests verified')
+    print(f'{args.output.name}: {len(json.loads(data))} released layouts, reviewed construct inventory, source digests verified')
 
 
 if __name__ == '__main__':

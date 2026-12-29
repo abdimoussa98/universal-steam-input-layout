@@ -5,7 +5,7 @@ puts them on L2/R2. See [Hold / Tap, then hold](../resources/Layout%20Vocabulary
 for the gesture sequence and the distinction from a single tap.
 
 The base layout (R177). Every layout change is made here: a builder in
-`findings/<date>-<slug>/` writes the two working layouts, and
+`findings/<date>-<slug>/` writes the four working layouts, and
 `python3 -m tools.convert neptune` and `python3 -m tools.convert dse` make the
 Steam Deck's and the DualSense Edge's layouts from an Ibex release by their
 rules ([Layer Definition of Done §12](../resources/Layer%20Definition%20of%20Done.md#12-controllers-and-conversions)).
@@ -13,7 +13,7 @@ rules ([Layer Definition of Done §12](../resources/Layer%20Definition%20of%20Do
 | | |
 |---|---|
 | Steam's `controller_type` | `controller_triton` |
-| Working layouts | `ibex_single-set-default_hold-gyro_latest` and `ibex_single-set-alternative_hold-gyro_latest`, JSON and VDF. Generated |
+| Working layouts | `ibex_universal-layout_<always or hold>-gyro_<default or alternative>_latest`, JSON and VDF. Generated. Up to 1.8 the snapshots are named `ibex_single-set-<variant>_hold-gyro`, and are always gyro |
 | Snapshots | `versions/ibex/<version>/`, one per release |
 | Version | Its own line from 1.0. 1.0 was made once from Steam Deck 90.74 |
 | Gyro | Player Space in every gyro-to-mouse group |

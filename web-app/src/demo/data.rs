@@ -12,6 +12,9 @@ pub type Catalog = Vec<Arc<Layout>>;
 pub struct Layout {
     pub schema: u8,
     pub controller: String,
+    /// `always` or `hold`. An entry that doesn't say is always gyro (R190).
+    #[serde(default = "always")]
+    pub gyro: String,
     pub variant: String,
     pub version: String,
     pub tag: String,
@@ -19,6 +22,9 @@ pub struct Layout {
     pub(crate) layers: Vec<Layer>,
     pub(crate) groups: Vec<Group>,
     pub coverage: Vec<serde_json::Value>,
+}
+pub(crate) fn always() -> String {
+    "always".into()
 }
 impl Layout {
     pub fn catalog() -> Result<Catalog, String> {
@@ -31,7 +37,27 @@ impl Layout {
         Ok(layouts.into_iter().map(Arc::new).collect())
     }
     pub fn label(&self) -> String {
-        format!("{} {} · {}", self.controller, self.version, self.variant)
+        let Self {
+            controller,
+            version,
+            gyro,
+            variant,
+            ..
+        } = self;
+        format!("{controller} {version} · {gyro} gyro · {variant}")
+    }
+    /// Where a controller's always gyro default is in the catalog.
+    #[cfg(test)]
+    pub(crate) fn first(controller: &str) -> usize {
+        let catalog = Self::catalog().unwrap();
+        let mut all = catalog.iter();
+        all.position(|l| l.controller == controller && !l.holds_gyro())
+            .unwrap()
+    }
+    /// Whether the gyro waits for a bumper or trigger to be held.
+    #[cfg(any(feature = "web", test))]
+    pub(crate) fn holds_gyro(&self) -> bool {
+        self.gyro == "hold"
     }
     pub fn controls(&self) -> BTreeSet<String> {
         self.layers

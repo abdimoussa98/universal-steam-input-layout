@@ -1,0 +1,14 @@
+trackball off                                  glide x 0.00 (0.00 to 0.00)      0 ms (0 to 0)  n=8
+no command                                     glide x 2.35 (1.40 to 9.50)    357 ms (310 to 437)  n=8
+the lift removes the layer it is on            glide x 1.44 (0.00 to 2.19)    107 ms (0 to 339)  n=8
+the lift removes a layer that is not on        glide x 1.52 (1.33 to 6.36)    380 ms (308 to 561)  n=8
+the lift adds a layer                          glide x 1.57 (1.08 to 14.72)    291 ms (63 to 443)  n=8
+one removal as the thumb lands                 glide x 1.86 (0.14 to 12.07)    368 ms (16 to 520)  n=8
+a removal every 50 ms while touched            glide x 0.00 (0.00 to 0.00)      0 ms (0 to 0)  n=8
+a removal every 200 ms while touched           glide x 0.00 (0.00 to 0.00)      0 ms (0 to 0)  n=8
+a key 100 ms into the glide                    glide x 2.93 (1.34 to 4.63)    402 ms (333 to 467)  n=8
+a removal 100 ms in, layer not on              glide x 1.89 (1.18 to 2.55)     99 ms (98 to 101)  n=8
+a removal 100 ms in, layer on                  glide x 1.52 (1.13 to 10.68)     99 ms (96 to 100)  n=8
+the same, layer has a mouse pad                glide x 2.56 (1.13 to 13.91)     98 ms (92 to 99)  n=8
+a layer added 100 ms in                        glide x 1.25 (1.11 to 3.59)     98 ms (97 to 100)  n=8
+the same, layer has a mouse pad                glide x 1.26 (1.16 to 8.27)     98 ms (92 to 100)  n=8

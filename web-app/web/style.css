@@ -524,7 +524,8 @@ p + .set { margin-top:10px }
   .top > :is(.pages,#version) { order:1 }
   #sensitivity .quiet { order:2; width:100% }
   .top > #controllers { order:2; width:100% }
-  .top > #variants { flex:1 }
+  .top > :is(#gyros,#variants) { flex:1 0 auto }
+  :is(#gyros,#variants) button { flex:1 0 auto; white-space:nowrap }
   .top > .gap { display:none }
   .top > button { flex:1 0 auto }
   .top > #not-there { flex:none; padding-inline:6px }
@@ -619,6 +620,7 @@ p + .set { margin-top:10px }
 #downloads header { display:flex; align-items:center; justify-content:space-between; gap:16px }
 #downloads h2 { font-size:22px; font-weight:550; margin:0 }
 #downloads h3 { font-size:14px; font-weight:550; margin:0 0 12px }
+#downloads h4 { font-size:12px; font-weight:550; margin:14px 0 0; color:#a8b1bd }
 #downloads p { font-size:13px; line-height:1.6; color:#a8b1bd; margin:14px 0 }
 #downloads button,#downloads select,#downloads a { box-sizing:border-box; font:inherit; font-size:13px; border:1px solid #3c4651; border-radius:8px; color:#e6e9ef; background:#20262d; padding:9px 12px }
 #downloads button,#downloads a { cursor:pointer }
@@ -634,7 +636,7 @@ p + .set { margin-top:10px }
 #downloads code { grid-column:1; overflow-wrap:anywhere; font-size:12px; line-height:1.6; user-select:text }
 #downloads .template-paths button { grid-column:2; grid-row:1 / span 2; align-self:center }
 #downloads [role=status] { min-height:21px; color:#a2dbc9 }
-@media(max-width:560px) { #downloads { padding:20px } #downloads .layout-list { grid-template-columns:1fr } #downloads .layout-list section { display:grid; grid-template-columns:1fr 1fr; gap:8px } #downloads h3 { grid-column:1 / -1; margin:0 } #downloads .layout-list a { margin:0 } }
+@media(max-width:560px) { #downloads { padding:20px } #downloads .layout-list { grid-template-columns:1fr } #downloads .layout-list section { display:grid; grid-template-columns:1fr 1fr; gap:8px } #downloads h3 { grid-column:1 / -1; margin:0 } #downloads h4 { grid-column:1 / -1; margin:6px 0 0 } #downloads .layout-list a { margin:0 } }
 .spinner { display:block; width:34px; height:34px; margin:0 auto 18px; border:3px solid #28303a; border-top-color:#7dd3b8; border-radius:50%; animation:turn .9s linear infinite }
 @keyframes turn { to { transform:rotate(360deg) } }
 @media(prefers-reduced-motion:reduce) { .spinner { animation:none } }

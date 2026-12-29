@@ -81,7 +81,19 @@ impl Engine {
         // Mode changes must update axis indicators immediately, even at rest.
         self.integrate_sticks(self.now);
     }
+    /// A stick's touch is also a switch input, which hold gyro binds. Both say the same.
     pub(crate) fn button(&mut self, control: &str, down: bool, between: bool) {
+        self.set(control, down, between);
+        let switch = match control {
+            "joystick/touch" => "switch/left_stick_touch",
+            "right_joystick/touch" => "switch/right_stick_touch",
+            _ => return,
+        };
+        if self.marks.felt.contains(switch) {
+            self.set(switch, down, between);
+        }
+    }
+    fn set(&mut self, control: &str, down: bool, between: bool) {
         if self.held.contains(control) == down && self.between.contains(control) == between {
             return;
         }

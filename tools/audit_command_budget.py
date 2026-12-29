@@ -38,7 +38,7 @@ import json
 from pathlib import Path
 import sys
 
-from steam_layout import exceptions
+from steam_layout import controllers, exceptions
 from steam_layout.model import TARGET, TOKEN, map_title
 from steam_layout.rules import tag
 
@@ -113,7 +113,7 @@ def allowed_inverted(entry, owners, data):
         return False
     cm = data['controller_mappings']
     titles = [v['title'] for section in ('actions', 'action_layers') for v in cm[section].values()]
-    variant = 'alternative' if 'alternative' in cm.get('title', '') else 'default'
+    variant = controllers.title_variant(cm.get('title'))
     # The register names layers by their default-layout titles; the alternative renames the drivers.
     mapping = json.loads(exceptions.REGISTER.read_text(encoding='utf-8')).get('variants', {}).get(variant, {})
     candidates = [{**row, 'scope': {**row['scope'],

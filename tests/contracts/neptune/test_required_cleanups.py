@@ -5,6 +5,7 @@ the author's of 2026-10-04; the record is findings/2026-10-04-required-cleanups/
 
 Fixture responsibility: contracts/neptune. See docs/testing.md and tests/test-map.csv.
 """
+from steam_layout import controllers
 from tests.support.fixtures.required_cleanups import *
 
 class WorkingLayoutTests(unittest.TestCase):
@@ -13,7 +14,7 @@ class WorkingLayoutTests(unittest.TestCase):
         applied the fixes (findings/2026-10-04-required-cleanups/README.md)."""
         config = exceptions.load_config()
         for variant in ("default", "alternative"):
-            path = ROOT / f"neptune/single-set-{variant}_hold-gyro_latest.json"
+            path = controllers.NEPTUNE.working_json(variant)
             report = required.audit(Cleanups(Layout(json.loads(path.read_text(encoding="utf-8")))), config)
             with self.subTest(variant):
                 self.assertEqual(dict(zip(required.CHECKS, counts(report))), dict.fromkeys(required.CHECKS, 0))

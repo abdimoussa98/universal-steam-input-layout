@@ -22,7 +22,11 @@ const hash = async bytes => Array.from(new Uint8Array(await crypto.subtle.digest
   n => n.toString(16).padStart(2, '0')).join('');
 const repository = 'abdimoussa98/universal-steam-input-layout';
 const api = `https://api.github.com/repos/${repository}`;
-const controllers = {ibex: ['Steam Controller 2', 'ibex_'], neptune: ['Steam Deck', ''], dse: ['DualSense Edge', 'dse_']};
+// Up to the version named here a release has always gyro alone, under its older file names.
+const controllers = {ibex: ['Steam Controller 2', 'ibex_', '1.8'], neptune: ['Steam Deck', '', '90.84'], dse: ['DualSense Edge', 'dse_', '1.9']};
+const variants = {default: 'Default', alternative: 'Alternative'};
+export const gyros = {always: 'Always gyro', hold: 'Hold gyro'};
+const gyroOf = entry => entry.gyro ?? 'always';
 function releaseInfo(tag) {
   const match = /^(ibex|neptune|dse)-v(\d+(?:\.\d+)+)$/.exec(tag || '');
   return match && {id: match[1], version: match[2]};
@@ -34,8 +38,10 @@ function newer(a, b) {
   }
   return false;
 }
-function filenameFor(id, variant, version) {
-  return `${controllers[id][1]}single-set-${variant}_hold-gyro_${version}.vdf`;
+const gyrosOf = (id, version) => newer(version, controllers[id][2]) ? Object.keys(gyros) : ['always'];
+function filenameFor(id, gyro, variant, version) {
+  return newer(version, controllers[id][2]) ? `${id}_universal-layout_${gyro}-gyro_${variant}_${version}.vdf`
+    : `${controllers[id][1]}single-set-${variant}_hold-gyro_${version}.vdf`;
 }
 export function layoutUrl(entry, base) {
   if (!entry.release) return new URL(entry.filename, base);
@@ -68,12 +74,12 @@ export async function latestPublishedLayouts(fetcher = fetch) {
     if (!release) throw new Error(`No published release for ${id}.`);
     const files = await get(`${api}/contents/versions/${id}/${release.version}?ref=${release.tag}`);
     if (!Array.isArray(files)) throw new Error('Invalid release files.');
-    return ['default', 'alternative'].map(variant => {
-      const filename = filenameFor(id, variant, release.version);
+    return gyrosOf(id, release.version).flatMap(gyro => Object.keys(variants).map(variant => {
+      const filename = filenameFor(id, gyro, variant, release.version);
       const file = files.find(file => file.name === filename && file.type === 'file');
-      return {controller: controllers[id][0], variant, version: release.version, filename,
+      return {controller: controllers[id][0], gyro, variant, version: release.version, filename,
         release: release.tag, bytes: file?.size, git_sha1: file?.sha};
-    });
+    }));
   }));
   return validateCatalog({layouts: groups.flat()});
 }
@@ -96,11 +102,12 @@ export function validateCatalog(catalog) {
     const release = releaseInfo(entry.release);
     const verified = entry.release
       ? release && entry.version === release.version && entry.controller === controllers[release.id][0]
-        && entry.filename === filenameFor(release.id, entry.variant, release.version) && /^[a-f0-9]{40}$/.test(entry.git_sha1)
+        && gyrosOf(release.id, release.version).includes(gyroOf(entry))
+        && entry.filename === filenameFor(release.id, gyroOf(entry), entry.variant, release.version) && /^[a-f0-9]{40}$/.test(entry.git_sha1)
       : /^[a-f0-9]{64}$/.test(entry.sha256);
     if (!/^[a-z0-9][a-z0-9_.-]*\.vdf$/.test(entry.filename) || names.has(entry.filename)
       || !verified || !Number.isSafeInteger(entry.bytes) || entry.bytes <= 0 || entry.bytes > largestFile
-      || !['default', 'alternative'].includes(entry.variant) || typeof entry.controller !== 'string'
+      || !Object.hasOwn(variants, entry.variant) || !Object.hasOwn(gyros, gyroOf(entry)) || typeof entry.controller !== 'string'
       || !/^\d+(\.\d+)+$/.test(entry.version)) throw new Error('Invalid layout download list.');
     names.add(entry.filename);
   }
@@ -183,7 +190,7 @@ export function installDownloads(assetUrl) {
   const demoIdentity = document.createElement('p'); demoIdentity.className = 'demo-identity';
   list.before(demoIdentity);
   const [mine, own, change] = ['mine', 'own', 'change'].map(name => dialog.querySelector(`#download-${name}`));
-  const yours = dialog.querySelector('.yours');
+  const yours = dialog.querySelector('.yours'), aims = dialog.querySelector('.download-gyros');
   // `chosen` is the visitor's sensitivity, and `used` what of it goes into the files: nothing, for the originals.
   let entries, busy = false, loadGeneration = 0, chosen = null, used = null, opener, edit;
   const nameOf = filename => used ? renamed(filename, used) : filename;
@@ -203,8 +210,8 @@ export function installDownloads(assetUrl) {
   const saveAsSupported = isSecureContext && typeof window.showSaveFilePicker === 'function';
   save.hidden = !supported;
   dialog.querySelector('.download-help').textContent = (supported
-    ? 'Choose a folder to save all six files together. ' : '') + (saveAsSupported
-    ? 'Select a variant below to choose its filename and save location.'
+    ? 'Choose a folder to save all the files together. ' : '') + (saveAsSupported
+    ? 'Select a layout below to choose its filename and save location.'
     : 'Download each file below. To choose a folder for each file, enable “Ask where to save” in your browser’s download settings. File pickers are available in Chrome or Edge over HTTPS or localhost.');
   os.value = detectOS();
   function renderPaths() {
@@ -228,7 +235,7 @@ export function installDownloads(assetUrl) {
   dialog.addEventListener('close', () => opener?.focus());
   async function load() {
     const generation = ++loadGeneration;
-    entries = null;
+    entries = null; aims.hidden = true;
     list.replaceChildren(); source.textContent = '';
     save.disabled = true;
     status.textContent = 'Checking published releases…';
@@ -243,12 +250,21 @@ export function installDownloads(assetUrl) {
         const title = document.createElement('h3');
         title.textContent = Object.entries(controllers).find(([, [label]]) => label === controller)?.[0] || controller;
         card.append(title);
-        for (const entry of entries.filter(entry => entry.controller === controller)) {
+        const own = entries.filter(entry => entry.controller === controller);
+        const both = new Set(own.map(gyroOf)).size > 1;
+        let group;
+        for (const entry of own) {
+          if (both && group !== gyroOf(entry)) {
+            const heading = document.createElement('h4');
+            heading.textContent = gyros[group = gyroOf(entry)];
+            card.append(heading);
+          }
           const link = document.createElement('a');
           link.href = layoutUrl(entry, assetUrl('./layouts/'));
           link.dataset.filename = entry.filename;
           link.download = nameOf(entry.filename);
-          link.textContent = `${entry.variant === 'default' ? 'Default' : 'Alternative'} · v${entry.version}`;
+          link.textContent = `${variants[entry.variant]} · v${entry.version}`;
+          if (both) link.setAttribute('aria-label', `${title.textContent}, ${gyros[group]}, ${link.textContent}`);
           link.onclick = async event => {
             // The file that came with the page, as it is, needs nothing but its link.
             if (!entry.release && !saveAsSupported && !used) return;
@@ -288,6 +304,7 @@ export function installDownloads(assetUrl) {
         }
         list.append(card);
       }
+      aims.hidden = !entries.some(entry => gyroOf(entry) === 'hold');
       status.textContent = `${entries.length} loose VDF files · no archive to unpack.`;
       save.disabled = false;
     } catch (error) { if (generation === loadGeneration) status.textContent = error.message; }

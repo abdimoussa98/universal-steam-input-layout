@@ -3,6 +3,7 @@
 These describe saved settings and command order, not device scheduling. Source
 bundles are prepared once per exact file content and returned as private copies.
 """
+from steam_layout import controllers
 from tests.support.sources import ROOT, neptune_bundle
 
 EMPTY = "controller_action empty_binding, , "
@@ -17,7 +18,7 @@ def addition(title):
 
 
 def load_layouts():
-    return {variant: neptune_bundle(ROOT / f"neptune/single-set-{variant}_hold-gyro_latest.json")
+    return {variant: neptune_bundle(controllers.NEPTUNE.working_json(variant))
             for variant in ("default", "alternative")}
 
 

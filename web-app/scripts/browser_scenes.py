@@ -11,7 +11,7 @@ from browser_labels import choose
 from browser_page import A, engine
 from browser_look import LOOK, SIDEWAYS, SIZES, TABLET, UPRIGHT
 
-EXITS = {(e['controller'], e['variant']): e['layers']
+EXITS = {(e['controller'], e['variant']): e['layers']      # hold gyro ends every layer the same way
          for e in json.loads((Path(__file__).resolve().parents[1] / 'tests/fixtures/demo-exits.json').read_text())}
 # The groups on the page and the layer, by its name in the layout, that each gesture is about.
 GROUPS = {

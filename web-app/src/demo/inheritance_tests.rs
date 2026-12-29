@@ -4,6 +4,8 @@ use std::collections::BTreeSet;
 #[derive(serde::Deserialize)]
 struct Expectations {
     controller: String,
+    #[serde(default = "super::data::always")]
+    gyro: String,
     variant: String,
     sha256: String,
     controls: Vec<String>,
@@ -21,7 +23,10 @@ fn every_layer_resolves_inheritance_like_the_source_layout_audit() {
     for fixture in fixtures {
         let layout = catalog
             .iter()
-            .find(|l| l.controller == fixture.controller && l.variant == fixture.variant)
+            .find(|l| {
+                (&l.controller, &l.gyro, &l.variant)
+                    == (&fixture.controller, &fixture.gyro, &fixture.variant)
+            })
             .unwrap();
         assert_eq!(layout.sha256, fixture.sha256);
         let mut engine = Engine::new(layout.clone());

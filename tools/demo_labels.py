@@ -237,13 +237,13 @@ def survey(layout, variant):
 
 
 def generate():
-    return [dict(controller=controller, variant=variant, states=list(survey(layout, variant)))
-            for controller, variant, layout in layouts()]
+    return [dict(controller=controller, variant=variant, **({} if gyro == 'always' else dict(gyro=gyro)),
+                 states=list(survey(layout, variant))) for controller, variant, gyro, layout in layouts()]
 
 
-def table(surveys, controller, variant):
+def table(surveys, controller, variant, gyro='always'):
     for entry in surveys:
-        if (entry['controller'], entry['variant']) != (controller, variant):
+        if (entry['controller'], entry['variant'], entry.get('gyro', 'always')) != (controller, variant, gyro):
             continue
         for state in entry['states']:
             print(f"\n=== {state['state']}  [{' > '.join(state['stack'])}]")
@@ -257,10 +257,11 @@ def main():
     parser.add_argument('output', type=Path, nargs='?', default=FIXTURE)
     parser.add_argument('--table', metavar='CONTROLLER', help="Print this controller's map instead of writing the fixture")
     parser.add_argument('--variant', default='default')
+    parser.add_argument('--gyro', default='always')
     args = parser.parse_args()
     surveys = generate()
     if args.table:
-        return table(surveys, args.table, args.variant)
+        return table(surveys, args.table, args.variant, args.gyro)
     args.output.write_text(json.dumps(surveys, separators=(',', ':')) + '\n')
     print(f'Wrote {args.output}')
 

@@ -435,6 +435,11 @@ removal stopped the menu buttons while a thumb was on a stick
 ([record](../findings/2026-10-04-window-releases-and-tap-cover-resets/README.md)).
 Other repeated cleanup bindings in RTP-related layers serve separate purposes.
 
+**Measured on a real Steam, 2026-12-28:** a repeating removal on the pad's touch left no glide
+in 16 of 16 flicks, and any layer command during the glide ends it at once (A98). A removal by
+the touch's own Release mostly doesn't (A99), and that is why the layout's flicks glide
+(R191, [record](../findings/2026-12-28-trackball-glide/README.md)).
+
 See the [R1 and L1&R1 tap-cover findings](../findings/2026-09-27-r1-tap-cover/FINDINGS.md)
 for exact groups, source locations, the Neptune comparison, and supporting research.
 

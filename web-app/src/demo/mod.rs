@@ -14,6 +14,8 @@ mod engine;
 mod fuzz_tests;
 mod gyro;
 #[cfg(test)]
+mod gyro_shift_tests;
+#[cfg(test)]
 mod inheritance_tests;
 mod input;
 #[cfg(test)]
@@ -37,6 +39,8 @@ mod watch;
 mod watch_tests;
 
 pub(crate) use analog::Surface;
+#[cfg(test)]
+pub(crate) use data::always;
 pub use data::{Catalog, Layout};
 pub(crate) use data::{Condition, Entry, Operation, Settings};
 pub use engine::Engine;

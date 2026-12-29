@@ -17,10 +17,10 @@ class HeaderTests(unittest.TestCase):
                 data = toy({"Base": {}})
                 convert.header(data, controller, variant, version)
                 cm = data["controller_mappings"]
-                self.assertEqual(cm["title"], f"single-set-default :: always-gyro :: {version}")
+                self.assertEqual(cm["title"], f"single-set-{variant} :: always-gyro :: {version}")
                 self.assertEqual((cm["controller_type"], cm["controller_caps"], cm["url"], cm["description"]),
-                                 (controller.controller_type, controller.controller_caps, controller.urls[variant],
-                                  controller.descriptions[variant]))
+                                 (controller.controller_type, controller.controller_caps, controller.url(variant),
+                                  controller.description(variant, "always", version)))
 
     def test_every_gyro_to_mouse_group_states_the_style(self):                             # R179, R180
         data = toy({"Base": {"gyro": ("gyro_to_mouse", {}, {"gyro_natural_sensitivity": "300"})},
@@ -143,7 +143,13 @@ class MuteAndGyroTests(unittest.TestCase):
         data = toy({"Base": {"gyro": ("gyro_to_mouse", {}, masked)}, "Gyro": {"gyro": ("gyro_to_mouse", {}, masked)},
                     "Gyro | L1: Modifier 0": {"gyro": ("gyro_to_mouse", {}, masked)},
                     "Gyro Off Ramp Up": {"gyro": ("disabled", {})}})
-        self.assertEqual(convert.gyro_always_on(data), ["Gyro", "Gyro | L1: Modifier 0"])
+        always = copy.deepcopy(data)
+        self.assertEqual(convert.gyro_enable(always), ["Gyro", "Gyro | L1: Modifier 0"])
+        hold = copy.deepcopy(data)
+        convert.gyro_enable(hold, "15")                                                # R190: hold gyro's names buttons
+        self.assertEqual(group(hold, "Gyro", "gyro")["settings"], {**masked, "gyro_ratchet_button_mask": "15"})
+        self.assertEqual(group(hold, "Gyro | L1: Modifier 0", "gyro")["settings"], {"gyro_natural_sensitivity": "300"})
+        data = always
         self.assertEqual(group(data, "Gyro", "gyro")["settings"],
                          {"gyro_ratchet_button_mask": "0", "gyro_natural_sensitivity": "300"})
         self.assertEqual(group(data, "Gyro | L1: Modifier 0", "gyro")["settings"], {"gyro_natural_sensitivity": "300"})

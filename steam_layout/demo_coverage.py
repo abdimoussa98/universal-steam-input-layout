@@ -14,7 +14,7 @@ mouse_move_threshold scroll_angle scroll_friction sensitivity sensitivity_vert_s
 # name Steam doesn't have either: DSE 1.3 and 1.4 bound `left_trackpad_click` for `left_click`.
 INPUTS = set('''always_on_action button_a button_b button_x button_y button_back_left button_back_left_upper
 button_back_right button_back_right_upper button_capture button_escape button_menu left_bumper right_bumper
-left_click right_click left_trackpad_touch right_trackpad_touch click edge touch dpad_north dpad_east dpad_south
+left_click right_click left_stick_touch right_stick_touch left_trackpad_touch right_trackpad_touch click edge touch dpad_north dpad_east dpad_south
 dpad_west scroll_clockwise scroll_counterclockwise'''.split())
 PRESENTATION = {'button_dist', 'button_size', 'layer'}
 FEEDBACK = {'haptic_intensity', 'haptic_intensity_override'}

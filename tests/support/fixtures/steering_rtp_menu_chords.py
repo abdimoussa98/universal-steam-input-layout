@@ -55,8 +55,10 @@ def release_builder(version, controller_type='controller_neptune'):
     """The builder of the findings folder whose stored build carries this version for this controller, newest folder
     first."""
     for folder in sorted(ROOT.glob('findings/*'), reverse=True):
-        stored, script = folder / 'default-candidate.json', folder / 'build_candidate.py'
-        if not (stored.exists() and script.exists()):
+        # Since Ibex 1.9 a build stores always gyro and hold gyro, each by its name.
+        names = ('default-candidate.json', 'always-default-candidate.json')
+        stored, script = next((folder / n for n in names if (folder / n).exists()), None), folder / 'build_candidate.py'
+        if not (stored and script.exists()):
             continue
         mappings = json.loads(stored.read_text())['controller_mappings']
         if mappings['title'].endswith(f' :: {version}') and mappings.get('controller_type') == controller_type:

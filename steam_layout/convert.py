@@ -12,7 +12,8 @@ that controller's rules, one function each below, and never edited by hand (Laye
                    swipe states the Edge's sensitivity and the layers' swipes follow it
     R182  dse      `drop_absent`: no stick touch (R178 a to e), and no right pad (R183)
     R184  dse      `mute`: the mute button is the middle mouse button
-    R185  dse      `gyro_always_on`: `Gyro`'s enable mask is 0, no button needed, and its modifiers state none
+    R185  dse      `gyro_enable`: `Gyro`'s enable mask is 0, no button needed, and its modifiers state none
+    R190  dse      `gyro_enable`: in hold gyro that mask is any bumper or trigger. Neptune's hold gyro is Ibex's
     R178  all      `delete_unreachable`: (f) a layer the layout can no longer reach goes, with every command naming it
 
     data, report = convert.convert(ibex, "dse", "default", "1.0")          # a new dict; `ibex` is not changed
@@ -31,7 +32,7 @@ import copy
 import json
 import re
 
-from . import controllers
+from . import controllers, hold_gyro
 from .model import MODE_SHIFT, actions, entries
 
 # What a chord names, as (source, input): the legacy `chord_button` IDs and the mask bits
@@ -137,14 +138,14 @@ def rename_key(mapping, old, new):
 
 # --- R179, R180: the header and the gyro style --------------------------------------------------
 
-def header(data, controller, variant, version):
-    """The controller's Steam names, Workshop link and description, and `version` at the end of the title."""
+def header(data, controller, variant, version, gyro="always"):
+    """The controller's Steam names and Workshop link, and the title and description of this layout (R189)."""
     cm = data["controller_mappings"]
-    cm["title"] = cm["title"].rsplit(" :: ", 1)[0] + f" :: {version}"
-    cm["description"] = controller.descriptions[variant]
+    cm["title"] = controller.title(variant, gyro, version)
+    cm["description"] = controller.description(variant, gyro, version)
     cm["controller_type"] = controller.controller_type
     cm["controller_caps"] = controller.controller_caps
-    cm["url"] = controller.urls[variant]
+    cm["url"] = controller.url(variant, gyro)
 
 
 def gyro_style(data, style):
@@ -467,8 +468,8 @@ def gyro_layer(title):
     return title == "Gyro" or title.startswith("Gyro | ")
 
 
-def gyro_always_on(data):
-    """`Gyro`'s enable mask is 0: no button is needed. Its four modifiers state none, so they take the 0 under them; a
+def gyro_enable(data, mask="0"):
+    """`Gyro`'s enable mask is `mask`: 0, no button is needed, or hold gyro's, any bumper or trigger (R190). Its four modifiers state none, so they take the one under them; a
     mask `Gyro` left out would be Base's (A82). Base keeps its own (author, 2026-10-15: "no does not include base").
     Returns the layers whose groups changed, by title."""
     names = titles(data)
@@ -486,7 +487,9 @@ def gyro_always_on(data):
             raise ValueError(f"group {group['id']} is the gyro of {layers}: a gyro layer's and another's")
         settings.pop(ANY_OR_ALL, None)
         if "Gyro" in layers:
-            settings[MASK] = "0"
+            settings[MASK] = mask
+            if mask != "0":
+                settings[ANY_OR_ALL] = "0"
         else:
             settings.pop(MASK)
         changed.extend(layers)
@@ -558,8 +561,11 @@ def delete_unreachable(data, report):
 
 # --- the conversions ------------------------------------------------------------------------
 
-def convert(ibex, name, variant, version):
-    """The layout of controller `name` made from an Ibex layout by that controller's rules: (data, report)."""
+def convert(ibex, name, variant, version, gyro="always"):
+    """The layout of controller `name` made from an Ibex layout by that controller's rules: (data, report).
+
+    `ibex` is the Ibex layout with the same gyro, or its always gyro one for a controller that can't sense a thumb
+    (`source_gyro`), whose hold gyro is `Gyro`'s enable mask alone (R190)."""
     from .fixes import apply_all
     controller = controllers.get(name)
     if controller.base:
@@ -568,7 +574,7 @@ def convert(ibex, name, variant, version):
         raise ValueError("the source is not an Ibex layout")
     data = readable(copy.deepcopy(ibex))
     report = Report()
-    header(data, controller, variant, version)                                         # R179, R180
+    header(data, controller, variant, version, gyro)                                   # R179, R180, R189
     if controller.swaps:
         report.add("R181", f"the grips trade places in {swap_grips(data, controller)} groups")
     if controller.whole_pad:
@@ -583,7 +589,8 @@ def convert(ibex, name, variant, version):
         report.add("R182", f"{dropped} activators on absent inputs dropped")
     if controller.mute:
         mute(data, controller)                                                         # R184
-    always = gyro_always_on(data) if controller.always_gyro else []                    # R185
+    mask = str(hold_gyro.ANY_BUTTON) if gyro == "hold" else "0"
+    enabled = gyro_enable(data, mask) if controller.always_gyro else []                # R185, R190
     report.add("R179" if name == "neptune" else "R180",
                f"gyro style {controller.gyro_style} in {gyro_style(data, controller.gyro_style)} groups")
     gone = delete_unreachable(data, report)                                            # R178 (f)
@@ -591,7 +598,8 @@ def convert(ibex, name, variant, version):
     report[:] = [line for line in report                                               # not a deleted layer's mask
                  if not line.startswith(masks) or line[len(masks):].split(" / ")[0] not in gone]
     if controller.always_gyro:
-        report.add("R185", "no enable button for the gyro of " + ", ".join(t for t in always if t not in gone))
+        report.add("R190" if gyro == "hold" else "R185", ("any bumper or trigger enables" if gyro == "hold" else
+                   "no enable button for") + " the gyro of " + ", ".join(t for t in enabled if t not in gone))
     before = copy.deepcopy(data)
     fixes = apply_all(data)
     if data != before:
@@ -604,6 +612,11 @@ def convert(ibex, name, variant, version):
                     raise ValueError(f"group {group['id']}: a mode shift to group {target} ({source}), which the "
                                      "conversion deleted")
     return json.loads(dumps(data)), report
+
+
+def source_gyro(controller, gyro):
+    """The gyro of the Ibex layout a conversion reads: its own, or always for a controller with no thumb to sense."""
+    return "always" if controller.always_gyro else gyro
 
 
 def bootstrap(deck, variant, version):

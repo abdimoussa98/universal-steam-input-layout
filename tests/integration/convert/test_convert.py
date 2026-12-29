@@ -12,7 +12,7 @@ from tests.support.fixtures.convert import *
 class ConversionTests(unittest.TestCase):
     """C1 independently converts current Neptune/DSE from each named Ibex release.
 
-    Both variants are checked. C2 audits current Ibex/DSE through the real
+    Both gyros and both variants are checked. C2 audits current Ibex/DSE through the real
     CLI in a fresh process. Converter and CLI results are not shared.
     """
 
@@ -28,13 +28,14 @@ class ConversionTests(unittest.TestCase):
             base = release.base_release(release.changelog_section(controller.name, version))
             with self.subTest(controller.name):
                 self.assertIsNotNone(base, f"CHANGELOG.md: {controller.name} {version} names no Ibex release")
-                for variant in controllers.VARIANTS:
-                    source = load_json(controllers.IBEX.snapshot(variant, base))
-                    made, _ = convert.convert(source, controller.name, variant, version)
-                    working = load_json(controller.working_json(variant))
-                    self.assertEqual(made, working, f"{controller.working_json(variant).name} was edited by hand")
+                for gyro, variant in controller.layouts(version):
+                    source = load_json(controllers.IBEX.snapshot(variant, base,
+                                                                 gyro=convert.source_gyro(controller, gyro)))
+                    made, _ = convert.convert(source, controller.name, variant, version, gyro)
+                    path = controller.working_json(variant, gyro)
+                    self.assertEqual(made, load_json(path), f"{path.name} was edited by hand")
                     checked += 1
-        self.assertGreaterEqual(checked, 4)
+        self.assertGreaterEqual(checked, 8)
 
     def test_c2_every_layout_passes_the_build_audit(self):                                # R150, R178 (g)
         layouts = [str(path) for c in (controllers.IBEX, controllers.DSE) for path in c.working()]

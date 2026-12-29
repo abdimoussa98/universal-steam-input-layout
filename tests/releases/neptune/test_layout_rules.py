@@ -5,6 +5,7 @@ under that rule's "Checked by" in resources/Layer Definition of Done.md.
 
 Fixture responsibility: releases/neptune. See docs/testing.md and tests/test-map.csv.
 """
+from steam_layout import controllers
 from tests.support.fixtures.layout_rules import *
 
 class LayoutRules(unittest.TestCase):
@@ -27,7 +28,9 @@ class LayoutRules(unittest.TestCase):
                 with self.subTest(folder.name, variant=variant):
                     # A named testing candidate has its own filename lineage;
                     # saving it must not advance the live layout's baseline.
-                    snapshots = list(folder.glob(f"single-set-{variant}*_hold-gyro_{folder.name}.json"))
+                    names = [controllers.NEPTUNE.stem(variant, gyro, folder.name) for gyro, v in controllers.NEPTUNE.layouts(folder.name) if v == variant]
+                    snapshots = [path for name in names
+                                 for path in folder.glob(f"{name.replace(f'-{variant}_', f'-{variant}*_')}_{folder.name}.json")]
                     self.assertTrue(snapshots)
                     for snapshot in snapshots:
                         self.assertTrue(snapshot.with_suffix('.vdf').exists())
@@ -36,7 +39,7 @@ class LayoutRules(unittest.TestCase):
         for variant in VARIANTS:
             working = layout_data(variant)["controller_mappings"]["title"]
             with self.subTest(variant):
-                newest = changes.newest_snapshot(f"single-set-{variant}_hold-gyro_latest.json")
+                newest = changes.newest_snapshot(controllers.NEPTUNE.working_json(variant).name)
                 self.assertGreaterEqual(changes.version(working), changes.version(newest.parent.name))
 
 

@@ -96,7 +96,7 @@ the hardware's axes; distances are estimates. The threshold of Cursor Gyro gathe
 ## Build and validate
 
 ```sh
-python3 -m tools.compile_demo             # latest immutable tags, all six layouts
+python3 -m tools.compile_demo             # latest immutable tags, every layout they hold
 python3 -m tools.compile_demo --check     # reject stale generated data
 python3 -m tools.demo_traces              # regenerate Python reference traces
 python3 -m tools.demo_fuzz                # regenerate the random-play fixture

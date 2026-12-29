@@ -125,7 +125,7 @@ function paintLean(part, surface, parked, held) {
 /** How a thumb has the gyro on by touching a stick that feels one, or how it ends that. The layer of a swipe is over with
  *  the swipe: what it takes from the sticks for that moment stays written there. */
 function paintFelt(part, parked, swiping) {
-  const how = !part.node.hasAttribute('data-feels') ? '' : part.holds ? parked ? 'tap to stop' : 'lift to stop' : [null, 'touch', 'double tap'][part.gyro] ?? '';
+  const how = !part.node.hasAttribute('data-feels') ? '' : part.holds ? parked ? 'tap to stop' : 'lift to stop' : [null, 'touch', 'double tap', 'touch + trigger'][part.gyro] ?? '';
   if (how || !swiping) part.felt(how, how && 'Gyro', Boolean(how && part.holds), part.aims);
 }
 /** The thumb on a pad: which way a swipe went, or which key a press is on. */

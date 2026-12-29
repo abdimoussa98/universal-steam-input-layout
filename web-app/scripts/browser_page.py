@@ -1,7 +1,7 @@
 """What a person can do on the page, done with a real mouse, fingers and keys, against the layout's own state."""
 import re
 
-from browser_labels import TRUTH, WAYS, choose, name
+from browser_labels import DEFAULTS, TRUTH, WAYS, choose, gyro_of, name
 
 L1, SELECT, START, A, Y = 'control:switch/left_bumper', 'control:switch/button_menu', 'control:switch/button_escape', 'control:button_diamond/button_a', 'control:button_diamond/button_y'
 # Everything that waits for the layout does so on a clock this suite moves, so a slow machine can't turn a tap to a hold.
@@ -24,21 +24,23 @@ def fresh(browser):
 
 
 def layouts(browser):
-    """Six layouts by their two switches, each with its own controller, version and binds."""
+    """Every layout by the page's switches, each with its own controller, version and binds."""
     for layout in TRUTH:
         controller, variant = layout['controller'], layout['variant']
         browser.click(f'[data-controller="{controller}"]')
+        if any(gyro_of(entry) == 'hold' for entry in TRUTH):
+            browser.click(f'[data-gyro="{gyro_of(layout)}"]')
         browser.click(f'[data-variant="{variant}"]')
         browser.run('await demoPage.frames(3)')
         state = browser.snapshot()
-        assert state['layout'].startswith(f'{controller} ') and state['layout'].endswith(f'· {variant}'), state['layout']
+        assert state['layout'].startswith(f'{controller} ') and f'· {gyro_of(layout)} gyro ·' in state['layout'] and state['layout'].endswith(f'· {variant}'), state['layout']
         assert browser.text('#version') == state['tag'], state['tag']
         assert browser.js('return document.querySelector(".controller").classList.contains(arguments[0])', controller)
         browser.click(A)
         browser.wait(lambda: engine(browser, 'output', 'text') == 'f', f'A types on {controller} {variant}')
         assert engine(browser, 'error') is None
     choose(browser, 'ibex', 'default')
-    print('PASS: both switches reach all six layouts, and each one plays', flush=True)
+    print(f'PASS: the switches reach all {len(TRUTH)} layouts, and each one plays', flush=True)
 
 
 RAIL = CLOCKED % '''
@@ -359,7 +361,7 @@ def pads(browser):
     on it types nothing. To click, the same moves only press it, where they began."""
     browser.size(1440, 900)
     count = 0
-    for layout in TRUTH[::2]:
+    for layout in DEFAULTS:
         choose(browser, layout['controller'], 'default')
         base = next(s for s in layout['states'] if s['state'] == 'Base')['pads']
         source, does = next((source, does) for source, does in base.items() if 'swipe up' in does)
@@ -488,7 +490,7 @@ def brightness(browser):
     browser.click(f'[data-scene="{scene}"]')
     browser.wait(lambda: browser.js('return Boolean(document.querySelector(".chip[data-swiped]"))'), 'a swipe that plays lights its key')
     assert browser.js(BRIGHTER) == rest, 'and is a touch'
-    for layout in TRUTH[::2]:
+    for layout in DEFAULTS:
         choose(browser, layout['controller'], 'default')
         base = next(s for s in layout['states'] if s['state'] == 'Base')['pads']
         for source, does in base.items():
@@ -900,7 +902,7 @@ def table(browser):
 def lookup(browser):
     """The table of one control on every layer, against the truth, and that reading it never moves the page."""
     browser.size(1440, 800)
-    for layout in TRUTH[::2]:
+    for layout in DEFAULTS:
         choose(browser, layout['controller'], 'default')
         browser.wait(lambda: '…' not in table(browser).values(), 'every layer has been read')
         states = {s['state']: s for s in layout['states']}

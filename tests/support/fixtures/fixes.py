@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 def load(variant):
-    return json.loads((ROOT / f"neptune/single-set-{variant}_hold-gyro_latest.json").read_text())
+    return json.loads(controllers.NEPTUNE.working_json(variant).read_text())
 
 
 __all__ = ['PIPELINE', 'Path', 'ROOT', 'apply_all', 'controllers', 'copy', 'json', 'load', 'subprocess', 'sys', 'tempfile', 'unittest']

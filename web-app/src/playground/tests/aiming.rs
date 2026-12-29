@@ -69,7 +69,7 @@ fn both_thumbs_can_have_the_gyro_on() {
             }
         }
     }
-    assert_eq!(ways, 16);
+    assert_eq!(ways, 4 * Table::feels().count());
 }
 /// The card names the layer that has the gyro, from the thumb to the bumper and back.
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]

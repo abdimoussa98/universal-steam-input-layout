@@ -6,6 +6,7 @@ archived/depth-search-and-family-walk/.
 
 Fixture responsibility: contracts/neptune. See docs/testing.md and tests/test-map.csv.
 """
+from steam_layout import controllers
 from tests.support.fixtures.flow_inheritance import *
 
 class NeptuneFlowTests(unittest.TestCase):
@@ -14,7 +15,7 @@ class NeptuneFlowTests(unittest.TestCase):
         from tools.audit_flow_inheritance import run
         for variant in ("default", "alternative"):
             with self.subTest(variant=variant):
-                live = ROOT / f"neptune/single-set-{variant}_hold-gyro_latest.json"
+                live = controllers.NEPTUNE.working_json(variant)
                 report = run(live, baseline=live)
                 self.assertEqual(report["dormant"], [])
                 self.assertIn("Steering | LS: Entry Guard", report["targets"])
@@ -25,7 +26,7 @@ class NeptuneFlowTests(unittest.TestCase):
     def test_cli_runs_without_out_and_reports_json(self):
         for variant in ("default", "alternative"):
             run = subprocess.run([sys.executable, "-m", "tools.audit_flow_inheritance",
-                                  str(ROOT / f"neptune/single-set-{variant}_hold-gyro_latest.json"), "--json"],
+                                  str(controllers.NEPTUNE.working_json(variant)), "--json"],
                                  capture_output=True, text=True, cwd="/", env={**os.environ, "PYTHONPATH": str(ROOT)})
             self.assertEqual(run.returncode, 0, run.stderr)
             report = json.loads(run.stdout)
@@ -36,7 +37,7 @@ class NeptuneFlowTests(unittest.TestCase):
             self.assertEqual(report["legacy_only"], [])                 # the pad layers left hold_layer in 90.14
             self.assertEqual(report["unsupported"], [])
             self.assertEqual(report["stale_decisions"], [])
-            layout = Layout(json.loads((ROOT / f"neptune/single-set-{variant}_hold-gyro_latest.json").read_text()))
+            layout = Layout(json.loads(controllers.NEPTUNE.working_json(variant).read_text()))
             # R145: a chain reaches every layer, except the ones only hold_layer adds.
             self.assertEqual(set(report["targets"]), set(layout.presets) - {layout.base} - set(report["legacy_only"])
                              - {row["layer"] for row in report["dormant"]})

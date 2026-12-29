@@ -2,6 +2,7 @@
 
 Fixture responsibility: contracts/neptune. See docs/testing.md and tests/test-map.csv.
 """
+from steam_layout import controllers
 from tests.support.fixtures.audit_inheritance import *
 
 class NeptuneLayoutTests(unittest.TestCase):
@@ -18,7 +19,7 @@ class NeptuneLayoutTests(unittest.TestCase):
     @classmethod
     def working_window_observation(cls, variant):
         """Reuse only this class's exact live source/configuration and immutable assertion views."""
-        source = ROOT / f"neptune/single-set-{variant}_hold-gyro_latest.json"
+        source = controllers.NEPTUNE.working_json(variant)
         configuration = ROOT / "steam_layout" / "traced_stacks.json"
         raw, config_raw = source.read_bytes(), configuration.read_bytes()
         key = (str(source), raw, str(configuration), config_raw)
@@ -51,7 +52,7 @@ class NeptuneLayoutTests(unittest.TestCase):
         # Seven inputs from Base: the old depth-5 search never reached it.
         title = "Steering | LS Up: Double Tap"
         cfg = {"targets": {title: {}}}
-        data = json.loads((ROOT / "neptune/single-set-default_hold-gyro_latest.json").read_text())
+        data = json.loads(controllers.NEPTUNE.working_json("default").read_text())
         row = audit(data, cfg)["targets"][title]
         self.assertTrue(row["checked"])
         self.assertIn(("Base", "Steering", "Steering | R1: W Key"),
@@ -67,14 +68,14 @@ class NeptuneLayoutTests(unittest.TestCase):
         # old search's 3.3 s was measured on the 69 layers of 90.9, so the name no longer compares like with
         # like; what this still guards is that the audit doesn't blow up.
         cfg = json.loads((ROOT / "steam_layout" / "traced_stacks.json").read_text())
-        data = json.loads((ROOT / "neptune/single-set-default_hold-gyro_latest.json").read_text())
+        data = json.loads(controllers.NEPTUNE.working_json("default").read_text())
         started = time.perf_counter()
         audit(data, cfg)
         self.assertLess(time.perf_counter() - started, 5.0)
 
     def test_removing_a_window_block_is_caught(self):
         cfg = json.loads((ROOT / "steam_layout" / "traced_stacks.json").read_text())
-        data = json.loads((ROOT / "neptune/single-set-default_hold-gyro_latest.json").read_text())
+        data = json.loads(controllers.NEPTUNE.working_json("default").read_text())
         cm = data["controller_mappings"]
         key = next(k for k, v in cm["action_layers"].items() if v["title"] == "Menu Left: Double Tap")
         preset = next(p for p in cm["preset"] if p["name"] == key)

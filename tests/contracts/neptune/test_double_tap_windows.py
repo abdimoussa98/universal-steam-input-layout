@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import unittest
 
+from steam_layout import controllers
 from tools.audit_inheritance import Layout, always_on_layers, bindings
 from steam_layout.flow_model import resolve
 
@@ -14,7 +15,7 @@ EMPTY = "controller_action empty_binding, , "
 
 
 def load(variant):
-    return json.loads((ROOT / f"neptune/single-set-{variant}_hold-gyro_latest.json").read_text())
+    return json.loads(controllers.NEPTUNE.working_json(variant).read_text())
 
 
 class DoubleTapWindowTests(unittest.TestCase):

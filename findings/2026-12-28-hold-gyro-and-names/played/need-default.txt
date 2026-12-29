@@ -1,0 +1,105 @@
+Menu Left: Fn Layer
+   thumb, button, layer   | m18: 0/-2888 0/-2988 | mNB: -2909/-2888 -2909/-2892 | mTT: 0/-2888 0/-2888
+   button, layer, thumb   | m18: 0/-2856 0/-2856 | mNB: -2873/-2880 -2867/-2860 | mTT: 0/-2880 0/-2880
+   layer, thumb+button    | m18: 0/-2860 0/-2856 | mNB: -2909/-2856 -2879/-2880 | mTT: 0/-2880 0/-2856
+   thumb, layer, button   | m18: 0/-2892 0/-2888 | mNB: -2909/-2888 -2897/-2888 | mTT: 0/-2892 0/-2888
+Menu Right: Fn Layer
+   thumb, button, layer   | m18: 0/-2888 0/-2908 | mNB: -2903/-2888 -2873/-2888 | mTT: 0/-2888 0/-2892
+   button, layer, thumb   | m18: 0/-2856 0/-2860 | mNB: -2879/-2880 -2867/-2880 | mTT: 0/-2884 0/-2856
+   layer, thumb+button    | m18: 0/-2860 0/-2856 | mNB: -2861/-2880 -2909/-2860 | mTT: 0/-2876 0/-2880
+   thumb, layer, button   | m18: 0/-2892 0/-2892 | mNB: -2873/-2888 -2909/-2888 | mTT: 0/-2888 0/-2892
+Menu Left!Right: Double Tap
+   thumb, button, layer   | m18: 0/-2892 0/-2888 | mNB: 0/-2888 0/-2892 | mTT: 0/-2888 0/-2888
+   button, layer, thumb   | m18: 0/-2856 0/-2860 | mNB: -2900/-2856 -2883/-2856 | mTT: 0/-2880 0/-2860
+   layer, thumb+button    | m18: 0/-2856 0/-2860 | mNB: -2867/-2884 -2883/-2856 | mTT: 0/-2880 0/-2884
+   thumb, layer, button   | m18: 0/-2888 0/-2888 | mNB: 0/-2892 0/-2892 | mTT: 0/-2888 0/-2892
+Menu Left!Right: Enter
+   thumb, button, layer   | m18: 0/-2888 0/-2912 | mNB: 0/-2892 0/-2888 | mTT: 0/-2888 0/-2888
+   button, layer, thumb   | m18: 0/-2860 0/-2856 | mNB: -2933/-2880 -2827/-2880 | mTT: 0/-2856 0/-2880
+   layer, thumb+button    | m18: 0/-2856 0/-2856 | mNB: -2933/-2880 -2827/-2856 | mTT: 0/-2880 0/-2880
+   thumb, layer, button   | m18: 0/-2892 0/-2892 | mNB: 0/-2888 0/-2888 | mTT: 0/-2904 0/-2892
+Menu Left!Right: Double Tap Cover
+   thumb, button, layer   | m18: 0/-2888 0/-2912 | mNB: 0/-2888 0/-2888 | mTT: 0/-2900 0/-2888
+   button, layer, thumb   | m18: 0/-2836 0/-2856 | mNB: -2873/-2884 -2867/-2856 | mTT: 0/-2880 0/-2856
+   layer, thumb+button    | m18: 0/-2856 0/-2860 | mNB: -2903/-2880 -2897/-2860 | mTT: 0/-2856 0/-2880
+   thumb, layer, button   | m18: 0/-2888 0/-2908 | mNB: 0/-2892 0/-2888 | mTT: 0/-2892 0/-2892
+Menu Right!Left: Double Tap
+   thumb, button, layer   | m18: 0/-2888 0/-2888 | mNB: 0/-2888 0/-2888 | mTT: 0/-2888 0/-2888
+   button, layer, thumb   | m18: 0/-2860 0/-2856 | mNB: -2883/-2880 -2883/-2860 | mTT: 0/-2860 0/-2880
+   layer, thumb+button    | m18: 0/-2860 0/-2856 | mNB: -2967/-2880 -2967/-2884 | mTT: 0/-2880 0/-2880
+   thumb, layer, button   | m18: 0/-2892 0/-2888 | mNB: 0/-2912 0/-2888 | mTT: 0/-2892 0/-2892
+Menu Right!Left: Backspace
+   thumb, button, layer   | m18: 0/-2888 0/-2888 | mNB: 0/-2888 0/-2892 | mTT: 0/-2900 0/-2892
+   button, layer, thumb   | m18: 0/-2872 0/-2860 | mNB: -2920/-2880 -2933/-2884 | mTT: 0/-2856 0/-2856
+   layer, thumb+button    | m18: 0/-2856 0/-2860 | mNB: -2840/-2856 -2840/-2880 | mTT: 0/-2880 0/-2880
+   thumb, layer, button   | m18: 0/-2888 0/-2892 | mNB: 0/-2892 0/-2892 | mTT: 0/-2908 0/-2892
+Menu Right!Left: Double Tap Cover
+   thumb, button, layer   | m18: 0/-2892 0/-2892 | mNB: 0/-2888 0/-2888 | mTT: 0/-2888 0/-2888
+   button, layer, thumb   | m18: 0/-2856 0/-2860 | mNB: -2861/-2880 -2903/-2856 | mTT: 0/-2880 0/-2880
+   layer, thumb+button    | m18: 0/-2856 0/-2860 | mNB: -2897/-2880 -2867/-2880 | mTT: 0/-2880 0/-2856
+   thumb, layer, button   | m18: 0/-2892 0/-2888 | mNB: 0/-2888 0/-2888 | mTT: 0/-2888 0/-2888
+Transition Set 0
+   thumb, button, layer   | m18: 0/0 0/0 | mNB: -2873/-2892 -2873/-2892 | mTT: 0/0 0/0
+   button, layer, thumb   | m18: 0/0 0/0 | mNB: -2861/-2888 -2861/-2888 | mTT: 0/0 0/0
+   layer, thumb+button    | m18: 0/0 0/0 | mNB: -2903/-2888 -2891/-2892 | mTT: 0/0 0/0
+   thumb, layer, button   | m18: 0/0 0/0 | mNB: -2909/-2892 -2867/-2888 | mTT: 0/0 0/0
+Transition Set 1
+   thumb, button, layer   | m18: 0/-2856 0/-2856 | mNB: -2873/-2884 -2909/-2880 | mTT: 0/-2856 0/-2868
+   button, layer, thumb   | m18: 0/-2856 0/-2852 | mNB: -2903/-2880 -2897/-2884 | mTT: 0/-2856 0/-2856
+   layer, thumb+button    | m18: 0/-2856 0/-2852 | mNB: -2861/-2880 -2867/-2904 | mTT: 0/-2856 0/-2856
+   thumb, layer, button   | m18: 0/-2856 0/-2876 | mNB: -2873/-2848 -2873/-2884 | mTT: 0/-2856 0/-2852
+Gamepad
+   thumb, button, layer   | m18: 0/-2860 0/-2860 | mNB: -2909/-2856 -2921/-2880 | mTT: 0/-2856 0/-2880
+   button, layer, thumb   | m18: 0/-2856 0/-2860 | mNB: -2873/-2880 -2909/-2856 | mTT: 0/-2856 0/-2856
+   layer, thumb+button    | m18: 0/-2856 0/-2856 | mNB: -2903/-2884 -2897/-2856 | mTT: 0/-2856 0/-2880
+   thumb, layer, button   | m18: 0/-2856 0/-2888 | mNB: -2903/-2860 -2903/-2856 | mTT: 0/-2880 0/-2880
+Transition Set 2
+   thumb, button, layer   | m18: 0/-2860 0/-2860 | mNB: -2903/-2880 -2903/-2856 | mTT: 0/-2884 0/-2856
+   button, layer, thumb   | m18: 0/-2860 0/-2856 | mNB: -2861/-2880 -2909/-2880 | mTT: 0/-2900 0/-2880
+   layer, thumb+button    | m18: 0/-2856 0/-2856 | mNB: -2897/-2884 -2897/-2880 | mTT: 0/-2880 0/-2856
+   thumb, layer, button   | m18: 0/-2860 0/-2860 | mNB: -2909/-2880 -2909/-2860 | mTT: 0/-2896 0/-2880
+Stateful | Menu Left: Fn Layer @Gamepad
+   thumb, button, layer   | m18: 0/0? 0/0? | mNB: -2909/-2892? -2873/-2908? | mTT: 0/0? 0/0?
+   button, layer, thumb   | m18: 0/0? 0/0? | mNB: -2903/-2892? -2873/-2892? | mTT: 0/0? 0/0?
+   layer, thumb+button    | m18: 0/0? 0/0? | mNB: -2903/-2888? -2903/-2892? | mTT: 0/0? 0/0?
+   thumb, layer, button   | m18: 0/0? 0/0? | mNB: -2867/-2900? -2903/-2888? | mTT: 0/0? 0/0?
+Stateful | Menu Right: Fn Layer @Gamepad
+   thumb, button, layer   | m18: 0/0? 0/0? | mNB: -2909/-2892? -2909/-2888? | mTT: 0/0? 0/0?
+   button, layer, thumb   | m18: 0/0? 0/0? | mNB: -2903/-2892? -2873/-2888? | mTT: 0/0? 0/0?
+   layer, thumb+button    | m18: 0/0? 0/0? | mNB: -2861/-2892? -2867/-2892? | mTT: 0/0? 0/0?
+   thumb, layer, button   | m18: 0/0? 0/0? | mNB: -2867/-2912? -2873/-2888? | mTT: 0/0? 0/0?
+Stateful | Menu Left: Fn Layer @Cursor Gyro
+   thumb, button, layer   | m18: 0/-2892 0/-2888 | mNB: -2873/-2912 -2903/-2888 | mTT: 0/-2888 0/-2912
+   button, layer, thumb   | m18: 0/-2856 0/-2860 | mNB: -2867/-2880 -2909/-2880 | mTT: 0/-2856 0/-2856
+   layer, thumb+button    | m18: 0/-2860 0/-2856 | mNB: -2867/-2880 -2897/-2884 | mTT: 0/-2856 0/-2856
+   thumb, layer, button   | m18: 0/-2892 0/-2888 | mNB: -2873/-2888 -2873/-2892 | mTT: 0/-2892 0/-2892
+Stateful | Menu Right: Fn Layer @Cursor Gyro
+   thumb, button, layer   | m18: 0/-2888 0/-2888 | mNB: -2873/-2888 -2873/-2888 | mTT: 0/-2888 0/-2892
+   button, layer, thumb   | m18: 0/-2856 0/-2856 | mNB: -2909/-2880 -2873/-2860 | mTT: 0/-2856 0/-2856
+   layer, thumb+button    | m18: 0/-2856 0/-2876 | mNB: -2879/-2880 -2903/-2880 | mTT: 0/-2856 0/-2856
+   thumb, layer, button   | m18: 0/-2892 0/-2892 | mNB: -2903/-2888 -2867/-2888 | mTT: 0/-2892 0/-2888
+Stateful | Menu Left: Fn Layer @Steering
+   thumb, button, layer   | m18: 0/-2888 0/-2912 | mNB: -2903/-2888 -2921/-2888 | mTT: 0/-2888 0/-2888
+   button, layer, thumb   | m18: 0/-2856 0/-2860 | mNB: -2861/-2860 -2909/-2856 | mTT: 0/-2880 0/-2860
+   layer, thumb+button    | m18: 0/-2860 0/-2860 | mNB: -2903/-2884 -2897/-2880 | mTT: 0/-2860 0/-2856
+   thumb, layer, button   | m18: 0/-2888 0/-2888 | mNB: -2873/-2908 -2873/-2916 | mTT: 0/-2888 0/-2888
+Stateful | Menu Right: Fn Layer @Steering
+   thumb, button, layer   | m18: 0/-2888 0/-2888 | mNB: -2873/-2888 -2867/-2888 | mTT: 0/-2888 0/-2888
+   button, layer, thumb   | m18: 0/-2856 0/-2860 | mNB: -2909/-2856 -2867/-2856 | mTT: 0/-2880 0/-2884
+   layer, thumb+button    | m18: 0/-2856 0/-2864 | mNB: -2903/-2880 -2867/-2860 | mTT: 0/-2880 0/-2880
+   thumb, layer, button   | m18: 0/-2888 0/-2888 | mNB: -2903/-2888 -2909/-2888 | mTT: 0/-2892 0/-2888
+Cursor Gyro
+   thumb, button, layer   | m18: -2873/-2860 -2873/-2880 | mNB: -2873/-2856 -2873/-2880 | mTT: -2873/-2880 -2909/-2884
+   button, layer, thumb   | m18: -2806/-2876 -2855/-2860 | mNB: -2861/-2872 -2818/-2860 | mTT: -2818/-2880 -2818/-2856
+   layer, thumb+button    | m18: -2848/-2856 -2806/-2856 | mNB: -2848/-2880 -2855/-2880 | mTT: -2842/-2880 -2830/-2860
+   thumb, layer, button   | m18: -2873/-2856 -2909/-2860 | mNB: -2909/-2880 -2909/-2856 | mTT: -2909/-2884 -2873/-2884
+L1: Temp Cursor Gyro
+   thumb, button, layer   | m18: -2867/-2892 -2903/-2888 | mNB: -2909/-2888 -2867/-2888 | mTT: -2873/-2888 -2903/-2892
+   button, layer, thumb   | m18: -2867/-2856 -2873/-2856 | mNB: -2861/-2856 -2873/-2856 | mTT: -2915/-2880 -2873/-2880
+   layer, thumb+button    | m18: -2903/-2856 -2873/-2856 | mNB: -2861/-2884 -2855/-2860 | mTT: -2903/-2880 -2903/-2860
+   thumb, layer, button   | m18: -2903/-2888 -2909/-2888 | mNB: -2873/-2888 -2873/-2888 | mTT: -2873/-2892 -2873/-2892
+R1: Temp Cursor Gyro
+   thumb, button, layer   | m18: -2873/-2892 -2873/-2888 | mNB: -2909/-2888 -2873/-2888 | mTT: -2873/-2888 -2903/-2888
+   button, layer, thumb   | m18: -2903/-2856 -2903/-2856 | mNB: -2897/-2860 -2909/-2880 | mTT: -2873/-2880 -2909/-2856
+   layer, thumb+button    | m18: -2867/-2856 -2903/-2856 | mNB: -2897/-2884 -2891/-2860 | mTT: -2903/-2880 -2867/-2880
+   thumb, layer, button   | m18: -2873/-2888 -2873/-2888 | mNB: -2909/-2892 -2903/-2888 | mTT: -2903/-2888 -2873/-2892

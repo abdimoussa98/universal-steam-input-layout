@@ -12,6 +12,7 @@ audit_inheritance.py for the CLI.
 """
 import copy
 
+from . import controllers
 from .chains import Chains
 from .flow_model import resolve
 from .model import EMPTY, LAYER_COMMAND, MODE_SHIFT, Layout, always_on_layers, bindings, defined, map_title
@@ -196,7 +197,7 @@ def declared_stacks(layout, spec, mapping):
 
 def audit(data, config):
     layout = Layout(data)
-    variant = "alternative" if "alternative" in layout.cm.get("title", "") else "default"
+    variant = controllers.title_variant(layout.cm.get("title"))
     mapping = config.get("variants", {}).get(variant, {})
     specs = {map_title(t, mapping): spec for t, spec in config.get("targets", {}).items()}
     for title in always_on_layers(layout):

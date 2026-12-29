@@ -5,7 +5,7 @@ Fixture responsibility: contracts/shared. See docs/testing.md and tests/test-map
 from tests.support.fixtures.controllers import *
 
 class RegistryTests(unittest.TestCase):
-    """Current registry contracts on all six controller/variant files; no conversion is reused."""
+    """Current registry contracts on all twelve controller/gyro/variant files; no conversion is reused."""
     @classmethod
     def setUpClass(cls):
         cls.data = {path: load_json(path) for path in controllers.working_layouts()}
@@ -25,12 +25,12 @@ class RegistryTests(unittest.TestCase):
 
     def test_new_stems_start_with_the_controller(self):
         for controller in controllers.CONTROLLERS:
-            for variant in controllers.VARIANTS:
-                with self.subTest(controller.name, variant=variant):
-                    stem = controller.stem(variant)
-                    expected = "" if controller is controllers.NEPTUNE else controller.name + "_"
-                    self.assertEqual(stem, f"{expected}single-set-{variant}_hold-gyro")
-        stems = [c.stem(v) for c in controllers.CONTROLLERS for v in controllers.VARIANTS]
+            for gyro in controllers.GYROS:
+                for variant in controllers.VARIANTS:
+                    with self.subTest(controller.name, gyro=gyro, variant=variant):
+                        self.assertEqual(controller.stem(variant, gyro),
+                                         f"{controller.name}_universal-layout_{gyro}-gyro_{variant}")
+        stems = [c.stem(v, g) for c in controllers.CONTROLLERS for g in controllers.GYROS for v in controllers.VARIANTS]
         self.assertEqual(len(stems), len(set(stems)))           # no two controllers' files can overwrite each other
 
     def test_every_working_layout_is_named_and_headed_for_its_controller(self):
@@ -38,7 +38,8 @@ class RegistryTests(unittest.TestCase):
             names = sorted(path.name for path in controller.directory.glob("*_latest.json"))
             self.assertEqual(names, sorted(path.name for path in controller.working()))
             for path in controller.working():
-                variant = controller.variant_of(path)
+                gyro, variant = controller.layout_of(path)
+                version = controllers.title_version(self.data[path]["controller_mappings"]["title"])
                 cm = self.data[path]["controller_mappings"]
                 with self.subTest(path.name):
                     self.assertTrue(path.with_suffix(".vdf").exists())
@@ -46,10 +47,22 @@ class RegistryTests(unittest.TestCase):
                     self.assertIs(controllers.for_type(cm["controller_type"]), controller)
                     self.assertEqual((cm["controller_type"], cm["controller_caps"], cm["url"], cm["description"]),
                                      (controller.controller_type, controller.controller_caps,
-                                      controller.urls[variant], controller.descriptions[variant]))
+                                      controller.url(variant, gyro), controller.description(variant, gyro, version)))
+                    self.assertEqual(cm["title"], controller.title(variant, gyro, version))             # R189
+                    self.assertEqual((controllers.title_gyro(cm["title"]), controllers.title_variant(cm["title"])),
+                                     (gyro, variant))
+            self.assertEqual(len(names), 4)
+
+    def test_only_always_gyro_keeps_the_decks_workshop_links(self):                                      # R189
+        links = {(c.name, g, v): c.url(v, g) for c in controllers.CONTROLLERS for g in controllers.GYROS
+                 for v in controllers.VARIANTS if c.url(v, g)}
+        self.assertEqual(links, {("neptune", "always", "default"): "workshop://3660206238",
+                                 ("neptune", "always", "alternative"): "workshop://3660203920"})
 
     def test_a_file_is_placed_by_its_directory_or_its_name(self):
-        self.assertIs(controllers.for_name("dse_single-set-default_hold-gyro_latest.json"), controllers.DSE)
+        self.assertIs(controllers.for_name("dse_universal-layout_hold-gyro_default_latest.json"), controllers.DSE)
+        self.assertIs(controllers.for_name("neptune_universal-layout_always-gyro_default_latest.vdf"),
+                      controllers.NEPTUNE)
         self.assertIs(controllers.for_name("ibex_single-set-alternative_hold-gyro_1.0.vdf"), controllers.IBEX)
         self.assertIs(controllers.for_name("single-set-default_hold-gyro_90.74.json"), controllers.NEPTUNE)
         self.assertIs(controllers.for_path(ROOT / "versions/dse/1.0/dse_single-set-default_hold-gyro_1.0.json"),

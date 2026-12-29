@@ -1,7 +1,7 @@
 //! The scenes the page plays by itself: that each does what it says, line by line, and ends as it began.
 use super::on_each_layout;
 use crate::{
-    demo::{Engine, Layout, presentation::Role},
+    demo::{Engine, Input, Layout, presentation::Role},
     playground::{Playground, names, recipes::Recipe},
 };
 use std::sync::Arc;
@@ -167,7 +167,12 @@ fn each_line_of_a_scene_is_what_the_layout_does() {
             let lines = lines
                 .iter()
                 .map(|(place, sent)| (place.to_string(), sent.to_string()));
-            let want: Vec<_> = lines.collect();
+            let mut want: Vec<_> = lines.collect();
+            // In hold gyro a mode has a trigger down for the tilt, and that clicks.
+            let mode = |(place, sent): &(String, String)| place.starts_with("Gyro") && sent == "*";
+            if let Some(tilt) = want.iter().position(mode).filter(|_| layout.holds_gyro()) {
+                want.insert(tilt, (want[tilt].0.clone(), "Left click".into()));
+            }
             assert_eq!(played(layout, &recipe), want, "{} · {name}", layout.label());
         }
     });
@@ -269,18 +274,21 @@ fn the_cursor_gyro_moves_the_pointer_in_steps() {
     on_each_layout(|_, layout| {
         let recipe = scene(layout, "Temp Cursor Gyro");
         let case = layout.label();
-        let line = |act: &str| {
-            let at = recipe.beats.iter().position(|b| b.act == act).unwrap();
-            let [from, to] = [at, at + 1].map(|line| recipe.beats[line].at);
-            let mut engine = recipe.until(Engine::new(layout.clone()), from);
-            let mut trail = vec![];
-            for step in recipe.steps.iter().filter(|s| (from..to).contains(&s.at)) {
-                engine.advance_to(step.at);
-                engine.input(&step.input);
-                trail.push((engine.output.pointer, engine.gyro.pending));
-            }
-            trail
-        };
+        let line =
+            |act: &str| {
+                let at = recipe.beats.iter().position(|b| b.act == act).unwrap();
+                let [from, to] = [at, at + 1].map(|line| recipe.beats[line].at);
+                let mut engine = recipe.until(Engine::new(layout.clone()), from);
+                let mut trail = vec![];
+                for step in recipe.steps.iter().filter(|s| {
+                    (from..to).contains(&s.at) && matches!(s.input, Input::Motion { .. })
+                }) {
+                    engine.advance_to(step.at);
+                    engine.input(&step.input);
+                    trail.push((engine.output.pointer, engine.gyro.pending));
+                }
+                trail
+            };
         let far = |a: [f64; 2], b: [f64; 2]| (a[0] - b[0]).hypot(a[1] - b[1]);
         let steps = |trail: &[([f64; 2], [f64; 2])]| -> Vec<f64> {
             let steps = trail.windows(2).map(|pair| far(pair[0].0, pair[1].0));

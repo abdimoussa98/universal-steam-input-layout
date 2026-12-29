@@ -5,6 +5,7 @@ One behaviour per test, each named with the Steam assumption it models
 
 Fixture responsibility: integration. See docs/testing.md and tests/test-map.csv.
 """
+from steam_layout import controllers
 from tests.support.fixtures.simulator import *
 
 class WalkCrossCheck(unittest.TestCase):
@@ -16,7 +17,7 @@ class WalkCrossCheck(unittest.TestCase):
         import json
         from pathlib import Path
         root = Path(__file__).resolve().parents[2]
-        cls.layouts = {v: Layout(json.loads((root / f"neptune/single-set-{v}_hold-gyro_latest.json").read_text()))
+        cls.layouts = {v: Layout(json.loads(controllers.NEPTUNE.working_json(v).read_text()))
                        for v in ("default", "alternative")}
 
     def cases(self):

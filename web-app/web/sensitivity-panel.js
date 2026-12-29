@@ -46,7 +46,7 @@ export class SensitivityPanel {
     field.addEventListener('input', () => { if (field.value !== '') use(Number(field.value)); });
     field.addEventListener('change', () => this.show(true));
   }
-  /** `styles` has a name, a variant and the conversion style of each layout. */
+  /** `styles` has a name, which of its layouts it is and the conversion style of each layout. */
   load(own, styles) {
     const built = reading(new Sensitivity(own));
     for (const kind of SLIDERS) this.find(`${kind}-slide`).style.setProperty('--own', slide[kind].from(built[kind][0]).toFixed(4));
@@ -57,7 +57,7 @@ export class SensitivityPanel {
     this.sens = new Sensitivity(own, this.chosen);
     this.show(true);
   }
-  /** Which controllers turn by which style, and which variant where a controller's two differ. */
+  /** Which controllers turn by which style, and which layout where a controller's own differ. */
   styles(all) {
     const by = new Map();
     for (const [name, variant, style] of all) {

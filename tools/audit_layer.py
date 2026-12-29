@@ -18,7 +18,7 @@ Read-only. Works with numeric IDs or title tokens. Exit codes: 0 = report
 printed, 2 = invalid input or unknown layer. "Above" works out the stacks of
 every layer, so a run takes a few seconds.
 
-    python3 -m tools.audit_layer neptune/single-set-default_hold-gyro_latest.json --layer "L1: Modifier 0"
+    python3 -m tools.audit_layer neptune/neptune_universal-layout_always-gyro_default_latest.json --layer "L1: Modifier 0"
     python3 -m tools.audit_layer <layout> --layer "Menu Right: Fn Layer" --json
 """
 import argparse

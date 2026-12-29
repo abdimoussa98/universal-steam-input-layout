@@ -72,7 +72,7 @@ pub(crate) struct Marks {
     pub seats: BTreeMap<String, Vec<Option<usize>>>,
     /// What runs for as long as a layer is on, by layer.
     pub always: Vec<Vec<String>>,
-    /// The sticks and pads that feel a thumb.
+    /// The sticks and pads that feel a thumb, and a stick's touch where the layout has it as a switch.
     pub felt: BTreeSet<String>,
 }
 /// The layer and the group that answer an input.

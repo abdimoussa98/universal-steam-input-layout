@@ -11,12 +11,13 @@ its Tap Cover directly above its modifier, and the cover's release is a clean ex
 
 Replayed with steam_layout.stacks.walk on the working layouts, default (L1/R1 bumpers)
 and alternative (L2/R2 trigger soft pulls), with Gyro off and on."""
+from steam_layout import controllers
 from tests.support.fixtures.modifier_rocking import *
 
 class RockingTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.layouts = {v: Layout(json.loads((ROOT / f"neptune/single-set-{v}_hold-gyro_latest.json").read_text()))
+        cls.layouts = {v: Layout(json.loads(controllers.NEPTUNE.working_json(v).read_text()))
                        for v in VARIANTS}
 
     def cases(self):

@@ -7,6 +7,34 @@ Steam Deck and `dse` the DualSense Edge. Pushing the tag
 ([publishing](docs/publishing.md)). A conversion's section names the Ibex
 release it is made from, as `From ibex <version>.`
 
+## dse 1.10
+
+From ibex 1.9: hold gyro and the new names below. The Edge can't sense a thumb,
+so its hold gyro needs only a bumper or trigger. Not yet checked on an Edge.
+
+## neptune 90.85
+
+From ibex 1.9: hold gyro and the new names below. Not yet checked on the Deck.
+
+## ibex 1.9
+
+A second way to turn the gyro on, and new names
+([record](findings/2026-12-28-hold-gyro-and-names/README.md)):
+
+- **Hold gyro is new:** in Gyro mode and Cursor Gyro the gyro aims while a thumb
+  is on a stick and any bumper or trigger is held. The double-tap temporary gyro
+  works as before, with no button held. There is a default and an alternative.
+- **Always gyro is what you had:** nothing in it changed but its name and
+  description.
+- **New names:** `Universal Layout :: Hold Gyro :: Default :: 1.9`, where it said
+  `single-set-default :: always-gyro`. The files are named the same way, and all
+  of them start with their controller. Steam lists the new files beside the old
+  ones: delete those starting with `single-set`, `ibex_single-set` or
+  `dse_single-set` from its templates folder if you don't want both.
+
+Hold gyro was played on a real Steam with a virtual controller, not yet with one
+in hand.
+
 ## dse 1.9
 
 From ibex 1.8: the three fixes below. Not yet checked on an Edge.

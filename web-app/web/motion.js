@@ -16,6 +16,7 @@ const sides = by => ['left', 'right'].filter((_, i) => by[i]).join(' + ') || 'on
 /** What the gyro waits for, in the words of what the pointer does now. */
 const waits = {
   touch: {touch: 'Double tap a stick, or hold it, to aim', click: 'Choose Touch and double tap a stick to aim'},
+  hold: {touch: 'Rest a thumb on a stick and hold a bumper or trigger to aim', click: 'Choose Touch, rest a thumb on a stick and hold a bumper or trigger to aim', bare: 'Hold a bumper or trigger to aim'},
   tap: {touch: 'Double tap a stick to aim', click: 'Choose Touch and double tap a stick to aim'},
 };
 export class Motion {
@@ -31,7 +32,8 @@ export class Motion {
     this.card = find('motion');
     this.card.append(h('ul', {}, this.rows.map(row => row.node)));
   }
-  update({gyro, live, beyond, chips, pointer, replaying}, mode) {
+  /** `feels` is whether a stick of this controller feels a thumb. */
+  update({gyro, live, beyond, chips, pointer, replaying}, mode, feels) {
     const {state, turned, rate, step, layer} = gyro, on = state === 'on';
     // The thumb on a real stick that feels it needs nothing chosen on the page, and a real gyro no body to drag.
     const [thumb, hand] = ['stick/touch', 'gyro'].map(what => live && !beyond.some(id => id.endsWith(what)));
@@ -49,6 +51,6 @@ export class Motion {
     this.trail.update(gyro, pointer);
     put(this.text, step ? 'At the edge the mouse steps'
       : on ? hand || replaying ? 'The mouse follows every tilt' : touch.matches && mode === 'click' ? 'Choose Touch and drag the body to aim' : 'Drag the body to aim'
-        : layer ? `To aim: ${lower(chips.find(chip => chip.goal === layer.tone).how)}` : waits[state]?.[thumb ? 'touch' : mode] ?? none);
+        : layer ? `To aim: ${lower(chips.find(chip => chip.goal === layer.tone).how)}` : (!feels && waits[state]?.bare || waits[state]?.[thumb ? 'touch' : mode]) ?? none);
   }
 }

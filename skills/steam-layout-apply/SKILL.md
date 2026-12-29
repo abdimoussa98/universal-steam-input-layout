@@ -29,7 +29,7 @@ committing. When the author asks for a commit, it goes on `main`.
 built on Ibex; the Deck's (`neptune/`) and the DualSense Edge's (`dse/`) layouts
 are made from it and never edited by hand. In order:
 
-1. Finish Ibex: its builder installs `ibex/*_latest.json`; export both VDFs
+1. Finish Ibex: its builder installs `ibex/*_latest.json`; export all four VDFs
    (step 4 below) and save its snapshot: `python3 -m tools.release snapshot ibex`.
 2. Convert: `python3 -m tools.convert neptune` and `python3 -m tools.convert dse`.
    Each prints what its rules did, and writes the controller's next version only
@@ -70,9 +70,9 @@ directory stays the live working copy. The snapshot is the final step of a
 completed layout edit (step 4, item 2 below).
 
 - `<version>` is the release suffix of `controller_mappings.title` (the part
-  after the last ` :: `, such as `90.4`). Each variant's JSON and VDF are
+  after the last ` :: `, such as `90.85`). Each layout's JSON and VDF are
   copied with `_latest` in the filename replaced by `_<version>`, for example
-  `versions/neptune/90.4/single-set-default_hold-gyro_90.4.json`.
+  `versions/neptune/90.85/neptune_universal-layout_hold-gyro_default_90.85.json`.
 - Follow-up edits in the same release batch refresh that version's snapshot
   until it is tagged. Never edit, overwrite, or delete a snapshot for any other
   version, and never a tagged one (`<controller>-v<version>`): a fix after the

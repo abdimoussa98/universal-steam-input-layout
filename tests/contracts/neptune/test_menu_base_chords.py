@@ -2,6 +2,7 @@
 
 Fixture responsibility: contracts/neptune. See docs/testing.md and tests/test-map.csv.
 """
+from steam_layout import controllers
 from tests.support.fixtures.menu_base_chords import *
 
 # What the author set in Base's gyro since July: Ibex 1.4's deadzone and precision speed, and 1.6's RWS and dots
@@ -19,7 +20,7 @@ class MenuBaseChords(unittest.TestCase):
         names = ['Base', 'Gyro', 'L1: Modifier 0', 'R1: Modifier 1',
                  'L1!R1: Modifier 2', 'R1!L1: Modifier 2']
         for variant in ('default', 'alternative'):
-            layout = Layout(json.loads((ROOT / f'neptune/single-set-{variant}_hold-gyro_latest.json').read_text()))
+            layout = Layout(json.loads(controllers.NEPTUNE.working_json(variant).read_text()))
             for name in names:
                 old = name if name in ('Base', 'Gyro') else '*' + name
                 new = name if name in ('Base', 'Gyro') else 'Gyro | ' + name

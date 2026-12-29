@@ -28,7 +28,7 @@ lives in archived/depth-search-and-family-walk/.
 
 Read-only. Exit codes: 0 = clean, 1 = cover findings or coverage gaps, 2 = invalid input.
 
-    python3 -m tools.audit_flow_inheritance neptune/single-set-default_hold-gyro_latest.json
+    python3 -m tools.audit_flow_inheritance neptune/neptune_universal-layout_always-gyro_default_latest.json
     python3 -m tools.audit_flow_inheritance <layout> --layer 'Menu Left: Fn Layer'
     python3 -m tools.audit_flow_inheritance <layout> --inventory --layer 'L1: Modifier 0'
     python3 -m tools.audit_flow_inheritance <layout> --json
@@ -41,7 +41,7 @@ from pathlib import Path
 import sys
 import time
 
-from steam_layout import changes
+from steam_layout import changes, controllers
 from steam_layout.chains import NOT_FOLLOWED, SETTLE
 from steam_layout.covers import RULES, check_cover, family_view, load_rules
 from steam_layout.flow_inheritance import inspect_target
@@ -107,7 +107,7 @@ def run(layout_path, config_path=None, layers=None, baseline=None):
     data = json.loads(Path(layout_path).read_text(encoding="utf-8"))
     config = load_rules(config_path, data)
     layout = Layout(data)
-    variant = "alternative" if "alternative" in layout.cm.get("title", "") else "default"
+    variant = controllers.title_variant(layout.cm.get("title"))
     mapping = config.get("variants", {}).get(variant, {})
     started = time.perf_counter()
     view = family_view(layout, config)

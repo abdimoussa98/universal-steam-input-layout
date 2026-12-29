@@ -21,8 +21,8 @@ def package_layouts(bundle, repo=REPO):
         if version is None:
             raise ValueError(f'No release tag for {controller.name}; fetch the full Git history and tags')
         tag = f'{controller.name}-v{version}'
-        for variant in controllers.VARIANTS:
-            filename = f'{controller.stem(variant)}_{version}.vdf'
+        for gyro, variant in controller.layouts(version):
+            filename = f'{controller.stem(variant, gyro, version)}_{version}.vdf'
             path = f'versions/{controller.name}/{version}/{filename}'
             # Read the immutable release, never an uncommitted working layout.
             data = subprocess.run(['git', 'show', f'{tag}:{path}'], cwd=repo,
@@ -30,7 +30,7 @@ def package_layouts(bundle, repo=REPO):
             if not data:
                 raise ValueError(f'Empty release layout: {path}')
             (destination / filename).write_bytes(data)
-            entries.append(dict(controller=controller.label, variant=variant, version=version,
+            entries.append(dict(controller=controller.label, gyro=gyro, variant=variant, version=version,
                                 filename=filename, bytes=len(data), sha256=hashlib.sha256(data).hexdigest()))
     (destination / 'index.json').write_text(json.dumps({'layouts': entries}, indent=2) + '\n')
     # A reused dist directory should contain only this build's latest files.

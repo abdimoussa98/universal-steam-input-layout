@@ -1,0 +1,105 @@
+Menu Left: Fn Layer
+   thumb, button, layer   | m18: 0/-2888 0/-2932 | mINVU: 0/-2888 0/-2892
+   button, layer, thumb   | m18: 0/-2860 0/-2856 | mINVU: 0/-2856 0/-2856
+   layer, thumb+button    | m18: 0/-2860 0/-2880 | mINVU: 0/-2856 0/-2852
+   thumb, layer, button   | m18: 0/-2892 0/-2892 | mINVU: 0/-2892 0/-2892
+Menu Right: Fn Layer
+   thumb, button, layer   | m18: 0/-2888 0/-2888 | mINVU: 0/-2888 0/-2888
+   button, layer, thumb   | m18: 0/-2856 0/-2856 | mINVU: 0/-2852 0/-2860
+   layer, thumb+button    | m18: 0/-2856 0/-2860 | mINVU: 0/-2856 0/-2856
+   thumb, layer, button   | m18: 0/-2904 0/-2892 | mINVU: 0/-2892 0/-2892
+Menu Left!Right: Double Tap
+   thumb, button, layer   | m18: 0/-2888 0/-2908 | mINVU: 0/-2892 0/-2888
+   button, layer, thumb   | m18: 0/-2856 0/-2856 | mINVU: 0/-2856 0/-2856
+   layer, thumb+button    | m18: 0/-2856 0/-2860 | mINVU: 0/-2860 0/-2856
+   thumb, layer, button   | m18: 0/-2892 0/-2888 | mINVU: 0/-2892 0/-2892
+Menu Left!Right: Enter
+   thumb, button, layer   | m18: 0/-2892 0/-2888 | mINVU: 0/-2888 0/-2912
+   button, layer, thumb   | m18: 0/-2860 0/-2852 | mINVU: 0/-2856 0/-2856
+   layer, thumb+button    | m18: 0/-2856 0/-2860 | mINVU: 0/-2856 0/-2856
+   thumb, layer, button   | m18: 0/-2888 0/-2888 | mINVU: 0/-2888 0/-2892
+Menu Left!Right: Double Tap Cover
+   thumb, button, layer   | m18: 0/-2888 0/-2892 | mINVU: 0/-2888 0/-2908
+   button, layer, thumb   | m18: 0/-2856 0/-2860 | mINVU: 0/-2860 0/-2856
+   layer, thumb+button    | m18: 0/-2856 0/-2856 | mINVU: 0/-2860 0/-2856
+   thumb, layer, button   | m18: 0/-2888 0/-2888 | mINVU: 0/-2892 0/-2892
+Menu Right!Left: Double Tap
+   thumb, button, layer   | m18: 0/-2892 0/-2888 | mINVU: 0/-2888 0/-2888
+   button, layer, thumb   | m18: 0/-2860 0/-2864 | mINVU: 0/-2860 0/-2852
+   layer, thumb+button    | m18: 0/-2856 0/-2860 | mINVU: 0/-2856 0/-2868
+   thumb, layer, button   | m18: 0/-2888 0/-2892 | mINVU: 0/-2888 0/-2892
+Menu Right!Left: Backspace
+   thumb, button, layer   | m18: 0/-2888 0/-2912 | mINVU: 0/-2888 0/-2888
+   button, layer, thumb   | m18: 0/-2856 0/-2856 | mINVU: 0/-2856 0/-2860
+   layer, thumb+button    | m18: 0/-2856 0/-2880 | mINVU: 0/-2860 0/-2856
+   thumb, layer, button   | m18: 0/-2888 0/-2888 | mINVU: 0/-2888 0/-2888
+Menu Right!Left: Double Tap Cover
+   thumb, button, layer   | m18: 0/-2888 0/-2888 | mINVU: 0/-2888 0/-2888
+   button, layer, thumb   | m18: 0/-2856 0/-2860 | mINVU: 0/-2856 0/-2860
+   layer, thumb+button    | m18: 0/-2856 0/-2856 | mINVU: 0/-2856 0/-2856
+   thumb, layer, button   | m18: 0/-2892 0/-2892 | mINVU: 0/-2888 0/-2888
+Transition Set 0
+   thumb, button, layer   | m18: 0/0 0/0 | mINVU: 0/0 0/0
+   button, layer, thumb   | m18: 0/0 0/0 | mINVU: 0/0 0/0
+   layer, thumb+button    | m18: 0/0 0/0 | mINVU: 0/0 0/0
+   thumb, layer, button   | m18: 0/0 0/0 | mINVU: 0/0 0/0
+Transition Set 1
+   thumb, button, layer   | m18: 0/-2856 0/-2856 | mINVU: 0/-2856 0/-2856
+   button, layer, thumb   | m18: 0/-2856 0/-2856 | mINVU: 0/-2852 0/-2856
+   layer, thumb+button    | m18: 0/-2856 0/-2856 | mINVU: 0/-2856 0/-2856
+   thumb, layer, button   | m18: 0/-2856 0/-2856 | mINVU: 0/-2856 0/-2856
+Gamepad
+   thumb, button, layer   | m18: 0/-2856 0/-2856 | mINVU: 0/-2856 0/-2856
+   button, layer, thumb   | m18: 0/-2856 0/-2856 | mINVU: 0/-2856 0/-2856
+   layer, thumb+button    | m18: 0/-2856 0/-2856 | mINVU: 0/-2856 0/-2856
+   thumb, layer, button   | m18: 0/-2856 0/-2856 | mINVU: 0/-2856 0/-2896
+Transition Set 2
+   thumb, button, layer   | m18: 0/-2856 0/-2884 | mINVU: 0/-2856 0/-2856
+   button, layer, thumb   | m18: 0/-2856 0/-2856 | mINVU: 0/-2860 0/-2860
+   layer, thumb+button    | m18: 0/-2856 0/-2856 | mINVU: 0/-2860 0/-2856
+   thumb, layer, button   | m18: 0/-2856 0/-2860 | mINVU: 0/-2856 0/-2856
+Stateful | Menu Left: Fn Layer @Gamepad
+   thumb, button, layer   | m18: 0/0? 0/0? | mINVU: 0/0? 0/0?
+   button, layer, thumb   | m18: 0/0? 0/0? | mINVU: 0/0? 0/0?
+   layer, thumb+button    | m18: 0/0? 0/0? | mINVU: 0/0? 0/0?
+   thumb, layer, button   | m18: 0/0? 0/0? | mINVU: 0/0? 0/0?
+Stateful | Menu Right: Fn Layer @Gamepad
+   thumb, button, layer   | m18: 0/0? 0/0? | mINVU: 0/0? 0/0?
+   button, layer, thumb   | m18: 0/0? 0/0? | mINVU: 0/0? 0/0?
+   layer, thumb+button    | m18: 0/0? 0/0? | mINVU: 0/0? 0/0?
+   thumb, layer, button   | m18: 0/0? 0/0? | mINVU: 0/0? 0/0?
+Stateful | Menu Left: Fn Layer @Cursor Gyro
+   thumb, button, layer   | m18: 0/-2892 0/-2892 | mINVU: 0/-2892 0/-2932
+   button, layer, thumb   | m18: 0/-2856 0/-2856 | mINVU: 0/-2856 0/-2852
+   layer, thumb+button    | m18: 0/-2856 0/-2856 | mINVU: 0/-2856 0/-2880
+   thumb, layer, button   | m18: 0/-2888 0/-2892 | mINVU: 0/-2892 0/-2892
+Stateful | Menu Right: Fn Layer @Cursor Gyro
+   thumb, button, layer   | m18: 0/-2888 0/-2888 | mINVU: 0/-2892 0/-2892
+   button, layer, thumb   | m18: 0/-2856 0/-2856 | mINVU: 0/-2856 0/-2852
+   layer, thumb+button    | m18: 0/-2852 0/-2852 | mINVU: 0/-2856 0/-2856
+   thumb, layer, button   | m18: 0/-2888 0/-2892 | mINVU: 0/-2892 0/-2892
+Stateful | Menu Left: Fn Layer @Steering
+   thumb, button, layer   | m18: 0/-2892 0/-2892 | mINVU: 0/-2892 0/-2888
+   button, layer, thumb   | m18: 0/-2856 0/-2856 | mINVU: 0/-2860 0/-2856
+   layer, thumb+button    | m18: 0/-2860 0/-2860 | mINVU: 0/-2880 0/-2856
+   thumb, layer, button   | m18: 0/-2888 0/-2888 | mINVU: 0/-2888 0/-2888
+Stateful | Menu Right: Fn Layer @Steering
+   thumb, button, layer   | m18: 0/-2888 0/-2892 | mINVU: 0/-2888 0/-2888
+   button, layer, thumb   | m18: 0/-2856 0/-2868 | mINVU: 0/-2860 0/-2856
+   layer, thumb+button    | m18: 0/-2860 0/-2856 | mINVU: 0/-2860 0/-2860
+   thumb, layer, button   | m18: 0/-2888 0/-2892 | mINVU: 0/-2892 0/-2892
+Cursor Gyro
+   thumb, button, layer   | m18: -2867/-2856 -2867/-2856 | mINVU: -2909/-2860 -2909/-2860
+   button, layer, thumb   | m18: -2855/-2856 -2855/-2860 | mINVU: -2818/-2880 -2855/-2860
+   layer, thumb+button    | m18: -2842/-2856 -2818/-2836 | mINVU: -2812/-2860 -2848/-2856
+   thumb, layer, button   | m18: -2873/-2856 -2879/-2856 | mINVU: -2873/-2856 -2909/-2856
+L2: Temp Cursor Gyro
+   thumb, button, layer   | m18: -2873/-2888 -2909/-2888 | mINVU: -2903/-2888 -2903/-2888
+   button, layer, thumb   | m18: -2873/-2860 -2909/-2856 | mINVU: -2903/-2860 -2873/-2860
+   layer, thumb+button    | m18: -2903/-2856 -2903/-2860 | mINVU: -2867/-2856 -2909/-2860
+   thumb, layer, button   | m18: -2867/-2888 -2909/-2892 | mINVU: -2873/-2888 -2903/-2888
+R2: Temp Cursor Gyro
+   thumb, button, layer   | m18: -2873/-2888 -2903/-2888 | mINVU: -2867/-2888 -2909/-2892
+   button, layer, thumb   | m18: -2903/-2856 -2867/-2856 | mINVU: -2861/-2860 -2855/-2856
+   layer, thumb+button    | m18: -2867/-2856 -2867/-2856 | mINVU: -2867/-2856 -2867/-2856
+   thumb, layer, button   | m18: -2903/-2892 -2909/-2888 | mINVU: -2909/-2888 -2873/-2888

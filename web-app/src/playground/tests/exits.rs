@@ -13,6 +13,8 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Deserialize)]
 struct Truth {
     controller: String,
+    #[serde(default = "crate::demo::always")]
+    gyro: String,
     variant: String,
     layers: BTreeMap<String, BTreeSet<String>>,
 }
@@ -35,8 +37,8 @@ fn the_ways_out_are_those_of_the_python_simulator() {
     on_each_layout(|index, layout| {
         let truth = &truth[index];
         assert_eq!(
-            (&layout.controller, &layout.variant),
-            (&truth.controller, &truth.variant)
+            (&layout.controller, &layout.gyro, &layout.variant),
+            (&truth.controller, &truth.gyro, &truth.variant)
         );
         let mut shown = BTreeSet::new();
         for recipe in Recipe::all(layout) {

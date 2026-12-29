@@ -2,7 +2,11 @@
 import importlib.util
 import json
 from pathlib import Path
+import shutil
+import tempfile
 import unittest
+import unittest.mock
+from steam_layout import controllers
 from tools.audit_command_budget import audit_layout
 from tools.convert_runtime_ids import generate_lookup, titles_to_ids
 
@@ -10,6 +14,17 @@ ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location('steering_probes', ROOT/'findings/2026-09-29-steering-native-probes/build_probes.py')
 probe = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(probe)
+
+
+def setUpModule():
+    # The probes are built from the live Deck layout, by the file name it had then (R189).
+    folder = tempfile.TemporaryDirectory()
+    unittest.addModuleCleanup(folder.cleanup)
+    root = Path(folder.name)
+    (root / 'neptune').mkdir()
+    for variant in controllers.VARIANTS:
+        shutil.copyfile(controllers.NEPTUNE.working_json(variant), root / f'neptune/single-set-{variant}_hold-gyro_latest.json')
+    unittest.enterModuleContext(unittest.mock.patch.object(probe, 'ROOT', root))
 
 
 def group(cm, title, source):

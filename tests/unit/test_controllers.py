@@ -17,7 +17,7 @@ class VersionTests(unittest.TestCase):
 
     def test_the_title_ends_in_the_version(self):
         self.assertEqual(controllers.title_version("single-set-default :: always-gyro :: 90.74"), "90.74")
-
+        self.assertEqual(controllers.title_version("Universal Layout :: Hold Gyro :: Default :: 1.9"), "1.9")
 
 
 if __name__ == "__main__":

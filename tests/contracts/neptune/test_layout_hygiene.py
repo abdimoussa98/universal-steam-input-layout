@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import unittest
 
+from steam_layout import controllers
 from tools.audit_command_budget import audit_layout
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -14,7 +15,7 @@ RIGHT_PAD_TOUCH = str(1 << 20)
 class LayoutHygieneTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.layouts = {v: json.loads((ROOT / f"neptune/single-set-{v}_hold-gyro_latest.json").read_text())
+        cls.layouts = {v: json.loads(controllers.NEPTUNE.working_json(v).read_text())
                        for v in ("default", "alternative")}
         cls.reports = {variant: audit_layout(data) for variant, data in cls.layouts.items()}
 

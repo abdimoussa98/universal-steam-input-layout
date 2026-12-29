@@ -7,8 +7,8 @@ Export JSON directly using the serializer from the installed
 `pfwobcke.vscode-vdf` VS Code extension:
 
 ```bash
-node tools/convert_vdf.mjs neptune/single-set-default_hold-gyro_latest.json
-node tools/convert_vdf.mjs neptune/single-set-alternative_hold-gyro_latest.json
+node tools/convert_vdf.mjs neptune/neptune_universal-layout_always-gyro_default_latest.json
+node tools/convert_vdf.mjs neptune/neptune_universal-layout_always-gyro_alternative_latest.json
 node tools/convert_vdf.mjs findings/2026-09-29-held-input-layer-transitions/rule-test.json
 ```
 
@@ -37,9 +37,9 @@ and A33). Converter tests: `node --test tests/node/test_convert_vdf.mjs`.
 Both working layouts, to numeric IDs and back to titles:
 
 ```bash
-python3 -m tools.convert_runtime_ids to-ids neptune/single-set-alternative_hold-gyro_latest.json &&
-python3 -m tools.convert_runtime_ids to-ids neptune/single-set-default_hold-gyro_latest.json
+python3 -m tools.convert_runtime_ids to-ids neptune/neptune_universal-layout_always-gyro_alternative_latest.json &&
+python3 -m tools.convert_runtime_ids to-ids neptune/neptune_universal-layout_always-gyro_default_latest.json
 
-python3 -m tools.convert_runtime_ids to-titles neptune/single-set-alternative_hold-gyro_latest.json &&
-python3 -m tools.convert_runtime_ids to-titles neptune/single-set-default_hold-gyro_latest.json
+python3 -m tools.convert_runtime_ids to-titles neptune/neptune_universal-layout_always-gyro_alternative_latest.json &&
+python3 -m tools.convert_runtime_ids to-titles neptune/neptune_universal-layout_always-gyro_default_latest.json
 ```

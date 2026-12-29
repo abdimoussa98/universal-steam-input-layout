@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import unittest
 
-from steam_layout import changes
+from steam_layout import changes, controllers
 from steam_layout.model import Layout, actions, entries
 from tools.audit_command_budget import audit_layout
 from tests.support.fixtures.scenarios_90_39 import candidate, HERE
@@ -119,7 +119,7 @@ class FallbackBackport(unittest.TestCase):
 
     def test_live_snapshot_lineage_is_separate_from_testing_candidate(self):
         for variant, _, _ in self.each():
-            working = ROOT / f'neptune/single-set-{variant}_hold-gyro_latest.json'
+            working = controllers.NEPTUNE.working_json(variant)
             current = json.loads(working.read_text())
             latest = changes.newest_snapshot(working.name)
             self.assertEqual(json.loads(latest.read_text()), current)

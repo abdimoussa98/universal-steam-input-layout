@@ -1,4 +1,5 @@
 """Unknown behavior and release identity are build errors, not missing labels."""
+import itertools
 import json
 from pathlib import Path
 import sys
@@ -6,6 +7,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
+from steam_layout import controllers
 from steam_layout.demo_compile import compile_layout
 from tools.compile_demo import OUTPUT, compile_release
 from demo_inheritance import generate, OUTPUT as INHERITANCE_OUTPUT
@@ -23,13 +25,26 @@ class DemoCompilerTests(unittest.TestCase):
         # The committed copy may be of an earlier release: every build compiles the latest ones afresh. It has to be
         # what the compiler makes of the releases it names.
         layouts = json.loads(OUTPUT.read_text())
-        self.assertEqual([compile_release(l['controller'], l['variant'], l['version']) for l in layouts], layouts)
-        self.assertEqual(len(layouts), 6)
-        self.assertEqual(len({(l['controller'], l['variant']) for l in layouts}), 6)
+        self.assertEqual([compile_release(l['controller'], l['variant'], l['version'], gyro=l.get('gyro', 'always')) for l in layouts], layouts)
+        found = [(l['controller'], l.get('gyro', 'always'), l['variant']) for l in layouts]
+        versions = {l['controller']: l['version'] for l in layouts}
+        self.assertEqual(found, [(c.name, *pair) for c in controllers.CONTROLLERS for pair in c.layouts(versions[c.name])])
         self.assertTrue(all(len(l['sha256']) == 64 for l in layouts))
 
     def test_all_layer_inheritance_expectations_match_the_released_sources(self):
         self.assertEqual(generate(), INHERITANCE_OUTPUT.read_text())
+
+    def test_hold_gyro_says_so_and_keeps_its_mode_shift(self):
+        # The working layouts, which no release may have yet. An entry without a gyro is always gyro.
+        for controller in controllers.CONTROLLERS:
+            for gyro, variant in itertools.product(controllers.GYROS, controllers.VARIANTS):
+                raw = controller.working_json(variant, gyro).read_bytes()
+                found = compile_layout(raw, controller=controller.name, variant=variant, version='1.0', tag='test', gyro=gyro)
+                self.assertEqual(found.get('gyro', 'always'), gyro)
+                shifts = [c for g in found['groups'] for name, entries in g['inputs'].items() for e in entries
+                          for c in e['commands'] if c['op'] == 'mode_shift' and c['source'] == 'gyro']
+                self.assertEqual(len(shifts), 2 if gyro == 'hold' and controller.name != 'dse' else 0, (controller.name, gyro, variant))
+                self.assertTrue(all(found['groups'][c['target']]['mode'] == 'disabled' for c in shifts))
 
     def test_unknown_command_and_settings_fail_closed(self):
         data = json.loads(json.dumps(self.data))

@@ -114,16 +114,13 @@ impl Playground {
     pub fn controller(&self) -> &str {
         &self.catalog[self.selection].controller
     }
-    /// Put this controller up, in the variant that is up now.
+    /// Put this controller up, in the variant that is up now, and with the gyro of now if it has that.
     pub fn show(&mut self, controller: &str) {
         let now = &self.catalog[self.selection];
-        let mut layouts = self.catalog.iter();
-        let same = |l: &std::sync::Arc<_>| -> bool {
-            let l: &crate::demo::Layout = l;
-            l.controller == controller && l.variant == now.variant
-        };
+        let layouts = self.catalog.iter().enumerate();
+        let same = layouts.filter(|(_, l)| l.controller == controller && l.variant == now.variant);
         if now.controller != controller
-            && let Some(index) = layouts.position(same)
+            && let Some((index, _)) = same.min_by_key(|(_, l)| l.gyro != now.gyro)
         {
             self.choose(index);
         }

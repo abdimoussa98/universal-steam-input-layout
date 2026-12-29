@@ -2,6 +2,7 @@
 //! numbers are read, not that a given controller sends them.
 use crate::{
     core::{InputFrame, MotionSample, PadContact},
+    demo::Layout,
     playground::Playground,
 };
 
@@ -104,7 +105,8 @@ fn a_little_is_part_of_a_step(play: &mut Playground) {
 fn the_page_can_look_layers_up_turn_the_controller_and_play_again() {
     let mut play = Playground::new();
     let catalog = play.catalog();
-    assert_eq!(catalog["layouts"].as_array().unwrap().len(), 6);
+    let layouts = catalog["layouts"].as_array().unwrap().len();
+    assert_eq!(layouts, Layout::catalog().unwrap().len());
     let fn_layer = play.layer_labels("fn").unwrap();
     let l1 = &fn_layer.buttons["switch/left_bumper"];
     assert_eq!(l1.tap.as_ref().unwrap().text, "F10");
@@ -142,6 +144,10 @@ fn the_page_can_look_layers_up_turn_the_controller_and_play_again() {
     );
 }
 
+fn state(play: &Playground) -> String {
+    let gyro = play.view(0, 0)["gyro"]["state"].clone();
+    gyro.as_str().unwrap().to_owned()
+}
 /// The page says which sticks and pads feel a thumb, and resting one there does what the gyro's card asks for: in Base
 /// after a tap, in Gyro at once. The Edge's sticks feel none.
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
@@ -162,12 +168,9 @@ fn a_thumb_on_the_stick_brings_the_gyro_where_the_layout_has_one() {
             play.tick(now);
         }
     };
-    let state = |play: &Playground| {
-        let gyro = play.view(0, 0)["gyro"]["state"].clone();
-        gyro.as_str().unwrap().to_owned()
-    };
     play.scale(1);
-    for (index, (controller, asks, feels)) in [0, 2, 4].into_iter().zip(table) {
+    for (controller, asks, feels) in table {
+        let index = Layout::first(controller);
         play.choose(index);
         pass(&mut play, 32);
         let layout = &play.catalog()["layouts"][index];

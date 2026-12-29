@@ -102,11 +102,12 @@ fn the_mark_is_where_the_key_is_typed() {
 #[test]
 fn a_press_on_the_edges_touchpad_is_one_row() {
     let places = [[-0.7, 0.], [0., 0.], [0.7, 0.], [0., -0.7], [0., 0.7]];
-    let mut seen = 0;
+    let (mut seen, mut edges) = (0, 0);
     for mut table in Table::every() {
         if !table.place().starts_with("dse") {
             continue;
         }
+        edges += 1;
         let mut came = vec![];
         for place in places {
             table.play.reset();
@@ -131,5 +132,6 @@ fn a_press_on_the_edges_touchpad_is_one_row() {
         }
         println!("{} {came:?}", table.place());
     }
-    assert_eq!(seen, 10);
+    assert!(edges > 0);
+    assert_eq!(seen, edges * places.len());
 }

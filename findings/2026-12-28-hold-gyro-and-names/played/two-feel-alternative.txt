@@ -1,0 +1,26 @@
+Gyro on
+   thumb, temp cursor L2          | m18: slow   54 fast  702 | mINVU: slow   55 fast  767
+   thumb, temp cursor R2          | m18: slow   55 fast  768 | mINVU: slow   54 fast  764
+   thumb, L1, temp cursor L2      | m18: slow   55 fast  771 | mINVU: slow   54 fast  771
+   temp cursor, no thumb          | m18: slow    0 fast    0 | mINVU: slow    0 fast    0
+   LS double tap                  | m18: slow   76 fast  772 | mINVU: slow   76 fast  768
+   RS double tap                  | m18: slow   76 fast  768 | mINVU: slow   76 fast  768
+   LS double tap, L1              | m18: slow   76 fast  772 | mINVU: slow   76 fast  768
+   RS double tap, L1              | m18: slow   76 fast  772 | mINVU: slow   76 fast  772
+   L1, LS double tap              | m18: slow   76 fast  772 | mINVU: slow   76 fast  768
+   LS double tap, L1 let go       | m18: slow   76 fast  769 | mINVU: slow   76 fast  768
+   LS double tap, L2              | m18: slow   55 fast  759 | mINVU: slow   55 fast  759
+   LS double tap lifted, L1       | m18: slow    0 fast    0 | mINVU: slow    0 fast    0
+Gyro off
+   thumb, temp cursor L2          | m18: slow    0 fast    0 | mINVU: slow    0 fast    0
+   thumb, temp cursor R2          | m18: slow    0 fast    0 | mINVU: slow    0 fast    0
+   thumb, L1, temp cursor L2      | m18: slow    0 fast    0 | mINVU: slow    0 fast    0
+   temp cursor, no thumb          | m18: slow    0 fast    0 | mINVU: slow    0 fast    0
+   LS double tap                  | m18: slow   76 fast  768 | mINVU: slow   76 fast  768
+   RS double tap                  | m18: slow   76 fast  768 | mINVU: slow   76 fast  771
+   LS double tap, L1              | m18: slow   76 fast  768 | mINVU: slow   76 fast  768
+   RS double tap, L1              | m18: slow   76 fast  768 | mINVU: slow   76 fast  768
+   L1, LS double tap              | m18: slow   76 fast  768 | mINVU: slow   76 fast  768
+   LS double tap, L1 let go       | m18: slow   76 fast  768 | mINVU: slow   76 fast  772
+   LS double tap, L2              | m18: slow   55 fast  763 | mINVU: slow   55 fast  759
+   LS double tap lifted, L1       | m18: slow    0 fast    0 | mINVU: slow    0 fast    0

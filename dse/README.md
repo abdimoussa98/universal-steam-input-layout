@@ -6,16 +6,16 @@ describes their timed paths; conversion-specific omissions below still apply.
 
 A conversion of the Ibex layout ([ibex/](../ibex/README.md)), made by
 `python3 -m tools.convert dse` and never edited by hand (R177). The rules are
-R178 and R180 to R185 in the
+R178, R180 to R185 and R190 in the
 [Layer Definition of Done §12](../resources/Layer%20Definition%20of%20Done.md#12-controllers-and-conversions).
 
 | | |
 |---|---|
 | Steam's `controller_type` | `controller_ps5_edge` |
-| Working layouts | `dse_single-set-default_hold-gyro_latest` and `dse_single-set-alternative_hold-gyro_latest`, JSON and VDF. Generated |
+| Working layouts | `dse_universal-layout_<always or hold>-gyro_<default or alternative>_latest`, JSON and VDF. Generated. Up to 1.9 the snapshots are named `dse_single-set-<variant>_hold-gyro`, and are always gyro |
 | Snapshots | `versions/dse/<version>/`, one per release |
 | Version | Its own line from 1.0 |
-| Gyro | Player Space. Always on in Gyro mode, where the gyro off layer still turns it off; off in Base |
+| Gyro | Player Space. Always on in Gyro mode, or while a bumper or trigger is held in hold gyro; the gyro off layer still turns it off; off in Base |
 
 What the conversion changes from Ibex:
 
@@ -34,6 +34,7 @@ What the conversion changes from Ibex:
 - **Mute is the middle mouse button.**
 - **Gyro mode needs no button:** in `Gyro` and its modifiers the gyro is always
   on (an enable mask of 0, since 1.5). Base's gyro asks for Start, Select and
-  both sticks at once, so it stays off.
+  both sticks at once, so it stays off. In hold gyro the mask is any bumper or
+  trigger instead (R190).
 
 The registry entry is in [controllers.py](../steam_layout/controllers.py).

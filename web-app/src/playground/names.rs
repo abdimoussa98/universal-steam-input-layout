@@ -59,11 +59,11 @@ pub(super) fn control(control: &str) -> String {
         .trim()
         .to_owned()
 }
-/// Some controls only repeat what another says: a pad's touch as a switch, the edge of a stick or a pad.
+/// Some controls only repeat what another says: a touch as a switch, the edge of a stick or a pad.
 pub(super) fn echo(control: &str) -> bool {
     let (source, input) = control.split_once('/').unwrap_or((control, ""));
     match source {
-        "switch" => input.contains("trackpad"),
+        "switch" => input.ends_with("_touch"),
         _ => input == "edge" && !source.ends_with("_trigger"),
     }
 }

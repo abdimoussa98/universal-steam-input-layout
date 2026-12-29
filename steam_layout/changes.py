@@ -193,18 +193,28 @@ def newest_snapshot(working_name, versions=None):
     versions = Path(versions) if versions else controllers.for_name(working_name).versions
     if not versions.is_dir():
         return None
-    stem = Path(working_name).name.replace("_latest.json", "")
+    controller = controllers.for_name(working_name)
+    gyro, variant = controller.layout_of(working_name)
     found = [path for folder in versions.iterdir() if folder.is_dir() and version(folder.name)
-             for path in [folder / f"{stem}_{folder.name}.json"] if path.exists()]
+             and gyro in controller.gyros(folder.name)              # named as that release was (R189)
+             for path in [folder / f"{controller.stem(variant, gyro, folder.name)}_{folder.name}.json"] if path.exists()]
     return max(found, key=lambda path: version(path.parent.name)) if found else None
 
 
 def baseline_for(layout_path, baseline=None):
-    """The layout to compare with: `baseline` when given, else a working layout's newest snapshot, else None."""
+    """The layout to compare with: `baseline` when given, else a working layout's newest snapshot, else None. A
+    hold gyro layout with no snapshot yet is compared with the always gyro one it is made from (R190)."""
     if baseline:
         return Path(baseline)
     name = Path(layout_path).name
-    return newest_snapshot(name, controllers.for_path(layout_path).versions) if name.endswith("_latest.json") else None
+    if not name.endswith("_latest.json"):
+        return None
+    controller = controllers.for_path(layout_path)
+    found = newest_snapshot(name, controller.versions)
+    if found is None and controller.gyro_of(name) == "hold":
+        always = Path(layout_path).with_name(controller.working_json(controller.variant_of(name)).name)
+        return always if always.exists() else None
+    return found
 
 
 def changed_since(data, baseline):

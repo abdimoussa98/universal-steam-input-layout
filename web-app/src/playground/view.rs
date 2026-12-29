@@ -3,7 +3,7 @@ use super::{
     Playground,
     aim::aim,
     gestures::{self, TEMP},
-    labels::{Does, Labels, PADS, STICKS, has},
+    labels::{Does, HOLD, Labels, PADS, STICKS, has},
     names,
 };
 use crate::demo::{Countdown, Engine, Event, Layout, Wait};
@@ -15,7 +15,7 @@ impl Playground {
         let layouts: Vec<_> = self
             .catalog
             .iter()
-            .map(|l| json!({"controller": l.controller, "variant": l.variant, "version": l.version, "tag": l.tag, "feels": feels(l), "aim": aim(l)}))
+            .map(|l| json!({"controller": l.controller, "gyro": l.gyro, "variant": l.variant, "version": l.version, "tag": l.tag, "feels": feels(l), "aim": aim(l)}))
             .collect();
         json!({"layouts": layouts, "selection": self.selection, "scenes": self.scenes()})
     }
@@ -65,8 +65,9 @@ impl Playground {
             && !self.live
     }
     /// How the controller is turned; and whether that moves the pointer, and if not, whether a thumb on a stick would let
-    /// it, at once or after a tap. The gyro reads only while it is on: how far it `turned` since then, and how fast. Where
-    /// the pointer goes in `step`s, how far the tilt is on its way to the next, and which way: that comes `at` 1.
+    /// it, at once, after a tap or with a bumper or trigger held. The gyro reads only while it is on: how far it
+    /// `turned` since then, and how fast. Where the pointer goes in `step`s, how far the tilt is on its way to the next,
+    /// and which way: that comes `at` 1.
     /// `layer` is the one that has the gyro, or would if it were on, and `by` the sticks whose thumbs have it on.
     fn gyro(&self) -> Value {
         let engine = &self.session.engine;
@@ -75,6 +76,7 @@ impl Playground {
         let state = match touches.filter(|touches| *touches > 0).min() {
             _ if engine.gyro_open() => "on",
             Some(1) => "touch",
+            Some(HOLD) => "hold",
             Some(_) => "tap",
             None => "off",
         };

@@ -1,5 +1,5 @@
 //! The page's controls, used the way the page uses them, on every layout.
-use crate::demo::Input;
+use crate::demo::{Input, Layout};
 use crate::playground::{Playground, gestures, labels::Does};
 
 const L1: &str = "switch/left_bumper";
@@ -101,7 +101,7 @@ fn every_chip_brings_its_layer_up_and_takes_it_away() {
 #[test]
 fn chips_go_straight_from_one_layer_to_any_other() {
     let goals = || gestures::HOLDS.into_iter().chain(gestures::MODES);
-    for mut table in [Table::on(0), Table::on(5)] {
+    for mut table in [Table::on(0), Table::on(Layout::first("dse") + 1)] {
         for from in goals() {
             for to in goals().filter(|to| *to != from) {
                 table.goto("base").goto(from);

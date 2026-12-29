@@ -5,6 +5,10 @@ simulated input sequences. They do not establish how Steam schedules a binding
 on a physical controller. Keep that distinction, and the rule and assumption
 IDs, when adding or reorganizing a check.
 
+Where the simulator and a test on a real Steam with a controller disagree, the
+real Steam is always trusted (author, 2026-12-28). The simulator is then what
+needs correcting, unless what Steam did isn't what the layout is meant to do.
+
 The [Definition of Done](../resources/Layer%20Definition%20of%20Done.md)
 defines the required checks. [Steam Behaviour Assumptions](../resources/Steam%20Behaviour%20Assumptions.md)
 records what the simulator assumes. [Building](building.md) identifies current
@@ -111,7 +115,7 @@ Ibex 1.0 are different sources.
 R156/R177 have independent obligations: build current Ibex and compare its
 saved output; convert each current derived layout from its named source and
 compare its saved output. Historical Neptune builders through 90.74 keep their
-own reproduction checks. R152 runs the fix pipeline again on all six working
+own reproduction checks. R152 runs the fix pipeline again on all twelve working
 layouts to prove a fixed point. Reuse does not replace these executions.
 
 Some examples of existing fixture boundaries:
@@ -119,7 +123,7 @@ Some examples of existing fixture boundaries:
 | Checks | Source and cases |
 |---|---|
 | Neptune cursor, recovery, gyro and held-input contracts | Current Neptune default/alternative; raw numeric and readable forms, duplicate-key detection and runtime-ID roundtrip. Gyro tuning also compares the July reference. |
-| Controller registry | All three controllers and both variants; directory/header identity, gyro style and controller-local snapshot ownership. |
+| Controller registry | All three controllers, both gyros and both variants; directory/header identity, gyro style and controller-local snapshot ownership. |
 | Conversion rules | Independent small synthetic layouts for each rule, including absent/moved chord controls and wrong-source failures. |
 | Whole-pad transformation | Frozen Ibex 1.0 default after only the whole-pad step; this is not the final DSE conversion. |
 | Conversion integration | C1 current provenance; C2 real CLI audit on Ibex/DSE; C3 independently sourced Neptune 90.74 roundtrip; C5 final DSE versus source pad models, both variants. |

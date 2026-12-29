@@ -7,7 +7,11 @@ Since 2026-10-15 **Ibex, the Steam Controller 2, is the base layout** (R177):
 |---|---|---|
 | `ibex/` | A builder in `findings/<date>-<slug>/`, as below | 90 |
 | `neptune/` | `python3 -m tools.convert neptune`, from an Ibex snapshot (R179). Built by the builders below up to 90.74 | 90 |
-| `dse/` | `python3 -m tools.convert dse`, from an Ibex snapshot (R180 to R185) | 74 |
+| `dse/` | `python3 -m tools.convert dse`, from an Ibex snapshot (R180 to R185, R190) | 74 |
+
+Each directory holds four layouts: always gyro and hold gyro, each default and
+alternative (R189). **Hold gyro is made from always gyro**
+(`steam_layout/hold_gyro.py`, R190), so a change is made once and reaches both.
 
 A change is built on Ibex, and then the two conversions are run. A change for
 the Deck or the Edge alone is a new conversion rule in `steam_layout/convert.py`
@@ -38,10 +42,13 @@ scenario coverage remain separate from the live layouts.
 ## The builder
 
 The current live builder is
-[findings/2026-12-27-right-stick-ring-and-steering-order](../findings/2026-12-27-right-stick-ring-and-steering-order/README.md),
-for Ibex 1.8. It reads the Ibex 1.7 snapshot, gives the right stick's ring the
+[findings/2026-12-28-hold-gyro-and-names](../findings/2026-12-28-hold-gyro-and-names/README.md),
+for Ibex 1.9. It reads the Ibex 1.8 snapshot, gives the layouts their new names,
+makes hold gyro from always gyro, and writes `ibex/`; Neptune 90.85 and DSE 1.10
+are its conversions. Ibex 1.8's builder
+([right-stick-ring-and-steering-order](../findings/2026-12-27-right-stick-ring-and-steering-order/README.md)) reads the Ibex 1.7 snapshot, gives the right stick's ring the
 left one's radius in the four layers that both sticks end, reorders two Steering
-chords, moves the opener of `Menu Keys` to the first menu button, and writes `ibex/`; Neptune 90.84 and DSE 1.9 are its conversions. Ibex 1.7's builder
+chords, moves the opener of `Menu Keys` to the first menu button; Neptune 90.84 and DSE 1.9 are its conversions. Ibex 1.7's builder
 ([modifier-stick-half](../findings/2026-12-26-modifier-stick-half/README.md)) reads
 the Ibex 1.6 snapshot and halves the right stick in Modifier 0 and 1; Neptune
 90.83 and DSE 1.8 are its conversions. Ibex 1.6's builder
@@ -76,13 +83,13 @@ says what they were. A separately named testing candidate does not become the li
 builder merely by having a newer version number.
 
 ```bash
-python3 findings/2026-12-27-right-stick-ring-and-steering-order/build_candidate.py            # candidates in that folder
-python3 findings/2026-12-27-right-stick-ring-and-steering-order/build_candidate.py --install  # writes ibex/*_latest.json
+python3 findings/2026-12-28-hold-gyro-and-names/build_candidate.py            # candidates in that folder
+python3 findings/2026-12-28-hold-gyro-and-names/build_candidate.py --install  # writes ibex/*_latest.json
 ```
 
 A test holds Ibex's working layouts to their builder (R156,
 `test_steering_rtp_menu_chords`): it finds the findings folder whose stored
-`default-candidate.json` carries the working layout's version and Steam's
+`default-candidate.json` or `always-default-candidate.json` carries the working layout's version and Steam's
 `controller_type` for it, and runs that folder's `build_candidate.py`. A
 release's folder needs both files. Neptune's layouts were held to theirs up to
 90.74.
@@ -100,6 +107,7 @@ Each builder extends the one before it and loads it by file path, back to the
 
 | Release | Builder | What it added |
 |---|---|---|
+| Ibex 1.9 | [hold-gyro-and-names](../findings/2026-12-28-hold-gyro-and-names/README.md) | From Ibex 1.8. New file names and titles (R189), and a hold gyro layout beside each always gyro one (R190), which differs in `Gyro` and in where one command on the right pad's touch is stored. Always gyro's binds are 1.8's. Neptune 90.85 and DSE 1.10 are its conversions |
 | Ibex 1.8 | [right-stick-ring-and-steering-order](../findings/2026-12-27-right-stick-ring-and-steering-order/README.md) | From Ibex 1.7. `Cursor Gyro`, `Menu Keys` and both `Temp Cursor Gyro` layers state 21700 on the right stick's ring; in `Steering \| R1: W Key` and `Steering \| L1: S Key` the second driver's chord adds before it removes; the chord that opens `Menu Keys` is on the first menu button. Neptune 90.84 and DSE 1.9 are its conversions |
 | Ibex 1.7 | [modifier-stick-half](../findings/2026-12-26-modifier-stick-half/README.md) | From Ibex 1.6. `Modifier 0` and `Modifier 1` state the right stick at 75, half of Base's 150; their `Gyro \|` counterparts state none, so it stays whole there. Neptune 90.83 and DSE 1.8 are its conversions. Removes and adds unchanged |
 | Ibex 1.6 | [gyro-rws-and-dots](../findings/2026-12-24-gyro-rws-and-dots/README.md) | From Ibex 1.5. Base's gyro at RWS 4.66 (466) and 2479 dots, where it had 300 and 3853: the same output. Neptune 90.82 and DSE 1.7 are its conversions. Removes and adds unchanged |

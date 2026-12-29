@@ -5,12 +5,13 @@ The contracts were last written against 90.42. 90.43 replaced `Steering | LS: Fa
 
 Fixture responsibility: contracts/neptune. See docs/testing.md and tests/test-map.csv.
 """
+from steam_layout import controllers
 from tests.support.fixtures.steering_rtp_menu_chords import *
 
 class SteeringRtpMenu(unittest.TestCase):
     def each(self):
         for variant in ('default', 'alternative'):
-            data = json.loads((ROOT / f'neptune/single-set-{variant}_hold-gyro_latest.json').read_text())
+            data = json.loads(controllers.NEPTUNE.working_json(variant).read_text())
             yield variant, data, Layout(data)
 
 

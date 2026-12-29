@@ -4,6 +4,8 @@ use super::{Engine, Input, Layout};
 #[derive(serde::Deserialize)]
 struct Trace {
     controller: String,
+    #[serde(default = "super::data::always")]
+    gyro: String,
     variant: String,
     name: String,
     steps: Vec<Step>,
@@ -93,7 +95,10 @@ fn check(json: &str) {
         .filter_map(|trace| {
             let layout = catalog
                 .iter()
-                .find(|l| l.controller == trace.controller && l.variant == trace.variant)
+                .find(|l| {
+                    (&l.controller, &l.gyro, &l.variant)
+                        == (&trace.controller, &trace.gyro, &trace.variant)
+                })
                 .unwrap();
             replay(&mut Engine::new(layout.clone()), trace)
         })

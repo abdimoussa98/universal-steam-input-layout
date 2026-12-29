@@ -1,0 +1,23 @@
+  L2, never touched                      want off 0
+  L1, never touched                      want off 0
+  thumb                                  want off 0
+  thumb, L2                              want on  575
+  R thumb, L2                            want on  580
+  L2, thumb                              want on  575
+  thumb lifted, L2                       want off 0
+  R thumb lifted, L2                     want off 0
+  L2 held, thumb lifted                  want off 0
+  L2 held, R lifted                      want off 0
+  both, L lifted                         want on  575
+  both, R lifted                         want on  574
+  both, L then R lifted                  want off 0
+  both, R then L lifted                  want off 0
+  lifted, thumb again, L2                want on  575
+  lifted, Select tapped, L2              want off 0
+  lifted, L2 held, Select held and gone  want off 0
+  lifted, L1 tapped, L2                  want off 0
+  lifted, L1 held                        want off 0
+  thumb, L1 held                         want on  570
+  pad touched, L2                        want off 0
+  push unsensed, L2                      want on  580
+TWO-ibex wrong 0

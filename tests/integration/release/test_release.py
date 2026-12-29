@@ -36,20 +36,20 @@ class Repo:
                               text=True).stdout
 
     def layout(self, name, version, vdf_version=None, inputs=None):
-        """Write both working layouts of a controller at `version` (the VDFs at `vdf_version`), with these switches."""
+        """Write a controller's working layouts at `version` (the VDFs at `vdf_version`), with these switches."""
         controller = controllers.get(name)
         controller_dir = self.root / name
         controller_dir.mkdir(exist_ok=True)
-        for variant in controllers.VARIANTS:
-            title = f"single-set-{variant} :: always-gyro :: {version}"
+        for gyro, variant in controller.layouts(version):
+            title = controller.title(variant, gyro, version)
             data = {"controller_mappings": {
                 "title": title, "controller_type": controller.controller_type,
                 "actions": {"Preset_1": {"title": "Base"}}, "action_layers": {},
                 "group": [{"id": "1", "mode": "switches", "inputs": inputs or {}}],
                 "preset": [{"id": "0", "name": "Preset_1", "group_source_bindings": {"1": "switch active"}}]}}
-            controller_dir.joinpath(f"{controller.stem(variant)}_latest.json").write_text(json.dumps(data, indent=2))
-            vdf_title = f"single-set-{variant} :: always-gyro :: {vdf_version or version}"
-            controller_dir.joinpath(f"{controller.stem(variant)}_latest.vdf").write_text(
+            controller_dir.joinpath(f"{controller.stem(variant, gyro)}_latest.json").write_text(json.dumps(data, indent=2))
+            vdf_title = title.replace(f" :: {version}", f" :: {vdf_version or version}")
+            controller_dir.joinpath(f"{controller.stem(variant, gyro)}_latest.vdf").write_text(
                 f'"controller_mappings"\n{{\n\t"title"\t\t"{vdf_title}"\n}}\n')
 
     def snapshot(self, name):
@@ -239,6 +239,23 @@ class SnapshotTests(ScratchCase):
 
 
 class BundleTests(ScratchCase):
+    def test_a_release_with_the_new_names_has_four_layouts(self):                                        # R189, R190
+        self.repo.release("ibex", "1.8")
+        self.repo.release("ibex", "1.9", "ibex 1.8")
+        self.assertEqual(self.problems("ibex", tagged=True), [])
+        controllers.IBEX.snapshot("default", "1.9", ".vdf", "hold").unlink()
+        self.assertIn("versions/ibex/1.9/ibex_universal-layout_hold-gyro_default_1.9.vdf is missing",
+                      self.problems("ibex", tagged=True))
+        self.repo.git("checkout", "-q", "--", ".")
+        out = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, out)
+        with mock.patch.object(release, "repository", lambda: "owner/repo"):
+            path = release.bundle("ibex", "1.9", out)
+        with zipfile.ZipFile(path) as archive:
+            self.assertEqual(sorted(archive.namelist()), ["RELEASE.md"] + [
+                f"ibex/ibex_universal-layout_{gyro}-gyro_{variant}_latest.vdf"
+                for gyro in ("always", "hold") for variant in ("alternative", "default")])
+
     def test_the_bundle_holds_every_controllers_latest_release(self):
         self.repo.release("ibex", "1.0")
         self.repo.release("neptune", "90.74", "ibex 1.0")

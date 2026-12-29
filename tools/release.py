@@ -288,7 +288,7 @@ def latest_release(controller, at="HEAD", cwd=None, every=None):
 
 
 def working_version(controller):
-    """The version both working titles of a controller end with; a problem if they disagree."""
+    """The version all working titles of a controller end with; a problem if they disagree."""
     found = {}
     for path in controller.working():
         found[path.name] = controllers.title_version(read_title(path))
@@ -380,10 +380,10 @@ def check(name, version=None, tagged=False, export_vdfs=True, warn=print):
                     problems.append(f"{file.relative_to(ROOT)}: title {title!r} does not end with ' :: {version}'")
 
     def snapshots():                                                                        # 2
-        for variant in controllers.VARIANTS:
+        for gyro, variant in controller.layouts(version):
             for suffix in (".json", ".vdf"):
-                working, saved = controller.directory / f"{controller.stem(variant)}_latest{suffix}", \
-                    controller.snapshot(variant, version, suffix)
+                working, saved = controller.working_json(variant, gyro).with_suffix(suffix), \
+                    controller.snapshot(variant, version, suffix, gyro)
                 if not saved.exists():
                     problems.append(f"{saved.relative_to(ROOT)} is missing")
                 elif not working.exists():
@@ -398,11 +398,11 @@ def check(name, version=None, tagged=False, export_vdfs=True, warn=print):
         if installed != EXPORTER:
             warn(f"warning: the VDF exporter is {installed}, not {EXPORTER}; the VDFs were exported with {EXPORTER}")
         with tempfile.TemporaryDirectory() as folder:
-            for variant in controllers.VARIANTS:
-                source = controller.snapshot(variant, version)
+            for gyro, variant in controller.layouts(version):
+                source = controller.snapshot(variant, version, gyro=gyro)
                 if not source.exists():
                     continue                                            # step 2 already says so
-                out = Path(folder) / f"{variant}.vdf"
+                out = Path(folder) / f"{gyro}-{variant}.vdf"
                 export(source, out)
                 if out.read_bytes() != source.with_suffix(".vdf").read_bytes():
                     problems.append(f"{source.with_suffix('.vdf').relative_to(ROOT)} is not the export of its JSON")
@@ -447,25 +447,26 @@ def check(name, version=None, tagged=False, export_vdfs=True, warn=print):
             problems.append(f"the CHANGELOG section of {name} {version} names no Ibex release ('From ibex <version>')")
             return
         from steam_layout import convert                                # only conversions need it
-        for variant in controllers.VARIANTS:
-            source = controllers.BASE.snapshot(variant, base)
+        for gyro, variant in controller.layouts(version):
+            source = controllers.BASE.snapshot(variant, base, gyro=convert.source_gyro(controller, gyro))
             if not source.exists():
                 problems.append(f"{source.relative_to(ROOT)} is missing")
                 continue
-            made, _ = convert.convert(json.loads(source.read_text(encoding="utf-8")), name, variant, version)
-            working = controller.working_json(variant)
+            made, _ = convert.convert(json.loads(source.read_text(encoding="utf-8")), name, variant, version,
+                                      gyro)
+            working = controller.working_json(variant, gyro)
             if not working.exists() or json.loads(working.read_text(encoding="utf-8")) != made:
                 problems.append(f"{working.relative_to(ROOT)} is not the conversion of ibex {base} (R177)")
 
     def playground():                                                                       # 8
         from steam_layout.demo_compile import compile_layout
-        for variant in controllers.VARIANTS:
-            source = controller.snapshot(variant, version)
+        for gyro, variant in controller.layouts(version):
+            source = controller.snapshot(variant, version, gyro=gyro)
             if not source.exists():
                 continue                                                # step 2 already says so
             try:
                 compile_layout(source.read_bytes(), controller=name, variant=variant, version=version,
-                               tag=f"{name}-v{version}")
+                               tag=f"{name}-v{version}", gyro=gyro)
             except (ValueError, KeyError) as error:
                 problems.append(f"the web playground can't play {source.relative_to(ROOT)}: {error}")
 
@@ -514,9 +515,9 @@ def save_snapshot(name, out=print):
     version = working_version(controller)
     released = any(c == name and controllers.version_key(v) == controllers.version_key(version)
                    for _, c, v in tags())
-    for variant in controllers.VARIANTS:
-        pairs = [(controller.directory / f"{controller.stem(variant)}_latest{suffix}",
-                  controller.snapshot(variant, version, suffix)) for suffix in (".json", ".vdf")]
+    for gyro, variant in controller.layouts(version):
+        pairs = [(controller.working_json(variant, gyro).with_suffix(suffix),
+                  controller.snapshot(variant, version, suffix, gyro)) for suffix in (".json", ".vdf")]
         for source, target in pairs:
             if not source.exists():
                 raise Problem(f"{source.relative_to(ROOT)} is missing")
@@ -548,15 +549,15 @@ def bundle(name, version, out, at="HEAD"):
         if chosen is None:
             rows.append(f"| {controller.label} | `{controller.name}/` | no release yet |")
             continue
-        for variant in controllers.VARIANTS:
-            vdf = controller.snapshot(variant, chosen, ".vdf")
+        for gyro, variant in controller.layouts(chosen):
+            vdf = controller.snapshot(variant, chosen, ".vdf", gyro)
             if not vdf.exists():
                 raise Problem(f"{vdf.relative_to(ROOT)} is missing")
-            files.append((f"{controller.name}/{controller.stem(variant)}_latest.vdf", vdf))
+            files.append((f"{controller.name}/{controller.stem(variant, gyro, chosen)}_latest.vdf", vdf))
         rows.append(f"| {controller.label} | `{controller.name}/` | {chosen} |")
     section = absolute_links(changelog_section(name, version) or f"## {name} {version}\n", f"{name}-v{version}")
-    notes = (section + "\n## In this bundle\n\nOne folder per controller with its two layouts, the default and "
-             "the alternative. Copy a controller's two VDFs into Steam's `controller_base/templates/` folder "
+    notes = (section + "\n## In this bundle\n\nOne folder per controller with its layouts: always gyro and "
+             "hold gyro, each as default and alternative. Copy the VDFs you want into Steam's `controller_base/templates/` folder "
              "(on the Steam Deck, `/home/deck/.steam/steam/controller_base/templates/`).\n\n"
              "| Controller | Folder | Version |\n|---|---|---|\n" + "\n".join(rows) + "\n")
     out = Path(out)

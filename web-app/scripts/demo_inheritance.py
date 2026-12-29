@@ -23,7 +23,7 @@ OUTPUT = ROOT / 'web-app/tests/fixtures/demo-inheritance.json'
 def expectations(item):
     controller = next(c for c in controllers.CONTROLLERS if c.name == item['controller'])
     version = item['version']
-    path = f'versions/{controller.name}/{version}/{controller.stem(item["variant"])}_{version}.json'
+    path = f'versions/{controller.name}/{version}/{controller.stem(item["variant"], item.get("gyro", "always"), version)}_{version}.json'
     raw = subprocess.run(['git', 'show', f'{item["tag"]}:{path}'], cwd=ROOT,
                          check=True, capture_output=True).stdout
     assert hashlib.sha256(raw).hexdigest() == item['sha256'], path
@@ -50,7 +50,8 @@ def expectations(item):
             indices[key] = len(answers)
             answers.append(row)
         cases.append(([layers[title] for title in stack], indices[key]))
-    return dict(controller=item['controller'], variant=item['variant'], sha256=item['sha256'],
+    hold = {'gyro': item['gyro']} if 'gyro' in item else {}
+    return dict(controller=item['controller'], variant=item['variant'], **hold, sha256=item['sha256'],
                 controls=['/'.join(c) for c in controls], answers=answers, cases=cases)
 
 

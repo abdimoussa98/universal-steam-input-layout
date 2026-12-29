@@ -5,12 +5,13 @@ The contracts were last written against 90.42. 90.43 replaced `Steering | LS: Fa
 
 Fixture responsibility: contracts/ibex. See docs/testing.md and tests/test-map.csv.
 """
+from steam_layout import controllers
 from tests.support.fixtures.steering_rtp_menu_chords import *
 
 class SteeringRtpMenu(unittest.TestCase):
     def each(self):
         for variant in ('default', 'alternative'):
-            data = json.loads((ROOT / f'neptune/single-set-{variant}_hold-gyro_latest.json').read_text())
+            data = json.loads(controllers.NEPTUNE.working_json(variant).read_text())
             yield variant, data, Layout(data)
 
     def test_working_layouts_are_generated_including_stored_order(self):
@@ -28,7 +29,8 @@ class SteeringRtpMenu(unittest.TestCase):
             with self.subTest(path.name):
                 builder = release_builder(version, controller.controller_type)
                 self.assertIsNotNone(builder, f'no findings folder holds a build_candidate.py and a stored build of {version}')
-                generated = builder.build(controller.variant_of(path))[0]
+                own = () if controller.gyro_of(path) == 'always' else ('hold',)              # R190: since Ibex 1.9
+                generated = builder.build(controller.variant_of(path), *own)[0]
                 generated = json.loads(generated) if isinstance(generated, str) else generated
                 self.assertEqual(json.dumps(without_release_text(working)),
                                  json.dumps(without_release_text(generated)))

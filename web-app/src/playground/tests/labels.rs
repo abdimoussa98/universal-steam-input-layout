@@ -8,6 +8,8 @@ type Said = BTreeMap<String, serde_json::Value>;
 #[derive(Deserialize)]
 struct Survey {
     controller: String,
+    #[serde(default = "crate::demo::always")]
+    gyro: String,
     variant: String,
     states: Vec<State>,
 }
@@ -95,7 +97,10 @@ fn labels_say_what_the_simulator_did() {
     for survey in truth() {
         let layout = catalog
             .iter()
-            .find(|l| l.controller == survey.controller && l.variant == survey.variant)
+            .find(|l| {
+                (&l.controller, &l.gyro, &l.variant)
+                    == (&survey.controller, &survey.gyro, &survey.variant)
+            })
             .unwrap();
         for state in &survey.states {
             let engine = reach(layout, state);

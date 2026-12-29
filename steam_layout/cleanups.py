@@ -68,7 +68,7 @@ from collections import defaultdict
 from .chains import Chains
 from .flow_model import Inventory, chord_condition, resolve
 from .model import always_on_layers, entries, map_title
-from . import native
+from . import controllers, native
 
 BUTTONS = {("switch", "left_bumper"): "LB", ("switch", "right_bumper"): "RB",
            ("switch", "button_escape"): "Start", ("switch", "button_menu"): "Select",
@@ -502,7 +502,7 @@ def run(data, config=None, only=None, stacks=None, changed=None, extras=DEFAULT_
     from .model import Layout
     layout = Layout(data)
     config = config or {}
-    variant = "alternative" if "alternative" in layout.cm.get("title", "") else "default"
+    variant = controllers.title_variant(layout.cm.get("title"))
     cleanups = Cleanups(layout, stacks)
     cleanups.accepted_hidden = hidden(config, variant)
     decided = kept(config, variant, set(layout.presets), release_of(layout.cm.get("title")))

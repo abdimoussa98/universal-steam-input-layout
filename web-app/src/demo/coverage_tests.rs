@@ -12,12 +12,12 @@ fn route(e: &mut Engine, menu: &str, stick: &str) {
     button(e, stick, false);
     button(e, menu, false);
 }
-/// `Gyro` asks for no button and its modifiers follow it; Base's own mask is never met by a menu button alone.
+/// In always gyro. `Gyro` asks for no button and its modifiers follow it; Base's own mask is never met by a menu button alone.
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[test]
 fn the_edges_gyro_is_always_on_in_gyro_mode_and_off_in_base() {
     for layout in Layout::catalog().unwrap() {
-        if layout.controller != "dse" {
+        if layout.controller != "dse" || layout.holds_gyro() {
             continue;
         }
         let mut e = Engine::new(layout.clone());

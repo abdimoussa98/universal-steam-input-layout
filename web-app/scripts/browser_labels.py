@@ -1,7 +1,7 @@
 """The words on the drawn controller against what the layouts really do.
 
 The truth is tests/fixtures/demo-labels.json, made by the Python simulator the rest of the repository trusts: every
-control tapped and held in 69 to 77 states of each of six layouts. The page is driven to each state with the pointer,
+control tapped and held in 69 to 77 states of each layout. The page is driven to each state with the pointer,
 its visible text is read back by position, and the two are compared here with this file's own names. A label that is
 missing, misplaced, invented or left over from another layer fails, and so does any word that is neither a label nor a
 name printed on the real controller.
@@ -156,9 +156,20 @@ VISIT = WORDS + '''
 '''
 
 
-def choose(browser, controller, variant):
+def gyro_of(entry):
+    """A fixture's entry says it only for hold gyro."""
+    return entry.get('gyro', 'always')
+
+
+# One layout of each controller, for what doesn't depend on the other two switches.
+DEFAULTS = [entry for entry in TRUTH if entry['variant'] == 'default' and gyro_of(entry) == 'always']
+
+
+def choose(browser, controller, variant, gyro='always'):
+    """By the page's own switches. The one for the gyro is there only when a layout with hold gyro is."""
     browser.js('''demoPage.find(`[data-controller="${arguments[0]}"]`).click();
-                  demoPage.find(`[data-variant="${arguments[1]}"]`).click()''', controller, variant)
+                  document.querySelector(`[data-gyro="${arguments[2]}"]`)?.click();
+                  demoPage.find(`[data-variant="${arguments[1]}"]`).click()''', controller, variant, gyro)
     browser.run('await demoPage.frames(3)')
 
 
@@ -204,7 +215,7 @@ def truth(browser):
     count = 0
     for layout in TRUTH:
         controller, variant = layout['controller'], layout['variant']
-        choose(browser, controller, variant)
+        choose(browser, controller, variant, gyro_of(layout))
         seen = browser.run(VISIT, [state['gesture'] for state in layout['states']])
         for state, view in zip(layout['states'], seen):
             wrong = compare(controller, state, view['words'], view['held'])
@@ -273,7 +284,7 @@ def presses(browser):
     count = 0
     for layout in TRUTH:
         controller, variant = layout['controller'], layout['variant']
-        choose(browser, controller, variant)
+        choose(browser, controller, variant, gyro_of(layout))
         for state in layout['states']:
             if state['state'] not in PRESSED[:1 if variant == 'alternative' else None]:
                 continue

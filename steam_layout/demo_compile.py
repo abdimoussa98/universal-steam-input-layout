@@ -41,7 +41,7 @@ def command(raw, layout, layers, groups):
     raise ValueError(f'Unknown demo command: {raw}')
 
 
-def compile_layout(raw, *, controller, variant, version, tag):
+def compile_layout(raw, *, controller, variant, version, tag, gyro='always'):
     layout = Layout(json.loads(raw))
     cm = layout.cm
     keys = [int(k.split('_')[1]) for k in cm['action_layers']]
@@ -80,6 +80,7 @@ def compile_layout(raw, *, controller, variant, version, tag):
         compiled.append(dict(id=gid, mode=group['mode'], settings=group.get('settings') or {},
                              condition=condition(group.get('settings') or {}), inputs=inputs))
     report = coverage(inventory)
-    return dict(schema=SCHEMA, controller=controller, variant=variant, version=version,
+    hold = {} if gyro == 'always' else dict(gyro=gyro)               # an entry without one is always gyro (R190)
+    return dict(schema=SCHEMA, controller=controller, variant=variant, **hold, version=version,
                 tag=tag, sha256=hashlib.sha256(raw).hexdigest(), layers=layers, groups=compiled,
                 coverage=report)

@@ -2,13 +2,16 @@
 
 Ibex, the Steam Controller 2, is the base layout (R177): every layout change is made on it, and
 the Steam Deck's and the DualSense Edge's layouts are converted from an Ibex release by their
-rules (steam_layout/convert.py). Each controller has a working directory with one
-`<stem>_latest.json` and `.vdf` per variant, and its snapshots under `versions/<name>/<version>/`.
+rules (steam_layout/convert.py). Each controller has a working directory with a
+`<stem>_latest.json` and `.vdf` for each way the gyro turns on and each variant, four in all, and
+its snapshots under `versions/<name>/<version>/`. A release up to `last_single_set` has the names of
+its time, `single-set-<variant>_hold-gyro`, and always gyro only (R189).
 
     controllers.BASE                                  # the Ibex entry
     controllers.get("dse").controller_type            # "controller_ps5_edge"
-    controllers.get("neptune").working_json("default")
-    controllers.for_name("dse_single-set-default_hold-gyro_latest.json").name     # "dse"
+    controllers.get("neptune").working_json("default")                           # always gyro
+    controllers.get("neptune").working_json("default", "hold")
+    controllers.for_name("dse_universal-layout_hold-gyro_default_latest.json").name     # "dse"
     controllers.for_type("controller_neptune").name                              # "neptune"
     controllers.with_layouts()                        # the ones whose directory has working layouts
 
@@ -18,12 +21,13 @@ layout of findings/2026-07-11-layer-order-swap/, the DualSense Edge from archive
 
 Plan: plans/2026-10-15-controller-dirs-and-release-pipeline.md, part 1.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parent.parent
 VARIANTS = ("default", "alternative")
+GYROS = ("always", "hold")                       # how the gyro turns on in `Gyro`: with a thumb, or with a button too (R190)
 # gyro_to_2d_conversion_style, "3DOF to 2D Conversion Style" in Steam's editor (read from the Steam client, 2026-10-15)
 GYRO_STYLES = {0: "Yaw", 1: "Roll", 2: "Yaw + Roll", 3: "Local Space", 4: "Player Space", 5: "World Space",
                6: "Laser Pointer"}
@@ -37,10 +41,10 @@ _EDGE_DESCRIPTION = ("WASD movement, gyro aiming, right-stick turn assist, and t
                      "Enter, Tab and Backspace. {fire}: mouse buttons; {mods}: modifiers; mute: middle mouse. "
                      "Includes Fn controls, Steering, Cursor Gyro, and Gamepad modes.")
 _ROLES = {"default": {"fire": "L2/R2", "mods": "L1/R1"}, "alternative": {"fire": "L1/R1", "mods": "L2/R2"}}
-
-
-def _per_variant(text):
-    return {variant: text.format(**_ROLES[variant]) for variant in VARIANTS}
+_THUMB = {"always": "Always gyro: a thumb on a stick turns the gyro on.",
+          "hold": "Hold gyro: a thumb on a stick and any bumper or trigger held turn the gyro on."}
+_NO_THUMB = {"always": "Always gyro: the gyro is on without holding anything.",
+             "hold": "Hold gyro: any bumper or trigger held turns the gyro on."}
 
 
 @dataclass(frozen=True)
@@ -50,10 +54,13 @@ class Controller:
     label: str                    # what the controller is called
     controller_type: str          # controller_mappings.controller_type
     controller_caps: str          # controller_mappings.controller_caps, as Steam exports it for this controller
-    prefix: str                   # the start of every file stem: "ibex_", "dse_"; "" for the Deck (R177's stems)
+    prefix: str                   # the start of every file stem: "ibex_", "neptune_", "dse_"
     gyro_style: int               # gyro_to_2d_conversion_style in every gyro-to-mouse group (Part 3 of the plan)
-    descriptions: dict            # variant -> controller_mappings.description
-    urls: dict                    # variant -> controller_mappings.url (a Steam Workshop item, or empty)
+    about: str                    # controller_mappings.description, with the variant's {fire} and {mods}
+    about_gyro: dict              # gyro -> the sentence that ends the description since R189
+    last_single_set: str          # the last release with the names from before R189, and with always gyro only
+    urls: dict = field(default_factory=dict)     # (gyro, variant) -> controller_mappings.url, a Steam Workshop item
+    old_prefix: str = None        # the prefix up to `last_single_set`, where it was another
     base: bool = False            # the base layout (R177); every other one is a conversion of it
     absent: frozenset = frozenset()          # (source, input) the controller lacks or the author left out (R178)
     absent_sources: frozenset = frozenset()  # sources it lacks: every bind on them is absent (R178)
@@ -75,22 +82,62 @@ class Controller:
     def versions(self):
         return ROOT / "versions" / self.name
 
-    def stem(self, variant):
-        return f"{self.prefix}single-set-{variant}_hold-gyro"
+    def single_set(self, version):
+        """True if `version` is from before R189: the old names, and always gyro only."""
+        return version_key(version) <= version_key(self.last_single_set)
 
-    def working_json(self, variant):
-        return self.directory / f"{self.stem(variant)}_latest.json"
+    def gyros(self, version):
+        """The gyros a version has layouts for."""
+        return GYROS[:1] if self.single_set(version) else GYROS
 
-    def working_vdf(self, variant):
-        return self.directory / f"{self.stem(variant)}_latest.vdf"
+    def layouts(self, version):
+        """(gyro, variant) of every layout a version has, always gyro's first."""
+        return [(gyro, variant) for gyro in self.gyros(version) for variant in VARIANTS]
 
-    def snapshot(self, variant, version, suffix=".json"):
+    def single_set_stem(self, variant):
+        """The stem up to `last_single_set`. It said `hold-gyro` although the gyro was always on."""
+        prefix = self.prefix if self.old_prefix is None else self.old_prefix
+        return f"{prefix}single-set-{variant}_hold-gyro"
+
+    def stem(self, variant, gyro="always", version=None):
+        """A file name without `_latest` or its version: as named now, or as `version` was."""
+        if gyro not in GYROS or variant not in VARIANTS:
+            raise ValueError(f"no layout {gyro!r} {variant!r}")
+        if version is None or not self.single_set(version):
+            return f"{self.prefix}universal-layout_{gyro}-gyro_{variant}"
+        if gyro != "always":
+            raise ValueError(f"{self.name} {version} has no {gyro} gyro")
+        return self.single_set_stem(variant)
+
+    def title(self, variant, gyro, version):
+        """controller_mappings.title, the name Steam shows (R189)."""
+        if self.single_set(version):
+            return f"single-set-{variant} :: always-gyro :: {version}"
+        return f"Universal Layout :: {gyro.title()} Gyro :: {variant.title()} :: {version}"
+
+    def description(self, variant, gyro, version):
+        """controller_mappings.description, as `version` states it."""
+        text = self.about.format(**_ROLES[variant])
+        return text if self.single_set(version) else f"{text} {self.about_gyro[gyro]}"
+
+    def url(self, variant, gyro="always"):
+        """controller_mappings.url: the layout's Steam Workshop item, or empty."""
+        return self.urls.get((gyro, variant), "")
+
+    def working_json(self, variant, gyro="always"):
+        return self.directory / f"{self.stem(variant, gyro)}_latest.json"
+
+    def working_vdf(self, variant, gyro="always"):
+        return self.working_json(variant, gyro).with_suffix(".vdf")
+
+    def snapshot(self, variant, version, suffix=".json", gyro="always"):
         """`versions/<name>/<version>/<stem>_<version>.json` (or `.vdf`)."""
-        return self.versions / version / f"{self.stem(variant)}_{version}{suffix}"
+        return self.versions / version / f"{self.stem(variant, gyro, version)}_{version}{suffix}"
 
-    def working(self):
-        """The working layouts that exist, as paths, in variant order."""
-        return [path for variant in VARIANTS for path in [self.working_json(variant)] if path.exists()]
+    def working(self, gyro=None):
+        """The working layouts that exist, as paths: always gyro's, then hold gyro's, each in variant order."""
+        return [path for one in GYROS if gyro in (None, one) for variant in VARIANTS
+                for path in [self.working_json(variant, one)] if path.exists()]
 
     def has_layouts(self):
         return bool(self.working())
@@ -99,26 +146,36 @@ class Controller:
         """True if a bind on (source, input) can never fire on this controller (R178)."""
         return source in self.absent_sources or (source, name) in self.absent
 
-    def variant_of(self, path):
-        """The variant a working layout or snapshot of this controller is, from its file name."""
+    def layout_of(self, path):
+        """(gyro, variant) of a working layout or snapshot of this controller, from its file name, old or new."""
         name = Path(path).name
         for variant in VARIANTS:
-            if name.startswith(self.stem(variant) + "_"):
-                return variant
+            for gyro in GYROS:
+                if name.startswith(self.stem(variant, gyro) + "_"):
+                    return gyro, variant
+            if name.startswith(self.single_set_stem(variant) + "_"):
+                return "always", variant
         raise ValueError(f"{name} is no layout of {self.name}")
+
+    def variant_of(self, path):
+        return self.layout_of(path)[1]
+
+    def gyro_of(self, path):
+        return self.layout_of(path)[0]
 
 
 IBEX = Controller(
     name="ibex", label="Steam Controller 2", controller_type="controller_triton", controller_caps="1096859647",
-    prefix="ibex_", gyro_style=4, descriptions=_per_variant(_DESCRIPTION), urls={v: "" for v in VARIANTS},
+    prefix="ibex_", gyro_style=4, about=_DESCRIPTION, about_gyro=_THUMB, last_single_set="1.8",
     base=True)
 NEPTUNE = Controller(
     name="neptune", label="Steam Deck", controller_type="controller_neptune", controller_caps="23117823",
-    prefix="", gyro_style=2, descriptions=_per_variant(_DESCRIPTION),
-    urls={"default": "workshop://3660206238", "alternative": "workshop://3660203920"}, built_until="90.74")
+    prefix="neptune_", old_prefix="", gyro_style=2, about=_DESCRIPTION, about_gyro=_THUMB,
+    last_single_set="90.84", built_until="90.74",
+    urls={("always", "default"): "workshop://3660206238", ("always", "alternative"): "workshop://3660203920"})
 DSE = Controller(
     name="dse", label="DualSense Edge", controller_type="controller_ps5_edge", controller_caps="852975615",
-    prefix="dse_", gyro_style=4, descriptions=_per_variant(_EDGE_DESCRIPTION), urls={v: "" for v in VARIANTS},
+    prefix="dse_", gyro_style=4, about=_EDGE_DESCRIPTION, about_gyro=_NO_THUMB, last_single_set="1.9",
     absent=frozenset(STICK_TOUCHES), absent_sources=frozenset({"right_trackpad"}),
     swaps=((("switch", "button_back_left_upper"), ("switch", "button_back_left")),
            (("switch", "button_back_right_upper"), ("switch", "button_back_right"))),
@@ -150,7 +207,7 @@ def of_layout(data):
 
 def for_name(name):
     """The controller a working layout or snapshot file name belongs to: the one whose stem prefix starts
-    it, else the Deck, whose stems have none."""
+    it, else the Deck, whose stems had none up to 90.84."""
     name = Path(name).name
     for controller in CONTROLLERS:
         if controller.prefix and name.startswith(controller.prefix):
@@ -201,6 +258,16 @@ def version_key(text):
 def title_version(title):
     """The version at the end of a layout title: `single-set-default :: always-gyro :: 90.74` -> "90.74"."""
     return title.rsplit(" :: ", 1)[-1]
+
+
+def title_variant(title):
+    """The variant a layout title names, old (`single-set-alternative :: ...`) or new (`... :: Alternative :: ...`)."""
+    return "alternative" if "alternative" in (title or "").lower() else "default"
+
+
+def title_gyro(title):
+    """The gyro a layout title names. Up to `last_single_set` every title said always-gyro."""
+    return "hold" if "hold gyro" in (title or "").lower() else "always"
 
 
 def next_version(text):

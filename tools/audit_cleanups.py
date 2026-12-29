@@ -43,7 +43,7 @@ Read-only. One of the four audits in audit_build.py since 90.12; the
 `cleanup_lists` fix (steam_layout/fixes) resolves its findings. Exit codes:
 0 = clean, 1 = findings or a walk that didn't finish, 2 = invalid input or no C++ compiler.
 
-    python3 -m tools.audit_cleanups neptune/single-set-default_hold-gyro_latest.json
+    python3 -m tools.audit_cleanups neptune/neptune_universal-layout_always-gyro_default_latest.json
     python3 -m tools.audit_cleanups <layout> --layer "L1: Modifier 0"
     python3 -m tools.audit_cleanups <layout> --check "never there" --json
     python3 -m tools.audit_cleanups <layout> --extras 4

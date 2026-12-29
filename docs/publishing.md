@@ -16,7 +16,7 @@ for delivery, or publishing it:
    against its final layout and correct stale claims or control mappings.
 2. **Each controller that changed gets its next version** at the end of
    `controller_mappings.title`, such as `90.74` to `90.75`, one per release
-   batch, the same in both variants. Ibex's builder writes Ibex's;
+   batch, the same in all four of its layouts. Ibex's builder writes Ibex's;
    `python3 -m tools.convert <controller>` writes the next one for the Deck and
    the Edge. A controller whose layout did not change keeps its version. The
    version is separate from the schema `version`, the export `revision` and the
@@ -29,10 +29,10 @@ for delivery, or publishing it:
    conversion fails, report the blocker; do not claim the edit is complete.
    Local VDF export does not authorize a commit or a Steam upload.
 4. **Save the snapshot after the export**, for each controller that changed:
-   `python3 -m tools.release snapshot <controller>` copies each variant's JSON
+   `python3 -m tools.release snapshot <controller>` copies each layout's JSON
    and VDF into `versions/<controller>/<version>/`, with `_latest` in the file
    name replaced by the version, such as
-   `versions/neptune/90.75/single-set-default_hold-gyro_90.75.vdf`. The
+   `versions/neptune/90.85/neptune_universal-layout_hold-gyro_default_90.85.vdf`. The
    working directory stays the live copy. Until the version is tagged, a
    follow-up edit in the same batch refreshes its snapshot. **A tagged snapshot
    never changes**: a fix after the tag is a new version, and the tool refuses

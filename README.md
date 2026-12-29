@@ -14,7 +14,7 @@ and the [Layer Definition of Done](resources/Layer%20Definition%20of%20Done.md).
 
 Download the [latest release](https://github.com/abdimoussa98/universal-steam-input-layout/releases/latest/download/universal-steam-input-layout.zip)
 ([all releases](https://github.com/abdimoussa98/universal-steam-input-layout/releases)):
-one folder per controller. Copy your controller's two `.vdf` files into Steam's
+one folder per controller. Copy the `.vdf` files you want into Steam's
 `controller_base/templates/` folder, on the Steam Deck
 `/home/deck/.steam/steam/controller_base/templates/`. What changed is in
 [CHANGELOG.md](CHANGELOG.md).
@@ -24,9 +24,16 @@ when your hand turns one) and 2479 dots per 360°, which is Aimlabs at 2.90. For
 another speed, set yours under **Sensitivity** in the [web playground](web-app/README.md)
 and download from there. It also says how to change it in Steam.
 
-## The two variants
+## The four layouts
 
-| Layout | Triggers | Modifiers |
+Each controller has two ways to turn the gyro on, and each comes in two variants.
+
+| Layout | The gyro aims in Gyro mode |
+|---|---|
+| **Always gyro** | While a thumb is on a stick. On the DualSense Edge, which can't sense a thumb, always |
+| **Hold gyro** | While a thumb is on a stick and any bumper or trigger is held. On the Edge, while any bumper or trigger is held |
+
+| Variant | Triggers | Modifiers |
 |---|---|---|
 | **Default** | L2/R2 | L1/R1: the bumpers add modifier layers |
 | **Alternative** | L1/R1 | L2/R2: the triggers add modifier layers |
@@ -47,7 +54,7 @@ Run everything from the repo root.
 ```bash
 python3 -m tools.audit_build          # the gate for every version: four audits, every controller's layouts
 python3 -m tools.change_report        # working layouts against their newest snapshots
-node tools/convert_vdf.mjs neptune/single-set-default_hold-gyro_latest.json   # JSON to VDF
+node tools/convert_vdf.mjs neptune/neptune_universal-layout_always-gyro_default_latest.json   # JSON to VDF
 python3 -m tools.convert dse            # the Edge's layouts from the newest Ibex snapshot (docs/building.md)
 python3 -m tools.release check neptune   # before tagging a release (docs/publishing.md)
 
@@ -70,8 +77,8 @@ build.
 ├── CHANGELOG.md           every release, newest first
 ├── todos.md               the live to-do list, and what is left to check on the Deck
 ├── ibex/                  Steam Controller 2: the base layout, JSON and VDF. Generated
-├── neptune/               Steam Deck: the two working layouts. Generated
-├── dse/                   DualSense Edge: the two working layouts. Converted from Ibex
+├── neptune/               Steam Deck: the four working layouts. Converted from Ibex
+├── dse/                   DualSense Edge: the four working layouts. Converted from Ibex
 ├── versions/<c>/<v>/      one snapshot per controller and version. Never changed once tagged
 ├── .github/workflows/     the release pipeline: a pushed tag publishes the bundle
 ├── tools/                 the command-line scripts: audits, converters, editors
@@ -87,7 +94,7 @@ build.
 
 | Directory | What belongs there | What doesn't |
 |---|---|---|
-| `ibex/`, `neptune/`, `dse/` | Each controller's two working layouts, `<stem>_latest.json` and `.vdf` ([controllers](resources/Controllers.md)) | Hand edits, candidates, backups |
+| `ibex/`, `neptune/`, `dse/` | Each controller's four working layouts, `<stem>_latest.json` and `.vdf` ([controllers](resources/Controllers.md)) | Hand edits, candidates, backups |
 | `versions/` | `<controller>/<version>/`: the JSON and VDF of a version, with the version in the file name | Edits to a tagged snapshot |
 | `tools/` | A script someone runs: `python3 -m tools.<name>`. [Reference](docs/tools.md) | Logic that two scripts share: that goes in `steam_layout/` |
 | `steam_layout/` | Importable code, the fixes in `fixes/`, the chain engine's source in `engine/`, and the two config files: `flow_config.json` (rules and the exceptions register) and `traced_stacks.json` | Scripts with a command line |

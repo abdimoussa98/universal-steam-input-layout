@@ -3,7 +3,7 @@
 It runs on the real page at the sizes of computers, and as phones and tablets have it, on every controller, in the layers
 with the longest words. The page uses the visitor's own font, so it runs in this machine's and again in a much wider one.
 """
-from browser_labels import TRUTH, choose
+from browser_labels import DEFAULTS, choose
 
 SIZES = ((1920, 1080), (1440, 800), (1280, 760), (700, 900))
 # With the browser's own bars up: iPhones upright and sideways, each a usual one and a small old one, and an iPad both ways.
@@ -317,7 +317,7 @@ def wear(browser, font):
 
 def look(browser, sizes=SIZES, touch=False):
     """In every layer, what the drawing says to click and what it says to touch."""
-    default = {l['controller']: {s['state']: s['gesture'] for s in l['states']} for l in TRUTH if l['variant'] == 'default'}
+    default = {l['controller']: {s['state']: s['gesture'] for s in l['states']} for l in DEFAULTS}
     wrong, count = [], 0
     # They float over the drawing for a moment on a phone, and would be what is found under a point.
     browser.cdp('Emulation.setScrollbarsHidden', {'hidden': True})
@@ -395,7 +395,7 @@ def fits(browser):
 
 def steady(browser):
     """At any width of the window, the drawing stays where it is from one layer to the next."""
-    states = next(l['states'] for l in TRUTH if l['controller'] == 'ibex' and l['variant'] == 'default')
+    states = next(l['states'] for l in DEFAULTS if l['controller'] == 'ibex')
     gestures, places = {s['state']: s['gesture'] for s in states}, {}
     choose(browser, 'ibex', 'default')
     for state in ('Base', 'Base + mod2', 'Base + fn', 'Gamepad', 'Steering', 'Menu Keys'):

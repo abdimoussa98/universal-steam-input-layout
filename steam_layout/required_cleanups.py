@@ -203,7 +203,7 @@ def audit(c, config=None, only=None):
     Findings are grouped: one for each (check, layer, reason), with the inputs it is on. The keys match the
     Cleanup audit's, so tools/audit_cleanups.py can print the two reports as one.
     """
-    variant = "alternative" if "alternative" in c.layout.cm.get("title", "") else "default"
+    variant = controllers.title_variant(c.layout.cm.get("title"))
     decided = excepted(config or {}, variant, set(c.layout.presets))
     used, grouped, set_aside = set(), defaultdict(list), []
     for check, layer, control, found, reason in missing(c, only):

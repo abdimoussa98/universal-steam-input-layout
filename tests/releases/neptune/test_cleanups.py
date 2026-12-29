@@ -5,6 +5,7 @@ findings/2026-10-02-cleanup-boundaries/README.md; the plan is plans/2026-10-02-c
 
 Fixture responsibility: releases/neptune. See docs/testing.md and tests/test-map.csv.
 """
+from steam_layout import controllers
 from tests.support.fixtures.cleanups import *
 
 class HiddenExitSnapshotTests(unittest.TestCase):
@@ -47,7 +48,7 @@ class HiddenExitSnapshotTests(unittest.TestCase):
 
     def test_the_working_layouts_have_no_hidden_exit(self):
         for variant in ("default", "alternative"):
-            data = json.loads((ROOT / f"neptune/single-set-{variant}_hold-gyro_latest.json").read_text(encoding="utf-8"))
+            data = json.loads(controllers.NEPTUNE.working_json(variant).read_text(encoding="utf-8"))
             report = audit(data, {"cleanups": {"touchpad_exits": "set aside"}})
             with self.subTest(variant):
                 self.assertEqual(sorted(f"{f['layer']} over {f['target']}" for f in report["findings"]

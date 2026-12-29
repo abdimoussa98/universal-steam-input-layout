@@ -159,7 +159,7 @@ fn pad_touches_press_their_switch_and_the_edge_has_two_halves() {
     assert!(t.0.held.contains("switch/left_trackpad_touch"));
     t.lift("left_trackpad");
     assert!(!t.0.held.contains("switch/left_trackpad_touch"));
-    let mut t = Thumbs::on(4);
+    let mut t = Thumbs::on(Layout::first("dse"));
     for (x, side) in [(-0.2, "left"), (0.2, "right")] {
         t.put("center_trackpad", [x, 0.]);
         let held: Vec<_> =
@@ -201,7 +201,7 @@ fn a_flicked_trackball_rolls_on_and_a_resting_thumb_leaves_it_still() {
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[test]
 fn a_layer_that_takes_itself_off_flickers_and_stops_nothing() {
-    for layout in [0, 2, 4] {
+    for layout in ["ibex", "neptune", "dse"].map(Layout::first) {
         let mut t = Thumbs::on(layout);
         t.button("switch/right_bumper", true).wait(50);
         t.button("switch/right_bumper", false);

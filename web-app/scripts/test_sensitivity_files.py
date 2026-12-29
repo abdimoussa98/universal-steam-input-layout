@@ -35,9 +35,9 @@ def differences(old, new, path=()):
 class SensitivityFiles(unittest.TestCase):
     def test_each_layout_reads_back_with_only_the_chosen_values(self):
         for controller in controllers.CONTROLLERS:
-            for variant in controllers.VARIANTS:
-                with self.subTest(controller=controller.name, variant=variant):
-                    source = REPO / controller.name / f'{controller.stem(variant)}_latest.vdf'
+            for source in controller.working():
+                source = source.with_suffix('.vdf')
+                with self.subTest(source=source.name):
                     ran = subprocess.run(['node', '--input-type=module', '-e', WRITE, str(source), json.dumps(VALUES)],
                                          cwd=REPO, check=True, capture_output=True, text=True, encoding='utf-8')
                     before, after = vdf.read(source.read_text(encoding='utf-8')), vdf.read(ran.stdout)

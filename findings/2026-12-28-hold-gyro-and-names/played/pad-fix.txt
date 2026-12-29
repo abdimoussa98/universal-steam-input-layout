@@ -1,0 +1,24 @@
+# RP = right pad. A line says BAD when the gyro ran with a button held and no thumb on a stick.
+FP played 101 bad 0
+BAD RP touch x3 (-218, -212) [(-218, -215), (-212, -218)]
+BAD L1, RP touch twice (-218, -212) [(-218, -212), (-215, -218)]
+BAD R1, RP touch twice (-218, -212) [(-218, -212), (-212, -218)]
+BAD L2, RP touch twice (-218, -212) [(-218, -215), (-215, -218)]
+BAD R2, RP touch twice (-218, -215) [(-215, -218), (-218, -212)]
+BAD L3, RP touch twice (-218, -212) [(-218, -212), (-212, -218)]
+BAD R3, RP touch twice (-218, -215) [(-215, -218), (-212, -218)]
+BAD L4, RP touch twice (-215, -218) [(-218, -213), (-218, -215)]
+BAD R4, RP touch twice (-215, -218) [(-218, -215), (-218, -212)]
+BAD L5, RP touch twice (-215, -218) [(-218, -212), (-218, -215)]
+BAD R5, RP touch twice (-218, -215) [(-215, -218), (-212, -218)]
+BAD Select, RP touch twice (-218, -212) [(-218, -218), (-215, -218)]
+BAD Start, RP touch twice (-212, -218) [(-212, -218), (-218, -215)]
+BAD A, RP touch twice (-218, -215) [(-215, -218), (-218, -215)]
+BAD D-pad up, RP touch twice (-218, -212) [(-215, -218), (-218, -212)]
+BAD RP touch, LP touch twice (-218, -215) [(-218, -212), (-218, -212)]
+BAD RP touch, LS touch twice (-215, -218) [(-212, -218), (-215, -218)]
+BAD RP touch, RS touch twice (-218, -212) [(-218, -218), (-218, -212)]
+F19-hold-alt played 101 bad 18
+FP-alt played 101 bad 0
+FP seed 81 played 217 (gyro expected in 85 ) wrong 0
+FP-alt seed 82 played 220 (gyro expected in 83 ) wrong 0

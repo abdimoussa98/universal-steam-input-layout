@@ -14,6 +14,7 @@ import {Tilt} from './tilt.js';
 import {Keep, Size, Stage} from './stage.js';
 import {SensitivityPanel} from './sensitivity-panel.js';
 import {Strip} from './strip.js';
+import {gyros} from './downloads.js';
 import {cancelSound, enableSound, tick} from './sound.js';
 
 const find = id => document.getElementById(id);
@@ -72,9 +73,10 @@ export class Page {
     this.lookup.forget(this.controller);
     this.coloured = 0;
     for (const node of find('controllers').children) press(node, node.dataset.controller === layout.controller);
+    for (const node of find('gyros').children) press(node, node.dataset.gyro === layout.gyro);
     for (const node of find('variants').children) press(node, node.dataset.variant === layout.variant);
     put(find('version'), layout.tag);
-    this.sensitivity.load(layout.aim, this.catalog.layouts.map(({controller, variant, aim}) => [titles[controller] ?? controller, variant, aim.style]));
+    this.sensitivity.load(layout.aim, this.catalog.layouts.map(({controller, gyro, variant, aim}) => [titles[controller] ?? controller, `${gyros[gyro]}, ${variant}`, aim.style]));
     this.scenes.load(scenes);
   }
   /** What the layout says, in the names that are printed on this controller. */
@@ -102,7 +104,9 @@ export class Page {
   }
   choose(change) {
     const {layouts, selection} = this.catalog, wanted = {...this.layout, ...change};
-    const index = layouts.findIndex(l => l.controller === wanted.controller && l.variant === wanted.variant);
+    const same = ({controller, variant}) => controller === wanted.controller && variant === wanted.variant;
+    // Another controller may have been released without this gyro.
+    const exact = layouts.findIndex(l => same(l) && l.gyro === wanted.gyro), index = exact < 0 && change.controller ? layouts.findIndex(same) : exact;
     if (index < 0 || index === selection) return;
     this.release();
     this.app.choose(index);
@@ -117,6 +121,9 @@ export class Page {
     const {layouts} = JSON.parse(this.app.catalog());
     const each = name => [...new Set(layouts.map(l => l[name]))];
     find('controllers').append(...each('controller').map(name => h('button', {type: 'button', 'data-controller': name, onclick: () => this.choose({controller: name})}, titles[name] ?? name)));
+    const kinds = each('gyro');
+    find('gyros').hidden = kinds.length < 2;
+    find('gyros').append(...kinds.map(name => h('button', {type: 'button', 'data-gyro': name, onclick: () => this.choose({gyro: name})}, gyros[name])));
     find('variants').append(...each('variant').map(name => h('button', {type: 'button', 'data-variant': name, onclick: () => this.choose({variant: name})}, name[0].toUpperCase() + name.slice(1))));
   }
   buttons() {
@@ -214,7 +221,7 @@ export class Page {
     this.scenes.update(view, this.controller);
     this.outputs.update(view);
     this.tilt.update(this.controller, view);
-    this.motion.update(view, this.pointer.mode);
+    this.motion.update(view, this.pointer.mode, this.layout.feels.some(source => source.endsWith('joystick')));
     this.strip.update(view.chips);
     this.controls(view);
     if (!view.paused) for (const event of view.events) if (['haptic', 'beep', 'gyro_tick'].includes(event.kind)) tick(event.at, view.scale, event.kind);

@@ -170,6 +170,13 @@ pub(super) fn modifiers(layout: &Layout) -> [&'static str; 2] {
         ["switch/left_bumper", "switch/right_bumper"]
     }
 }
+/// The button on the left that isn't a modifier in this layout: the one to aim with.
+pub(super) fn aim_button(layout: &Layout) -> &'static str {
+    match layout.variant.as_str() {
+        "alternative" => "switch/left_bumper",
+        _ => "left_trigger/edge",
+    }
+}
 /// The moves that bring a layer up from here, or take it away if it is lit. While another is still on its way out none
 /// may do: then they wait for that first.
 pub(super) fn reach(engine: &Engine, hands: &Hands, goal: &str, lit: bool) -> Option<Plan> {

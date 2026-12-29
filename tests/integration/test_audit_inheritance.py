@@ -2,6 +2,7 @@
 
 Fixture responsibility: integration. See docs/testing.md and tests/test-map.csv.
 """
+from steam_layout import controllers
 from tests.support.fixtures.audit_inheritance import *
 
 class CliTests(unittest.TestCase):
@@ -28,7 +29,7 @@ class CliTests(unittest.TestCase):
         self.assertIn("Win: NOT CHECKED [R140]", out.stdout)
 
     def test_the_working_layout_passes_on_chains_alone(self):
-        layout = ROOT / "neptune/single-set-default_hold-gyro_latest.json"
+        layout = controllers.NEPTUNE.working_json("default")
         out = subprocess.run([sys.executable, "-m", "tools.audit_inheritance", str(layout), "--json"],
                              capture_output=True, text=True, cwd=ROOT)
         self.assertEqual(out.returncode, 0, out.stderr)

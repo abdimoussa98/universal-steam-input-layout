@@ -1,0 +1,24 @@
+Gyro
+   nothing        | m18: slow 0/0 fast 0/0 | mINVU: slow 0/0 fast 0/0
+   thumb          | m18: slow 57/57 fast 575/575 | mINVU: slow 0/0 fast 0/0
+   thumb+L1       | m18: slow 57/57 fast 575/575 | mINVU: slow 57/57 fast 575/575
+   thumb+R1       | m18: slow 57/57 fast 575/575 | mINVU: slow 57/57 fast 575/579
+   thumb+L2       | m18: slow 51/51 fast 567/565 | mINVU: slow 51/51 fast 568/565
+   L1, thumb      | m18: slow 56/56 fast 576/570 | mINVU: slow 56/56 fast 570/570
+   L1             | m18: slow 0/0 fast 0/0 | mINVU: slow 0/0 fast 0/0
+Cursor, Gyro on
+   nothing        | m18: slow 0/0 fast 0/0 | mINVU: slow 0/0 fast 0/0
+   thumb          | m18: slow 40/40 fast 575/575 | mINVU: slow 0/0 fast 0/0
+   thumb+L1       | m18: slow 40/40 fast 575/575 | mINVU: slow 40/40 fast 575/575
+   thumb+R1       | m18: slow 40/40 fast 571/575 | mINVU: slow 40/40 fast 575/575
+   thumb+L2       | m18: slow 40/40 fast 569/564 | mINVU: slow 40/40 fast 568/565
+   L1, thumb      | m18: slow 40/40 fast 561/569 | mINVU: slow 40/40 fast 561/561
+   L1             | m18: slow 0/0 fast 0/0 | mINVU: slow 0/0 fast 0/0
+Cursor, Gyro off
+   nothing        | m18: slow 0/0 fast 0/0 | mINVU: slow 0/0 fast 0/0
+   thumb          | m18: slow 0/0 fast 0/0 | mINVU: slow 0/0 fast 0/0
+   thumb+L1       | m18: slow 0/0 fast 0/0 | mINVU: slow 0/0 fast 0/0
+   thumb+R1       | m18: slow 0/0 fast 0/0 | mINVU: slow 0/0 fast 0/0
+   thumb+L2       | m18: slow 0/0 fast 0/0 | mINVU: slow 0/0 fast 0/0
+   L1, thumb      | m18: slow 0/0 fast 0/0 | mINVU: slow 0/0 fast 0/0
+   L1             | m18: slow 0/0 fast 0/0 | mINVU: slow 0/0 fast 0/0

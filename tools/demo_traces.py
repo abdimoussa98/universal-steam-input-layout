@@ -53,8 +53,8 @@ def generate():
     releases = tags(cwd=ROOT)
     for controller in controllers.CONTROLLERS:
         version = latest_release(controller.name, cwd=ROOT, every=releases)
-        for variant in controllers.VARIANTS:
-            path = f'versions/{controller.name}/{version}/{controller.stem(variant)}_{version}.json'
+        for gyro, variant in controller.layouts(version):
+            path = f'versions/{controller.name}/{version}/{controller.stem(variant, gyro, version)}_{version}.json'
             raw = subprocess.run(['git', 'show', f'{controller.name}-v{version}:{path}'], cwd=ROOT, check=True, capture_output=True).stdout
             layout = Layout(json.loads(raw))
             for name, events in sequences():
@@ -67,7 +67,8 @@ def generate():
                     if control:
                         (sim.press if down else sim.release)(tuple(control.split('/')))
                     steps.append(dict(at=sim.now, control=control, down=down, stack=sim.stack, outputs=sim.down(), typed=sim.typed()))
-                traces.append(dict(controller=controller.name, variant=variant, name=name, steps=steps))
+                hold = {} if gyro == 'always' else dict(gyro=gyro)
+                traces.append(dict(controller=controller.name, variant=variant, **hold, name=name, steps=steps))
     return json.dumps(traces, separators=(',', ':')) + '\n'
 
 

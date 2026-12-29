@@ -174,18 +174,20 @@ def layouts():
     from steam_layout import controllers
     for entry in json.loads(CATALOG.read_text()):
         name, version, variant = entry['controller'], entry['version'], entry['variant']
-        path = f'versions/{name}/{version}/{controllers.get(name).stem(variant)}_{version}.json'
+        gyro = entry.get('gyro', 'always')
+        path = f'versions/{name}/{version}/{controllers.get(name).stem(variant, gyro, version)}_{version}.json'
         raw = subprocess.run(['git', 'show', f"{entry['tag']}:{path}"], cwd=ROOT, check=True, capture_output=True).stdout
-        yield name, variant, Layout(json.loads(raw))
+        yield name, variant, gyro, Layout(json.loads(raw))
 
 
 def generate(sessions, seed, length):
     traces = []
-    for controller, variant, layout in layouts():
+    for controller, variant, gyro, layout in layouts():
+        hold = {} if gyro == 'always' else dict(gyro=gyro)
         for number in range(sessions):
             name = f'fuzz {seed}/{number}'
-            rng = random.Random(f'{name} {controller} {variant}')
-            traces.append(dict(controller=controller, variant=variant, name=name,
+            rng = random.Random(' '.join((name, controller, variant, *hold.values())))
+            traces.append(dict(controller=controller, variant=variant, **hold, name=name,
                                steps=compact(session(layout, rng, length))))
     return json.dumps(traces, separators=(',', ':')) + '\n'
 

@@ -54,7 +54,7 @@ allowed exception is a delayed-apply reset as a **last** 4th entry, which is the
 entry desktop drops; see [the exception](../resources/Steam%20Input%20JSON%20Structure.md#command-entry-budget).
 
 ```bash
-python3 -m tools.audit_command_budget neptune/single-set-default_hold-gyro_latest.json neptune/single-set-alternative_hold-gyro_latest.json
+python3 -m tools.audit_command_budget neptune/neptune_universal-layout_always-gyro_default_latest.json neptune/neptune_universal-layout_always-gyro_alternative_latest.json
 ```
 
 The read-only checker scans all groups, including inactive, mode-shift, and
@@ -111,9 +111,9 @@ See [Layer Definition of Done §8](../resources/Layer%20Definition%20of%20Done.m
 and the [record](../findings/2026-10-01-backward-chain-stacks/README.md).
 
 ```bash
-python3 -m tools.audit_inheritance neptune/single-set-default_hold-gyro_latest.json
-python3 -m tools.audit_inheritance neptune/single-set-default_hold-gyro_latest.json --entries "RTP: Double Tap"
-python3 -m tools.audit_inheritance neptune/single-set-default_hold-gyro_latest.json --untraced   # review list
+python3 -m tools.audit_inheritance neptune/neptune_universal-layout_always-gyro_default_latest.json
+python3 -m tools.audit_inheritance neptune/neptune_universal-layout_always-gyro_default_latest.json --entries "RTP: Double Tap"
+python3 -m tools.audit_inheritance neptune/neptune_universal-layout_always-gyro_default_latest.json --untraced   # review list
 ```
 
 ### Layer report: `audit_layer`
@@ -127,7 +127,7 @@ two seconds. Read-only. Exit codes: **0** = report printed, **2** = invalid
 input or unknown layer.
 
 ```bash
-python3 -m tools.audit_layer neptune/single-set-default_hold-gyro_latest.json --layer "L1: Modifier 0"
+python3 -m tools.audit_layer neptune/neptune_universal-layout_always-gyro_default_latest.json --layer "L1: Modifier 0"
 python3 -m tools.audit_layer <layout> --layer "Menu Right: Fn Layer" --json
 ```
 
@@ -155,7 +155,7 @@ Until 2026-10-01 it walked families declared in the rules; see the
 [deprecation record](../findings/2026-10-01-backward-chain-stacks/README.md#deprecated).
 
 ```bash
-python3 -m tools.audit_flow_inheritance neptune/single-set-default_hold-gyro_latest.json
+python3 -m tools.audit_flow_inheritance neptune/neptune_universal-layout_always-gyro_default_latest.json
 python3 -m tools.audit_flow_inheritance <layout> --layer 'L1: Tap Cover'               # stacks, bindings, layers above
 python3 -m tools.audit_flow_inheritance <layout> --inventory --layer 'L1: Modifier 0'  # what the chains follow
 ```
@@ -210,7 +210,7 @@ Read-only. Exit codes: **0** = clean, **1** = findings, **2** = invalid input
 or no C++ compiler.
 
 ```bash
-python3 -m tools.audit_cleanups neptune/single-set-default_hold-gyro_latest.json
+python3 -m tools.audit_cleanups neptune/neptune_universal-layout_always-gyro_default_latest.json
 python3 -m tools.audit_cleanups <layout> --layer "L1: Modifier 0"
 python3 -m tools.audit_cleanups <layout> --check "never there" --json
 python3 -m tools.audit_cleanups <layout> --extras 4
@@ -265,8 +265,8 @@ python3 -m tools.change_report --out findings/<date>-<slug>/     # also write <n
 ## Conversions: `convert`
 
 Ibex is the base layout (R177). `convert` makes Neptune's or the DualSense
-Edge's two working layouts from an Ibex snapshot by that controller's rules
-(`steam_layout/convert.py`; R178 to R185), ending with the fix pipeline, and
+Edge's four working layouts from an Ibex snapshot by that controller's rules
+(`steam_layout/convert.py`; R178 to R185, R190), ending with the fix pipeline, and
 prints what each rule did. It writes the controller's latest release version
 again when the conversion is that release, and its next version otherwise.
 

@@ -100,10 +100,10 @@ class Search:
 
 def generate():
     found = []
-    for controller, variant, layout in layouts():
+    for controller, variant, gyro, layout in layouts():
         searches = {layer: Search(layout, variant, layer, gesture) for layer, gesture in gestures(variant)}
         layers = {layer: search.ways() for layer, search in searches.items() if search.possible}
-        found.append(dict(controller=controller, variant=variant, layers=layers))
+        found.append(dict(controller=controller, variant=variant, **({} if gyro == 'always' else dict(gyro=gyro)), layers=layers))
     return found
 
 
@@ -116,7 +116,7 @@ def main():
     if args.table:
         for entry in found:
             if entry['controller'] == args.table:
-                print(f"\n=== {entry['controller']} {entry['variant']}")
+                print(f"\n=== {entry['controller']} {entry.get('gyro', 'always')} gyro {entry['variant']}")
                 for layer, ways in entry['layers'].items():
                     print(f'  {layer:18} ' + ('; '.join(ways) or '—'))
         return

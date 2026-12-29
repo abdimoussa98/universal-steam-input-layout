@@ -1,5 +1,5 @@
 //! What stands on each control: what a tap and a hold of it do now, and what a stick or pad does in each direction.
-use super::names;
+use super::{gestures::aim_button, names};
 use crate::demo::{
     Ahead, Engine, Input, Layout, analog::DIRECTIONS, data::number, pointer::stick_output,
 };
@@ -62,6 +62,8 @@ impl Does {
         }
     }
 }
+/// What a stick says instead of a number of touches where the gyro also waits for a bumper or trigger.
+pub(super) const HOLD: u8 = 3;
 type Maybe = Option<Does>;
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct Button {
@@ -79,7 +81,8 @@ pub struct Stick {
     pub ways: [Maybe; 4],
     /// What the whole stick steers, where it isn't four keys.
     pub whole: Maybe,
-    /// How many touches it takes until resting on it lets the gyro move the pointer: 1, or 2 for a tap first.
+    /// How many touches it takes until resting on it lets the gyro move the pointer: 1, or 2 for a tap first. `HOLD` is
+    /// one touch, with a bumper or trigger held.
     pub gyro: u8,
     /// Whether the gyro is on for as long as the thumb that is there stays.
     pub holds: bool,
@@ -277,13 +280,22 @@ impl<'a> Ask<'a> {
             false => opens(&[]),
         };
         let holds = now.is_some() && on(source) && opens(&[(0, lift.clone())]).is_none();
-        let twice = [(0, touch.clone()), (60, lift), (60, touch)];
-        let mut touches = (1..=2).filter(|_| now.is_none());
-        let opened = touches.find_map(|n| Some((n, opens(&twice[..n * 2 - 1])?)));
+        let twice = [(0, touch.clone()), (60, lift), (60, touch.clone())];
+        let held = [
+            (0, Input::control(aim_button(&engine.layout), true)),
+            (0, touch),
+        ];
+        let hold = engine.layout.holds_gyro() && engine.wears("Gyro");
+        let ways = [(1, &twice[..1]), (HOLD, &held[..]), (2, &twice[..])];
+        let mut ways = ways.into_iter().filter(|(way, _)| *way != HOLD || hold);
+        let opened = now
+            .is_none()
+            .then(|| ways.find_map(|(way, steps)| Some((way, opens(steps)?))));
+        let opened = opened.flatten();
         Stick {
             ways: WAYS.map(|way| self.does(&[(0, thumb(source, way, false))])),
             whole: whole.map(Does::new),
-            gyro: opened.map_or(0, |(touches, _)| touches as u8),
+            gyro: opened.map_or(0, |(way, _)| way),
             holds,
             aims: opened.map(|(_, layer)| layer).or(now).unwrap_or_default(),
             rings: rings(engine, source),
