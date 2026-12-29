@@ -576,6 +576,13 @@ p + .set { margin-top:10px }
   .mouse { width:130px; margin:auto }
 }
 /* The longest name takes two lines, so that all six stand in one row. */
+/* Wide enough for the gyro beside the controllers, which spares a row. */
+@media (min-width:600px) and (max-width:739px) and (min-height:521px) {
+  .top > .pages { flex-basis:60% }
+  .top > #controllers { flex:1 0 auto; width:auto }
+  #controllers button { white-space:nowrap }
+  .top > #gyros { order:2 }
+}
 @media (max-width:480px) { #chips [data-goal=temp] b { width:min-content; min-width:7.4em } }
 @media (max-width:350px) {
   .rail { min-height:92px }
