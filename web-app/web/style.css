@@ -472,12 +472,16 @@ p + .set { margin-top:10px }
 @media (min-width:1181px) and (max-width:1279px) {
   .kind em { display:none }
 }
-@media (min-width:1181px) and (max-width:1499px) {
+/* With a mouse the bar over the page stays one line: it drops words it can spare, before anything wraps. */
+@media (min-width:1181px) and (max-width:1559px) {
   .top { gap:8px }
+  #gyros span { display:none }
   #not-there { padding-inline:4px }
 }
 @media (min-width:1181px) and (max-width:1399px) { .top :is(button,a) { padding-inline:9px } }
-@media (max-width:1399px) { #not-there span { display:none } }
+@media (max-width:1639px) { #not-there span { display:none } }
+@media (min-width:1181px) and (max-width:1499px) { .top { gap:6px } #controllers span { display:none } }
+@media (min-width:1181px) and (max-width:1279px) { .top > #version { display:none } }
 @media (max-width:1180px) {
   main { grid-template:auto / minmax(0,1fr) minmax(0,1fr) }
   .centre { grid-area:1 / 1 / 2 / 3; position:static }

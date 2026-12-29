@@ -23,6 +23,11 @@ const titles = {ibex: 'Steam Controller', neptune: 'Steam Deck', dse: 'DualSense
 const FULL = 6;
 const fraction = scale => scale === 1 ? '1×' : `1/${scale}×`;
 
+/** A controller's name, of which a narrow bar spares the maker's word: Deck and Edge say enough. */
+const named = name => {
+  const [maker, model] = (titles[name] ?? name).split(' ');
+  return model === 'Deck' || model === 'Edge' ? [h('span', {}, `${maker} `), model] : titles[name] ?? name;
+};
 export class Page {
   constructor(app) {
     this.app = app;
@@ -120,10 +125,10 @@ export class Page {
   pickers() {
     const {layouts} = JSON.parse(this.app.catalog());
     const each = name => [...new Set(layouts.map(l => l[name]))];
-    find('controllers').append(...each('controller').map(name => h('button', {type: 'button', 'data-controller': name, onclick: () => this.choose({controller: name})}, titles[name] ?? name)));
+    find('controllers').append(...each('controller').map(name => h('button', {type: 'button', 'data-controller': name, 'aria-label': titles[name] ?? name, onclick: () => this.choose({controller: name})}, named(name))));
     const kinds = each('gyro');
     find('gyros').hidden = kinds.length < 2;
-    find('gyros').append(...kinds.map(name => h('button', {type: 'button', 'data-gyro': name, onclick: () => this.choose({gyro: name})}, gyros[name])));
+    find('gyros').append(...kinds.map(name => h('button', {type: 'button', 'data-gyro': name, 'aria-label': gyros[name], onclick: () => this.choose({gyro: name})}, gyros[name].split(' ')[0], h('span', {}, ' gyro'))));
     find('variants').append(...each('variant').map(name => h('button', {type: 'button', 'data-variant': name, onclick: () => this.choose({variant: name})}, name[0].toUpperCase() + name.slice(1))));
   }
   buttons() {

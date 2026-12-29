@@ -24,7 +24,9 @@ def setUpModule():
     (root / 'neptune').mkdir()
     for variant in controllers.VARIANTS:
         shutil.copyfile(controllers.NEPTUNE.working_json(variant), root / f'neptune/single-set-{variant}_hold-gyro_latest.json')
-    unittest.enterModuleContext(unittest.mock.patch.object(probe, 'ROOT', root))
+    patch = unittest.mock.patch.object(probe, 'ROOT', root)  # Python 3.9 has no enterModuleContext
+    patch.start()
+    unittest.addModuleCleanup(patch.stop)
 
 
 def group(cm, title, source):
