@@ -139,13 +139,13 @@ function paintThumb(part, surface, parked) {
 }
 
 const sent = new Set(['down', 'tap', 'add', 'carry']);
-/** A word rises from the control that sent it, and a ripple marks each haptic tick. */
+/** A word rises from the control that sent it, and a ripple marks each haptic tick, on a pad where the thumb is. */
 export function paintEvents(controller, events) {
   for (const event of events.slice(-24)) {
     const source = event.kind === 'haptic' ? event.id : event.causes.at(-1);
     const part = controller.parts.get(source) ?? controller.parts.get(source?.split('/')[0]);
     if (!part) continue;
-    if (event.kind === 'haptic') ripple(controller, part);
+    if (event.kind === 'haptic') part.ripple ? part.ripple() : ripple(controller, part);
     else if (sent.has(event.kind) && event.what !== 'layer' && !['add', 'pointer'].includes(event.kind)) rise(controller, part, event);
   }
 }

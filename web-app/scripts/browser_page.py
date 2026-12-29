@@ -372,9 +372,13 @@ def pads(browser):
             fresh(browser)
             shown = browser.run(CLOCKED % """
               const [pad, way] = args, node = demoPage.find(pad);
-              return await demoPage.swipe(pad, way, () => ({lead: node.dataset.lead, lit: [...node.querySelectorAll('.lit[data-swiped]')].map(edge => Number(edge.dataset.swiped)),
+              const line = () => { const at = name => Number(node.querySelector('line.trail').getAttribute(name)); return [at('x2') - at('x1'), at('y2') - at('y1')]; };
+              const drawn = () => { const [x, y] = line(); return node.hasAttribute('data-pulling') && x * way[0] + y * way[1] > 20 && Math.abs(x * way[1]) + Math.abs(y * way[0]) < 1; };
+              // It ripples where the thumb is, and never in the middle.
+              const ripples = () => [...document.querySelectorAll('.controller .ripple')].filter(ring => ring.getAnimations().length).map(ring => Math.sign(Math.round((ring.getAttribute('cx') * way[0] + ring.getAttribute('cy') * way[1]) / 8)));
+              return await demoPage.swipe(pad, way, () => ({trail: drawn(), ripples: ripples(), lead: node.dataset.lead, lit: [...node.querySelectorAll('.lit[data-swiped]')].map(edge => Number(edge.dataset.swiped)),
                 words: [...node.querySelectorAll('.way[data-on]')].map(word => word.textContent)}));""", pad, toward)
-            assert shown == {'lead': 'touch', 'lit': [index], 'words': [name(want)]}, f'{pad} swiped {way} shows {shown}'
+            assert shown == {'trail': True, 'ripples': [1], 'lead': 'touch', 'lit': [index], 'words': [name(want)]}, f'{pad} swiped {way} shows {shown}'
             browser.wait(lambda: tapped(browser) == [want], f'{pad} swiped {way} sends {want}')
             fresh(browser)
             browser.click(pad, x=toward[0] * .9, y=toward[1] * .9 or -.12)
@@ -447,7 +451,7 @@ def brighter(browser, want, why):
 
 def faded(browser):
     """How strong the words of the set nobody uses now are: far back on a stick, where both share a place. On a pad each has
-    its own, so what touching does stays as it is and what clicking does is a bit fainter."""
+    its own, so it is only a bit fainter."""
     seen = browser.js("""for (const motion of document.getAnimations()) motion.finish();
       return [...document.querySelectorAll('.stick[data-lead],.surface[data-lead]')].flatMap(node => {
         const back = node.matches('.stick') === (node.dataset.lead === 'touch') ? '.way,.tap' : '.felt', words = [...node.querySelectorAll(node.matches('.stick') ? back : node.dataset.lead === 'touch' ? '.press .way' : '.says .way')];
@@ -506,6 +510,27 @@ def brightness(browser):
     print('PASS: sticks and trackpads say what touching and what clicking does at once, the one in use brighter, and press where they are clicked', flush=True)
 
 
+def plain(browser):
+    """In Base a pad has the colours of the rest of the controller. To touch, its keys don't answer to the mouse over them."""
+    for controller in ('ibex', 'neptune', 'dse'):
+        choose(browser, controller, 'default')
+        fresh(browser)
+        source = 'center_trackpad' if controller == 'dse' else 'left_trackpad'
+        colours = browser.js("""const pad = demoPage.find(arguments[0]), of = (what, how) => getComputedStyle(pad.querySelector(what))[how].match(/[\\d.]+/g).slice(0, 3).map(Number);
+          return [of('.felt', 'fill'), of('.way:not(.felt)', 'fill')]""", f'pad:{source}')
+        assert colours[0] == colours[1], (controller, 'what touching does has a colour of its own', colours)
+        for how in ('touch', 'click'):
+            mode(browser, how)
+            fills = []
+            for at in ((2, 2), browser.at(f'pad:{source}', .7, 0)):
+                browser.cdp('Input.dispatchMouseEvent', {'type': 'mouseMoved', 'x': at[0], 'y': at[1]})
+                browser.run('await new Promise(done => setTimeout(done, 160))')
+                fills.append(browser.js('const key = demoPage.find(arguments[0]).querySelector("[data-way=\\"1\\"] .key"), style = getComputedStyle(key); return [style.fill, style.opacity]', f'pad:{source}'))
+            assert (fills[0] == fills[1]) == (how == 'touch'), (controller, how, 'the mouse over a key', fills)
+    choose(browser, 'ibex', 'default')
+    print('PASS: pads have the colours of the rest of the controller, and their keys answer to a mouse only to click', flush=True)
+
+
 def double_tap(browser):
     """Two taps on the words that say so, or anywhere at the pad's top or bottom, and then a circle: that scrolls. The pad
     shows where the second touch counts, for as long as it does, and what to go round. In the middle it does nothing."""
@@ -518,7 +543,7 @@ def double_tap(browser):
                 seen = browser.run(CLOCKED % """
                   const [scale, pointerType, far] = args, name = 'pad:right_trackpad', pad = demoPage.find(name);
                   const shown = () => (document.getAnimations().forEach(motion => motion.finish()), {open: pad.hasAttribute('data-open'), lead: pad.dataset.lead, bright: [...pad.querySelectorAll('.says > .way')].filter(word => word.textContent && getComputedStyle(word).opacity === "1").map(word => word.textContent), timed: getComputedStyle(pad.querySelector(':scope > .timer')).visibility === 'visible',
-                    track: pad.hasAttribute('data-circling') && getComputedStyle(pad.querySelector('.orbit')).opacity > .8,
+                    whole: [...pad.querySelectorAll(':scope > :is(.face,.lit)')].every(line => getComputedStyle(line).strokeDasharray === 'none'), pulls: pad.hasAttribute('data-pulling'), track: pad.hasAttribute('data-circling') && getComputedStyle(pad.querySelector('.orbit')).opacity > .8,
                     under: ['.press', '.says'].map(part => Number(getComputedStyle(pad.querySelector(part)).opacity)), says: [...pad.querySelectorAll('.round text')].filter(word => getComputedStyle(word).opacity === '1').map(word => word.textContent), wheel: demoPage.engine().output.wheel, stack: demoPage.engine().stack.length});
                   const go = async (type, x, y, wait) => { demoPage.point(type, demoPage.at(name, x, y), 0, {pointerType, ...(type === 'pointerdown' ? {} : {target: pad})}); await demoPage.settle(wait * scale); };
                   demoPage.find('#reset').click(); demoPage.speed(scale); await demoPage.settle(50 * scale);
@@ -535,6 +560,7 @@ def double_tap(browser):
                 assert between['open'] and between['timed'] and not between['track'] and (between['lead'], between['bright']) == ('touch', ['double tap: Scroll']), (controller, scale, y, 'after one tap', between)
                 clean = (turned['under'], turned['says']) == ([0, 0], ['Scroll', 'turn ↓ · back ↑'])
                 assert clean == bool(y) and (between['under'], between['says'], end['under'], end['says']) == ([1, 1], [], [1, 1], []), (controller, scale, y, 'nothing under a circle', seen)
+                assert (between['whole'], turned['whole'], end['whole']) == (False, bool(y), False) and not (y and turned['pulls']), (controller, scale, y, 'the edge has no gaps while its words are gone', seen)
                 assert after['track'] == bool(y) and not (y and after['open']), (controller, scale, y, 'at the second', after)
                 assert (turned['wheel'] > 5) == bool(y) and end['stack'] == 1 and not end['track'], (controller, scale, y, turned, end)
                 count += 1

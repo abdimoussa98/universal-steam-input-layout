@@ -8,7 +8,7 @@ sends keys or mouse events to other applications.
 
 - **The controller** in the middle says on each control what it does right now: a tap on the control's face, a
   hold under it. A label wears the colour of the layer it comes from. A stick says what clicking does and,
-  under that, what touching does; the brighter one is in use. A pad says in green on its edge what touching or swiping
+  under that, what touching does; the brighter one is in use. A pad says on its edge what touching or swiping
   does, and on the cross inside what clicking does. A small outlined tag is the control's own name, such as
   L4 or A. A held button shows what it sends now, and a line round it runs down with its timer. **Size** makes it larger.
 - **The bar above** has every layer, held and stateful, with the gesture that brings

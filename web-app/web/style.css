@@ -38,9 +38,10 @@ button:disabled { opacity:.42; cursor:default }
   .control:hover > .face,.control:hover > .face[stroke-dasharray] { fill:#303745 }
   .stick:hover > .quarter:not([data-on]) { fill:#232a35 }
   .stick:hover > .band { stroke:#232a35 }
-  .chip:hover .key { fill:#303745 }
+  [data-pointer=click] .chip:hover .key { fill:#303745 }
   /* A mouse that clicks is about to use the keys. */
   #stage[data-pointer=click]:not([data-live]) .surface[data-clicks]:not([data-held]):hover .press .way { opacity:1 }
+  #stage[data-pointer=click]:not([data-live]) .surface[data-clicks]:not([data-held]):hover .says .way { opacity:.62 }
 }
 button[aria-pressed=true] { background:#e9ecf2; border-color:#e9ecf2; color:#0e1014 }
 button.main { background:#e9ecf2; border-color:#e9ecf2; color:#0e1014; font-weight:600 }
@@ -263,7 +264,7 @@ main { flex:1 0 auto; min-height:680px; height:0; display:grid; grid-template:mi
 .control .face { fill:url(#key-shade); stroke:#3c4454; stroke-width:1.4; transition:fill 90ms }
 .control .tap,.stick .way,.surface .way,.felt { fill:var(--tone); transition:fill .14s,opacity .14s }
 /* A stick and a pad say at once what touching does and what pressing does. On a stick the brighter is the one in use, or the
-   one that a thumb reaches first, the clicks and keys. On a pad each has its place and colour, and the clicks are a bit fainter. */
+   one that a thumb reaches first, the clicks and keys. On a pad each has its place, and the one not in use is a bit fainter. */
 .stick[data-lead=touch] :is(.way,.tap),.stick[data-lead=click] .felt { opacity:var(--back); font-weight:500 }
 .stick[data-lead=touch] .tag .name { fill:#8c95ab }
 .stick[data-lead=touch] .tag rect { stroke:#3c4454 }
@@ -319,17 +320,21 @@ main { flex:1 0 auto; min-height:680px; height:0; display:grid; grid-template:mi
 .felt[data-on] { fill:#fff }
 .stick .way[data-on] { fill:#0d0f13 }
 .surface { --touch:var(--tone) }
-.surface[data-tone=base] { --touch:#9cc5a1 }
 .pad-top { stop-color:#20262f } .pad-low { stop-color:#151920 }
 .round-it { fill:none; stroke:transparent; pointer-events:stroke }
 .surface > .face { fill:none; stroke:#4a5367; stroke-width:1.6; pointer-events:none }
-.surface[data-feels-touch] > .face { stroke:#56705e; stroke:color-mix(in oklab,var(--touch) 50%,#12151c) }
+.surface[data-feels-touch] > .face { stroke:#7e838c; stroke:color-mix(in oklab,var(--touch) 50%,#12151c) }
 .surface .says .way { fill:var(--touch) }
 .surface .says .way[data-on] { fill:#fff; fill:color-mix(in oklab,var(--touch) 40%,#fff) }
 .lit { fill:none; stroke:#fff; stroke:color-mix(in oklab,var(--touch) 40%,#fff); stroke-width:3; opacity:0; pointer-events:none; transition:opacity 90ms }
 .lit[data-swiped],.surface[data-held][data-lead=touch][data-feels-touch]:not([data-swipes]) > .lit { opacity:1 }
 /* The thumb, and what it scrolls round. */
-.surface > .thumb { fill-opacity:.1; stroke:#e9ecf2; stroke-width:2 }
+.surface > :is(.thumb,.ghost) { fill-opacity:.1; stroke:#e9ecf2; stroke-width:2 }
+.surface > :is(.thumb,.trail) { transition:opacity 320ms }
+.surface[data-held] > .thumb,.surface[data-pulling] > .trail { transition:none }
+/* What a swipe pulls behind it. */
+.trail { fill:none; stroke:#e9ecf2; stroke-linecap:round; opacity:0; pointer-events:none }
+.surface[data-pulling] > .trail { opacity:.5 }
 .surface[data-lead=click] > .thumb { display:none }
 .orbit { fill:none; stroke:var(--tone); stroke-width:2.4; stroke-dasharray:1 7; stroke-linecap:round; opacity:0; transition:opacity 90ms; pointer-events:none }
 .surface[data-open] .orbit { opacity:.55 }
@@ -339,12 +344,14 @@ main { flex:1 0 auto; min-height:680px; height:0; display:grid; grid-template:mi
 .round .turns { fill:#e9ecf2 }
 .surface[data-circling] :is(.orbit,.round text) { opacity:1 }
 .surface[data-circling] :is(.press,.says) { opacity:0 }
+.surface[data-circling] > :is(.face,.lit) { stroke-dasharray:none }
+.surface[data-circling] > * { mask:none }
 .ghost { fill:#fff; opacity:0; pointer-events:none }
 .says { pointer-events:none }
 .press { outline:none }
 .chip .all { fill:transparent }
 .key { fill:#262c37; stroke:#3c4454; stroke-width:1.2; transition:fill 90ms }
-.surface .press .way,.key { opacity:.62 }
+.surface .press .way,.surface[data-lead=click] .says .way,.key { opacity:.62 }
 .surface[data-lead=click] .press .way,.chip:is([data-on],[data-whole]) > * { opacity:1 }
 .press:not([data-tone=base]) .key { stroke:var(--tone); stroke-opacity:.55 }
 .chip[data-hub] .key { stroke:none }
