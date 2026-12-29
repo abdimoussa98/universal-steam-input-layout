@@ -94,8 +94,8 @@ pub(super) const TOLD: [(&str, &[&str]); 16] = [
     (
         "Menu Keys",
         &[
-            "Select | held | ",
-            "Select + Start | held | Fn, Menu Keys",
+            "Select | held | Menu Keys",
+            "Select + Start | held | Fn",
             "D-pad down | tap | ↓",
             "A | tap | Enter",
             "Left stick | held | A, Menu Keys off",
