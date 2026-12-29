@@ -108,6 +108,8 @@ python3 web-app/scripts/serve_web.py --open   # run it here, under the container
 
 Full Git history/tags and the Rust/WASM toolchain are required. Unknown commands, modes,
 activators and setting names fail compilation. The download dialog can offer a newer release.
+The page builds the installer it offers in the browser: `installer.js` packs the layouts into `installer.ps1` or
+`installer.sh`. `node --test web-app/scripts/test_installer.mjs` runs the result against a make-believe Steam.
 
 Run the checks in [AGENTS.md](AGENTS.md), including the packaged browser suite:
 

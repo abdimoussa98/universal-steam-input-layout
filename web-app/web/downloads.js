@@ -1,4 +1,5 @@
 // Loose Steam templates and browser-owned save dialogs. No paths leave the device.
+import {installer} from './installer.js';
 import {renamed, rewritten} from './sensitivity-file.js';
 
 export function detectOS(nav = navigator) {
@@ -18,11 +19,11 @@ export const templatePaths = {
     ['Flatpak Steam', '~/.var/app/com.valvesoftware.Steam/.local/share/Steam/controller_base/templates']],
   other: [['Inside your Steam installation', 'controller_base/templates']],
 };
-// How each system's file manager goes to a folder that was copied. A page may not open one itself.
-const goThere = {
-  windows: 'press Windows + E, then Ctrl + L, paste it and press Enter',
-  macos: 'in Finder press Command + Shift + G, paste it and press Return',
-  linux: 'in your file manager press Ctrl + L, paste it and press Enter',
+// What each system says about a program that it doesn't know, and how to go on.
+const installers = {
+  windows: ['Windows', 'Windows may say that it protected your PC. Choose More info, then Run anyway.'],
+  macos: ['macOS', 'Unpack the zip if your browser hasn’t. macOS stops the file at first: go to System Settings, Privacy & Security, and choose Open Anyway.'],
+  linux: ['Linux', 'If your file manager asks, choose Launch, then Continue. On a Steam Deck, do this in Desktop Mode.'],
 };
 const hash = async bytes => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)),
   n => n.toString(16).padStart(2, '0')).join('');
@@ -183,13 +184,11 @@ async function writeFile(handle, bytes) {
   catch (error) { await stream.abort().catch(() => {}); throw error; }
 }
 
-// Milliseconds. Chrome silently drops every file after the tenth when they come all at once.
-const betweenFiles = 200;
 /** To wherever the browser puts its downloads. The page neither knows nor changes where that is. */
-function send({entry, bytes}) {
-  const url = URL.createObjectURL(new Blob([bytes], {type: 'application/octet-stream'}));
+function send(name, blob) {
+  const url = URL.createObjectURL(blob);
   const download = document.createElement('a');
-  download.href = url; download.download = entry.filename;
+  download.href = url; download.download = name;
   document.body.append(download); download.click(); download.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
@@ -200,6 +199,7 @@ export function installDownloads(assetUrl) {
   const status = dialog.querySelector('[role=status]');
   const save = dialog.querySelector('#save-layouts');
   const all = dialog.querySelector('#download-all');
+  const note = dialog.querySelector('.installer-note');
   const close = dialog.querySelector('.close-downloads');
   const os = dialog.querySelector('#template-os');
   const paths = dialog.querySelector('.template-paths');
@@ -214,6 +214,14 @@ export function installDownloads(assetUrl) {
   function working(on) {
     busy = on;
     for (const button of [all, save, close]) button.disabled = on;
+    offer();
+  }
+  /** The installer is for one system, and there is none for a phone. */
+  function offer() {
+    const [name, words] = installers[os.value] ?? [];
+    all.textContent = name ? `Download installer for ${name}` : 'Download installer';
+    all.disabled = !name || busy || !entries;
+    note.textContent = words ?? 'The installer is for Windows, macOS and Linux. Choose the one you use Steam on.';
   }
   const nameOf = filename => used ? renamed(filename, used) : filename;
   function use(values) {
@@ -231,7 +239,7 @@ export function installDownloads(assetUrl) {
   const supported = isSecureContext && typeof window.showDirectoryPicker === 'function';
   const saveAsSupported = isSecureContext && typeof window.showSaveFilePicker === 'function';
   save.hidden = !supported;
-  dialog.querySelector('.download-help').textContent = 'Download all sends every file to your browser’s usual downloads and copies Steam’s folder, so you can go there and move them in. If your browser asks, allow several downloads. ' + (supported
+  dialog.querySelector('.download-help').textContent = 'The installer puts every layout in Steam’s folder for you, and says which older ones it updates. ' + (supported
     ? 'Or choose a folder to save all the files together. ' : '') + (saveAsSupported
     ? 'Select a layout below to choose its filename and save location.'
     : 'Download each file below. To choose a folder for each file, enable “Ask where to save” in your browser’s download settings. File pickers are available in Chrome or Edge over HTTPS or localhost.');
@@ -251,7 +259,8 @@ export function installDownloads(assetUrl) {
       row.append(title, code, copy); paths.append(row);
     }
   }
-  os.onchange = renderPaths; renderPaths();
+  os.onchange = () => { renderPaths(); offer(); };
+  renderPaths();
   close.onclick = () => dialog.close();
   dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
   dialog.addEventListener('close', () => opener?.focus());
@@ -259,7 +268,7 @@ export function installDownloads(assetUrl) {
     const generation = ++loadGeneration;
     entries = null; aims.hidden = true;
     list.replaceChildren(); source.textContent = '';
-    all.disabled = save.disabled = true;
+    save.disabled = true; offer();
     status.textContent = 'Checking published releases…';
     try {
       const result = await currentLayouts(assetUrl);
@@ -309,7 +318,7 @@ export function installDownloads(assetUrl) {
                 status.textContent = `Saved ${handle.name}.`;
                 return;
               }
-              send(file);
+              send(filename, new Blob([file.bytes], {type: 'application/octet-stream'}));
               status.textContent = `Sent ${filename} to your browser’s downloads.`;
             } catch (error) {
               status.textContent = choosing && error.name === 'AbortError'
@@ -324,7 +333,7 @@ export function installDownloads(assetUrl) {
       }
       aims.hidden = !entries.some(entry => gyroOf(entry) === 'hold');
       status.textContent = `${entries.length} loose VDF files · no archive to unpack.`;
-      all.disabled = save.disabled = false;
+      save.disabled = false; offer();
     } catch (error) { if (generation === loadGeneration) status.textContent = error.message; }
   }
   window.openLayoutDownloads = ({chosen: values, change: back}) => {
@@ -341,22 +350,15 @@ export function installDownloads(assetUrl) {
   all.onclick = async () => {
     if (busy || !entries) return;
     working(true);
-    const system = os.value, [[, folder]] = templatePaths[system];
+    const system = os.value;
     try {
-      // Copied in the click itself: a browser may refuse it after the wait for the files.
-      const copied = goThere[system] && navigator.clipboard?.writeText(folder).then(() => true, () => false);
-      status.textContent = 'Preparing layouts…';
-      const files = await fetched(entries);
-      for (const [i, file] of files.entries()) {
-        if (i) await new Promise(done => setTimeout(done, betweenFiles));
-        send(file);
-        status.textContent = `Sending ${i + 1} of ${files.length}…`;
-      }
-      const next = !goThere[system] ? `Move them to ${folder} inside your Steam installation.`
-        : await copied ? `Steam’s folder is copied: ${goThere[system]}. Then move the files there.`
-          : `Copy Steam’s folder below, and ${goThere[system]}. Then move the files there.`;
-      status.textContent = `Sent ${files.length} files to your browser’s downloads. ${next}`;
-    } catch (error) { status.textContent = `No files sent. ${error.message}`; }
+      status.textContent = 'Preparing the installer…';
+      const script = await fetch(assetUrl(system === 'windows' ? './installer.ps1' : './installer.sh'));
+      if (!script.ok) throw new Error('Reload the page and try again.');
+      const {name, blob} = await installer(system, await fetched(entries), await script.text());
+      send(name, blob);
+      status.textContent = `Sent ${name} to your browser’s downloads. Double-click it there: it shows what it installs or updates before it does.`;
+    } catch (error) { status.textContent = `No file sent. ${error.message}`; }
     finally { working(false); status.scrollIntoView({block: 'nearest'}); }
   };
   save.onclick = async () => {

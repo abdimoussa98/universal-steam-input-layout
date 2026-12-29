@@ -12,7 +12,10 @@ and the [Layer Definition of Done](resources/Layer%20Definition%20of%20Done.md).
 
 ## Install
 
-Download the [latest release](https://github.com/abdimoussa98/universal-steam-input-layout/releases/latest/download/universal-steam-input-layout.zip)
+The [web playground](web-app/README.md) has an installer for Windows, macOS and Linux under **Download**: one file to
+double-click. It finds Steam's folder, says which older layouts it updates, and keeps a copy of them.
+
+By hand: download the [latest release](https://github.com/abdimoussa98/universal-steam-input-layout/releases/latest/download/universal-steam-input-layout.zip)
 ([all releases](https://github.com/abdimoussa98/universal-steam-input-layout/releases)):
 one folder per controller. Copy the `.vdf` files you want into Steam's
 `controller_base/templates/` folder, on the Steam Deck

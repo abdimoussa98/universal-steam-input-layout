@@ -165,6 +165,8 @@ pub fn assets() -> Vec<String> {
     let others = [
         "style.css",
         "favicon.svg",
+        "installer.ps1",
+        "installer.sh",
         "layouts/index.json",
         "layouts/deck_1.0.vdf",
         "pkg/keybind_overlay.js",

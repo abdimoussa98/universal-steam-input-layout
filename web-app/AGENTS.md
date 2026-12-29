@@ -38,6 +38,10 @@ visible behavior when reorganizing code. Keep unrelated layout files untouched.
   the names Steam shows, and the panel and pictures draw. It opens with the layout's own numbers (`playground/aim.rs`), so
   write none of them into the page. One number is chosen for the stick: the ramps and the held modifiers keep their share of it. The cursor gyro's own zone and steps are never written to.
   A changed layout's file name and title say its numbers.
+- The installer that visitors download is `installer.js`: it packs the layouts and the logo into `installer.ps1` (Windows) or
+  `installer.sh` (macOS and Linux). Both do the same, and `test_installer.mjs` runs the finished file on the system it is on, so
+  change both. It installs under names without a version. An old file goes to a backup folder, unless a game's settings name it:
+  that one stays and gets the new version, or the game would lose its layout.
 - Preserve the existing public API during refactors. Do not add blanket lint
   allowances or raise thresholds to pass. A necessary compatibility exception
   must use a narrowly scoped `#[expect(..., reason = "...")]`. The existing
@@ -54,7 +58,7 @@ cargo clippy --locked --manifest-path web-app/Cargo.toml --all-targets --no-defa
 (cd overlay && cargo cover)   # the native tests, with coverage: cargo install cargo-llvm-cov
 python3 web-app/scripts/page_coverage.py --rust web-app/target/coverage.json
 cargo clippy --locked --manifest-path web-app/Cargo.toml --all-targets --target wasm32-unknown-unknown --features web -- -D warnings
-node --test web-app/scripts/test_downloads.mjs web-app/scripts/test_webhid.mjs web-app/scripts/test_usb_pad.mjs web-app/scripts/test_sensitivity.mjs
+node --test web-app/scripts/test_downloads.mjs web-app/scripts/test_installer.mjs web-app/scripts/test_webhid.mjs web-app/scripts/test_usb_pad.mjs web-app/scripts/test_sensitivity.mjs
 python3 -m unittest discover -s web-app/scripts -p 'test_*.py'
 ```
 

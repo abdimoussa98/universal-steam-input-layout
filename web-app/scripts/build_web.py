@@ -7,7 +7,7 @@ import re
 import shutil
 import subprocess
 from dependency_notices import write_notices
-from release_manifest import ASSETS, SCRIPTS
+from release_manifest import ASSETS, INSTALLERS, SCRIPTS
 from layout_downloads import package_layouts
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,7 +18,7 @@ def write_web_assets(bundle, source=ROOT / 'web'):
     # A script the page no longer has must not be left behind by an earlier build.
     for old in bundle.glob('*.js'):
         old.unlink()
-    for name in ('index.html', 'style.css', 'favicon.svg', *SCRIPTS):
+    for name in ('index.html', 'style.css', 'favicon.svg', *SCRIPTS, *INSTALLERS):
         shutil.copyfile(source / name, bundle / name)
     # The entry URL changes whenever any runtime asset changes. The bootstrap
     # carries this version into every import and the explicit WASM fetch.

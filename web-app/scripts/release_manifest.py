@@ -10,12 +10,14 @@ import urllib.request
 from urllib.parse import urlparse
 
 
-SCRIPTS = ('start.js', 'app.js', 'art.js', 'controller.js', 'dom.js', 'downloads.js', 'hands.js', 'lookup.js',
+SCRIPTS = ('start.js', 'app.js', 'art.js', 'controller.js', 'dom.js', 'downloads.js', 'hands.js', 'installer.js', 'lookup.js',
            'aim.js', 'motion.js', 'outputs.js', 'pad.js', 'paint.js', 'panels.js', 'player.js', 'pointer.js',
            'scenes.js', 'sensitivity-file.js', 'sensitivity-panel.js', 'sensitivity-pictures.js',
            'sensitivity.js', 'sound.js', 'stage.js', 'steam-hid.js', 'strip.js', 'tilt.js',
            'usb-pad.js')
-ASSETS = ('index.html', 'style.css', 'favicon.svg', *SCRIPTS, 'layouts/index.json',
+# What the installer that a visitor downloads runs. The page packs the layouts into it.
+INSTALLERS = ('installer.ps1', 'installer.sh')
+ASSETS = ('index.html', 'style.css', 'favicon.svg', *SCRIPTS, *INSTALLERS, 'layouts/index.json',
           'pkg/keybind_overlay.js', 'pkg/keybind_overlay_bg.wasm')
 REVISION = re.compile(r'[a-f0-9]{40}')
 
