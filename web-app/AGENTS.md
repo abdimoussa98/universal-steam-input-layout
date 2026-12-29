@@ -40,7 +40,8 @@ visible behavior when reorganizing code. Keep unrelated layout files untouched.
   A changed layout's file name and title say its numbers.
 - The installer that visitors download is `installer.js`: it packs the layouts and the logo into `installer.ps1` (Windows) or
   `installer.sh` (macOS and Linux). Both do the same, and `test_installer.mjs` runs the finished file on the system it is on, so
-  change both. It installs under names without a version. An old file goes to a backup folder, unless a game's settings name it:
+  change both. Then run `node web-app/scripts/build_install.mjs`, which writes the root's `install.ps1` and `install.sh`. People run
+  those from `main` by one pasted line, so never move or rename them, and a push to `main` is their release. It installs under names without a version. An old file goes to a backup folder, unless a game's settings name it:
   that one stays and gets the new version, or the game would lose its layout.
 - Preserve the existing public API during refactors. Do not add blanket lint
   allowances or raise thresholds to pass. A necessary compatibility exception

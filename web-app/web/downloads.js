@@ -19,6 +19,15 @@ export const templatePaths = {
     ['Flatpak Steam', '~/.var/app/com.valvesoftware.Steam/.local/share/Steam/controller_base/templates']],
   other: [['Inside your Steam installation', 'controller_base/templates']],
 };
+const repository = 'abdimoussa98/universal-steam-input-layout';
+// The line that installs the latest release, and where to paste it. The scripts it runs are in the repository.
+const script = `https://raw.githubusercontent.com/${repository}/main/install`;
+const unix = `bash -c "$(curl -fsSL ${script}.sh)"`;
+const lines = {
+  windows: [`irm ${script}.ps1 | iex`, 'Press Start, type PowerShell and open it. Paste this and press Enter.'],
+  macos: [unix, 'Open Terminal, paste this and press Enter.'],
+  linux: [unix, 'Open a terminal (Konsole on a Steam Deck, in Desktop Mode), paste this and press Enter.'],
+};
 // What each system says about a program that it doesn't know, and how to go on.
 const installers = {
   windows: ['Windows', 'Windows may say that it protected your PC. Choose More info, then Run anyway.'],
@@ -27,7 +36,6 @@ const installers = {
 };
 const hash = async bytes => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)),
   n => n.toString(16).padStart(2, '0')).join('');
-const repository = 'abdimoussa98/universal-steam-input-layout';
 const api = `https://api.github.com/repos/${repository}`;
 // Up to the version named here a release has always gyro alone, under its older file names.
 const controllers = {ibex: ['Steam Controller 2', 'ibex_', '1.8'], neptune: ['Steam Deck', '', '90.84'], dse: ['DualSense Edge', 'dse_', '1.9']};
@@ -200,6 +208,7 @@ export function installDownloads(assetUrl) {
   const save = dialog.querySelector('#save-layouts');
   const all = dialog.querySelector('#download-all');
   const note = dialog.querySelector('.installer-note');
+  const how = dialog.querySelector('.one-line-how'), line = dialog.querySelector('.one-line-command'), copyLine = line.querySelector('button');
   const close = dialog.querySelector('.close-downloads');
   const os = dialog.querySelector('#template-os');
   const paths = dialog.querySelector('.template-paths');
@@ -222,6 +231,12 @@ export function installDownloads(assetUrl) {
     all.textContent = name ? `Download installer for ${name}` : 'Download installer';
     all.disabled = !name || busy || !entries;
     note.textContent = words ?? 'The installer is for Windows, macOS and Linux. Choose the one you use Steam on.';
+    const [command, where] = lines[os.value] ?? [];
+    line.hidden = !command || Boolean(used);
+    line.querySelector('code').textContent = command ?? '';
+    how.textContent = used ? 'This installs the layouts as they come. For your sensitivity, download the installer below.'
+      : where ? `${where} It shows what it installs or updates before it does, and there is no file for your system to warn about.`
+        : 'This works on Windows, macOS and Linux. Choose the one you use Steam on.';
   }
   const nameOf = filename => used ? renamed(filename, used) : filename;
   function use(values) {
@@ -229,6 +244,7 @@ export function installDownloads(assetUrl) {
     used = values;
     for (const [button, on] of [[mine, used], [own, !used]]) button.setAttribute('aria-pressed', String(Boolean(on)));
     for (const link of list.querySelectorAll('a')) link.download = nameOf(link.dataset.filename);
+    offer();
   }
   mine.onclick = () => use(chosen); own.onclick = () => use(null);
   change.onclick = () => { opener = null; dialog.close(); edit(); };
@@ -239,10 +255,14 @@ export function installDownloads(assetUrl) {
   const supported = isSecureContext && typeof window.showDirectoryPicker === 'function';
   const saveAsSupported = isSecureContext && typeof window.showSaveFilePicker === 'function';
   save.hidden = !supported;
-  dialog.querySelector('.download-help').textContent = 'The installer puts every layout in Steam’s folder for you, and says which older ones it updates. ' + (supported
+  dialog.querySelector('.download-help').textContent = 'The installer is a file that does the same as the line above. ' + (supported
     ? 'Or choose a folder to save all the files together. ' : '') + (saveAsSupported
     ? 'Select a layout below to choose its filename and save location.'
     : 'Download each file below. To choose a folder for each file, enable “Ask where to save” in your browser’s download settings. File pickers are available in Chrome or Edge over HTTPS or localhost.');
+  copyLine.onclick = async () => {
+    try { await navigator.clipboard.writeText(line.querySelector('code').textContent); status.textContent = 'Copied. Paste it into your terminal and press Enter.'; }
+    catch { status.textContent = 'Select the line and copy it yourself.'; }
+  };
   os.value = detectOS();
   function renderPaths() {
     paths.replaceChildren();

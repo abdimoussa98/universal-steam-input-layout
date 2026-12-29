@@ -6,7 +6,9 @@ import {createHash} from 'node:crypto';
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {installer, logo} from '../web/installer.js';
+import {built} from './build_install.mjs';
 
 const system = {win32: 'windows', darwin: 'macos'}[process.platform] ?? 'linux';
 const script = readFileSync(new URL(`../web/installer.${system === 'windows' ? 'ps1' : 'sh'}`, import.meta.url), 'utf8');
@@ -116,6 +118,48 @@ test('a damaged installer installs nothing', async t => {
   const got = await run(place, bad);
   assert.match(got.text, /damaged/);
   assert.deepEqual(place.names(), []);
+});
+
+/** The one line that a visitor pastes, with this release in place of the one on GitHub. */
+function paste(t, place, release, keys = ['Enter', 'Enter']) {
+  const home = join(place.root, '..'), zip = join(home, 'release.zip'), file = join(home, system === 'windows' ? 'install.ps1' : 'install.sh');
+  if (release) {
+    const list = release.map(({entry: {filename, version}, bytes}) => [`${filename.split('_')[0]}/${filename.replace(version, 'latest')}`, Buffer.from(bytes).toString('base64')]);
+    execFileSync(system === 'windows' ? 'python' : 'python3', ['-c', 'import base64, json, sys, zipfile\nwith zipfile.ZipFile(sys.argv[1], "w", 8) as z:\n for n, d in json.load(sys.stdin): z.writestr(n, base64.b64decode(d))', zip], {input: JSON.stringify(list)});
+  }
+  writeFileSync(file, built(system));
+  const [program, args] = system === 'windows'
+    ? ['powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', "[IO.File]::ReadAllText($env:UL_TEST) | iex; \"still open, $ErrorActionPreference, $(@(Get-Command Find-Steam, Show-Screen -ErrorAction Ignore).Count) left\""]]
+    : ['/bin/bash', ['-c', 'bash -c "$(cat "$UL_TEST")"; echo still open, Continue, 0 left']];
+  const got = spawnSync(program, args, {input: keys.join('\n') + '\n', encoding: 'utf8', timeout: 60000,
+    env: {...process.env, UL_STEAM: place.root, UL_QUIET: '1', UL_ZIP: pathToFileURL(zip).href, UL_TEST: file}});
+  return {...got, text: got.stdout.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '')};
+}
+
+test('one pasted line installs the latest release, with the same menu, and leaves the terminal as it was', async t => {
+  const old = 'ibex_single-set-default_hold-gyro_1.6.vdf', place = steam(t, {[old]: vdf('1.6')});
+  const got = paste(t, place, files());
+  assert.match(got.text, /[▀▄]{4}/, 'the logo');
+  assert.match(got.text, /Steam Controller 2 +1\.6 -> 1\.10 +replaces the older version/, got.stdout + got.stderr);
+  assert.match(got.text, /Done\./);
+  assert.match(got.text, /still open, Continue, 0 left/);
+  for (const {entry, bytes} of files()) assert.deepEqual(readFileSync(join(place.folder, entry.filename.replace('_1.10', ''))), Buffer.from(bytes));
+  assert.deepEqual(place.saved(), [old]);
+  assert.match((await run(place, files(), ['Escape'])).text, /up to date/, 'the installer gives the same files');
+});
+
+test('one pasted line changes nothing when closed, without a connection, or with a release it doesn’t know', t => {
+  const place = steam(t);
+  assert.match(paste(t, place, null, ['Enter']).text, /couldn't be downloaded/);
+  assert.match(paste(t, place, files().slice(1), ['Enter']).text, /not one that this knows/);
+  assert.match(paste(t, place, files(), ['Escape']).text, /still open/);
+  assert.deepEqual(place.names(), []);
+});
+
+test('the scripts that the pasted line runs are the ones built from here', () => {
+  for (const [system, name] of [['windows', 'install.ps1'], ['linux', 'install.sh']]) {
+    assert.equal(readFileSync(new URL(`../../${name}`, import.meta.url), 'utf8').replace(/\r/g, ''), built(system), 'run node web-app/scripts/build_install.mjs');
+  }
 });
 
 test('the logo fits a small window', () => {

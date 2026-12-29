@@ -104,7 +104,21 @@ def everything(browser):
         said(browser, f'Sent {file} to your browser’s downloads. Double-click it there')
         assert browser.js('return sent') == [file], 'one file, so one window at most'
         assert words in note(), (name, note())
+    command = lambda: browser.js('const line = document.querySelector(".one-line-command"); return line.hidden ? null : line.querySelector("code").textContent')
+    site = 'https://raw.githubusercontent.com/abdimoussa98/universal-steam-input-layout/main/install'
+    system('windows')
+    assert command() is None and 'your sensitivity' in browser.text('.one-line-how'), 'the line gives the originals only'
+    browser.click('#download-own')
+    for name, line in (('windows', f'irm {site}.ps1 | iex'), ('macos', f'bash -c "$(curl -fsSL {site}.sh)"'), ('linux', f'bash -c "$(curl -fsSL {site}.sh)"')):
+        system(name)
+        assert command() == line, (name, command())
+    browser.js('window.copied = null; navigator.clipboard.writeText = async text => { copied = text }')
+    browser.click('#copy-command')
+    said(browser, 'Copied. Paste it')
+    assert browser.js('return copied') == line
     system('other')
+    assert command() is None
+    browser.click('#download-mine')
     assert browser.js('return document.querySelector("#download-all").disabled') and 'Windows, macOS and Linux' in note()
     system('windows')
     browser.js('sent = []; window.kept = crypto.subtle.digest; crypto.subtle.digest = async () => new ArrayBuffer(32)')

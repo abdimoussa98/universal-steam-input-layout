@@ -12,8 +12,21 @@ and the [Layer Definition of Done](resources/Layer%20Definition%20of%20Done.md).
 
 ## Install
 
-The [web playground](web-app/README.md) has an installer for Windows, macOS and Linux under **Download**: one file to
-double-click. It finds Steam's folder, says which older layouts it updates, and keeps a copy of them.
+Paste one line. It finds Steam's folder, shows which older layouts it updates before it does, and keeps a copy of them.
+
+On Windows, in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/abdimoussa98/universal-steam-input-layout/main/install.ps1 | iex
+```
+
+On macOS and Linux, the Steam Deck's Desktop Mode included, in a terminal:
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/abdimoussa98/universal-steam-input-layout/main/install.sh)"
+```
+
+With a sensitivity of your own, use the installer under **Download** in the [web playground](web-app/README.md) instead.
 
 By hand: download the [latest release](https://github.com/abdimoussa98/universal-steam-input-layout/releases/latest/download/universal-steam-input-layout.zip)
 ([all releases](https://github.com/abdimoussa98/universal-steam-input-layout/releases)):

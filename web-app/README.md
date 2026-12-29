@@ -110,6 +110,8 @@ Full Git history/tags and the Rust/WASM toolchain are required. Unknown commands
 activators and setting names fail compilation. The download dialog can offer a newer release.
 The page builds the installer it offers in the browser: `installer.js` packs the layouts into `installer.ps1` or
 `installer.sh`. `node --test web-app/scripts/test_installer.mjs` runs the result against a make-believe Steam.
+The same scripts are `install.ps1` and `install.sh` in the root of the repository, for the one-line install. They take the
+layouts from the latest release. Write them again with `node web-app/scripts/build_install.mjs` after a change.
 
 Run the checks in [AGENTS.md](AGENTS.md), including the packaged browser suite:
 

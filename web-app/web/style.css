@@ -638,7 +638,12 @@ p + .set { margin-top:10px }
 #downloads :focus-visible { outline:2px solid #83d3c0; outline-offset:3px }
 #downloads button:disabled { opacity:.5; cursor:wait }
 #downloads .download-everything { display:flex; flex-wrap:wrap; gap:10px; margin:4px 0 16px }
-#downloads #download-all { background:#29463f; border-color:#65ad9c; color:#b4eddf }
+.one-line { border:1px solid #65ad9c; border-radius:12px; padding:14px; margin:16px 0; display:grid; gap:10px }
+.one-line > div { display:flex; gap:10px; align-items:center; justify-content:space-between }
+.one-line > [hidden] { display:none }
+#downloads .one-line h3, #downloads .one-line p { margin:0 }
+.one-line code { flex:1; min-width:0; overflow-wrap:anywhere; user-select:all }
+#downloads #copy-command { background:#29463f; border-color:#65ad9c; color:#b4eddf }
 #downloads .layout-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px }
 #downloads .layout-list section { border:1px solid #303842; border-radius:12px; padding:14px; min-width:0 }
 #downloads .layout-list a { display:block; text-decoration:none; margin-top:8px; font-size:12px; padding:9px }

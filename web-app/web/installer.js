@@ -76,6 +76,14 @@ function program(name, text) {
   return new Blob([local, title, bytes, central, title, end], {type: 'application/zip'});
 }
 
+/** The script by itself, to run from one pasted line. With no layouts packed, it takes those of the latest release. */
+export function pasted(system, script) {
+  const text = script.replace(/\r/g, '').trimEnd(), art = logo().join('\n').replaceAll('\x1b', '~');
+  const made = '# Written by web-app/scripts/build_install.mjs. Change web-app/web/installer.';
+  return system === 'windows' ? `${made}ps1 instead.\n& {\n$UL_ART = @'\n${art}\n'@\n${text}\n}\n`
+    : `${made}sh instead.\nUL_SELF= UL_ART='${art}'\n${text}\n`;
+}
+
 /** The file for this system: {name, blob}. `script` is the text of `installer.ps1` or `installer.sh`. */
 export async function installer(system, files, script) {
   const data = await payload(files);

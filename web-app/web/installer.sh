@@ -1,16 +1,17 @@
-# Puts the layouts packed at the end of UL_SELF in Steam's templates folder, on Linux and macOS. installer.js packs them.
+# Puts the layouts in Steam's templates folder, on Linux and macOS: those packed at the end of the file UL_SELF, or, when run
+# from one pasted line (install.sh), those of the latest release. installer.js packs both.
 # An older version is replaced, with a copy kept, and a game that uses an old file by its name gets the new version in it.
 # Kept to what the bash 3.2 of macOS knows.
 E=$'\033'; Off="$E[0m"; Bold="$E[1m"; Dim="$E[38;2;135;140;150m"; Good="$E[38;2;126;211;133m"; Warn="$E[38;2;245;208;96m"
 Bad="$E[38;2;255;120;110m"; Pill="$E[48;2;131;211;192m$E[38;2;10;36;31m"
 UL_SELF=${UL_SELF#file://}
 work=$(mktemp -d) && [ -d "$work" ] || exit 1
-finish() { printf '%s' "$Off$E[?25h$E[?1049l"; rm -f "${work:?}"/*.b64 "${work:?}"/*.vdf "${work:?}"/list "${work:?}"/plan "${work:?}"/states "${work:?}"/one "${work:?}"/games "${work:?}"/backup; rmdir "$work"; }
+finish() { printf '%s' "$Off$E[?25h$E[?1049l"; rm -f "${work:?}"/zip "${work:?}"/*.b64 "${work:?}"/*.vdf "${work:?}"/list "${work:?}"/plan "${work:?}"/states "${work:?}"/one "${work:?}"/games "${work:?}"/backup; rmdir "$work"; }
 trap finish EXIT
 trap 'exit 1' INT TERM HUP
 
 # ---------- screen ----------
-art=$(sed -n 's/^#ART //p' "$UL_SELF")
+if [ -n "$UL_SELF" ]; then art=$(sed -n 's/^#ART //p' "$UL_SELF"); else art=${UL_ART//\~/$E}; fi
 body=()
 say() { body+=("$1"); }
 show() {
@@ -69,6 +70,26 @@ unpack() {
     [ "$(sha "$work/$i.vdf")" = "$sum" ] || damaged=1
   done <"$work/list"
   [ -z "$damaged" ] || fail "$broken"
+}
+release() {
+  local from=${UL_ZIP:-https://github.com/abdimoussa98/universal-steam-input-layout/releases/latest/download/universal-steam-input-layout.zip}
+  local i=0 device id gyro variant name version
+  body=("${Bold}Getting the newest layouts from GitHub..."); show; body=()
+  curl -fsSL -o "$work/zip" "$from" 2>/dev/null || fail "The layouts couldn't be downloaded from GitHub. Check your connection and try again."
+  for device in 'ibex|Steam Controller 2' 'neptune|Steam Deck' 'dse|DualSense Edge'; do
+    id=${device%%|*}
+    for gyro in always hold; do for variant in default alternative; do
+      i=$((i + 1)); name="$id/${id}_universal-layout_$gyro-gyro_${variant}_latest.vdf"
+      unzipped "$name" >"$work/$i.vdf" 2>/dev/null; version=$(version_of "$work/$i.vdf")
+      [ "$version" != 0.0 ] || fail 'The latest release is not one that this knows. Use the downloads on the website instead.'
+      echo "$device|$gyro|$variant|$version|$(sha "$work/$i.vdf")" >>"$work/list"
+    done; done
+  done
+}
+unzipped() { # the file $1 of the release
+  if command -v unzip >/dev/null; then unzip -p "$work/zip" "$1"
+  elif command -v bsdtar >/dev/null; then bsdtar -xOf "$work/zip" "$1"
+  else python3 -c 'import sys, zipfile; sys.stdout.buffer.write(zipfile.ZipFile(sys.argv[1]).read(sys.argv[2]))' "$work/zip" "$1"; fi
 }
 templates() { # where Steam at $1 keeps them
   if [ -d "$1/Steam.AppBundle" ]; then echo "$1/Steam.AppBundle/Steam/Contents/MacOS/controller_base/templates"; else echo "$1/controller_base/templates"; fi
@@ -157,7 +178,7 @@ install_plan() {
 
 # ---------- start ----------
 printf '%s' "$E[?1049h$E[?25l"
-damaged=; unpack
+damaged=; if [ -n "$UL_SELF" ]; then unpack; else release; fi
 steam=$(find_steam)
 while [ -z "$steam" ]; do
   body=("${Bold}Where is Steam?" "${Dim}It isn't in its usual place. Paste the path of your Steam folder and press Enter." 'Enter alone closes this.' '')

@@ -177,8 +177,13 @@
     <header><h2 id="downloads-title">Download layouts</h2><button type="button" class="close-downloads" aria-label="Close downloads">Close</button></header>
     <p>ibex, neptune, and dse. Every layout, ready for Steam’s templates folder.</p>
     <div class="download-sensitivity"><p class="yours"></p><div class="pick" role="group" aria-label="Which sensitivity"><button type="button" id="download-mine">With mine</button><button type="button" id="download-own">As it comes</button></div><button type="button" id="download-change">Change it</button></div>
+    <section class="one-line" aria-labelledby="one-line-title">
+      <div><h3 id="one-line-title">Install with one line</h3><select aria-label="Your system" id="template-os"><option value="windows">Windows</option><option value="macos">macOS</option><option value="linux">Linux / SteamOS</option><option value="other">Other OS</option></select></div>
+      <p class="one-line-how"></p>
+      <div class="one-line-command"><code></code><button type="button" id="copy-command">Copy</button></div>
+    </section>
     <p class="download-help"></p>
-    <div class="download-everything"><button type="button" id="download-all" disabled>Download installer</button><select aria-label="Your system" id="template-os"><option value="windows">Windows</option><option value="macos">macOS</option><option value="linux">Linux / SteamOS</option><option value="other">Other OS</option></select><button type="button" id="save-layouts" disabled>Choose folder &amp; save all</button></div>
+    <div class="download-everything"><button type="button" id="download-all" disabled>Download installer</button><button type="button" id="save-layouts" disabled>Choose folder &amp; save all</button></div>
     <p class="installer-note"></p>
     <div class="layout-list"></div>
     <p>Default uses L2/R2 for aim and fire. Alternative uses L1/R1.</p>
