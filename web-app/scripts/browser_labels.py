@@ -39,6 +39,8 @@ PRINTED = {
 }
 # The Edge has shapes there, which are drawn. `browser_look` checks those.
 SHAPES = {f'button_diamond/button_{key}' for key in 'abxy'}
+# A click on a pad that scrolls says so without an arrow.
+SCROLLS = {'Scroll ↑': 'Scroll up', 'Scroll ↓': 'Scroll down'}
 WAYS = {'up': (0, -1), 'right': (1, 0), 'down': (0, 1), 'left': (-1, 0)}
 
 
@@ -47,8 +49,8 @@ def name(output):
 
 
 def expected(controller, state):
-    """Every word a person should read, by control and by where on it. A pad says what touching it does and what pressing it
-    does in the same places, and only where neither does anything that there is nothing."""
+    """Every word a person should read, by control and by where on it. A pad says on its edge what touching it does, and
+    inside what pressing it does, all of it in words but the arrow keys. Only where neither does anything there is nothing."""
     words = {}
     for control, does in state['buttons'].items():
         lines = [name(does['tap'])] if 'tap' in does else []
@@ -62,8 +64,9 @@ def expected(controller, state):
         press = {way: name(does[f'press {way}']) for way in (*WAYS, 'centre') if f'press {way}' in does}
         if len(press) == 5 and len(set(press.values())) == 1:
             press = {'centre': press['centre']}
-        if 'touch' in does or touch:
-            touch['centre'] = name(does['touch']) if 'touch' in does else 'swipe'
+        press = {way: SCROLLS.get(word, word) for way, word in press.items()}
+        if 'touch' in does:
+            touch['up'] = name(does['touch'])
         if 'circle' in does:
             touch['down'] = f"double tap: {name(does['circle'])}"
         words[f'pad:{source}'] = touch
@@ -265,7 +268,7 @@ def outputs(state, words, held):
         else:
             does = state[{'stick': 'sticks'}.get(kind, 'pads')].get(source, {})
             spot = place(word['at'])
-            output, text = does.get({'stick': '', 'pad': 'swipe ', 'map': 'press '}[kind] + spot), word['text']
+            output, text = does.get({'stick': '', 'pad': 'swipe ', 'map': 'press '}[kind] + spot), {v: k for k, v in SCROLLS.items()}.get(word['text'], word['text'])
         if output and text == name(output) and not output.startswith(('mode ', 'trigger ', 'stick ', 'pointer')):
             yield word, output
 

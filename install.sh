@@ -2,37 +2,93 @@
 #   bash -c "$(curl -fsSL https://raw.githubusercontent.com/abdimoussa98/universal-steam-input-layout/main/install.sh)"
 # An older version is replaced, with a copy kept, and a game that uses an old file by its name gets the new version in it.
 # Kept to what the bash 3.2 of macOS knows.
-E=$'\033'; Off="$E[0m"; Bold="$E[1m"; Dim="$E[38;2;135;140;150m"; Good="$E[38;2;126;211;133m"; Warn="$E[38;2;245;208;96m"
-Bad="$E[38;2;255;120;110m"; Pill="$E[48;2;131;211;192m$E[38;2;10;36;31m"
+E=$'\033'; Off="$E[0m"; Bold="$E[1m"; Dim="$E[38;2;132;144;137m"; Good="$E[38;2;143;199;154m"; Warn="$E[38;2;227;195;124m"
+Bad="$E[38;2;240;128;112m"; Pill="$E[48;2;47;107;72m$E[38;2;241;247;242m"
 work=$(mktemp -d) && [ -d "$work" ] || exit 1
 finish() { printf '%s' "$Off$E[?25h$E[?1049l"; rm -f "${work:?}"/zip "${work:?}"/*.vdf "${work:?}"/list "${work:?}"/plan "${work:?}"/states "${work:?}"/one "${work:?}"/games "${work:?}"/backup; rmdir "$work"; }
 trap finish EXIT
 trap 'exit 1' INT TERM HUP
 
 # ---------- screen ----------
-# Each letter in a color of its own, with a darker edge.
-art=
-bright=('150;235;210' '136;218;218' '122;200;225' '109;182;232' '95;165;240' '112;155;241' '130;145;242' '148;135;244' '165;125;245')
-shade=('74;112;101' '68;105;105' '61;97;108' '56;88;111' '49;81;115' '57;76;115' '65;72;115' '73;67;116' '81;63;117')
-while IFS='|' read -r -a parts; do
-  for ((i = 0; i < ${#parts[@]}; i++)); do
-    edge="$E[38;2;${shade[i]}m"; art+="$edge${parts[i]//█/$E[38;2;${bright[i]}m█$edge}"
+# Hills at dusk. Each letter is a color, and two rows make one line of text. A narrow or low window leaves the picture out.
+letters=abcdefghij
+colors=('20;34;50' '28;48;64' '42;68;82' '64;96;104' '98;132;130' '240;220;160' '94;142;130' '58;112;88' '34;80;58' '18;50;36')
+picture=()
+color() { local before=${letters%%"$1"*}; code=${colors[${#before}]}; }
+while IFS= read -r top && IFS= read -r low; do
+  line=; last=
+  for ((x = 0; x < ${#top}; x++)); do
+    a=${top:x:1}; b=${low:x:1}
+    # Half a cell in the letters' color, and the other half in the background's, where there is one.
+    if [ "$a$b" != "$last" ]; then
+      last=$a$b
+      case $last in
+        ..) line+=$Off; half=' ' ;;
+        ?.) color "$a"; line+="$Off$E[38;2;${code}m"; half=▀ ;;
+        .?) color "$b"; line+="$Off$E[38;2;${code}m"; half=▄ ;;
+        *) color "$a"; line+="$E[38;2;${code}m"; color "$b"; line+="$E[48;2;${code}m"; half=▀ ;;
+      esac
+    fi
+    line+=$half
   done
-  art+=$'\n'
+  picture+=("$line$Off")
 done <<'ART'
-██╗   ██╗|███╗   ██╗|██╗|██╗   ██╗|███████╗|██████╗ |███████╗| █████╗ |██╗
-██║   ██║|████╗  ██║|██║|██║   ██║|██╔════╝|██╔══██╗|██╔════╝|██╔══██╗|██║
-██║   ██║|██╔██╗ ██║|██║|██║   ██║|█████╗  |██████╔╝|███████╗|███████║|██║
-██║   ██║|██║╚██╗██║|██║|╚██╗ ██╔╝|██╔══╝  |██╔══██╗|╚════██║|██╔══██║|██║
-╚██████╔╝|██║ ╚████║|██║| ╚████╔╝ |███████╗|██║  ██║|███████║|██║  ██║|███████╗
- ╚═════╝ |╚═╝  ╚═══╝|╚═╝|  ╚═══╝  |╚══════╝|╚═╝  ╚═╝|╚══════╝|╚═╝  ╚═╝|╚══════╝
+..............aaaaaaaa..............
+...........aaaaaaaaaaaaaa...........
+.........aaaaaaaaaaaaaaaaaa.........
+.......aaaaaaaaaaaaaaaaaaaaaa.......
+......bbbbbbbbbbbbbbbbbbbbbbbb......
+.....bbbbbbbbbbbbbbbbbffffbbbbb.....
+....bbbbbbbbbbbbbbbbbffffffbbbbb....
+...bbbbbbbbbbbbbbbbbffffffffbbbbb...
+..ccccccccccccccccccffffffffcccccc..
+..ccccccccccccccccccffffffffcccccc..
+.cccccccccccccccccccffffffffccccccc.
+.ccccccccccccccccccccffffffcccccccc.
+.cccccccccccccccccccccffffccccccccc.
+dddddddddddddddddddddddddddddddddddd
+dddddddddddddddgggggdddddddddddddddd
+ggggggggggggggggggggggdddddddddddddd
+ggggggggggggggggggggggggdddddddddddd
+gggggggggggggggggggggggggeeeeeeeeeee
+gggggggggggggggggggggggggeeeeeeeeeee
+hgggggggggggggggggggggggggeeeeeeeeee
+hhhhhggggggggggggggggggggggeeeeeeeee
+.hhhhhggggggggggggggggggggggeeeeeee.
+.hhhhhhhgggggggggggggggggggggeeeeee.
+.hhhhhhhhggggggggggggiigggggggeehhh.
+..hhhhhhhhggggggggiiiiiiiiiiggghhh..
+..hhhhhhhhhggggggiiiiiiiiiiiiiiiii..
+...hhhhhhhhhggggiiiiiiiiiiiiiiiii...
+....hhhhhhhhhggiiiiiiiiiiiiiiiii....
+.....hhhhhhhhhiiiiiiiiiiiiiiiii.....
+......hhhhhhhiiiiiiiiiiiiiiiii......
+.......jjjjjjjjiiiiiiiiiiiiii.......
+.........jjjjjjjjjjiiiiiiii.........
+...........jjjjjjjjjjiiii...........
+..............jjjjjjjj..............
 ART
-art+="$E[38;2;240;246;244m${Bold}L A Y O U T$Off$Dim   for Steam Input"
+heading="$Good${Bold}Universal Layout$Off$Dim for Steam Input"
 body=()
 say() { body+=("$1"); }
+wide() { # whether the picture fits, on a terminal that has its colors
+  local size=$UL_SIZE
+  if [ -z "$size" ]; then size=$(stty size 2>/dev/null) || return 1; size="${size#* }x${size% *}"; fi
+  [ "${size%x*}" -ge 100 ] && [ "${size#*x}" -ge 21 ] && { [ -n "$COLORTERM" ] || [ "$(uname)" != Darwin ]; }
+}
 show() {
-  printf '%s' "$E[H$E[2J"
-  { echo; printf '%s\n' "$art" ''; [ ${#body[@]} -eq 0 ] || printf '%s\n' "${body[@]}"; } | while IFS= read -r line; do printf '  %s%s\n' "$line" "$Off"; done
+  local lines=("$heading" '' "${body[@]}") above=0 rows=0 i left
+  if wide; then
+    # Beside the picture, in its middle.
+    rows=${#picture[@]}; above=$(((rows - ${#lines[@]}) / 2)); [ $above -gt 0 ] || above=0
+  fi
+  [ $((above + ${#lines[@]})) -le $rows ] || [ $rows -eq 0 ] || rows=$((above + ${#lines[@]}))
+  printf '%s\n' "$E[H$E[2J"
+  if [ $rows -eq 0 ]; then printf "  %s$Off\n" "${lines[@]}"; return; fi
+  for ((i = 0; i < rows; i++)); do
+    left=${picture[i]:-                                    }
+    if [ $i -lt $above ]; then printf '  %s\n' "$left"; else printf '  %s     %s\n' "$left" "${lines[i - above]}$Off"; fi
+  done
 }
 read_key() {
   local more=
@@ -51,9 +107,9 @@ choose() {
   while :; do
     body=("${text[@]}" '')
     for ((i = 1; i <= $#; i++)); do
-      if [ $((i - 1)) -eq $at ]; then say "$Pill$Bold ${!i} $Off"; else say " ${!i}"; fi
+      if [ $((i - 1)) -eq $at ]; then say "$Pill$Bold  ${!i}  $Off"; else say "  ${!i}"; fi
     done
-    say ''; say "${Dim}Up/Down: move   Enter: select   Esc: close"
+    say ''; say "$Dim↑/↓ move   Enter select   Esc close"
     show; read_key
     case $key in
       UpArrow) at=$(((at + $# - 1) % $#)) ;;
@@ -64,8 +120,13 @@ choose() {
   done
   body=()
 }
-fail() { body=("$Bad${Bold}That didn't work." "$1"); choose Close; exit 1; }
-short() { if [ ${#1} -gt 68 ]; then printf '%s...%s' "${1:0:20}" "${1: -45}"; else printf '%s' "$1"; fi; }
+fail() {
+  local line
+  body=("$Bad${Bold}That didn't work." '')
+  while IFS= read -r line || [ -n "$line" ]; do say "$line"; done < <(printf '%s' "$1" | fold -s -w 54)
+  choose Close; exit 1
+}
+short() { if [ ${#1} -gt 54 ]; then printf '%s...%s' "${1:0:16}" "${1: -35}"; else printf '%s' "$1"; fi; }
 open_folder() {
   [ -z "$UL_QUIET" ] || return 0
   if [ "$(uname)" = Darwin ]; then open "$1"; else (setsid xdg-open "$1" >/dev/null 2>&1 &) ; fi
@@ -152,17 +213,17 @@ plan() {
 }
 highest() { local best= one; while read -r one; do if [ -z "$best" ] || newer "$one" "$best"; then best=$one; fi; done; echo "$best"; }
 summary() {
-  local device new had states says
+  local device new had states says color number wide
   while read -r device; do
     states=$(grep "^$device|" "$work/states"); new=$(printf '%s\n' "$states" | head -n 1 | cut -d'|' -f4)
     case $states in
-      *'|update|'*) had=$(printf '%s\n' "$states" | grep '|update|' | cut -d'|' -f3 | highest); says="$Warn$had -> $new  replaces the older version" ;;
-      *'|other|'*) says="$Warn$new, other settings  replaces what is there" ;;
-      *'|new|'*) says="$Good$new  new" ;;
-      *'|newer|'*) had=$(printf '%s\n' "$states" | cut -d'|' -f3 | highest); says="$Dim$had is newer than this $new, and stays" ;;
-      *) says="$Dim$new  up to date" ;;
+      *'|update|'*) had=$(printf '%s\n' "$states" | grep '|update|' | cut -d'|' -f3 | highest); color=$Warn number="$had → $new" wide=$((${#had} + ${#new} + 3)) says=update ;;
+      *'|other|'*) color=$Warn number=$new wide=${#new} says='replaces settings' ;;
+      *'|new|'*) color=$Good number=$new wide=${#new} says=new ;;
+      *'|newer|'*) had=$(printf '%s\n' "$states" | cut -d'|' -f3 | highest); color=$Dim number=$had wide=${#had} says='newer, stays' ;;
+      *) color=$Dim number=$new wide=${#new} says='up to date' ;;
     esac
-    say "$(printf '%-20s' "$device")$says"
+    say "$(printf '%-20s' "$device")$color$number$(printf "%$((15 - wide))s" '')$says"
   done < <(cut -d'|' -f1 "$work/states" | awk '!seen[$0]++')
 }
 install_plan() {
@@ -186,31 +247,38 @@ printf '%s' "$E[?1049h$E[?25l"
 release
 steam=$(find_steam)
 while [ -z "$steam" ]; do
-  body=("${Bold}Where is Steam?" "${Dim}It isn't in its usual place. Paste the path of your Steam folder and press Enter." 'Enter alone closes this.' '')
-  show; body=(); printf '%s' "$E[?25h  > "; IFS= read -r typed || exit 0; printf '%s' "$E[?25l"
+  body=("${Bold}Where is Steam?" '' "${Dim}It isn't in its usual place. Paste the path of your" "${Dim}Steam folder and press Enter. Enter alone closes this.")
+  show; body=(); printf '\n%s' "$E[?25h  > "; IFS= read -r typed || exit 0; printf '%s' "$E[?25l"
   [ -n "$typed" ] || exit 0
   ! is_steam "$typed" || steam=$typed
 done
 folder=$(templates "$steam")
 plan
-say "${Bold}Steam Input layouts, straight into Steam"; say "$Dim$(short "$folder")"; say ''
+verb='Install now'; title='Ready to install'
+if [ ! -s "$work/plan" ]; then title='Your layouts are up to date'
+elif grep -qE '\|(update|other)\|' "$work/states"; then verb='Update now'; title='Your layouts can be updated'; fi
+say "$Bold$title"; say ''
 summary
+say ''
 if [ "$used_count" -gt 0 ]; then
   s=s; [ "$used_count" -ne 1 ] || s=
-  say ''; say "$Dim$used_count file$s that games use keep their name and get the new version."
+  say "$Dim$used_count file$s your games use will be updated too."
 fi
+while read -r what i name; do
+  if [ -e "$folder/$name" ]; then say "${Dim}A copy of the old files is kept."; break; fi
+done <"$work/plan"
+say "$Dim$(short "$folder")"
 if [ ! -s "$work/plan" ]; then
   choose 'Open the folder' Close; [ $at -ne 0 ] || open_folder "$folder"
   exit 0
 fi
-verb='Install now'; ! grep -qE '\|(update|other)\|' "$work/states" || verb='Update now'
 choose "$verb" Close; [ $at -eq 0 ] || exit 0
 body=("${Bold}Copying the layouts..."); show; body=()
 why=$(install_plan 2>&1) || fail "${why:-Steam's folder can't be written to.}"
 backup=$(cat "$work/backup")
 say "$Good${Bold}Done. The layouts are in Steam's templates."
-say "${Dim}Not under Templates in a game's controller layouts? Restart Steam."
-if [ -n "$backup" ]; then say ''; say "${Dim}The files they replace are kept here:"; say "$Dim$(short "$backup")"; fi
+say ''; say "${Dim}You find them in a game's controller layouts,"; say "${Dim}under Templates. Not there? Restart Steam."
+if [ -n "$backup" ]; then say ''; say "${Dim}The old files are kept here:"; say "$Dim$(short "$backup")"; fi
 open_folder "$folder"
 choose Close
 exit 0

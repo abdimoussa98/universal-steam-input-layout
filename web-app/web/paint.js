@@ -172,8 +172,8 @@ function rise(controller, part, {text}) {
     node.beside = left ? 1 : -1;
     node.spot = [left ? key.x + key.width + u(10) : key.x - u(10), y - step];
   } else if (part.press) {
-    // Over a pad is a stick.
-    node.spot = [x, y + part.half[1] + u(32) + step];
+    // Over a pad is a stick, and on its edge are words.
+    node.spot = [x, y + part.half[1] + u(44) + step];
   } else {
     // A stick pressed in has the stick's own words around it.
     const half = part.half?.[1] ?? controller.parts.get(id.split('/')[0])?.ring ?? u(24);

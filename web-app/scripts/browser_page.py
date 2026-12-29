@@ -372,7 +372,7 @@ def pads(browser):
             fresh(browser)
             shown = browser.run(CLOCKED % """
               const [pad, way] = args, node = demoPage.find(pad);
-              return await demoPage.swipe(pad, way, () => ({lead: node.dataset.lead, lit: [...node.querySelectorAll('.chip[data-swiped]')].map(key => Number(key.dataset.way)),
+              return await demoPage.swipe(pad, way, () => ({lead: node.dataset.lead, lit: [...node.querySelectorAll('.lit[data-swiped]')].map(edge => Number(edge.dataset.swiped)),
                 words: [...node.querySelectorAll('.way[data-on]')].map(word => word.textContent)}));""", pad, toward)
             assert shown == {'lead': 'touch', 'lit': [index], 'words': [name(want)]}, f'{pad} swiped {way} shows {shown}'
             browser.wait(lambda: tapped(browser) == [want], f'{pad} swiped {way} sends {want}')
@@ -435,7 +435,7 @@ BRIGHTER = """
   const dot = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
   const light = node => { const {fill, opacity} = getComputedStyle(node); dot.fillStyle = fill; dot.fillRect(0, 0, 1, 1); const [r, g, b] = dot.getImageData(0, 0, 1, 1).data; return opacity * (.3 * r + .6 * g + .1 * b); };
   return Object.fromEntries([...document.querySelectorAll('.stick,.surface')].map(node => {
-    const words = [...node.querySelectorAll('.felt,.way,.tap')].filter(word => word.textContent && word.checkVisibility() && !word.closest('[data-swiped]'));
+    const words = [...node.querySelectorAll('.felt,.way,.tap')].filter(word => word.textContent && word.checkVisibility() && !word.matches('.surface .felt[data-on]'));
     const [touch, click] = [true, false].map(felt => words.filter(word => word.matches('.felt') === felt).map(light));
     return [node.dataset.stick ?? node.dataset.pad, !touch.length ? 'click' : !click.length ? 'touch' : Math.min(...touch) > Math.max(...click) + 25 ? 'touch' : Math.min(...click) > Math.max(...touch) + 25 ? 'click' : 'both'];
   }));"""
@@ -446,12 +446,13 @@ def brighter(browser, want, why):
 
 
 def faded(browser):
-    """How strong the words of the set nobody uses now are, on the sticks and the pads: far back, and still there."""
+    """How strong the words of the set nobody uses now are: far back on a stick, where both share a place. On a pad each has
+    its own, so what touching does stays as it is and what clicking does is a bit fainter."""
     seen = browser.js("""for (const motion of document.getAnimations()) motion.finish();
       return [...document.querySelectorAll('.stick[data-lead],.surface[data-lead]')].flatMap(node => {
         const back = node.matches('.stick') === (node.dataset.lead === 'touch') ? '.way,.tap' : '.felt', words = [...node.querySelectorAll(node.matches('.stick') ? back : node.dataset.lead === 'touch' ? '.press .way' : '.says .way')];
-        return words.filter(word => word.textContent && word.checkVisibility()).map(word => Number(getComputedStyle(word).opacity)); });""")
-    assert len(seen) > 6 and all(.2 < one < .34 for one in seen), seen
+        return words.filter(word => word.textContent && word.checkVisibility()).map(word => [node.matches('.stick'), Number(getComputedStyle(word).opacity)]); });""")
+    assert len(seen) > 6 and all(.2 < one < .34 if stick else .5 < one < .8 for stick, one in seen), seen
 
 
 def brightness(browser):
@@ -488,7 +489,7 @@ def brightness(browser):
     mode(browser, 'click')
     scene = browser.js('return [...document.querySelectorAll("#scenes button")].findIndex(node => node.textContent === "Swipe for keys")')
     browser.click(f'[data-scene="{scene}"]')
-    browser.wait(lambda: browser.js('return Boolean(document.querySelector(".chip[data-swiped]"))'), 'a swipe that plays lights its key')
+    browser.wait(lambda: browser.js('return Boolean(document.querySelector(".lit[data-swiped]"))'), 'a swipe that plays lights its key')
     assert browser.js(BRIGHTER) == rest, 'and is a touch'
     for layout in DEFAULTS:
         choose(browser, layout['controller'], 'default')
@@ -516,7 +517,7 @@ def double_tap(browser):
             for y in (.84, -.84, .95, -.72, 0):
                 seen = browser.run(CLOCKED % """
                   const [scale, pointerType, far] = args, name = 'pad:right_trackpad', pad = demoPage.find(name);
-                  const shown = () => (document.getAnimations().forEach(motion => motion.finish()), {open: pad.hasAttribute('data-open'), lead: pad.dataset.lead, bright: [...pad.querySelectorAll('.says > .way')].filter(word => word.textContent && getComputedStyle(word).fill === getComputedStyle(document.body).color && getComputedStyle(word).opacity === "1").map(word => word.textContent), timed: getComputedStyle(pad.querySelector(':scope > .timer')).visibility === 'visible',
+                  const shown = () => (document.getAnimations().forEach(motion => motion.finish()), {open: pad.hasAttribute('data-open'), lead: pad.dataset.lead, bright: [...pad.querySelectorAll('.says > .way')].filter(word => word.textContent && getComputedStyle(word).opacity === "1").map(word => word.textContent), timed: getComputedStyle(pad.querySelector(':scope > .timer')).visibility === 'visible',
                     track: pad.hasAttribute('data-circling') && getComputedStyle(pad.querySelector('.orbit')).opacity > .8,
                     under: ['.press', '.says'].map(part => Number(getComputedStyle(pad.querySelector(part)).opacity)), says: [...pad.querySelectorAll('.round text')].filter(word => getComputedStyle(word).opacity === '1').map(word => word.textContent), wheel: demoPage.engine().output.wheel, stack: demoPage.engine().stack.length});
                   const go = async (type, x, y, wait) => { demoPage.point(type, demoPage.at(name, x, y), 0, {pointerType, ...(type === 'pointerdown' ? {} : {target: pad})}); await demoPage.settle(wait * scale); };

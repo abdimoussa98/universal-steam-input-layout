@@ -32,7 +32,7 @@ function steam(t, templates = {}, used = []) {
     saved: () => existsSync(backups) ? readdirSync(backups).flatMap(day => readdirSync(join(backups, day))).sort() : []};
 }
 /** The one line that a visitor pastes, with this release in place of the one on GitHub. */
-function run(place, release = files(), keys = ['Enter', 'Enter']) {
+function run(place, release = files(), keys = ['Enter', 'Enter'], size = '80x24') {
   const home = join(place.root, '..'), zip = join(home, 'release.zip');
   if (release) {
     const list = release.map(({entry: {filename, version}, bytes}) => [`${filename.split('_')[0]}/${filename.replace(version, 'latest')}`, Buffer.from(bytes).toString('base64')]);
@@ -42,7 +42,7 @@ function run(place, release = files(), keys = ['Enter', 'Enter']) {
     ? ['powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', "[IO.File]::ReadAllText($env:UL_TEST) | iex; \"still open, $ErrorActionPreference, $(@(Get-Command Find-Steam, Show-Screen -ErrorAction Ignore).Count) left\""]]
     : ['/bin/bash', ['-c', 'bash -c "$(cat "$UL_TEST")"; echo still open, Continue, 0 left']];
   const got = spawnSync(program, args, {input: keys.join('\n') + '\n', encoding: 'utf8', timeout: 60000,
-    env: {...process.env, UL_STEAM: place.root, UL_QUIET: '1', UL_ZIP: pathToFileURL(zip).href, UL_TEST: fileURLToPath(script)}});
+    env: {...process.env, UL_STEAM: place.root, UL_QUIET: '1', UL_SIZE: size, COLORTERM: 'truecolor', UL_ZIP: pathToFileURL(zip).href, UL_TEST: fileURLToPath(script)}});
   return {...got, text: got.stdout.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '')};
 }
 
@@ -51,7 +51,8 @@ test('a new install puts every layout in Steam’s folder, byte for byte, under 
   const got = run(place);
   assert.equal(got.status, 0, got.stdout + got.stderr);
   assert.match(got.text, /new/);
-  assert.match(got.text, /██╗   ██╗███╗   ██╗██╗/, 'the logo');
+  assert.match(got.text, /Universal Layout for Steam Input/);
+  assert.match(got.text, /Ready to install/);
   assert.match(got.text, /still open, Continue, 0 left/, 'the terminal stays open, with nothing left behind in it');
   assert.equal(place.names().length, 13);
   for (const {entry, bytes} of files()) assert.deepEqual(readFileSync(join(place.folder, entry.filename.replace('_1.10', ''))), Buffer.from(bytes));
@@ -64,9 +65,10 @@ test('it says which older version it replaces, and keeps a copy', t => {
     'single-set-default_hold-gyro_90.78.vdf': vdf('90.78')});
   const got = run(place, files('90.86'));
   assert.equal(got.status, 0, got.stdout + got.stderr);
-  assert.match(got.text, /Steam Controller 2 +1\.6 -> 90\.86/);
-  assert.match(got.text, /Steam Deck +90\.78 -> 90\.86/);
+  assert.match(got.text, /Steam Controller 2 +1\.6 → 90\.86 +update/);
+  assert.match(got.text, /Steam Deck +90\.78 → 90\.86 +update/);
   assert.match(got.text, /DualSense Edge +90\.86 +new/);
+  assert.match(got.text, /A copy of the old files is kept/);
   assert.equal(place.names().length, 12, 'nothing old is left in the list');
   assert.deepEqual(place.saved(), ['ibex_single-set-default_hold-gyro_1.4.vdf', 'ibex_single-set-default_hold-gyro_1.6.vdf', 'single-set-default_hold-gyro_90.78.vdf']);
 });
@@ -75,7 +77,7 @@ test('a game that uses an old file keeps it, with the new version in it', t => {
   const old = 'ibex_single-set-default_hold-gyro_1.6.vdf';
   const place = steam(t, {[old]: vdf('1.6')}, [old]);
   const got = run(place);
-  assert.match(got.text, /1 file that games use/);
+  assert.match(got.text, /1 file your games use will be updated too/);
   assert.equal(place.read(old), place.read(IBEX));
   assert.deepEqual(place.saved(), [old]);
   const again = run(place, files(), ['Enter']);
@@ -86,11 +88,11 @@ test('a game that uses an old file keeps it, with the new version in it', t => {
 test('what was installed before is replaced by a newer version or other numbers, and never by an older one', t => {
   const place = steam(t);
   run(place, files('1.9'));
-  assert.match(run(place).text, /1\.9 -> 1\.10/, 'ten is more than nine');
+  assert.match(run(place).text, /1\.9 → 1\.10/, 'ten is more than nine');
   writeFileSync(join(place.folder, IBEX), vdf('1.10', ' :: rws 3.50'));
-  assert.match(run(place).text, /1\.10, other settings/);
+  assert.match(run(place).text, /1\.10 +replaces settings/);
   assert.doesNotMatch(place.read(IBEX), /rws/);
-  assert.match(run(place, files('1.9'), ['Enter']).text, /1\.10 is newer/);
+  assert.match(run(place, files('1.9'), ['Enter']).text, /1\.10 +newer, stays/);
   assert.match(place.read(IBEX), /:: 1\.10"/);
 });
 
@@ -106,6 +108,21 @@ test('it changes nothing without a connection, or with a release it doesn’t kn
   assert.match(run(place, null, ['Enter']).text, /couldn't be downloaded/);
   assert.match(run(place, files().slice(1), ['Enter']).text, /not one that this knows/);
   assert.deepEqual(place.names(), []);
+});
+
+test('a window with room for it has the picture, beside the words, and every screen fits it', t => {
+  const old = 'ibex_single-set-default_hold-gyro_1.6.vdf';
+  for (const [size, shown] of [['100x21', true], ['99x40', false], ['140x20', false]]) {
+    const got = run(steam(t, {[old]: vdf('1.6')}, [old]), files(), undefined, size);
+    assert.equal(/▀{20}/.test(got.text), shown, size);
+    for (const screen of got.stdout.split('\x1b[2J').slice(1)) {
+      const lines = screen.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').split(/\r?\n/);
+      assert.ok(lines.length <= 21, `${lines.length} lines`);
+      for (const line of lines) assert.ok(line.length <= 100, line);
+      if (shown) assert.match(lines.join('\n'), /[▀▄] +Universal Layout for Steam Input/);
+    }
+  }
+  assert.match(run(steam(t), null, ['Enter'], '100x21').text, /[▀▄] +The layouts couldn't be downloaded/);
 });
 
 test('every screen fits a small window', t => {

@@ -31,7 +31,7 @@ visible behavior when reorganizing code. Keep unrelated layout files untouched.
 - `pointer.js` says what a press on a stick or pad is for: to click or to touch, never both.
   What feels a touch comes with the layout. Anything new to press has to answer to each. A
   click reaches the engine as a thumb that isn't felt (`Input::Feel`), so no touch bind runs.
-  The drawing says what both do in either mode; `data-lead` on a stick or pad says which words are the brighter ones.
+  The drawing says what both do in either mode; `data-lead` on a stick or pad says which is in use: on a stick those words are the brighter ones.
 - The page has two halves, the playground and Sensitivity. `pages()` in `app.js` shows one by the address, and the playground
   keeps up without drawing while the other is open.
 - Sensitivity: `sensitivity.js` has only the sums, `sensitivity-file.js` finds and writes the values in a VDF by

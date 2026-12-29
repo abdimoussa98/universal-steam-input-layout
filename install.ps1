@@ -6,27 +6,78 @@
 $ErrorActionPreference = 'Stop'
 $E = [string][char]27
 function Get-Rgb([string]$c, [int]$Layer = 38) { "$E[$Layer;2;${c}m" }
-$Off = "$E[0m"; $Bold = "$E[1m"; $Accent = Get-Rgb '131;211;192'; $Dim = Get-Rgb '135;140;150'; $Good = Get-Rgb '126;211;133'
-$Warn = Get-Rgb '245;208;96'; $Bad = Get-Rgb '255;120;110'; $Pill = (Get-Rgb '131;211;192' 48) + (Get-Rgb '10;36;31')
+$Off = "$E[0m"; $Bold = "$E[1m"; $Dim = Get-Rgb '132;144;137'; $Good = Get-Rgb '143;199;154'
+$Warn = Get-Rgb '227;195;124'; $Bad = Get-Rgb '240;128;112'; $Pill = (Get-Rgb '47;107;72' 48) + (Get-Rgb '241;247;242')
 
 # ---------- screen ----------
-# Each letter in a color of its own, with a darker edge.
+# Hills at dusk. Each letter is a color, and two rows make one line of text. A narrow or low window leaves the picture out.
+$ArtWidth = 36; $WideFrom = 100
 $art = @'
-██╗   ██╗|███╗   ██╗|██╗|██╗   ██╗|███████╗|██████╗ |███████╗| █████╗ |██╗
-██║   ██║|████╗  ██║|██║|██║   ██║|██╔════╝|██╔══██╗|██╔════╝|██╔══██╗|██║
-██║   ██║|██╔██╗ ██║|██║|██║   ██║|█████╗  |██████╔╝|███████╗|███████║|██║
-██║   ██║|██║╚██╗██║|██║|╚██╗ ██╔╝|██╔══╝  |██╔══██╗|╚════██║|██╔══██║|██║
-╚██████╔╝|██║ ╚████║|██║| ╚████╔╝ |███████╗|██║  ██║|███████║|██║  ██║|███████╗
- ╚═════╝ |╚═╝  ╚═══╝|╚═╝|  ╚═══╝  |╚══════╝|╚═╝  ╚═╝|╚══════╝|╚═╝  ╚═╝|╚══════╝
-'@
-$bright = '150;235;210 136;218;218 122;200;225 109;182;232 95;165;240 112;155;241 130;145;242 148;135;244 165;125;245' -split ' '
-$shade = '74;112;101 68;105;105 61;97;108 56;88;111 49;81;115 57;76;115 65;72;115 73;67;116 81;63;117' -split ' '
-$logo = @(foreach ($row in $art -split '\r?\n') {
-  $i = 0; -join ($row -split '\|' | ForEach-Object { (Get-Rgb $shade[$i]) + ($_ -replace "$([char]0x2588)+", "$(Get-Rgb $bright[$i])`$0$(Get-Rgb $shade[$i])"); $i++ })
-}) + "$(Get-Rgb '240;246;244')${Bold}L A Y O U T$Off$Dim   for Steam Input"
+..............aaaaaaaa..............
+...........aaaaaaaaaaaaaa...........
+.........aaaaaaaaaaaaaaaaaa.........
+.......aaaaaaaaaaaaaaaaaaaaaa.......
+......bbbbbbbbbbbbbbbbbbbbbbbb......
+.....bbbbbbbbbbbbbbbbbffffbbbbb.....
+....bbbbbbbbbbbbbbbbbffffffbbbbb....
+...bbbbbbbbbbbbbbbbbffffffffbbbbb...
+..ccccccccccccccccccffffffffcccccc..
+..ccccccccccccccccccffffffffcccccc..
+.cccccccccccccccccccffffffffccccccc.
+.ccccccccccccccccccccffffffcccccccc.
+.cccccccccccccccccccccffffccccccccc.
+dddddddddddddddddddddddddddddddddddd
+dddddddddddddddgggggdddddddddddddddd
+ggggggggggggggggggggggdddddddddddddd
+ggggggggggggggggggggggggdddddddddddd
+gggggggggggggggggggggggggeeeeeeeeeee
+gggggggggggggggggggggggggeeeeeeeeeee
+hgggggggggggggggggggggggggeeeeeeeeee
+hhhhhggggggggggggggggggggggeeeeeeeee
+.hhhhhggggggggggggggggggggggeeeeeee.
+.hhhhhhhgggggggggggggggggggggeeeeee.
+.hhhhhhhhggggggggggggiigggggggeehhh.
+..hhhhhhhhggggggggiiiiiiiiiiggghhh..
+..hhhhhhhhhggggggiiiiiiiiiiiiiiiii..
+...hhhhhhhhhggggiiiiiiiiiiiiiiiii...
+....hhhhhhhhhggiiiiiiiiiiiiiiiii....
+.....hhhhhhhhhiiiiiiiiiiiiiiiii.....
+......hhhhhhhiiiiiiiiiiiiiiiii......
+.......jjjjjjjjiiiiiiiiiiiiii.......
+.........jjjjjjjjjjiiiiiiii.........
+...........jjjjjjjjjjiiii...........
+..............jjjjjjjj..............
+'@ -split '\r?\n'
+$colors = @{}
+$i = 0; foreach ($c in '20;34;50 28;48;64 42;68;82 64;96;104 98;132;130 240;220;160 94;142;130 58;112;88 34;80;58 18;50;36' -split ' ') { $colors["$([char](97 + $i))"] = $c; $i++ }
+$picture = @(for ($y = 0; $y -lt $art.Count; $y += 2) {
+  $line = ''; $last = ''
+  for ($x = 0; $x -lt $ArtWidth; $x++) {
+    $top = "$($art[$y][$x])"; $low = "$($art[$y + 1][$x])"
+    # Half a cell in the letters' color, and the other half in the background's, where there is one.
+    if ($top -ne '.' -and $low -ne '.') { $style = (Get-Rgb $colors[$top]) + (Get-Rgb $colors[$low] 48); $half = [char]0x2580 }
+    elseif ($top -ne '.') { $style = $Off + (Get-Rgb $colors[$top]); $half = [char]0x2580 }
+    elseif ($low -ne '.') { $style = $Off + (Get-Rgb $colors[$low]); $half = [char]0x2584 }
+    else { $style = $Off; $half = ' ' }
+    if ($style -ne $last) { $line += $style; $last = $style }
+    $line += $half
+  }
+  $line + $Off
+})
+$heading = "$Good${Bold}Universal Layout$Off$Dim for Steam Input"
 $piped = [Console]::IsInputRedirected
+function Test-Wide {
+  $w, $h = if ($env:UL_SIZE) { $env:UL_SIZE -split 'x' } else { try { [Console]::WindowWidth, [Console]::WindowHeight } catch { 80, 24 } }
+  [int]$w -ge $WideFrom -and [int]$h -ge 21
+}
 function Show-Screen([string[]]$Lines) {
-  [Console]::Write("$E[H$E[2J`r`n" + (($logo + '' + $Lines | ForEach-Object { "  $_$Off" }) -join "`r`n"))
+  $lines = @($heading, '') + $Lines
+  if (Test-Wide) {
+    # Beside the picture, in its middle.
+    $above = [Math]::Max(0, [Math]::Floor(($picture.Count - $lines.Count) / 2)); $lines = @('') * $above + $lines
+    $lines = @(for ($i = 0; $i -lt [Math]::Max($picture.Count, $lines.Count); $i++) { $(if ($i -lt $picture.Count) { $picture[$i] } else { ' ' * $ArtWidth }) + "     $($lines[$i])" })
+  }
+  [Console]::Write("$E[H$E[2J`r`n" + (($lines | ForEach-Object { "  $_$Off" }) -join "`r`n"))
 }
 function Read-Key {
   if ($piped) { $l = [Console]::In.ReadLine(); if ($null -eq $l) { return 'Escape' }; return $l.Trim() }
@@ -37,8 +88,8 @@ function Read-Choice([string[]]$Body, [string[]]$Items) {
   $at = 0
   while ($true) {
     $lines = @($Body) + ''
-    for ($i = 0; $i -lt $Items.Count; $i++) { $lines += if ($i -eq $at) { "$Pill$Bold $($Items[$i]) $Off" } else { " $($Items[$i])" } }
-    Show-Screen ($lines + '' + "${Dim}Up/Down: move   Enter: select   Esc: close")
+    for ($i = 0; $i -lt $Items.Count; $i++) { $lines += if ($i -eq $at) { "$Pill$Bold  $($Items[$i])  $Off" } else { "  $($Items[$i])" } }
+    Show-Screen ($lines + '' + "$Dim$([char]0x2191)/$([char]0x2193) move   Enter select   Esc close")
     switch (Read-Key) {
       'UpArrow' { $at = ($at + $Items.Count - 1) % $Items.Count }
       'DownArrow' { $at = ($at + 1) % $Items.Count }
@@ -47,7 +98,13 @@ function Read-Choice([string[]]$Body, [string[]]$Items) {
     }
   }
 }
-function Limit-Text([string]$t) { if ($t.Length -gt 68) { $t.Substring(0, 20) + '...' + $t.Substring($t.Length - 45) } else { $t } }
+function Limit-Text([string]$t) { if ($t.Length -gt 54) { $t.Substring(0, 16) + '...' + $t.Substring($t.Length - 35) } else { $t } }
+# Lines short enough to stand beside the picture.
+function Split-Text([string]$t) {
+  $line = ''
+  foreach ($word in $t -split '\s+') { if ($line -and $line.Length + $word.Length -ge 54) { $line; $line = $word } else { $line = "$line $word".Trim() } }
+  $line
+}
 function Open-Folder([string]$path) { if (-not $env:UL_QUIET) { Start-Process explorer.exe "`"$path`"" } }
 
 # ---------- what is packed, and what is there ----------
@@ -120,12 +177,12 @@ function Get-Summary($plan) {
   foreach ($group in $plan | Group-Object { $_.Layout.Device }) {
     $all = @($group.Group); $version = $all[0].Layout.Version; $had = $all | Where-Object Had | Sort-Object Had | Select-Object -Last 1
     $states = @($all.State)
-    $says = if ($states -contains 'update') { "$Warn$(($all | Where-Object State -eq update | Sort-Object Had | Select-Object -Last 1).Had) -> $version  replaces the older version" }
-    elseif ($states -contains 'other') { "$Warn$version, other settings  replaces what is there" }
-    elseif ($states -contains 'new') { "$Good$version  new" }
-    elseif ($states -contains 'newer') { "$Dim$($had.Had) is newer than this $version, and stays" }
-    else { "$Dim$version  up to date" }
-    "$Off$($group.Name.PadRight(20))$says"
+    $color, $number, $says = if ($states -contains 'update') { $Warn, "$(($all | Where-Object State -eq update | Sort-Object Had | Select-Object -Last 1).Had) $([char]0x2192) $version", 'update' }
+    elseif ($states -contains 'other') { $Warn, $version, 'replaces settings' }
+    elseif ($states -contains 'new') { $Good, $version, 'new' }
+    elseif ($states -contains 'newer') { $Dim, "$($had.Had)", 'newer, stays' }
+    else { $Dim, $version, 'up to date' }
+    "$Off$($group.Name.PadRight(20))$color$($number.PadRight(15))$says"
   }
 }
 function Install-Plan([string]$steam, $plan) {
@@ -152,29 +209,33 @@ try {
   $layouts = @(Read-Release)
   $steam = Find-Steam
   while (-not $steam) {
-    Show-Screen @("${Bold}Where is Steam?", "${Dim}It isn't in its usual place. Paste the path of your Steam folder and press Enter.", 'Enter alone closes this.', '')
-    [Console]::Write("$E[?25h  > "); $typed = "$([Console]::ReadLine())".Trim().Trim('"'); [Console]::Write("$E[?25l")
+    Show-Screen @("${Bold}Where is Steam?", '', "${Dim}It isn't in its usual place. Paste the path of your", "${Dim}Steam folder and press Enter. Enter alone closes this.")
+    [Console]::Write("`r`n`r`n$E[?25h  > "); $typed = "$([Console]::ReadLine())".Trim().Trim('"'); [Console]::Write("$E[?25l")
     if (-not $typed) { return }
     if (Test-Path -LiteralPath "$typed\controller_base") { $steam = $typed }
   }
   $folder = "$steam\controller_base\templates"
   $plan = @(Get-Plan $steam $layouts); $changes = @($plan | Where-Object { $_.Write -or $_.Remove }); $used = ($plan | Measure-Object Used -Sum).Sum
-  $head = @("${Bold}Steam Input layouts, straight into Steam", "$Dim$(Limit-Text $folder)", '') + @(Get-Summary $plan)
-  if ($used) { $head += '', "$Dim$used file$(if ($used -ne 1) { 's' }) that games use keep their name and get the new version." }
+  $updates = @($plan | Where-Object { $_.State -in 'update', 'other' })
+  $says = if ($updates) { 'Your layouts can be updated' } elseif ($changes) { 'Ready to install' } else { 'Your layouts are up to date' }
+  $head = @("$Bold$says", '') + @(Get-Summary $plan) + ''
+  if ($used) { $head += "$Dim$used file$(if ($used -ne 1) { 's' }) your games use will be updated too." }
+  if (@($changes | ForEach-Object { $_.Write + $_.Remove } | Where-Object { Test-Path -LiteralPath "$folder\$_" })) { $head += "${Dim}A copy of the old files is kept." }
+  $head += "$Dim$(Limit-Text $folder)"
   if (-not $changes) {
     if ((Read-Choice $head @('Open the folder', 'Close')) -eq 0) { Open-Folder $folder }
     return
   }
-  $verb = if (@($plan | Where-Object { $_.State -in 'update', 'other' })) { 'Update now' } else { 'Install now' }
+  $verb = if ($updates) { 'Update now' } else { 'Install now' }
   if ((Read-Choice $head @($verb, 'Close')) -ne 0) { return }
   Show-Screen @("${Bold}Copying the layouts...")
   $backup = Install-Plan $steam $plan
-  $done = @("$Good${Bold}Done. The layouts are in Steam's templates.", "${Dim}Not under Templates in a game's controller layouts? Restart Steam.")
-  if ($backup) { $done += '', "${Dim}The files they replace are kept here:", "$Dim$(Limit-Text $backup)" }
+  $done = @("$Good${Bold}Done. The layouts are in Steam's templates.", '', "${Dim}You find them in a game's controller layouts,", "${Dim}under Templates. Not there? Restart Steam.")
+  if ($backup) { $done += '', "${Dim}The old files are kept here:", "$Dim$(Limit-Text $backup)" }
   Open-Folder $folder
   [void](Read-Choice $done @('Close'))
 } catch {
-  [void](Read-Choice @("$Bad${Bold}That didn't work.", "$Off$($_.Exception.Message)") @('Close'))
+  [void](Read-Choice (@("$Bad${Bold}That didn't work.", '') + @(Split-Text $_.Exception.Message)) @('Close'))
 } finally {
   [Console]::Write("$Off$E[?25h$E[?1049l"); [Console]::OutputEncoding = $encoding
 }

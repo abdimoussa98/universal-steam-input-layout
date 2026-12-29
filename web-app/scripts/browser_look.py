@@ -93,14 +93,14 @@ LOOK = '''
 
   /** The key that a word on a pad or a cap stands on. */
   const keyOf = node => node.closest('.chip')?.querySelector('path') ?? node.closest('.control')?.querySelector(':scope > .face')
-    ?? (node.matches('.felt') ? node.closest('.stick')?.querySelector('.click > .face') ?? [node.dataset.way, 4].map(way => node.closest('.surface').querySelector(`.chip[data-way="${way}"]:not([hidden]) path`)).find(Boolean) : null);
+    ?? (node.matches('.felt') ? node.closest('.stick')?.querySelector('.click > .face') : null);
   const shown = node => node.checkVisibility({opacityProperty: true, visibilityProperty: true});
   const light = colour => {
     const parts = colour.match(/[\\d.]+/g).slice(0, 3), [r, g, b] = parts.map(v => (v /= colour.startsWith('color(') ? 1 : 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
     return .2126 * r + .7152 * g + .0722 * b;
   };
   const under = node => {
-    const face = node.closest('.tag')?.firstElementChild ?? keyOf(node) ?? demoPage.face(node);
+    const face = node.closest('.tag')?.firstElementChild ?? keyOf(node) ?? node.closest('.surface')?.querySelector('.ground') ?? demoPage.face(node);
     const fill = getComputedStyle(face).fill, gradient = /url\\("?#([\\w-]+)/.exec(fill);
     return gradient ? getComputedStyle(document.getElementById(gradient[1]).firstElementChild).stopColor : fill;
   };
@@ -184,17 +184,20 @@ LOOK = '''
     }
     if (gap < size * (wide ? .15 : small ? .18 : .25)) wrong.push(`"${node.textContent}" is ${gap.toFixed(1)} from the edge of its key, and ${size} high`);
   }
-  // On a pad and on a stick's cap: words, each clear of the others and inside its edge.
+  // On a pad and on a stick's cap: words, each clear of the others and inside its edge. What touching a pad does stands on its edge.
   for (const pad of svg.querySelectorAll('[data-pad],.cap')) {
     const edge = pad.querySelector('.face').getBBox();
     const things = [...pad.querySelectorAll('.way, .tap, .felt')].filter(node => node.getBoundingClientRect().width && node.checkVisibility({opacityProperty: true}));
     const boxes = things.map(node => {
       const {x, y, width, height} = node.getBBox(), trim = node.matches('text') ? height * .22 : 0, turn = new DOMMatrix(getComputedStyle(node).transform);
       const [one, other] = [[x, y + trim], [x + width, y + height - trim]].map(at => new DOMPoint(...at).matrixTransform(turn));
-      return {what: node.textContent || node.parentNode.textContent , x: Math.min(one.x, other.x), y: Math.min(one.y, other.y), right: Math.max(one.x, other.x), bottom: Math.max(one.y, other.y)};
+      return {what: node.textContent || node.parentNode.textContent, rim: node.matches('.surface .felt'), x: Math.min(one.x, other.x), y: Math.min(one.y, other.y), right: Math.max(one.x, other.x), bottom: Math.max(one.y, other.y)};
     });
     boxes.forEach((a, i) => {
-      if (a.x < edge.x + 3 || a.y < edge.y + 3 || a.right > edge.x + edge.width - 3 || a.bottom > edge.y + edge.height - 3) wrong.push(`${a.what} leaves its pad`);
+      if (a.rim) {
+        const [x, y] = [(a.x + a.right) / 2, (a.y + a.bottom) / 2], [w, h] = [edge.width / 2, edge.height / 2];
+        if (Math.max(Math.abs(x) / w, Math.abs(y) / h) < .93) wrong.push(`${a.what} is not on the edge of its pad`);
+      } else if (a.x < edge.x + 3 || a.y < edge.y + 3 || a.right > edge.x + edge.width - 3 || a.bottom > edge.y + edge.height - 3) wrong.push(`${a.what} leaves its pad`);
       for (const b of boxes.slice(0, i)) if (Math.min(a.right, b.right) - Math.max(a.x, b.x) > .5 && Math.min(a.bottom, b.bottom) - Math.max(a.y, b.y) > .5) wrong.push(`on a pad, ${a.what} touches ${b.what}`);
     });
   }

@@ -7,8 +7,9 @@ the version beside them is the release you are playing. The playground never
 sends keys or mouse events to other applications.
 
 - **The controller** in the middle says on each control what it does right now: a tap on the control's face, a
-  hold under it. A label wears the colour of the layer it comes from. A pad and a stick say what clicking does and,
-  under that, what touching does; the brighter one is in use. A small outlined tag is the control's own name, such as
+  hold under it. A label wears the colour of the layer it comes from. A stick says what clicking does and,
+  under that, what touching does; the brighter one is in use. A pad says in green on its edge what touching or swiping
+  does, and on the cross inside what clicking does. A small outlined tag is the control's own name, such as
   L4 or A. A held button shows what it sends now, and a line round it runs down with its timer. **Size** makes it larger.
 - **The bar above** has every layer, held and stateful, with the gesture that brings
   each. A click performs it and stays there. A layer that is up has its colour.
@@ -47,7 +48,7 @@ and leans, and is never felt as a touch. *Touch* only feels a thumb there. Butto
 - **Tap a modifier** and watch the bar: the window for a double tap runs down while you can
   still use it. The page starts at an eighth of full speed, which slows the layout and its
   timers together. Pause, Step and Replay go through it moment by moment.
-- **The brighter words** are what your hand does there, or, with no hand on it, what it reaches first: touch on a pad, clicks on a stick.
+- **The brighter words** on a stick are what your hand does there, or, with no hand on it, what it reaches first: the clicks.
 - **Watch a gesture** plays a layer from start to end and lets go, with every way out in red.
   *Temp Cursor Gyro* does one tilt twice: freely, and then in steps.
 - **Gyro**: the drawing always turns when it is dragged. The motion card reads that only while a layer has the gyro on.
