@@ -24,7 +24,7 @@ FAKES = """window.saved = {}; window.picked = {};
   Object.defineProperty(navigator, 'clipboard', {value: {writeText: async text => { if (picked.cancel) throw new Error('no'); picked.text = text; }}});"""
 # The same page in a browser that has no such pickers: it sends files to its downloads.
 NONE = """delete window.showDirectoryPicker; delete window.showSaveFilePicker; delete Window.prototype.showDirectoryPicker; delete Window.prototype.showSaveFilePicker;
-  window.sent = []; HTMLAnchorElement.prototype.click = function () { sent.push(this.download); };"""
+  window.sent = []; window.when = []; HTMLAnchorElement.prototype.click = function () { sent.push(this.download); when.push(performance.now()); };"""
 
 
 def said(browser, words):
@@ -92,6 +92,35 @@ def chosen(browser):
     browser.js('location.hash = ""')
 
 
+def everything(browser):
+    """One click for every file, to the browser's own downloads, and Steam's folder ready to paste into the file manager."""
+    system = lambda name: browser.js('const os = document.querySelector("#template-os"); os.value = arguments[0]; os.dispatchEvent(new Event("change"))', name)
+    for name, folder, keys in (('windows', 'C:\\Program Files (x86)\\Steam\\controller_base\\templates', 'Windows + E'),
+                               ('macos', '~/Library/Application Support/Steam/Steam.AppBundle/Steam/Contents/MacOS/controller_base/templates', 'Command + Shift + G'),
+                               ('linux', '~/.steam/steam/controller_base/templates', 'Ctrl + L')):
+        system(name)
+        browser.js('sent = []; when = []; picked.text = null')
+        browser.click('#download-all')
+        said(browser, f'Sent {ALL} files to your browser’s downloads. Steam’s folder is copied: ')
+        assert keys in browser.text('#downloads [role=status]'), name
+        assert browser.js('return picked.text') == folder, name
+        sent = browser.js('return sent')
+        assert len(set(sent)) == ALL and all('_rws-3.50_' in one for one in sent), ('each file once, with the sensitivity chosen', sent)
+    assert browser.js('return when.every((time, i) => !when[i + 9] || when[i + 9] - time > 1000)'), 'Chrome drops what comes after ten files in a second'
+    browser.js('picked.cancel = true')
+    browser.click('#download-all')
+    said(browser, 'Copy Steam’s folder below')
+    browser.js('picked.cancel = false; picked.text = null')
+    system('other')
+    browser.click('#download-all')
+    said(browser, 'Move them to controller_base/templates inside your Steam installation.')
+    assert browser.js('return picked.text') is None, 'no whole path to copy there'
+    browser.js('sent = []; window.kept = crypto.subtle.digest; crypto.subtle.digest = async () => new ArrayBuffer(32)')
+    browser.click('#download-all')
+    said(browser, 'No files sent. Download verification failed')
+    assert browser.js('crypto.subtle.digest = kept; return sent') == [], 'one bad file stops them all'
+
+
 def downloads(browser):
     browser.cdp('Page.enable', {})
     loaded(browser, FAKES)
@@ -134,6 +163,7 @@ def downloads(browser):
     browser.click('#downloads .layout-list a')
     said(browser, 'Sent ')
     assert '_rws-3.50_' in browser.js('return sent[0]'), 'without a picker it goes to the downloads'
+    everything(browser)
     browser.click('#download-own')
     assert browser.js('return document.querySelector("#save-layouts").hidden'), 'no folder to choose where the browser has no picker'
     href = browser.js('const link = document.querySelector("#downloads .layout-list a"); return [link.download, link.getAttribute("href")]')

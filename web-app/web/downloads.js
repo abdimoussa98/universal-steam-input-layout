@@ -18,6 +18,12 @@ export const templatePaths = {
     ['Flatpak Steam', '~/.var/app/com.valvesoftware.Steam/.local/share/Steam/controller_base/templates']],
   other: [['Inside your Steam installation', 'controller_base/templates']],
 };
+// How each system's file manager goes to a folder that was copied. A page may not open one itself.
+const goThere = {
+  windows: 'press Windows + E, then Ctrl + L, paste it and press Enter',
+  macos: 'in Finder press Command + Shift + G, paste it and press Return',
+  linux: 'in your file manager press Ctrl + L, paste it and press Enter',
+};
 const hash = async bytes => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)),
   n => n.toString(16).padStart(2, '0')).join('');
 const repository = 'abdimoussa98/universal-steam-input-layout';
@@ -177,11 +183,23 @@ async function writeFile(handle, bytes) {
   catch (error) { await stream.abort().catch(() => {}); throw error; }
 }
 
+// Milliseconds. Chrome silently drops every file after the tenth when they come all at once.
+const betweenFiles = 200;
+/** To wherever the browser puts its downloads. The page neither knows nor changes where that is. */
+function send({entry, bytes}) {
+  const url = URL.createObjectURL(new Blob([bytes], {type: 'application/octet-stream'}));
+  const download = document.createElement('a');
+  download.href = url; download.download = entry.filename;
+  document.body.append(download); download.click(); download.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
 export function installDownloads(assetUrl) {
   const dialog = document.querySelector('#downloads');
   const list = dialog.querySelector('.layout-list');
   const status = dialog.querySelector('[role=status]');
   const save = dialog.querySelector('#save-layouts');
+  const all = dialog.querySelector('#download-all');
   const close = dialog.querySelector('.close-downloads');
   const os = dialog.querySelector('#template-os');
   const paths = dialog.querySelector('.template-paths');
@@ -193,6 +211,10 @@ export function installDownloads(assetUrl) {
   const yours = dialog.querySelector('.yours'), aims = dialog.querySelector('.download-gyros');
   // `chosen` is the visitor's sensitivity, and `used` what of it goes into the files: nothing, for the originals.
   let entries, busy = false, loadGeneration = 0, chosen = null, used = null, opener, edit;
+  function working(on) {
+    busy = on;
+    for (const button of [all, save, close]) button.disabled = on;
+  }
   const nameOf = filename => used ? renamed(filename, used) : filename;
   function use(values) {
     if (busy) return;
@@ -209,8 +231,8 @@ export function installDownloads(assetUrl) {
   const supported = isSecureContext && typeof window.showDirectoryPicker === 'function';
   const saveAsSupported = isSecureContext && typeof window.showSaveFilePicker === 'function';
   save.hidden = !supported;
-  dialog.querySelector('.download-help').textContent = (supported
-    ? 'Choose a folder to save all the files together. ' : '') + (saveAsSupported
+  dialog.querySelector('.download-help').textContent = 'Download all sends every file to your browser’s usual downloads and copies Steam’s folder, so you can go there and move them in. If your browser asks, allow several downloads. ' + (supported
+    ? 'Or choose a folder to save all the files together. ' : '') + (saveAsSupported
     ? 'Select a layout below to choose its filename and save location.'
     : 'Download each file below. To choose a folder for each file, enable “Ask where to save” in your browser’s download settings. File pickers are available in Chrome or Edge over HTTPS or localhost.');
   os.value = detectOS();
@@ -237,7 +259,7 @@ export function installDownloads(assetUrl) {
     const generation = ++loadGeneration;
     entries = null; aims.hidden = true;
     list.replaceChildren(); source.textContent = '';
-    save.disabled = true;
+    all.disabled = save.disabled = true;
     status.textContent = 'Checking published releases…';
     try {
       const result = await currentLayouts(assetUrl);
@@ -271,7 +293,7 @@ export function installDownloads(assetUrl) {
             event.preventDefault();
             if (busy) return;
             const filename = nameOf(entry.filename);
-            busy = true; save.disabled = true; close.disabled = true;
+            working(true);
             let choosing = saveAsSupported;
             try {
               // Open before any fetch/await can consume the click's user activation.
@@ -287,18 +309,14 @@ export function installDownloads(assetUrl) {
                 status.textContent = `Saved ${handle.name}.`;
                 return;
               }
-              const url = URL.createObjectURL(new Blob([file.bytes], {type: 'application/octet-stream'}));
-              const download = document.createElement('a');
-              download.href = url; download.download = filename;
-              document.body.append(download); download.click(); download.remove();
-              setTimeout(() => URL.revokeObjectURL(url), 30000);
+              send(file);
               status.textContent = `Sent ${filename} to your browser’s downloads.`;
             } catch (error) {
               status.textContent = choosing && error.name === 'AbortError'
                 ? 'File selection canceled. No file saved.'
                 : `Could not save the file. ${error.message || 'Choose a writable location and try again.'}`;
             }
-            finally { busy = false; save.disabled = false; close.disabled = false; }
+            finally { working(false); }
           };
           card.append(link);
         }
@@ -306,7 +324,7 @@ export function installDownloads(assetUrl) {
       }
       aims.hidden = !entries.some(entry => gyroOf(entry) === 'hold');
       status.textContent = `${entries.length} loose VDF files · no archive to unpack.`;
-      save.disabled = false;
+      all.disabled = save.disabled = false;
     } catch (error) { if (generation === loadGeneration) status.textContent = error.message; }
   }
   window.openLayoutDownloads = ({chosen: values, change: back}) => {
@@ -320,9 +338,30 @@ export function installDownloads(assetUrl) {
     dialog.showModal();
     void load();
   };
+  all.onclick = async () => {
+    if (busy || !entries) return;
+    working(true);
+    const system = os.value, [[, folder]] = templatePaths[system];
+    try {
+      // Copied in the click itself: a browser may refuse it after the wait for the files.
+      const copied = goThere[system] && navigator.clipboard?.writeText(folder).then(() => true, () => false);
+      status.textContent = 'Preparing layouts…';
+      const files = await fetched(entries);
+      for (const [i, file] of files.entries()) {
+        if (i) await new Promise(done => setTimeout(done, betweenFiles));
+        send(file);
+        status.textContent = `Sending ${i + 1} of ${files.length}…`;
+      }
+      const next = !goThere[system] ? `Move them to ${folder} inside your Steam installation.`
+        : await copied ? `Steam’s folder is copied: ${goThere[system]}. Then move the files there.`
+          : `Copy Steam’s folder below, and ${goThere[system]}. Then move the files there.`;
+      status.textContent = `Sent ${files.length} files to your browser’s downloads. ${next}`;
+    } catch (error) { status.textContent = `No files sent. ${error.message}`; }
+    finally { working(false); status.scrollIntoView({block: 'nearest'}); }
+  };
   save.onclick = async () => {
     if (busy || !entries) return;
-    busy = true; save.disabled = true; close.disabled = true;
+    working(true);
     let saved = 0, choosing = true;
     try {
       // Must happen directly in the click handler, before fetching any files.
@@ -337,6 +376,6 @@ export function installDownloads(assetUrl) {
     } catch (error) {
       status.textContent = error.name === 'AbortError' && choosing ? 'Folder selection canceled. No files saved.'
         : `${saved ? `${saved} files saved before stopping. ` : 'No files saved. '}${error.message || 'Could not save files. Choose a writable folder and try again.'}`;
-    } finally { busy = false; save.disabled = false; close.disabled = false; }
+    } finally { working(false); }
   };
 }
