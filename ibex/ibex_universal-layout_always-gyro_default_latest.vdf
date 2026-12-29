@@ -2,7 +2,7 @@
 {
 	"version"				"3"
 	"revision"				"12896"
-	"title"					"Universal Layout :: Always Gyro :: Default :: 1.9"
+	"title"					"Universal Layout :: Always Gyro :: Default :: 1.10"
 	"description"			"WASD movement, gyro aiming, right-stick turn assist, and circular trackpad scrolling. L2/R2: mouse buttons; L1/R1: modifiers. Includes Fn controls, Steering, Cursor Gyro, and Gamepad modes. Always gyro: a thumb on a stick turns the gyro on."
 	"creator"				"76561198079670632"
 	"progenitor"			""
@@ -30462,7 +30462,6 @@
 						{
 							"hold_repeats"			"1"
 							"haptic_intensity"		"0"
-							"interruptable"			"0"
 						}
 					}
 				}

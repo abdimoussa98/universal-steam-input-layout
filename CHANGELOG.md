@@ -7,6 +7,22 @@ Steam Deck and `dse` the DualSense Edge. Pushing the tag
 ([publishing](docs/publishing.md)). A conversion's section names the Ibex
 release it is made from, as `From ibex <version>.`
 
+## neptune 90.86
+
+From ibex 1.10: the right pad fix below. Not yet checked on the Deck.
+
+## ibex 1.10
+
+- **Hold gyro stays off after the right pad.** In 1.9, two touches of the right
+  pad, the second a quick one, could leave a bumper or trigger turning the gyro on
+  with no thumb on a stick
+  ([record](findings/2026-12-29-pad-touch-can-be-interrupted/README.md)).
+- **Always and hold gyro are closer:** they now differ in the Gyro layer alone.
+  Always gyro gets the same one-setting change on the right pad's touch and plays
+  as before.
+
+Played on a real Steam with a virtual controller, not yet with one in hand.
+
 ## dse 1.10
 
 From ibex 1.9: hold gyro and the new names below. The Edge can't sense a thumb,

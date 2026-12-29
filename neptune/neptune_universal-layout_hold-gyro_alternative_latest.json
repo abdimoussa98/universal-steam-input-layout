@@ -2,7 +2,7 @@
 	"controller_mappings": {
 		"version": "3",
 		"revision": "12834",
-		"title": "Universal Layout :: Hold Gyro :: Alternative :: 90.85",
+		"title": "Universal Layout :: Hold Gyro :: Alternative :: 90.86",
 		"description": "WASD movement, gyro aiming, right-stick turn assist, and circular trackpad scrolling. L1/R1: mouse buttons; L2/R2: modifiers. Includes Fn controls, Steering, Cursor Gyro, and Gamepad modes. Hold gyro: a thumb on a stick and any bumper or trigger held turn the gyro on.",
 		"creator": "76561198079670632",
 		"progenitor": "",
@@ -7632,10 +7632,7 @@
 							},
 							"chord": {
 								"bindings": {
-									"binding": [
-										"controller_action add_layer 34 0 0, , ",
-										"controller_action remove_layer 33 0 0, , "
-									]
+									"binding": "controller_action add_layer 34 0 0, , "
 								},
 								"settings": {
 									"chord_button": "17",
@@ -7662,7 +7659,10 @@
 						"activators": {
 							"release": {
 								"bindings": {
-									"binding": "controller_action remove_layer 34 0 0, , "
+									"binding": [
+										"controller_action remove_layer 33 0 0, , ",
+										"controller_action remove_layer 34 0 0, , "
+									]
 								},
 								"settings": {
 									"haptic_intensity": "0"
@@ -24484,8 +24484,7 @@
 								},
 								"settings": {
 									"hold_repeats": "1",
-									"haptic_intensity": "0",
-									"interruptable": "0"
+									"haptic_intensity": "0"
 								}
 							}
 						},

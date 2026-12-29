@@ -11,27 +11,22 @@ any of its buttons or for all of them, so it can't say that by itself. Two parts
 A gyro mode shift overrides the layers above it (A93), and this one only ever turns the gyro off, where no thumb is down
 to aim with.
 
-One command moves outside `Gyro`, on the right pad's touch. `RTP: Tap Cover` replaces `RTP: Entry Point` as it lands,
-instead of removing both as the thumb lifts. With both on until the lift, Steam lost the mode shift after two touches of
-the pad, and a bumper or trigger alone turned the gyro on (A100).
+Nothing outside `Gyro` changes, and no layer is added.
 
-Nothing else changes, and no layer is added.
+It needs Base's right pad touch to be interruptable, as it is in both gyros since Ibex 1.10. With Interruptable off there,
+Steam lost the mode shift after two touches of the pad, and a bumper or trigger alone turned the gyro on (A100).
 
     hold_gyro.apply(data)            # in place; the readable or the numeric form
 
 Played on a real Steam: findings/2026-12-28-hold-gyro-and-names/. The DualSense Edge can't sense a thumb, so its hold
 gyro is the mask alone (steam_layout/convert.py, `gyro_enable`).
 """
-import re
-
-from .model import Layout, actions
+from .model import Layout
 
 LAYER = "Gyro"
 ANY_BUTTON = 1 << 0 | 1 << 1 | 1 << 2 | 1 << 3 | 1 << 24 | 1 << 25       # both bumpers, both triggers' click and edge
 TOUCHES = {"left_stick_touch": "24", "right_stick_touch": "23"}          # each stick's touch -> the other's chord_button
 OFF = "gyro active modeshift"
-COMMAND = re.compile(r"controller_action (\w+_layer) (\{\{.+?\}\}|\d+) ")
-ENTRY, COVER = "RTP: Entry Point", "RTP: Tap Cover"
 
 
 def apply(data):
@@ -49,20 +44,4 @@ def apply(data):
             "bindings": {"binding": f"mode_shift gyro {group}, , "},
             "settings": {"chord_button": other, "edge_binding_invert": "1", "interruptable": "0"}}},
             "disabled_activators": {}}
-    _cover_replaces_entry(layout)
     return group
-
-
-def _cover_replaces_entry(layout):
-    """Move the removal of the Entry Point from the Tap Cover's touch Release to the chord that adds the Tap Cover."""
-    adds = layout.active(ENTRY)["right_trackpad"]["inputs"]["touch"]["activators"]["chord"]
-    ends = layout.active(COVER)["right_trackpad"]["inputs"]["touch"]["activators"]["release"]
-
-    def commands(entry):
-        return [(m[1], layout.resolve(m[2])) if (m := COMMAND.match(line)) else line for line in actions(entry)]
-    if commands(adds) != [("add_layer", COVER)] or sorted(commands(ends)) != [("remove_layer", ENTRY), ("remove_layer", COVER)]:
-        raise ValueError(f"{ENTRY} and {COVER} aren't added and removed as expected")
-    at = commands(ends).index(("remove_layer", ENTRY))
-    removal = actions(ends)[at]
-    adds["bindings"]["binding"] = [*actions(adds), removal]
-    ends["bindings"]["binding"] = actions(ends)[1 - at]

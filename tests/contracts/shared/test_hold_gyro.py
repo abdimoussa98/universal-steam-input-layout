@@ -1,4 +1,4 @@
-"""Hold gyro (steam_layout/hold_gyro.py): always gyro plus a change to `Gyro`, and to the right pad's touch (R190).
+"""Hold gyro (steam_layout/hold_gyro.py): always gyro plus a change to `Gyro` (R190).
 
 Current layouts of all three controllers, both variants, read only. What a real Steam does with them is in
 findings/2026-12-28-hold-gyro-and-names/; the simulator doesn't know which gyro a mode shift gives.
@@ -10,7 +10,7 @@ import json
 import unittest
 
 from steam_layout import changes, controllers, convert, hold_gyro
-from steam_layout.model import Layout, actions
+from steam_layout.model import Layout
 
 MASK = {"gyro_ratchet_button_mask": str(hold_gyro.ANY_BUTTON), "gyro_ratchet_button_requireany_or_all": "0"}
 
@@ -43,32 +43,22 @@ class HoldGyroTests(unittest.TestCase):
         self.assertEqual(named, {("switch", "left_bumper"), ("switch", "right_bumper"),
                                  *((f"{side}_trigger", part) for side in ("left", "right") for part in ("click", "edge"))})
 
-    def test_hold_differs_from_always_only_in_gyro_and_one_pad_command(self):
+    def test_hold_differs_from_always_only_in_gyro(self):
         for controller, always, hold in self.pairs():
             report = changes.diff(always, hold)
-            pad = [] if controller.always_gyro else [hold_gyro.ENTRY, hold_gyro.COVER]                # the Edge has no pad
-            self.assertEqual((report["added"], report["removed"], sorted(report["layers"])), ([], [], ["Gyro", *pad]))
-            for title in pad:
-                self.assertEqual([(r["source"], r["input"], r["what"]) for r in report["layers"][title]],
-                                 [("right_trackpad", "touch", "binding")])
+            self.assertEqual((report["added"], report["removed"], list(report["layers"])), ([], [], ["Gyro"]))
             rows = {(r["source"], r["input"], r["what"]) for r in report["layers"]["Gyro"]}
             shift = {("switch", touch, "input added") for touch in hold_gyro.TOUCHES} | {
                 ("gyro mode shift", None, "source added")}
             self.assertEqual(rows, {("gyro", None, "settings")} | (set() if controller.always_gyro else shift))
 
-    def test_the_tap_cover_replaces_the_entry_point(self):                                                  # A100
+    def test_bases_right_pad_touch_can_be_interrupted(self):                                                 # A100
         for controller, always, hold in self.pairs():
-            if controller.always_gyro:
+            if controller.always_gyro:                                                                  # the Edge has no pad
                 continue
-            found = []
             for data in (always, hold):
-                layout = Layout(data)
-                touch = [layout.active(title)["right_trackpad"]["inputs"]["touch"]["activators"]
-                         for title in (hold_gyro.ENTRY, hold_gyro.COVER)]
-                found.append([[(words[1], layout.resolve(words[2])) for words in map(str.split, actions(entry))]
-                              for entry in (touch[0]["chord"], touch[1]["release"])])
-            add, entry, cover = (("add_layer", hold_gyro.COVER), ("remove_layer", hold_gyro.ENTRY), ("remove_layer", hold_gyro.COVER))
-            self.assertEqual(found, [[[add], [entry, cover]], [[add, entry], [cover]]])
+                touch = Layout(data).active("Base")["right_trackpad"]["inputs"]["touch"]["activators"]
+                self.assertEqual(touch["Full_Press"]["settings"], {"hold_repeats": "1", "haptic_intensity": "0"})
 
     def test_gyro_waits_for_a_bumper_or_a_trigger(self):
         for _, _, hold in self.pairs():
