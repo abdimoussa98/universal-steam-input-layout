@@ -1,5 +1,4 @@
 // Loose Steam templates and browser-owned save dialogs. No paths leave the device.
-import {installer} from './installer.js';
 import {renamed, rewritten} from './sensitivity-file.js';
 
 export function detectOS(nav = navigator) {
@@ -27,12 +26,6 @@ const lines = {
   windows: [`irm ${script}.ps1 | iex`, 'Press Start, type PowerShell and open it. Paste this and press Enter.'],
   macos: [unix, 'Open Terminal, paste this and press Enter.'],
   linux: [unix, 'Open a terminal (Konsole on a Steam Deck, in Desktop Mode), paste this and press Enter.'],
-};
-// What each system says about a program that it doesn't know, and how to go on.
-const installers = {
-  windows: ['Windows', 'Windows may say that it protected your PC. Choose More info, then Run anyway.'],
-  macos: ['macOS', 'Unpack the zip if your browser hasn’t. macOS stops the file at first: go to System Settings, Privacy & Security, and choose Open Anyway.'],
-  linux: ['Linux', 'If your file manager asks, choose Launch, then Continue. On a Steam Deck, do this in Desktop Mode.'],
 };
 const hash = async bytes => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)),
   n => n.toString(16).padStart(2, '0')).join('');
@@ -206,9 +199,7 @@ export function installDownloads(assetUrl) {
   const list = dialog.querySelector('.layout-list');
   const status = dialog.querySelector('[role=status]');
   const save = dialog.querySelector('#save-layouts');
-  const all = dialog.querySelector('#download-all');
-  const note = dialog.querySelector('.installer-note');
-  const how = dialog.querySelector('.one-line-how'), line = dialog.querySelector('.one-line-command'), copyLine = line.querySelector('button');
+  const how = dialog.querySelector('.one-line-how'), line = dialog.querySelector('.code-block'), copyLine = line.querySelector('button');
   const close = dialog.querySelector('.close-downloads');
   const os = dialog.querySelector('#template-os');
   const paths = dialog.querySelector('.template-paths');
@@ -222,20 +213,15 @@ export function installDownloads(assetUrl) {
   let entries, busy = false, loadGeneration = 0, chosen = null, used = null, opener, edit;
   function working(on) {
     busy = on;
-    for (const button of [all, save, close]) button.disabled = on;
-    offer();
+    for (const button of [save, close]) button.disabled = on;
   }
-  /** The installer is for one system, and there is none for a phone. */
+  /** The command for the system chosen. */
   function offer() {
-    const [name, words] = installers[os.value] ?? [];
-    all.textContent = name ? `Download installer for ${name}` : 'Download installer';
-    all.disabled = !name || busy || !entries;
-    note.textContent = words ?? 'The installer is for Windows, macOS and Linux. Choose the one you use Steam on.';
     const [command, where] = lines[os.value] ?? [];
     line.hidden = !command || Boolean(used);
     line.querySelector('code').textContent = command ?? '';
-    how.textContent = used ? 'This installs the layouts as they come. For your sensitivity, download the installer below.'
-      : where ? `${where} It shows what it installs or updates before it does, and there is no file for your system to warn about.`
+    how.textContent = used ? 'The command installs the layouts as they come. With your sensitivity, save them below and move them to Steam’s folder.'
+      : where ? `${where} It shows what it installs or updates before it does.`
         : 'This works on Windows, macOS and Linux. Choose the one you use Steam on.';
   }
   const nameOf = filename => used ? renamed(filename, used) : filename;
@@ -255,13 +241,17 @@ export function installDownloads(assetUrl) {
   const supported = isSecureContext && typeof window.showDirectoryPicker === 'function';
   const saveAsSupported = isSecureContext && typeof window.showSaveFilePicker === 'function';
   save.hidden = !supported;
-  dialog.querySelector('.download-help').textContent = 'The installer is a file that does the same as the line above. ' + (supported
+  dialog.querySelector('.download-help').textContent = (supported
     ? 'Or choose a folder to save all the files together. ' : '') + (saveAsSupported
     ? 'Select a layout below to choose its filename and save location.'
     : 'Download each file below. To choose a folder for each file, enable “Ask where to save” in your browser’s download settings. File pickers are available in Chrome or Edge over HTTPS or localhost.');
   copyLine.onclick = async () => {
-    try { await navigator.clipboard.writeText(line.querySelector('code').textContent); status.textContent = 'Copied. Paste it into your terminal and press Enter.'; }
-    catch { status.textContent = 'Select the line and copy it yourself.'; }
+    try {
+      await navigator.clipboard.writeText(line.querySelector('code').textContent);
+      status.textContent = 'Command copied.';
+      copyLine.classList.add('done'); setTimeout(() => copyLine.classList.remove('done'), 2000);
+    }
+    catch { status.textContent = 'Select the command and copy it yourself.'; }
   };
   os.value = detectOS();
   function renderPaths() {
@@ -288,7 +278,7 @@ export function installDownloads(assetUrl) {
     const generation = ++loadGeneration;
     entries = null; aims.hidden = true;
     list.replaceChildren(); source.textContent = '';
-    save.disabled = true; offer();
+    save.disabled = true;
     status.textContent = 'Checking published releases…';
     try {
       const result = await currentLayouts(assetUrl);
@@ -353,7 +343,7 @@ export function installDownloads(assetUrl) {
       }
       aims.hidden = !entries.some(entry => gyroOf(entry) === 'hold');
       status.textContent = `${entries.length} loose VDF files · no archive to unpack.`;
-      save.disabled = false; offer();
+      save.disabled = false;
     } catch (error) { if (generation === loadGeneration) status.textContent = error.message; }
   }
   window.openLayoutDownloads = ({chosen: values, change: back}) => {
@@ -366,20 +356,6 @@ export function installDownloads(assetUrl) {
     demoIdentity.textContent = demo ? `The demo runs ${demo.layout}. Newer downloads may differ from this built-in version.` : '';
     dialog.showModal();
     void load();
-  };
-  all.onclick = async () => {
-    if (busy || !entries) return;
-    working(true);
-    const system = os.value;
-    try {
-      status.textContent = 'Preparing the installer…';
-      const script = await fetch(assetUrl(system === 'windows' ? './installer.ps1' : './installer.sh'));
-      if (!script.ok) throw new Error('Reload the page and try again.');
-      const {name, blob} = await installer(system, await fetched(entries), await script.text());
-      send(name, blob);
-      status.textContent = `Sent ${name} to your browser’s downloads. Double-click it there: it shows what it installs or updates before it does.`;
-    } catch (error) { status.textContent = `No file sent. ${error.message}`; }
-    finally { working(false); status.scrollIntoView({block: 'nearest'}); }
   };
   save.onclick = async () => {
     if (busy || !entries) return;

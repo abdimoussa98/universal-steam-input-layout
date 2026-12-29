@@ -69,8 +69,8 @@ jobs:
         with:
           toolchain: '1.99.0'
           components: clippy
-      - name: Run the installer that visitors download
-        run: node --test web-app/scripts/test_installer.mjs
+      - name: Run what the one-line install runs
+        run: node --test web-app/scripts/test_install.mjs
       - run: cargo clippy --locked --manifest-path web-app/Cargo.toml --all-targets --features desktop -- -D warnings
       - run: cargo test --locked --manifest-path web-app/Cargo.toml --features desktop
       - run: cargo build --locked --manifest-path web-app/Cargo.toml --release --features desktop
@@ -93,8 +93,8 @@ jobs:
         with:
           toolchain: '1.99.0'
           components: clippy
-      - name: Run the installer that visitors download
-        run: node --test web-app/scripts/test_installer.mjs
+      - name: Run what the one-line install runs
+        run: node --test web-app/scripts/test_install.mjs
       - run: cargo clippy --locked --manifest-path web-app/Cargo.toml --all-targets --features desktop -- -D warnings
       - run: cargo test --locked --manifest-path web-app/Cargo.toml --features desktop
       - run: cargo build --locked --manifest-path web-app/Cargo.toml --release --features desktop
@@ -183,7 +183,7 @@ jobs:
           tool: wasm-pack@0.13.1
       - name: Check downloads and packaging
         run: |
-          NODE_V8_COVERAGE="$RUNNER_TEMP/coverage/node" node --test web-app/scripts/test_downloads.mjs web-app/scripts/test_installer.mjs web-app/scripts/test_webhid.mjs web-app/scripts/test_usb_pad.mjs web-app/scripts/test_sensitivity.mjs
+          NODE_V8_COVERAGE="$RUNNER_TEMP/coverage/node" node --test web-app/scripts/test_downloads.mjs web-app/scripts/test_install.mjs web-app/scripts/test_webhid.mjs web-app/scripts/test_usb_pad.mjs web-app/scripts/test_sensitivity.mjs
           python3 -m unittest discover -s web-app/scripts -p 'test_*.py'
       - run: python3 web-app/scripts/build_web.py --only references
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4

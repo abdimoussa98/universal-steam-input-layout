@@ -108,10 +108,8 @@ python3 web-app/scripts/serve_web.py --open   # run it here, under the container
 
 Full Git history/tags and the Rust/WASM toolchain are required. Unknown commands, modes,
 activators and setting names fail compilation. The download dialog can offer a newer release.
-The page builds the installer it offers in the browser: `installer.js` packs the layouts into `installer.ps1` or
-`installer.sh`. `node --test web-app/scripts/test_installer.mjs` runs the result against a make-believe Steam.
-The same scripts are `install.ps1` and `install.sh` in the root of the repository, for the one-line install. They take the
-layouts from the latest release. Write them again with `node web-app/scripts/build_install.mjs` after a change.
+The one-line install on it runs `install.ps1` or `install.sh` from the root of the repository, with the layouts of the latest
+release. `node --test web-app/scripts/test_install.mjs` runs them against a make-believe Steam.
 
 Run the checks in [AGENTS.md](AGENTS.md), including the packaged browser suite:
 

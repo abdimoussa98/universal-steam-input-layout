@@ -93,38 +93,24 @@ def chosen(browser):
 
 
 def everything(browser):
-    """One click for one file that installs every layout, made for the system chosen."""
+    """The command that installs every layout, for the system chosen, as a code block to copy."""
     system = lambda name: browser.js('const os = document.querySelector("#template-os"); os.value = arguments[0]; os.dispatchEvent(new Event("change"))', name)
-    note = lambda: browser.text('.installer-note')
-    for name, file, words in (('windows', 'Install Universal Layout.bat', 'Run anyway'), ('macos', 'Install Universal Layout.zip', 'Open Anyway'),
-                              ('linux', 'Install-Universal-Layout.desktop', 'Desktop Mode')):
-        system(name)
-        browser.js('sent = []')
-        browser.click('#download-all')
-        said(browser, f'Sent {file} to your browser’s downloads. Double-click it there')
-        assert browser.js('return sent') == [file], 'one file, so one window at most'
-        assert words in note(), (name, note())
-    command = lambda: browser.js('const line = document.querySelector(".one-line-command"); return line.hidden ? null : line.querySelector("code").textContent')
+    command = lambda: browser.js('const block = document.querySelector(".code-block"); return block.hidden ? null : block.querySelector("pre code").textContent')
     site = 'https://raw.githubusercontent.com/abdimoussa98/universal-steam-input-layout/main/install'
     system('windows')
-    assert command() is None and 'your sensitivity' in browser.text('.one-line-how'), 'the line gives the originals only'
+    assert command() is None and 'your sensitivity' in browser.text('.one-line-how'), 'the command gives the originals only'
     browser.click('#download-own')
     for name, line in (('windows', f'irm {site}.ps1 | iex'), ('macos', f'bash -c "$(curl -fsSL {site}.sh)"'), ('linux', f'bash -c "$(curl -fsSL {site}.sh)"')):
         system(name)
         assert command() == line, (name, command())
     browser.js('window.copied = null; navigator.clipboard.writeText = async text => { copied = text }')
     browser.click('#copy-command')
-    said(browser, 'Copied. Paste it')
-    assert browser.js('return copied') == line
+    said(browser, 'Command copied.')
+    assert browser.js('return copied') == line and browser.js('return getComputedStyle(document.querySelector("#copy-command .copied")).display') == 'block', 'a check mark says so'
     system('other')
     assert command() is None
-    browser.click('#download-mine')
-    assert browser.js('return document.querySelector("#download-all").disabled') and 'Windows, macOS and Linux' in note()
     system('windows')
-    browser.js('sent = []; window.kept = crypto.subtle.digest; crypto.subtle.digest = async () => new ArrayBuffer(32)')
-    browser.click('#download-all')
-    said(browser, 'No file sent. Download verification failed')
-    assert browser.js('crypto.subtle.digest = kept; return sent') == [], 'nothing from a bad file'
+    browser.click('#download-mine')
 
 
 def downloads(browser):

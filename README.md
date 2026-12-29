@@ -26,7 +26,7 @@ On macOS and Linux, the Steam Deck's Desktop Mode included, in a terminal:
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/abdimoussa98/universal-steam-input-layout/main/install.sh)"
 ```
 
-With a sensitivity of your own, use the installer under **Download** in the [web playground](web-app/README.md) instead.
+For a sensitivity of your own, take the files under **Download** in the [web playground](web-app/README.md) instead.
 
 By hand: download the [latest release](https://github.com/abdimoussa98/universal-steam-input-layout/releases/latest/download/universal-steam-input-layout.zip)
 ([all releases](https://github.com/abdimoussa98/universal-steam-input-layout/releases)):

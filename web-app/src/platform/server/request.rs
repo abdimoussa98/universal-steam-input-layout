@@ -200,7 +200,6 @@ pub(super) const SCRIPTS: &[&str] = &[
     "dom.js",
     "downloads.js",
     "hands.js",
-    "installer.js",
     "lookup.js",
     "aim.js",
     "motion.js",
@@ -229,8 +228,6 @@ fn asset_path(path: &str) -> Option<(&str, &str)> {
         "/layouts/index.json" => Some(("layouts/index.json", "application/json")),
         "/style.css" => Some(("style.css", "text/css")),
         "/favicon.svg" => Some(("favicon.svg", "image/svg+xml")),
-        "/installer.ps1" => Some(("installer.ps1", "text/plain; charset=utf-8")),
-        "/installer.sh" => Some(("installer.sh", "text/plain; charset=utf-8")),
         "/pkg/keybind_overlay.js" => Some(("pkg/keybind_overlay.js", "text/javascript")),
         "/pkg/keybind_overlay_bg.wasm" => Some(("pkg/keybind_overlay_bg.wasm", "application/wasm")),
         _ if path
