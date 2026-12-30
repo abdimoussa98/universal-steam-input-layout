@@ -13,7 +13,12 @@
   <header class="top">
     <h1>Layout playground</h1>
     <nav class="pages" aria-label="Pages"><a class="tab" href="#" aria-current="page">Playground</a><a class="tab" href="#guide">Guide</a></nav>
-    <button type="button" id="layout-choice" popovertarget="layouts"></button>
+    <button type="button" id="layout-choice" popovertarget="layouts">
+      <span class="field"><small>Controller</small><strong id="controller-name"></strong></span>
+      <span class="field"><small>Gyro</small><strong id="gyro-name"></strong></span>
+      <span class="field"><small>Buttons</small><strong id="variant-name"></strong></span>
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
     <div popover id="layouts" aria-label="Choose a layout">
       <div class="pick" id="controllers" role="group" aria-label="Controller"></div>
       <b>Gyro</b><div class="pick" id="gyros" role="group" aria-label="Gyro"></div>
@@ -27,6 +32,7 @@
   <div class="play">
   <nav class="strip" aria-label="Layers">
     <div id="chips" role="group" aria-label="Layers"></div>
+    <button type="button" id="hints" aria-pressed="false" aria-controls="chips" title="Show gestures for each layer">Hints</button>
   </nav>
   <main>
     <section class="side left">

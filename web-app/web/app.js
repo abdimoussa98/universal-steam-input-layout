@@ -93,7 +93,9 @@ export class Page {
     for (const node of find('controllers').children) press(node, node.dataset.controller === layout.controller);
     for (const node of find('gyros').children) press(node, node.dataset.gyro === layout.gyro);
     for (const node of find('variants').children) press(node, node.dataset.variant === layout.variant);
-    put(find('layout-choice'), `${titles[layout.controller]}, ${gyros[layout.gyro]}, ${find('variants').querySelector('[aria-pressed=true]').textContent} ▾`);
+    put(find('controller-name'), titles[layout.controller]);
+    put(find('gyro-name'), layout.gyro === 'hold' ? 'Hold' : 'Always');
+    put(find('variant-name'), find('variants').querySelector('[aria-pressed=true]').textContent);
     put(find('gyro-buttons'), layout.variant === 'default' ? 'L1 and R1' : 'L2 and R2');
     this.files.load(layout.aim);
     this.sensitivity.load(layout.aim, this.catalog.layouts.map(({controller, gyro, variant, aim}) => [titles[controller] ?? controller, `${gyros[gyro]}, ${variant}`, aim.style]));

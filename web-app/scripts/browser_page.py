@@ -35,6 +35,9 @@ def layouts(browser):
         browser.run('await demoPage.frames(3)')
         state = browser.snapshot()
         assert state['layout'].startswith(f'{controller} ') and f'· {gyro_of(layout)} gyro ·' in state['layout'] and state['layout'].endswith(f'· {variant}'), state['layout']
+        fields = browser.js("return [...document.querySelectorAll('#layout-choice strong')].map(el => el.textContent)")
+        assert fields == [browser.js("return document.querySelector('#controllers [aria-pressed=true]').firstChild.textContent"),
+                          gyro_of(layout).capitalize(), variant.capitalize()], fields
         assert browser.text('#controllers [aria-pressed=true] span') == state['tag'], state['tag']
         assert browser.js('return document.querySelector(".controller").classList.contains(arguments[0])', controller)
         browser.click('#layout-choice')
@@ -647,6 +650,11 @@ def layers(browser):
     fresh(browser)
     bar = browser.js('return Object.fromEntries([...document.querySelectorAll("#chips > *")].map(kind => [kind.dataset.kind, [...kind.querySelectorAll("button")].map(node => node.dataset.goal)]))')
     assert bar == {'base': ['base'], 'held': ['mod0', 'mod1', 'mod2', 'fn', 'temp'], 'stateful': ['gyro', 'cursor', 'steering', 'gamepad', 'menu']}, bar
+    for step, visible in enumerate((False, True, False)):
+        assert browser.js("return document.querySelector('#chips span').checkVisibility()") == visible
+        assert browser.js("return document.querySelector('#hints').getAttribute('aria-pressed')") == str(visible).lower()
+        if step < 2:
+            browser.click('#hints')
     goals = sum(bar.values(), [])
     for goal in goals[1:] + goals[:1]:
         browser.click('layer:base')
@@ -657,7 +665,7 @@ def layers(browser):
         # A layer that is up is filled with the colour of its dot at any other time, and no other has a fill.
         odd = browser.js("""const tone = goal => { const dot = document.createElement('i'); dot.className = 'dot'; dot.dataset.tone = goal; document.body.append(dot); const colour = getComputedStyle(dot).backgroundColor; dot.remove(); return colour; };
           return [...document.querySelectorAll('#chips button:not(:hover)')].filter(node => { const fill = getComputedStyle(node).backgroundColor;
-            return node.getAttribute('aria-pressed') === 'true' ? fill !== tone(node.dataset.goal) : fill !== 'rgba(0, 0, 0, 0)'; }).map(node => node.dataset.goal)""")
+            return node.getAttribute('aria-pressed') === 'true' ? getComputedStyle(node).color !== tone(node.dataset.goal) || fill === 'rgba(0, 0, 0, 0)' : fill !== 'rgba(0, 0, 0, 0)'; }).map(node => node.dataset.goal)""")
         assert not odd, (goal, odd)
         # The gyro over a modifier is the top one of the two, and what is under it is outlined.
         under = browser.js("return [...document.querySelectorAll('#chips [data-under]')].map(node => [node.dataset.goal, getComputedStyle(node).boxShadow !== 'none'])")

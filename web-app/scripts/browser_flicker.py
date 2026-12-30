@@ -105,8 +105,8 @@ def modifier(browser):
                     radius = rows[0][0]
                     assert float(radius) > 0
                     for i, row in enumerate(rows):
-                        light, movement = i not in (4, 5, 6), i not in (4, 5)
-                        assert row == [radius, light, light, movement, movement], (controller, variant, gyro, scale, i, rows)
+                        active, movement = i not in (4, 5, 6), i not in (4, 5)
+                        assert row == [radius, True, active, movement, movement], (controller, variant, gyro, scale, i, rows)
     choose(browser, 'ibex', 'default')
     for distance, target in ((0, 'pad:right_trackpad'), (1, 'pad:right_trackpad'), (.6, 'pad:left_trackpad')):
         rows = browser.run(MODIFIER, 8, distance, target)

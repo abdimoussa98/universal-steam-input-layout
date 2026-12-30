@@ -126,7 +126,7 @@ export function paintTimer(node, controller, control, family) {
 }
 export function paintModifier(part, modifier) {
   mark(part.modifier, 'r', (modifier?.edge ?? 0) * part.ring);
-  mark(part.modifier, 'data-on', modifier?.active);
+  mark(part.modifier, 'data-on', modifier?.preview ?? modifier?.active);
 }
 export function paintExample(part, distance, state) {
   paintModifier(part, state);

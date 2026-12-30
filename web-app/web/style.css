@@ -56,22 +56,48 @@ button.main { background:#e9ecf2; border-color:#e9ecf2; color:#0e1014; font-weig
 .pages [aria-current] { background:#2b313e; border-color:#3a4150; color:#fff }
 #pointer button { display:flex; align-items:center; gap:6px; padding:4px 12px 4px 9px }
 #pointer svg { width:15px; height:15px; flex:none; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; opacity:.85 }
-.strip { padding:6px 18px 0 }
-/* One bar for all the layers, sorted by how they stay. The one that is up is filled with its colour. */
-#chips { display:flex; padding:3px; background:var(--panel); border:1px solid var(--line); border-radius:12px }
-.kind { display:flex; flex:1 1 auto; min-width:min-content }
-.kind + .kind { margin-left:4px; padding-left:4px; border-left:1px solid var(--line) }
-.kind em { width:min-content; flex:none; align-self:center; padding:0 8px 0 9px; font-style:normal; font-size:10.5px; line-height:1.25; color:var(--muted) }
-/* Where there is less room the longest hints give way first, and names never. */
-[data-kind=stateful],#chips :is([data-goal=temp],[data-goal=fn]) { flex-shrink:99 }
+.strip { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; padding:10px 18px 0 }
+#chips { display:flex; gap:8px }
+#chips .kind { display:flex; flex:auto; gap:2px; padding:3px; background:#151920; border:1px solid #2a303c; border-radius:11px }
 #chips [data-kind=base] { flex:none }
-#chips button { flex:1 1 auto; min-width:min-content; min-height:0; display:grid; grid-template-columns:auto minmax(min-content,1fr); align-items:baseline; gap:0 7px; padding:4px 11px 5px 10px; text-align:left; line-height:1.25; background:none; border-color:transparent; border-radius:9px }
-#chips b { font-weight:620; font-size:12.5px; line-height:16px; white-space:nowrap }
-#chips span { grid-column:2; color:var(--muted); font-size:11px; line-height:14px; max-height:14px; overflow:hidden; white-space:normal; word-break:break-all; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:1 }
-#chips button[data-under] { box-shadow:inset 0 0 0 1.5px var(--tone) }
-#chips button[aria-pressed=true] { background:var(--tone); color:#0e1014 }
-#chips button[aria-pressed=true] span { color:#22262e }
-#chips button[aria-pressed=true] .dot { background:#0e1014 }
+#chips em { align-self:center; padding:0 8px; font:inherit; font-size:10px; font-weight:680; letter-spacing:1.2px; text-transform:uppercase; color:var(--muted) }
+#chips [data-kind=base] em { display:none }
+#chips button { flex:auto; display:flex; align-items:center; justify-content:center; gap:3px 7px; padding:7px 6px; min-height:34px; min-width:max-content; border-color:transparent; border-radius:8px; background:none; line-height:1.25 }
+#chips b { font-size:13px; font-weight:620; line-height:16px; white-space:nowrap }
+#chips .dot { width:7px; height:7px; border-radius:50% }
+#chips span { display:none; font-size:11px; line-height:14px; color:var(--muted); white-space:normal }
+#chips.expanded button { display:grid; grid-template-columns:7px minmax(max-content,auto); align-content:center; min-width:min-content }
+#chips.expanded span { display:block; grid-column:1/-1; max-width:105px; justify-self:center }
+#chips button[aria-pressed=true] { color:var(--tone); background:color-mix(in srgb,var(--tone) 16%,#171b22); border-color:color-mix(in srgb,var(--tone) 64%,#171b22) }
+#chips button[aria-pressed=true] span { color:inherit }
+#chips button[data-under] { box-shadow:inset 0 -2px var(--tone) }
+#hints { font-size:12px; padding:6px 10px; color:#b4bfcd }
+#hints[aria-pressed=true] { background:#203a36; color:#95e6d4; border-color:#669d92 }
+@media (max-width:1340px) {
+  #chips { display:grid; grid-template-columns:78px minmax(0,1fr); gap:5px }
+  #chips [data-kind=base] { grid-row:1/3 }
+  #chips .kind:not([data-kind=base]) { display:grid; grid-template-columns:60px repeat(5,minmax(0,1fr)) }
+  #chips b { white-space:normal; font-size:12px }
+  #chips button,#chips.expanded button { display:flex; flex-wrap:wrap; min-width:0; padding:4px; gap:3px 5px }
+  #chips.expanded span { flex-basis:100%; overflow-wrap:anywhere }
+}
+@media (max-width:800px) {
+  .strip { --base:54px; grid-template-columns:var(--base) minmax(0,1fr); grid-template-rows:auto auto; gap:4px }
+  #chips { grid-area:1/1/3/3; grid-template-columns:subgrid; grid-template-rows:subgrid; gap:4px }
+  #chips [data-kind=base] { grid-row:1 }
+  #chips .kind:not([data-kind=base]) { grid-column:2; grid-template-columns:repeat(4,1fr) 1.45fr; gap:1px }
+  #chips .kind[data-kind=stateful] { grid-row:2; grid-template-columns:.85fr 1.12fr 1fr 1.1fr 1fr }
+  #chips em { display:none }
+  #chips button,#chips.expanded button { flex-flow:column nowrap; padding:3px 0; gap:4px; min-height:40px }
+  #chips b { font-size:clamp(10px,2.75vw,12px); line-height:1.1 }
+  #chips .dot { width:14px; height:3px; border-radius:4px }
+  #chips.expanded span { font-size:10px; flex-basis:auto }
+  #hints { grid-area:2/1; align-self:stretch; padding:0; font-size:11px }
+}
+@media (max-width:370px) {
+  .strip { --base:43px; padding-inline:4px }
+  #chips b { font-size:9.5px }
+}
 .time { display:flex; gap:7px; align-items:center }
 .time button { padding:7px 11px }
 .slide { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px }
@@ -473,20 +499,6 @@ p + .set { margin-top:10px }
   .body { height:auto; max-height:none }
   .controller { height:auto; max-height:calc(var(--size)*max(340px,100vh - 260px)) }
 }
-/* The bar keeps every word of its hints for as long as it can, and then goes on two rows. */
-@media (max-width:1559px) {
-  .kind em { padding:0 4px 0 5px }
-  .kind + .kind { margin-left:2px; padding-left:2px }
-  #chips button { gap:0 5px; padding:4px 6px 5px 5px }
-  #chips span { font-size:10.5px }
-}
-@media (min-width:1181px) and (max-width:1399px) {
-  [data-kind=base] em { display:none }
-  #chips button { padding-inline:4px }
-}
-@media (min-width:1181px) and (max-width:1279px) {
-  .kind em { display:none }
-}
 @media (max-width:1180px) {
   main { grid-template:auto / minmax(0,1fr) minmax(0,1fr) }
   .centre { grid-area:1 / 1 / 2 / 3; position:static }
@@ -494,11 +506,6 @@ p + .set { margin-top:10px }
   .right { grid-area:auto }
   .body { max-width:calc(900px*var(--size)) }
   .controller { max-height:calc(var(--size)*max(270px,100dvh - 330px)) }
-  /* Two rows: Base and what is held, and what stays. */
-  #chips { flex-wrap:wrap; gap:3px 0 }
-  .kind[data-kind=base] { flex:0 1 auto }
-  .kind[data-kind=held] { flex:1 1 0 }
-  .kind[data-kind=stateful] { flex-basis:100%; margin:0; padding:3px 0 0; border:0; border-top:1px solid var(--line) }
 }
 /* A tablet on its side: the grips make way, so that everything a hand presses fits under the strip. */
 @media (max-width:1180px) and (max-height:900px) and (orientation:landscape) {
@@ -534,15 +541,6 @@ p + .set { margin-top:10px }
   .top > .gap { display:none }
   .top > button { flex:1 0 auto }
   .pick :is(button,a) { flex:1; padding:3px 6px; white-space:normal; line-height:1.15 }
-  .strip { padding-top:8px }
-  /* By name alone: how each is reached is told below, by the gestures to watch. */
-  .kind em,#chips span { display:none }
-  #chips { gap:2px 0 }
-  .kind + .kind[data-kind] { margin:0; padding:0; border:0 }
-  #chips button { min-width:36px }
-  #chips button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:40px; padding:5px 0 6px; text-align:center }
-  #chips .dot { width:18px; height:3px; border-radius:2px }
-  #chips b { font-size:11px; line-height:1.1; white-space:normal }
   main { grid-template:auto / minmax(0,1fr); gap:10px; padding-top:10px }
   .side { display:contents }
   .side > * { order:2 }
@@ -576,7 +574,6 @@ p + .set { margin-top:10px }
   .mouse { width:130px; margin:auto }
 }
 /* The longest name takes two lines, so that all six stand in one row. */
-@media (max-width:480px) { #chips [data-goal=temp] b { width:min-content; min-width:7.4em } }
 @media (max-width:350px) {
   .rail { min-height:92px }
   .moment h2 { font-size:13.5px; line-height:17px }
@@ -598,10 +595,6 @@ p + .set { margin-top:10px }
   body,.play { height:auto }
   main { padding-bottom:112px }
   .top { font-size:12px }
-  #chips { display:grid; grid-template-columns:repeat(auto-fill,minmax(max(52px,20% - 2px),1fr)); gap:2px }
-  #chips .kind { display:contents }
-  #chips [data-goal=temp] b { width:auto; min-width:0 }
-  #chips b { font-size:10.5px }
   .top > button { flex:1 }
   .pick { flex-wrap:wrap }
   html { scroll-padding:8px 0 64px }
@@ -668,7 +661,39 @@ body > .play { flex:1 0 auto; height:auto }
 .top { flex:none }
 .pages { display:flex; gap:3px }
 .pages a[aria-current] { background:none; border-color:transparent; box-shadow:inset 0 -2px #83d3c0; border-radius:0 }
-#layout-choice { text-align:left; white-space:normal; overflow-wrap:anywhere }
+.top > #layout-choice {
+ display:grid; grid-template-columns:auto auto auto 16px; gap:18px;
+ align-items:center; background:transparent; border:1px solid transparent;
+ border-radius:8px; padding:4px 12px; text-align:left; line-height:1.2;
+}
+@media (hover:hover) { .top > #layout-choice:hover { background:#171c23; border-color:#33414b } }
+.top > #layout-choice:is(:focus-visible,:has(+ :popover-open)){
+ background:#171c23;border-color:#33414b
+}
+#layout-choice .field {display:grid;gap:3px;justify-items:start}
+#layout-choice .field+.field {border-left:1px solid #303640;padding-left:18px}
+#layout-choice small{color:#9daabb;font-size:10px;letter-spacing:1px;text-transform:uppercase;font-weight:600}
+#layout-choice strong {font-size:14px;font-weight:600;color:#f1f4f7}
+#layout-choice svg{width:16px;height:16px;color:#85d5c2}
+#layout-choice:has(+ :popover-open) svg{transform:rotate(180deg)}
+@media(max-width:940px){
+ .top > #layout-choice{flex:0 1 auto;gap:10px;padding:4px 6px}
+ #layout-choice .field+.field{padding-left:10px}
+ #layout-choice strong{font-size:13px}
+}
+@media(max-width:800px){
+ header.top{display:flex;gap:6px}
+ header.top .pages{flex:1 1 auto;order:0}
+ header.top #connection,header.top #download{flex:0 0 auto;order:0}
+ .top > #layout-choice{flex:1 1 100%;order:2;grid-template-columns:1.6fr 1fr 1fr 16px;padding:6px 8px;gap:6px}
+ #layout-choice .field+.field{padding-left:9px}
+ #layout-choice small{font-size:9px}
+}
+@media(max-width:370px){
+ .top > #layout-choice{gap:4px;padding:5px 2px}
+ #layout-choice strong{font-size:12px}
+ #layout-choice .field+.field{padding-left:6px}
+}
 #layouts { margin:0; inset:56px auto auto min(20vw,240px); width:min(360px,96vw); max-height:80dvh; background:#181c24; color:var(--text); border:1px solid #404858; border-radius:14px; padding:14px; box-shadow:0 16px 44px #0008 }
 #layouts b { display:block; color:var(--muted); margin:14px 0 5px }
 #layouts .pick { gap:3px }
@@ -698,15 +723,11 @@ body > .play { flex:1 0 auto; height:auto }
 @media(max-width:980px) {
   #guide { grid-template-columns:minmax(0,1fr); gap:10px; padding:10px }
   #guide nav { position:static; flex-direction:row; overflow:auto }
-  .top > .pages { order:0; flex:none }
-  .top > #layout-choice { order:1; flex:1 1 245px; min-width:0; max-width:100% }
   #layouts { left:2vw }
 }
 @media(max-width:740px) {
-  .top { display:grid; grid-template-columns:auto minmax(0,1fr); gap:6px }
   .top > .gap,.top > #input-status:empty { display:none }
   .top > #input-status { grid-column:1/-1 }
-  #layout-choice { white-space:normal; line-height:1.25 }
   .example { grid-template-columns:1fr }
   .time { flex-wrap:wrap }
 }
@@ -727,7 +748,6 @@ body > .play { flex:1 0 auto; height:auto }
 }
 @media (max-width:740px) {
   .time button { flex:1 0 auto; padding-inline:4px }
-  .top > #layout-choice { min-width:0; width:100% }
   #guide nav { scrollbar-width:thin }
   .top > #connection[hidden] + #download { grid-column:1/-1 }
 }
@@ -737,11 +757,7 @@ body > .play { flex:1 0 auto; height:auto }
   #guide > :is(article,nav),.sens-intro { margin-inline:10px }
   #guide nav { max-width:calc(100vw - 20px) }
 }
-@media(max-width:1180px) and (max-height:520px) and (orientation:landscape) {
-  .top { display:flex; flex-wrap:wrap }
-  .top > .pages,.top > #layout-choice { flex:1 0 100%; margin:0; white-space:normal }
-  .top > .gap { display:none }
-}
+
 
 #guide article .compare{background:#0f1218;border:1px solid #2a303c;border-radius:14px;padding:20px;margin-top:24px}
 .phase{display:flex;gap:4px;padding:3px;margin:0 auto 16px;background:#1c222c;border-radius:10px;width:fit-content}

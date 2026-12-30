@@ -94,7 +94,6 @@ impl Engine {
 
     /// Keep the faint position guide during the right pad's double-tap window.
     /// Its temporary block still releases movement and disarms the modifier.
-    #[cfg(any(feature = "web", test))]
     pub(crate) fn modifier_ring(&self) -> Option<f64> {
         let (top, below) = self.stack.split_last()?;
         if self.layout.layers[*top].title == "RTP: Double Tap" {
@@ -120,6 +119,7 @@ impl Engine {
             return;
         }
         let edge = self.modifier_edge();
+        let ring = edge.or_else(|| self.modifier_ring());
         // WM2 measured a fresh wait when the left stick's own tap cover lands.
         // Other controls can add layers without taking over this edge.
         let cover = before != self.stack
@@ -130,7 +130,13 @@ impl Engine {
         let changed = cover || previous != Some(&self.owner("joystick/edge"));
         let stick = self.surfaces.get_mut("joystick").unwrap();
         let distance = stick.radius() / 32767.;
-        let inside = edge.is_some_and(|end| (0.12..end).contains(&distance));
+        let contains = |end| (0.12..end).contains(&distance);
+        // The ring previews stick travel. The right pad's double-tap window
+        // masks the binding, but the stick has not left the drawn zone.
+        stick.preview_since = ring
+            .is_some_and(contains)
+            .then(|| stick.preview_since.unwrap_or(self.now));
+        let inside = edge.is_some_and(contains);
         stick.modifier_since = inside.then(|| {
             if changed {
                 self.now
@@ -138,6 +144,14 @@ impl Engine {
                 stick.modifier_since.unwrap_or(self.now)
             }
         });
+    }
+
+    #[cfg(any(feature = "web", test))]
+    pub(crate) fn modifier_preview(&self) -> bool {
+        self.surfaces
+            .get("joystick")
+            .and_then(|s| s.preview_since)
+            .is_some_and(|since| self.now.saturating_sub(since) >= 40)
     }
 
     #[cfg(any(feature = "web", test))]

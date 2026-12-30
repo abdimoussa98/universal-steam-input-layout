@@ -279,16 +279,39 @@ fn only_the_sticks_own_tap_cover_restarts_its_inherited_modifier() {
     pad(&mut e, [0., 0.], false, false);
     assert!(e.wears("Double Tap"));
     assert!(e.modifier_ring().is_some());
+    assert!(e.modifier_preview());
     assert!(e.modifier_edge().is_none());
     assert!(!e.modifier_active());
     assert!(!e.output.down.contains("W"));
     e.advance_to(410);
     assert!(e.output.down.contains("W"));
     e.advance_to(449);
+    assert!(e.modifier_preview());
     assert!(!e.modifier_active());
     e.advance_to(450);
     assert!(e.modifier_active());
     e.surface("joystick", [0., 0.], false, false);
     assert!(!e.modifier_active());
     assert!(!e.output.down.contains("W"));
+}
+
+#[test]
+fn moving_out_during_a_pad_window_clears_the_stick_preview() {
+    let mut e = engine();
+    e.surface("joystick", [0., -0.6], false, false);
+    e.advance_to(50);
+    pad(&mut e, [0., 0.], true, false);
+    e.advance_to(110);
+    pad(&mut e, [0., 0.], false, false);
+    assert!(e.modifier_preview());
+    e.surface("joystick", [0., -1.], false, false);
+    assert!(!e.modifier_preview());
+    e.surface("joystick", [0., -0.6], false, false);
+    e.advance_to(149);
+    assert!(!e.modifier_preview());
+    e.advance_to(150);
+    assert!(e.modifier_preview());
+    assert!(!e.modifier_active());
+    e.surface("joystick", [0., 0.], false, false);
+    assert!(!e.modifier_preview());
 }

@@ -2,11 +2,13 @@
 import {h, mark, press, put} from './dom.js';
 
 /** What sorts them, as the gestures to watch are sorted. Base stands by itself, after what all of them are for. */
-const kinds = {base: 'Switch to', held: 'Held layers', stateful: 'Stateful layers'};
+const kinds = {base: 'Switch to', held: 'Hold', stateful: 'Modes'};
 
 export class Strip {
   constructor(find, go) {
     Object.assign(this, {bar: find('chips'), go, buttons: []});
+    const hints = find('hints');
+    hints.addEventListener('click', () => press(hints, this.bar.classList.toggle('expanded')));
   }
   load(chips) {
     const button = ({goal}) => h('button', {type: 'button', 'data-goal': goal, 'data-tone': goal, onclick: () => this.go(goal)}, h('i', {class: 'dot'}), h('b'), h('span'));

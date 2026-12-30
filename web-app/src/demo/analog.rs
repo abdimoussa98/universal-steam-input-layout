@@ -13,6 +13,9 @@ pub(crate) struct Surface {
     /// First instant inside the optional WASD zone. This never generates a key.
     #[serde(skip)]
     pub modifier_since: Option<u64>,
+    /// Continuous travel inside the drawn zone, independent of temporary pad windows.
+    #[serde(skip)]
+    pub preview_since: Option<u64>,
     pub touching: bool,
     /// The layout doesn't feel the thumb that is on it, until that lifts: see `Input::Feel`.
     pub numb: bool,
