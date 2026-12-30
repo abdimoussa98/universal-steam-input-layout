@@ -843,6 +843,12 @@ body > .play { flex:1 0 auto; height:auto }
   .rail-heading h2 { font-size:13px }
   #show-exits { font-size:11px }
 }
+/* On a sideways phone the layer and the exit controls share a narrow column. */
+@media (max-height:520px) and (max-width:1180px) and (orientation:landscape) {
+  .rail-heading { flex-wrap:wrap; gap:6px; margin-bottom:6px }
+  .rail-heading h2 { flex-basis:100%; white-space:normal }
+  #held-note { flex:1 }
+}
 /* Gesture player in Guide */
 #gestures { width:100%; max-width:800px; min-width:0; margin:0 auto; outline:none; --size:1; --share:1 }
 .demo-picker,.walk { display:flex; align-items:center; background:var(--surface); border:1px solid var(--edge); border-radius:11px }
