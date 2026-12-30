@@ -47,6 +47,7 @@ export class Lookup {
     this.app = app;
     this.title = find('lookup-title');
     this.note = find('lookup-note');
+    this.modifier = find('wasd-link');
     this.table = find('lookup');
     this.layers = new Map();
     this.subject = {control: 'button_diamond/button_y'};
@@ -81,10 +82,11 @@ export class Lookup {
     if (!chips || drawn === this.drawn) return;
     this.drawn = drawn;
     const {control, output} = this.subject;
+    this.modifier.hidden = control !== 'joystick' && control !== 'joystick/click';
     const title = id => this.controller.parts.get(id)?.title ?? id;
     const press = control?.endsWith('/press') ? ', pressed' : this.controller.art.pads[control] ? ', touched' : '';
     put(this.title, output ? `Ways to press ${output.text}` : title(control) + press);
-    put(this.note, output ? '' : 'on every layer');
+    put(this.note, output || !this.modifier.hidden ? '' : 'on every layer');
     const base = this.layers.get('base'), plain = control && base ? describe(base, control) : '';
     const lines = chips.map(chip => {
       const labels = this.layers.get(chip.goal);

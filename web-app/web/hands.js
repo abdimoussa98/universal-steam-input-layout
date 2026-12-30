@@ -37,7 +37,8 @@ export function installHands(root, {app, controller, pointer, keeping, wake}) {
     const meant = at && (under ? under.node === event.target.closest('[data-pad]') && parts.get(under.pad).near(at.clientX, at.clientY) : controller().near(at.clientX, at.clientY));
     const node = meant || event.target, on = ownerOf(node);
     if (!on || !root.contains(on.node)) return null;
-    if (on.surface && pointer.mode === 'touch' && !on.node.matches('[data-kept]')) return pointer.touches(on.surface) ? touched(on.surface) : null;
+    if (!pointer.answers(on)) return null;
+    if (pointer.touches(on.surface) && !on.node.matches('[data-kept]')) return touched(on.surface);
     return {...on, part: parts.get(on.source ?? on.id), press: Boolean(on.surface), key: node.closest('[data-way]')?.dataset.way};
   };
   const surface = (hand, on, at) => app.thumb(on.source, hand, new Float64Array(at), on.press);

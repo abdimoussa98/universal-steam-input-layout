@@ -206,6 +206,7 @@ impl Engine {
     pub(crate) fn rebind(&mut self, before: Vec<usize>) {
         #[cfg(test)]
         super::engine::effort::spend();
+        self.update_modifier(before != self.stack);
         let cancelled: Vec<_> = self
             .acts
             .iter()

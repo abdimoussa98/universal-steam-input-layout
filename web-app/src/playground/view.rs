@@ -10,6 +10,12 @@ use crate::demo::{Countdown, Engine, Event, Layout, Wait};
 use serde_json::{Value, json};
 
 impl Playground {
+    /// A separate example: leaning the Guide stick must never interrupt a live gamepad.
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) fn example(&self) -> Engine {
+        Engine::new(self.catalog[self.selection].clone())
+    }
+
     /// The layouts to choose from, and the scenes of the chosen one.
     pub fn catalog(&self) -> Value {
         let layouts: Vec<_> = self
@@ -46,6 +52,7 @@ impl Playground {
             "revision": self.revision, "labels": changed, "mode": engine.mode(), "chips": self.chips(),
             "stack": stack(engine), "timers": timers(engine, self.session.moment()), "rail": self.rail(),
             "held": engine.held, "latched": self.hands.latched().collect::<Vec<_>>(),
+            "modifier": {"edge": engine.modifier_edge(), "active": engine.modifier_active()},
             "parked": self.hands.parked().collect::<Vec<_>>(), "surfaces": surfaces(engine),
             "triggers": engine.trigger_values, "down": down, "pointer": output.pointer, "wheel": output.wheel,
             "axes": output.axes, "text": output.text, "sequence": output.sequence, "events": events,

@@ -10,6 +10,9 @@ pub(crate) const DIRECTIONS: [&str; 4] = ["dpad_north", "dpad_east", "dpad_south
 #[derive(Clone, Default, Serialize)]
 pub(crate) struct Surface {
     pub position: [f64; 2],
+    /// First instant inside the optional WASD zone. This never generates a key.
+    #[serde(skip)]
+    pub modifier_since: Option<u64>,
     pub touching: bool,
     /// The layout doesn't feel the thumb that is on it, until that lifts: see `Input::Feel`.
     pub numb: bool,

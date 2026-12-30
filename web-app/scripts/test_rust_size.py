@@ -22,7 +22,7 @@ class RustSizeTests(unittest.TestCase):
                 (root / folder).mkdir()
                 (root / folder / 'large.rs').write_text('// line\n' * 401)
             (root / 'build.rs').write_text('// line\n' * 401)
-            self.assertEqual({str(path) for path, _ in violations(root)}, {
+            self.assertEqual({path.as_posix() for path, _ in violations(root)}, {
                 'build.rs', 'src/large.rs', 'tests/large.rs',
                 'examples/large.rs', 'benches/large.rs',
             })

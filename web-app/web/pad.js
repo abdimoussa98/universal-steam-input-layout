@@ -43,7 +43,8 @@ export class Pad {
     /** A swipe that shows itself. */
     this.ghost = s('circle', {class: 'ghost', r: size(19)});
     this.path = s('path', {class: 'trail', pathLength: 1, 'stroke-dasharray': '1 1', 'stroke-width': size(5)});
-    this.lines = countdown(outline);
+    // It runs from the middle of the top, behind the word there, and back to it.
+    this.lines = countdown(padPath(shape, true));
     for (const line of this.lines) mark(line, 'mask', `url(#${gaps})`);
     const press = s('g', {class: 'press', 'data-map': source, tabindex: 0, role: 'button'}), says = s('g', {class: 'says'}), turn = s('g', {class: 'round'}, this.orbit);
     this.node = s('g', {class: 'surface', 'data-pad': source, tabindex: 0, role: 'button', transform: `translate(${xy(...at)}) rotate(${angle})`},

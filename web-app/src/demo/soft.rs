@@ -85,3 +85,42 @@ impl Engine {
         }
     }
 }
+
+impl Engine {
+    /// Only the named, inverted style-2 slot on the effective left stick gets a preview.
+    pub(crate) fn modifier_edge(&self) -> Option<f64> {
+        let (_, gid) = self.owner("joystick/edge")?;
+        let group = &self.layout.groups[gid];
+        let entry = group.inputs.get("edge")?.iter().find(|e| {
+            e.kind == "Soft_Press" && e.flag("edge_binding_invert") && e.value("soft_press_sytle") == 2
+                && matches!(e.commands.as_slice(), [super::Operation::Empty { name: Some(name) }] if name == "WASD Modifier")
+        })?;
+        Some(entry.value("activation_threshold") as f64 / 32767.)
+    }
+
+    /// WM2: rest is outside the inverted zone. Re-entering it starts a fresh wait.
+    pub(crate) fn update_modifier(&mut self, changed: bool) {
+        if !self.surfaces.contains_key("joystick") {
+            return;
+        }
+        let edge = self.modifier_edge();
+        let stick = self.surfaces.get_mut("joystick").unwrap();
+        let distance = stick.radius() / 32767.;
+        let inside = edge.is_some_and(|end| (0.12..end).contains(&distance));
+        stick.modifier_since = inside.then(|| {
+            if changed {
+                self.now
+            } else {
+                stick.modifier_since.unwrap_or(self.now)
+            }
+        });
+    }
+
+    #[cfg(any(feature = "web", test))]
+    pub(crate) fn modifier_active(&self) -> bool {
+        self.surfaces
+            .get("joystick")
+            .and_then(|s| s.modifier_since)
+            .is_some_and(|since| self.now.saturating_sub(since) >= 40)
+    }
+}

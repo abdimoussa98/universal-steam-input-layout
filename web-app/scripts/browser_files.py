@@ -40,12 +40,14 @@ def loaded(browser, *scripts):
     browser.click('#download')
     browser.wait(lambda: browser.js('return document.querySelector("#downloads").open'), 'the downloads open')
     said(browser, f'{ALL} loose VDF files')
+    if not browser.js('return document.querySelector("#manual").open'):
+        browser.click('#manual summary')
 
 
 def chosen(browser):
     """What the visitor set under Sensitivity is in the files, under names of their own, and the originals stay a click away."""
     line = lambda: browser.text('#downloads .yours')
-    assert line() == 'With the layout’s own sensitivity.' and browser.js('return document.querySelector("#download-mine").parentNode.hidden')
+    assert line() == 'Sensitivity: the recommended one*' and browser.js('return document.querySelector("#download-mine").parentNode.hidden')
     browser.click('#download-change')
     browser.wait(lambda: browser.js('return !document.querySelector("#downloads").open && document.activeElement.id === "sensitivity" && document.querySelector(".play").hidden'), 'Change it goes to the page')
     browser.js("const field = document.querySelector('#sens-rws'); field.value = 3.5; field.dispatchEvent(new Event('input'))")
@@ -102,12 +104,15 @@ def everything(browser):
     browser.click('#download-own')
     for name, line in (('windows', f'irm {site}.ps1 | iex'), ('macos', f'bash -c "$(curl -fsSL {site}.sh)"'), ('linux', f'bash -c "$(curl -fsSL {site}.sh)"')):
         system(name)
+        assert browser.js('return document.querySelectorAll("#install-steps li").length') == 3
         assert command() == line, (name, command())
     browser.js('window.copied = null; navigator.clipboard.writeText = async text => { copied = text }')
     browser.click('#copy-command')
     said(browser, 'Command copied.')
     assert browser.js('return copied') == line and browser.js('return getComputedStyle(document.querySelector("#copy-command .copied")).display') == 'block', 'a check mark says so'
+    assert 'Copied' in browser.text('#copy-command')
     system('other')
+    assert 'Copy command' in browser.text('#copy-command')
     assert command() is None
     system('windows')
     browser.click('#download-mine')

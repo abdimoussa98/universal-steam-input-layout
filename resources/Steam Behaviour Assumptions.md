@@ -332,3 +332,19 @@ also uses an ordinary edge Release again since 90.43, alongside direction
 Releases and driver/menu handoffs; its additional inverted chord since 90.44
 is separately A54. The historical Entry Guard and Fallback Hold through
 90.32 also relied on A8.
+
+### WM2 — optional WASD modifier, tested 2026-12-29
+
+The Steam VM test assigned keypad asterisk to the empty left-stick slot in a temporary layout.
+The shipped slot sends no key. Style 2 matched Aggressive by timing. Measured extra waits for
+styles 0 through 5 were approximately 0, 0, 40, 70, 100 and 60 ms respectively.
+
+At rest the key was up. The inverted region began just off centre (about 12% of raw travel),
+before WASD at 13276/32767, and ended at 26610/32767. Centre-to-edge pushes of 4, 20 and
+40 ms skipped the modifier. At 60 ms it appeared briefly at 46–54 ms. In an 800 ms push it
+started at 142 ms, W started at 394 ms and the modifier released at 701 ms. Returning to the
+region for 40 ms engaged the modifier again. A snap to centre skipped it.
+
+With touch and motion starting together the test key briefly released at about 155 ms and
+returned at about 195 ms. Resting the thumb first for 500 ms avoided the interruption.
+These are observations from the earlier Steam session, not guarantees about physical devices.

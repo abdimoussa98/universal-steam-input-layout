@@ -201,7 +201,7 @@ PLAYGROUND, SENSITIVITY = ['.play', 'Layout playground'], ['#sensitivity', 'Sens
 def pages(browser):
     """Each of the two is a page of its own, with an address. The playground lets go and is quiet meanwhile, and is right again after."""
     assert shown(browser) == SENSITIVITY
-    browser.click('#sensitivity .pages a')
+    browser.click('.pages a')
     browser.wait(lambda: shown(browser) == PLAYGROUND, 'the tab goes to the playground')
     held = lambda: browser.js('return document.querySelectorAll("#stage [data-held]").length')
     x, y = browser.at('control:button_diamond/button_a')
@@ -218,13 +218,23 @@ def pages(browser):
     browser.wait(lambda: not held(), 'and nothing is held any more')
     assert browser.js('const {width, height} = document.querySelector(".controller").getBoundingClientRect(); return width > 300 && height > 150'), 'the controller fits the window that changed meanwhile'
     browser.size(1440, 900)
-    browser.click('.play .pages [href="#sensitivity"]')
+    browser.click('.pages [href="#guide"]')
+    browser.wait(lambda: browser.js('return !document.querySelector("#guide").hidden'), 'the Guide opens')
+    browser.click('#guide [href="#wasd"]')
+    browser.wait(lambda: browser.js('return document.querySelector("#wasd").checkVisibility()'), 'the example opens')
+    browser.js('const lean = document.querySelector("#lean"); lean.value = 60; lean.dispatchEvent(new Event("input"))')
+    browser.wait(lambda: browser.text('#result') == 'Modifier + W', 'a gentle lean combines both keys')
+    assert browser.js('return document.querySelector(".travel .modifier-zone").hasAttribute("data-on")')
+    browser.click('#fast')
+    browser.wait(lambda: 'skipped' in browser.text('#result'), 'a quick flick skips the modifier')
+    browser.click('#guide [href="#sensitivity"]')
     browser.wait(lambda: shown(browser) == SENSITIVITY, 'and so does the tab there')
     # A controller that is used meanwhile brings its own screen, which is there on the way back.
     plug(browser, EDGE)
     does(browser, BUTTON)
     assert shown(browser) == SENSITIVITY, 'it takes nobody away from here'
-    browser.click('#sensitivity .pages a')
+    browser.wait(lambda: 'DualSense Edge' in browser.text('#layout-choice'), 'the shared header follows the controller')
+    browser.click('.pages a')
     up(browser, 'dse default', 'the controller that was used')
     browser.wait(held, 'and what it holds')
     assert browser.js('return document.querySelector(".controller").getBoundingClientRect().width') > 300, 'drawn at its size'
@@ -244,7 +254,7 @@ def paired(browser):
     browser.wait(lambda: browser.js(ready), 'a pairing link is a new start')
     browser.js('window.stays = true; location.hash = "sensitivity"')
     browser.wait(lambda: shown(browser) == SENSITIVITY, 'Sensitivity opens beside a pairing')
-    browser.click('#sensitivity .pages a')
+    browser.click('.pages a')
     browser.wait(lambda: shown(browser) == PLAYGROUND, 'and closes')
     assert browser.js('return window.stays && location.hash') == link, 'with the same pairing, and without a new start'
     browser.covered()
@@ -259,7 +269,7 @@ def kept(browser):
     give(browser, 'rws', 3.5)
     browser.reload()
     assert shown(browser) == SENSITIVITY and numbers(browser, 'rws') == [3.5]
-    browser.click('#sensitivity .pages a')
+    browser.click('.pages a')
     choose(browser, 'neptune', 'alternative')
     assert numbers(browser, 'rws') == [3.5]
     choose(browser, 'ibex', 'default')
@@ -280,7 +290,7 @@ def fits(browser):
             wrong = browser.run("""const section = document.querySelector('#sensitivity'), wrong = [], box = node => node.getBoundingClientRect();
               await demoPage.frames(3);
               if (document.documentElement.scrollWidth > innerWidth || innerWidth > args[0]) wrong.push(`the page is ${innerWidth} wide`);
-              if (box(section).x || box(section).y || box(section).right < document.documentElement.clientWidth) wrong.push('it does not have the window to itself');
+              if (box(section).width < Math.min(280, innerWidth - 30) || box(section).right > innerWidth) wrong.push('the settings must fit beside the Guide contents');
               for (const node of section.querySelectorAll('*')) {
                 const {width, x, right} = box(node);
                 if (!width) continue;

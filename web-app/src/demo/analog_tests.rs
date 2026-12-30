@@ -211,3 +211,27 @@ fn the_same_turn_goes_twice_as_far_sideways_as_up() {
     let ([across, _], [_, up]) = (went([0., -20., 0.]), went([20., 0., 0.]));
     assert!(up > 1. && (across / up - 2.).abs() < 1e-9, "{across} {up}");
 }
+
+#[test]
+fn wasd_preview_needs_time_in_the_zone_but_never_types_a_key() {
+    for layout in Layout::catalog().unwrap() {
+        let mut e = Engine::new(layout);
+        let lean = |e: &mut Engine, distance| e.surface("joystick", [0., distance], false, false);
+        lean(&mut e, 0.);
+        e.advance_to(100);
+        assert!(!e.modifier_active());
+        lean(&mut e, 0.25);
+        e.advance_to(139);
+        assert!(!e.modifier_active());
+        lean(&mut e, 1.);
+        e.advance_to(250);
+        let typed = e.output.text.clone();
+        assert!(!e.modifier_active());
+        lean(&mut e, 0.25);
+        e.advance_to(290);
+        assert!(e.modifier_active());
+        assert_eq!(e.output.text, typed);
+        lean(&mut e, 0.);
+        assert!(!e.modifier_active());
+    }
+}

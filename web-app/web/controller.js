@@ -1,5 +1,5 @@
 // The controller, drawn. Every word on it comes from the running layout, except a control's own name.
-import {animate, countdown, h, legend, mark, nearest, put, s, width} from './dom.js';
+import {arrive, countdown, h, legend, mark, nearest, put, s, width} from './dom.js';
 import {box, circle, compass, controllers, quarter, round, wayNames, ways, xy} from './art.js';
 import {Pad} from './pad.js';
 
@@ -125,9 +125,11 @@ export class Controller {
     const gap = (ring + cap) / 2, wide = ring * 0.75;
     const quarters = ways.map((_, i) => s('path', {class: 'quarter', d: quarter(i, cap + 3, ring - 3, this.size(3.2))}));
     const band = s('circle', {class: 'band', r: gap, 'stroke-width': ring - cap - 6});
+    const modifier = source === 'joystick' ? s('circle', {class: 'modifier-zone'}) : null;
     const top = s('g', {class: 'cap'}), thumb = s('circle', {class: 'thumb', r: this.size(5.5)});
     // The words come last: the thumb goes out under the one it presses.
     lean.append(s('circle', {class: 'well', r: ring}), ...quarters, band, start, edge, top, thumb);
+    if (modifier) lean.insertBefore(modifier, top);
     const labels = ways.map(([dx, dy]) => legend(lean, [dx * gap, dy * gap], dx ? (ring - cap) * 0.92 : wide, Math.min(this.size(17), (ring - cap) * 0.73), 'way', 650));
     const label = this.bow(lean, `bow-${source}`, gap, Math.min(this.size(14.5), (ring - cap) * 0.585));
     const click = this.control(`${source}/click`, 'click', circle(0, 0, cap), top);
@@ -135,7 +137,7 @@ export class Controller {
     this.front.append(lean);
     Object.assign(click, {at: [x, y], title: name});
     this.parts.set(`${source}/click`, click);
-    this.parts.set(source, {node: lean, at: [x, y], labels, quarters, label, felt, gap, start, edge, top, thumb, ring, cap, stick: true, half: [ring, ring], angle: 0,
+    this.parts.set(source, {node: lean, at: [x, y], labels, quarters, label, felt, gap, start, edge, modifier, top, thumb, ring, cap, stick: true, half: [ring, ring], angle: 0,
       title: source === 'joystick' ? 'Left stick' : 'Right stick'});
   }
   /** The words on a stick's cap, which is `r` large, under its name: what clicking it does, and under that in two lines how
@@ -180,7 +182,7 @@ export class Controller {
     return word => {
       if (run.textContent === word) return;
       put(run, word);
-      animate(node, [{opacity: 0.1}, {opacity: 1}], 160);
+      arrive(node);
     };
   }
   pad(source, shape) {

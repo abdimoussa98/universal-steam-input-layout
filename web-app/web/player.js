@@ -19,8 +19,17 @@ const lacks = beyond => parts.flatMap(([what, name]) => {
 
 export class Player {
   constructor(find, act) {
-    [this.status, this.calibrate, this.connect, this.down, this.help] = ['input-status', 'calibrate', 'connect', 'put-down', 'not-there'].map(find);
-    this.connect.addEventListener('click', () => this.own ? act('disconnect') : act('connect', false));
+    [this.status, this.calibrate, this.connect, this.down, this.help] = ['input-status', 'calibrate', 'connect', 'put-down', 'connection'].map(find);
+    this.connect.addEventListener('click', () => {
+      find('help').hidePopover();
+      act('connect', false);
+    });
+    this.help.addEventListener('click', event => {
+      if (this.own) {
+        event.preventDefault();
+        act('disconnect');
+      }
+    });
     const usb = find('over-usb');
     usb.hidden = !navigator.usb;
     usb.addEventListener('click', () => { find('help').hidePopover(); act('connect', true); });
@@ -30,10 +39,9 @@ export class Player {
   update({live, beyond, rail, input}) {
     const {source, remote, connection, status, reporting, error, trouble, unread, name} = input;
     this.own = Boolean(connection?.connected);
-    put(this.connect, this.own ? 'Disconnect' : 'Connect a controller');
+    put(this.help, this.own ? 'Disconnect' : 'Connect');
     // A phone has no way to read a controller's own reports, so there is nothing to connect there.
-    mark(this.connect, 'hidden', remote || !navigator.hid && touch.matches);
-    mark(this.help, 'hidden', this.own || live || remote || touch.matches);
+    mark(this.help, 'hidden', remote || !navigator.hid && touch.matches);
     mark(this.calibrate, 'hidden', !source || !reporting || beyond.includes('gyro'));
     put(this.status, error || trouble || (remote && reporting ? 'Playing with your controller' : remote || source && !reporting ? status : unread ? `${unread} is there, but this page can’t tell its buttons apart` : ''));
     mark(this.status, 'data-error', Boolean(error || trouble));

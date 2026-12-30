@@ -44,6 +44,8 @@ _EDGE_DESCRIPTION = ("WASD movement, gyro aiming, right-stick turn assist, and t
 _GENERIC_DESCRIPTION = ("WASD movement, gyro aiming and right-stick turn assist. {fire}: mouse buttons; {mods}: "
                         "modifiers. Back buttons, where the controller has them: Space, Shift, Ctrl and Alt. "
                         "Includes Fn controls, Steering, Cursor Gyro, and Gamepad modes.")
+# Historical releases keep their original Steam descriptions.
+_LAST_DESCRIPTION = {"ibex": "1.10", "neptune": "90.86", "dse": "1.10", "generic": "1.0"}
 _ROLES = {"default": {"fire": "L2/R2", "mods": "L1/R1"}, "alternative": {"fire": "L1/R1", "mods": "L2/R2"}}
 _THUMB = {"always": "Always gyro: a thumb on a stick turns the gyro on.",
           "hold": "Hold gyro: a thumb on a stick and any bumper or trigger held turn the gyro on."}
@@ -121,6 +123,16 @@ class Controller:
 
     def description(self, variant, gyro, version):
         """controller_mappings.description, as `version` states it."""
+        if version_key(version) > version_key(_LAST_DESCRIPTION[self.name]):
+            roles = _ROLES[variant]
+            extra = {
+                "generic": "Back buttons, where available, send Space, Shift, Ctrl and Alt.",
+                "dse": "Swipe the touchpad for Escape, Enter, Tab or Backspace. Mute is middle mouse.",
+            }.get(self.name, "Circle the trackpad to scroll.")
+            return (f"Mouse and keyboard controls for shooters. Tap both {roles['mods']} buttons for Gyro mode. "
+                    f"{self.about_gyro[gyro]} {roles['fire']} are mouse buttons. Hold either {roles['mods']} button for more keys. "
+                    "Assign a walk key to the left stick’s empty WASD Modifier. Push gently to walk or flick past it. "
+                    f"{extra} Includes Steering, Cursor Gyro, Menu Keys and Gamepad.")
         text = self.about.format(**_ROLES[variant])
         return text if self.single_set(version) else f"{text} {self.about_gyro[gyro]}"
 

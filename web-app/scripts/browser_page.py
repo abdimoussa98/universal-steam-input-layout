@@ -27,6 +27,7 @@ def layouts(browser):
     """Every layout by the page's switches, each with its own controller, version and binds."""
     for layout in TRUTH:
         controller, variant = layout['controller'], layout['variant']
+        browser.click('#layout-choice')
         browser.click(f'[data-controller="{controller}"]')
         if any(gyro_of(entry) == 'hold' for entry in TRUTH):
             browser.click(f'[data-gyro="{gyro_of(layout)}"]')
@@ -34,8 +35,9 @@ def layouts(browser):
         browser.run('await demoPage.frames(3)')
         state = browser.snapshot()
         assert state['layout'].startswith(f'{controller} ') and f'· {gyro_of(layout)} gyro ·' in state['layout'] and state['layout'].endswith(f'· {variant}'), state['layout']
-        assert browser.text('#version') == state['tag'], state['tag']
+        assert browser.text('#controllers [aria-pressed=true] span') == state['tag'], state['tag']
         assert browser.js('return document.querySelector(".controller").classList.contains(arguments[0])', controller)
+        browser.click('#layout-choice')
         browser.click(A)
         browser.wait(lambda: engine(browser, 'output', 'text') == 'f', f'A types on {controller} {variant}')
         assert engine(browser, 'error') is None
@@ -482,7 +484,7 @@ def brightness(browser):
     assert after == 'click', 'and they stay so for a moment'
     brighter(browser, rest, 'and then step back')
     browser.run('demoPage.point("pointerdown", demoPage.at(...args)); await demoPage.frames(2)', 'stick:joystick', .8, 0)
-    assert browser.js(BRIGHTER)['joystick'] == 'click', 'a stick that leans'
+    browser.wait(lambda: browser.js(BRIGHTER)['joystick'] == 'click', 'a stick that leans, once what a touch did there is gone')
     browser.run('demoPage.point("pointerup", demoPage.at(...args)); await demoPage.frames(2)', 'stick:joystick', .8, 0)
     mode(browser, 'touch')
     brighter(browser, dict.fromkeys(rest, 'touch'), 'to touch')
@@ -722,10 +724,10 @@ TOUCHING = CLOCKED % '''
 
 
 def touching(browser):
-    """To touch, a press anywhere on a stick or a pad rests a thumb there, and neither presses nor leans it. Every button
-    still presses, and the sticks of an Edge or a generic one, which feel no touch, do
-    nothing."""
-    for controller, sticks, pads in (('ibex', ('joystick', 'right_joystick'), ('left_trackpad', 'right_trackpad')), ('neptune', ('joystick', 'right_joystick'), ('left_trackpad', 'right_trackpad')), ('dse', (), ('center_trackpad',)), ('generic', (), ())):
+    """To touch, a press anywhere on a stick or a pad rests a thumb there, and neither presses nor leans it. A
+    button that a thumb presses does nothing, one under a finger still presses, and the sticks of an Edge do nothing. On a
+    generic one nothing feels a touch, so there is only Click."""
+    for controller, sticks, pads in (('ibex', ('joystick', 'right_joystick'), ('left_trackpad', 'right_trackpad')), ('neptune', ('joystick', 'right_joystick'), ('left_trackpad', 'right_trackpad')), ('dse', (), ('center_trackpad',))):
         if controller not in shown(browser):
             continue
         choose(browser, controller, 'default')
@@ -741,8 +743,27 @@ def touching(browser):
             seen = browser.run(TOUCHING, f'map:{source}', 0, 1)
             [[where, (_, y), click]] = seen['surfaces']
             assert (where, click, seen['typed'], seen['left']) == (source, False, '', []) and y > .2, (controller, source, seen)
-        seen = browser.run(TOUCHING, A, 0, 0)
-        assert seen['held'] == ['button_diamond/button_a'], (controller, seen)
+        # What a thumb presses stands back, and none of it lights up under the mouse. What a finger presses is as ever.
+        idle = browser.js('return [...document.querySelectorAll(".control[data-idle]:not(.click)")].map(node => node.dataset.control)')
+        assert idle and not any(re.search('bumper|trigger|_back_', control) for control in idle), (controller, idle)
+        for control in idle:
+            seen = browser.run(TOUCHING, f'control:{control}', 0, 0)
+            assert (seen['held'], seen['typed']) == ([], ''), (controller, control, seen)
+        for control, lit in ((idle[0], False), ('switch/left_bumper', True)):
+            paint = 'return getComputedStyle(demoPage.find(arguments[0]).querySelector(".face")).fill'
+            browser.mouse('Moved', 2, 2)
+            before = browser.js(paint, f'control:{control}')
+            browser.cdp('Input.dispatchMouseEvent', dict(zip(('type', 'x', 'y'), ('mouseMoved', *browser.at(f'control:{control}')))))
+            browser.run('await new Promise(done => setTimeout(done, 200))')
+            assert (browser.js(paint, f'control:{control}') != before) == lit, (controller, control, 'lights up' if lit else 'stays')
+        seen = browser.run(TOUCHING, 'control:right_trigger/edge', 0, 0)
+        assert 'right_trigger/edge' in seen['held'], (controller, seen)
+    if 'generic' in shown(browser):
+        choose(browser, 'generic', 'default')
+        assert browser.js('return demoPage.find("[data-pointer=touch]").disabled && demoPage.find("#stage").dataset.pointer') == 'click', 'there is only Click where nothing feels a touch'
+        assert 'touch' in browser.text('.left-over').lower(), 'and the page says why'
+        choose(browser, 'ibex', 'default')
+        assert browser.js('return demoPage.find("#stage").dataset.pointer') == 'touch', 'Touch is back with a controller that feels one'
     choose(browser, 'ibex', 'default')
     fresh(browser)
     for target in ('stick:joystick', 'control:joystick/click'):
@@ -802,7 +823,11 @@ def clicking(browser):
 
 RESTING = CLOCKED % """
   const [goal, source] = args, {at, point, settle, find} = demoPage, on = () => find('#gyro-state').hasAttribute('data-on');
-  const begin = async () => { find('#reset').click(); demoPage.speed(1); await settle(20); if (goal !== 'base') { find(`layer:${goal}`).click(); await settle(1500); } };
+  const begin = async () => { find('#reset').click(); demoPage.speed(1); await settle(20); if (goal !== 'base') {
+    find(`layer:${goal}`).click();
+    // Paint the new layer before advancing through the brief period that preserves labels across a tap.
+    await settle(1200); await settle(300);
+  } };
   const words = () => demoPage.words().filter(word => word.owner === `stick:${source}` && word.kind.includes('felt')).map(word => word.text);
   const tap = async wait => { point('pointerdown', at(`stick:${source}`)); await settle(80); const now = on(); point('pointerup', at(`stick:${source}`)); await settle(wait); return now; };
   await begin();
@@ -851,7 +876,7 @@ DOUBLE_TAP = CLOCKED % """
 
 def aiming(browser):
     """A double tap on a stick has the gyro on and leaves the thumb there, at any speed. Then the drawing aims, by its body,
-    and buttons still press. The next tap lifts the thumb. So does the end of a drag that began on the stick."""
+    and face buttons press only in Click. The next tap lifts the thumb. So does the end of a drag that began on the stick."""
     for controller in ('ibex', 'neptune'):
         choose(browser, controller, 'default')
         mode(browser, 'touch')
@@ -866,8 +891,10 @@ def aiming(browser):
     x, y = engine(browser, 'output', 'pointer')
     assert x > 0 and abs(y) < 1e-6 and browser.text('#gyro-state') == 'Temp Gyro · right', ('right is right, and the thumb is still there', x, y)
     browser.click(A)
-    browser.wait(lambda: engine(browser, 'output', 'text') == 'f', 'a button still presses')
+    assert engine(browser, 'output', 'text') == '', 'a thumb cannot press A in Touch'
     mode(browser, 'click')
+    browser.click(A)
+    browser.wait(lambda: engine(browser, 'output', 'text') == 'f', 'A presses again in Click')
     drag(browser, '.controller', 90, 0, y=.24)
     assert engine(browser, 'output', 'pointer')[0] > x, 'it aims to click as well'
     mode(browser, 'touch')
@@ -970,8 +997,9 @@ def lookup(browser):
 def hardware(browser):
     """A controller over WebHID: reports in, the layout's answer out. A real hand plays at full speed."""
     assert browser.text('#speed-now') == '1/8×', 'the drawn controller starts slow'
+    browser.click('#connection')
     browser.click('#connect')
-    browser.wait(lambda: browser.text('#connect') == 'Disconnect', 'the controller is connected')
+    browser.wait(lambda: browser.text('#connection') == 'Disconnect', 'the controller is connected')
     browser.wait(lambda: browser.text('#speed-now') == '1×', 'full speed for a real hand')
     # Two reports in one task must both reach the layout.
     browser.js('fakeHid.device.frame(1); fakeHid.device.frame(0)')
@@ -1016,8 +1044,8 @@ def hardware(browser):
     before = pose()
     browser.run('await demoPage.frames(10)')
     assert pose() != before and browser.js(lean) == '', ('and stays there', before, pose(), browser.js(lean))
-    browser.click('#connect')
-    browser.wait(lambda: browser.text('#connect') == 'Connect a controller', 'it is disconnected')
+    browser.click('#connection')
+    browser.wait(lambda: browser.text('#connection') == 'Connect', 'it is disconnected')
     browser.wait(lambda: engine(browser, 'output', 'down') == [] and held(browser) == [], 'nothing stays held')
     browser.wait(lambda: browser.text('#speed-now') == '1/8×', 'and the drawn one is slow again')
     print('PASS: a controller over WebHID plays the layout, and leaves nothing held', flush=True)

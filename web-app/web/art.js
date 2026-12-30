@@ -210,7 +210,9 @@ const generic = {
 export const controllers = {ibex, neptune, dse, generic};
 /** A pad's outline around its own centre: a rounded square, or the Edge's, which is narrower at the bottom by `taper` and has
  *  a top that bends up by `arch`, as the shell over it does. */
-export function padPath({size: [w, h], corner, taper = 0, arch = 0}) {
+export function padPath({size: [w, h], corner, taper = 0, arch = 0}, middle = false) {
   const [x, y, r] = [w / 2, h / 2, corner], low = x * (1 - taper), slope = (x - low) / h * r, top = round(arch - y), turn = round(top + 2 * arch * r / (x - r));
-  return `M${-x + r} ${top}Q0 ${-y - arch} ${x - r} ${top}Q${x} ${turn} ${round(x - slope)} ${round(turn + r)}L${round(low + slope)} ${y - r}Q${low} ${y} ${round(low - r)} ${y}H${round(-low + r)}Q${-low} ${y} ${round(-low - slope)} ${y - r}L${round(-x + slope)} ${round(turn + r)}Q${-x} ${turn} ${-x + r} ${top}Z`;
+  // The top bends as one curve. From its middle on that is two halves of it.
+  const mid = round((top - y - arch) / 2), [first, last] = middle ? [`M0 ${mid}Q${(x - r) / 2} ${mid}`, `Q${(r - x) / 2} ${mid} 0 ${mid}`] : [`M${-x + r} ${top}Q0 ${-y - arch}`, ''];
+  return `${first} ${x - r} ${top}Q${x} ${turn} ${round(x - slope)} ${round(turn + r)}L${round(low + slope)} ${y - r}Q${low} ${y} ${round(low - r)} ${y}H${round(-low + r)}Q${-low} ${y} ${round(-low - slope)} ${y - r}L${round(-x + slope)} ${round(turn + r)}Q${-x} ${turn} ${-x + r} ${top}${last}Z`;
 }

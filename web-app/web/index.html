@@ -10,21 +10,21 @@
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <div class="play">
   <header class="top">
     <h1>Layout playground</h1>
-    <nav class="pick pages" aria-label="Pages"><a class="tab" href="#" aria-current="page">Playground</a><a class="tab" href="#sensitivity">Sensitivity</a></nav>
-    <div class="pick" id="controllers" role="group" aria-label="Controller"></div>
-    <div class="pick" id="gyros" role="group" aria-label="Gyro"></div>
-    <div class="pick" id="variants" role="group" aria-label="Variant"></div>
-    <span id="version" class="quiet"></span>
+    <nav class="pages" aria-label="Pages"><a class="tab" href="#" aria-current="page">Playground</a><a class="tab" href="#guide">Guide</a></nav>
+    <button type="button" id="layout-choice" popovertarget="layouts"></button>
+    <div popover id="layouts" aria-label="Choose a layout">
+      <div class="pick" id="controllers" role="group" aria-label="Controller"></div>
+      <b>Gyro</b><div class="pick" id="gyros" role="group" aria-label="Gyro"></div>
+      <b>Buttons</b><div class="pick" id="variants" role="group" aria-label="Variant"></div>
+    </div>
     <span class="gap"></span>
     <span id="input-status" class="quiet" role="status"></span>
-    <button type="button" id="not-there" popovertarget="help" title="Not picked up?" aria-label="Not picked up?"><span>Not picked up</span>?</button>
-    <button type="button" id="connect">Connect a controller</button>
-    <button type="button" id="sound" aria-pressed="false">Sound</button>
+    <button type="button" id="connection" popovertarget="help">Connect</button>
     <button type="button" id="download" class="main">Download</button>
   </header>
+  <div class="play">
   <nav class="strip" aria-label="Layers">
     <div id="chips" role="group" aria-label="Layers"></div>
   </nav>
@@ -40,6 +40,7 @@
         <div class="time" role="group" aria-label="Time">
           <label class="slide" for="speed">Speed <input type="range" id="speed" min="0" max="6" step="1" value="3"></label>
           <output id="speed-now" for="speed"></output>
+          <button type="button" id="sound" aria-pressed="false">Sound</button>
           <button type="button" id="pause" aria-pressed="false">Pause</button>
           <button type="button" id="step" title="Go to the next thing that happens">Step</button>
           <button type="button" id="replay" title="Play what you just did again">Replay</button>
@@ -71,7 +72,7 @@
       <p id="trouble" role="alert"></p>
     </section>
     <section class="side right">
-      <section class="card lookup" aria-labelledby="lookup-title"><h2><b id="lookup-title"></b> <span id="lookup-note"></span></h2><table><tbody id="lookup"></tbody></table></section>
+      <section class="card lookup" aria-labelledby="lookup-title"><h2><b id="lookup-title"></b> <span id="lookup-note"></span> <a href="#wasd" id="wasd-link" hidden>WASD Modifier: empty</a></h2><table><tbody id="lookup"></tbody></table></section>
       <section class="card" aria-labelledby="keyboard-title"><h2 id="keyboard-title">Keyboard <span id="typed"></span></h2><div id="keyboard"></div></section>
       <div class="pair">
         <section class="card" aria-labelledby="mouse-title"><h2 id="mouse-title">Mouse</h2><div id="mouse"></div></section>
@@ -85,14 +86,50 @@
     </section>
   </main>
   </div>
-  <section id="sensitivity" aria-labelledby="sensitivity-title" tabindex="-1" hidden>
-    <header class="top">
-      <h1 id="sensitivity-title">Sensitivity</h1>
-      <nav class="pick pages" aria-label="Pages"><a class="tab" href="#">Playground</a><a class="tab" href="#sensitivity" aria-current="page">Sensitivity</a></nav>
-      <span class="quiet">What you set here goes into the layouts you download</span>
-      <span class="gap"></span>
-      <button type="button" id="sens-download" class="main">Download with this</button>
-    </header>
+  <section id="guide" hidden>
+    <nav aria-label="Guide contents">
+      <a href="#guide">Which layout?</a><a href="#turning">Gyro and turning</a>
+      <a href="#wasd">WASD modifier</a><a href="#modes">Modes</a>
+      <a href="#sensitivity">Sensitivity</a><a href="#steam">Controllers and Steam</a>
+    </nav>
+    <article id="which" tabindex="-1">
+      <h2>Which layout?</h2>
+      <p>Start with <strong>Always gyro, Default</strong>. Pick your controller in the bar above, then choose how to aim and fire.</p>
+      <h3>When should the gyro aim?</h3>
+      <p><b>Always gyro</b> starts aiming when you rest a thumb on either stick. Choose <b>Hold gyro</b> if you want to squeeze a bumper or trigger before your hands move the crosshair.</p>
+      <p>The DualSense Edge and generic controllers can’t sense a thumb on a stick. In Gyro mode, Always stays on and Hold needs only a bumper or trigger.</p>
+      <h3>Which buttons should fire?</h3>
+      <p><b>Default</b> puts the mouse buttons on L2 and R2. <b>Alternative</b> puts them on L1 and R1 for a shorter press. Hold either of the other pair to change what the face buttons do.</p>
+      <a href="#turning">Next · Gyro and turning →</a>
+    </article>
+    <article id="turning" tabindex="-1" hidden>
+      <h2>Gyro and turning</h2>
+      <p>Tap <b id="gyro-buttons"></b> together to enter Gyro mode. Turn with the right stick and aim by moving the controller.</p>
+      <p>Push the stick all the way out to turn faster in two steps. The gyro switches off until you ease back. Hold a mouse button and the turn still speeds up, with the gyro aiming throughout.</p>
+      <p>Hold a modifier instead to keep the turn at its normal speed.</p>
+      <a href="#modes">Watch the modes →</a>
+    </article>
+    <article id="wasd" tabindex="-1" hidden>
+      <h2>WASD modifier</h2>
+      <p>Want a gentle push to walk? In Steam, open the left stick’s <b>WASD Modifier</b> and add your game’s walk key. The slot starts empty.</p>
+      <div class="example">
+        <div><div class="travel" aria-hidden="true"></div>
+        <label for="lean">Lean forward</label><input type="range" id="lean" min="0" max="100" value="0"></div>
+        <div><p>Ease out from the centre and the modifier can come on before W. Halfway out, both are held. Push past the ring and only W remains.</p>
+        <p>Flick straight to the edge to skip the modifier. Coming back slowly can engage it again.</p>
+        <button id="slow">Push slowly</button> <button id="fast">Flick to the edge</button>
+        <p id="result" role="status">Try either move. The example previews a key in the empty slot at one tenth speed.</p></div>
+      </div>
+    </article>
+    <article id="modes" tabindex="-1" hidden><h2>Modes</h2><p>Choose a gesture to watch it in the playground.</p><div id="watch"></div></article>
+    <article id="steam" tabindex="-1" hidden>
+      <h2>Controllers and Steam</h2>
+      <p>Choose Download above to install the layouts. In Steam, open your game’s controller settings and select the matching template for your controller.</p>
+      <p>For a generic controller such as an 8BitDo or Flydigi, open Steam Settings, choose Controller and turn on <b>Enable Steam Input for generic controllers</b>.</p>
+      <p>In the playground, Click presses buttons and leans sticks. Touch lets you swipe or rest a thumb on a touch-sensitive surface. Bumpers, triggers and back buttons still work. Switch to Click for the face buttons.</p>
+    </article>
+    <section id="sensitivity" aria-labelledby="sensitivity-title" tabindex="-1" hidden>
+      <div class="sens-intro"><h2 id="sensitivity-title">Sensitivity</h2><button type="button" id="sens-download" class="main">Download with this</button></div>
     <div class="sens-parts">
       <section class="card" aria-labelledby="sens-yours">
         <header><h2 id="sens-yours">Your numbers</h2><button type="button" id="sens-reset" title="Everything here as the layout has it">Reset</button></header>
@@ -164,9 +201,11 @@
       </section>
     </div>
   </section>
+  </section>
   <div id="status" role="status"><span class="spinner"></span>Loading the layout playground…</div>
   <div id="help" popover aria-labelledby="help-title">
-    <h2 id="help-title">Controller not picked up?</h2>
+    <button type="button" id="connect">Connect a controller</button>
+    <h2 id="help-title">Not picked up?</h2>
     <ul>
       <li><b>Press any button on it.</b> A browser shows a controller only after that.</li>
       <li><b>On a cable</b>, an 8BitDo and others like it speak as an Xbox 360 controller, which macOS hides from browsers. <button type="button" id="over-usb">Look for it on USB</button></li>
@@ -179,12 +218,15 @@
     <div class="download-sensitivity"><p class="yours"></p><div class="pick" role="group" aria-label="Which sensitivity"><button type="button" id="download-mine">With mine</button><button type="button" id="download-own">As it comes</button></div><button type="button" id="download-change">Change it</button></div>
     <section class="one-line" aria-labelledby="one-line-title">
       <div><h3 id="one-line-title">Install with one line</h3><select aria-label="Your system" id="template-os"><option value="windows">Windows</option><option value="macos">macOS</option><option value="linux">Linux / SteamOS</option><option value="other">Other OS</option></select></div>
-      <p class="one-line-how"></p>
-      <div class="code-block"><pre tabindex="0"><code></code></pre><button type="button" id="copy-command" aria-label="Copy the command" title="Copy">
+      <div class="code-block"><pre tabindex="0"><code></code></pre><button type="button" id="copy-command"><span>Copy command</span>
         <svg class="copy" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"/></svg>
         <svg class="copied" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg>
       </button></div>
+      <ol id="install-steps"></ol>
+      <p class="one-line-how"></p>
     </section>
+    <p>* The recommended settings balance the stick and gyro. Changing them can also change how fast the desktop cursor feels.</p>
+    <details id="manual"><summary>Or save the files yourself</summary>
     <p class="download-help"></p>
     <div class="download-everything"><button type="button" id="save-layouts" disabled>Choose folder &amp; save all</button></div>
     <div class="layout-list"></div>
@@ -194,6 +236,7 @@
     <div class="template-heading"><span>Common template folders</span></div>
     <div class="template-paths"></div>
     <p>Paths depend on where Steam is installed. “~” means your home folder. If Steam’s folder is hidden or not writable in the picker, save elsewhere and move the VDF files there using your file manager.</p>
+    </details>
     <p role="status" aria-live="polite"></p>
   </dialog>
   <noscript>This page needs JavaScript and WebAssembly enabled.</noscript>

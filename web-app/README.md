@@ -19,7 +19,7 @@ sends keys or mouse events to other applications.
   gestures to watch; and what happened, one row for each press.
 - **Right**: the control you point at, on every layer; the keyboard, mouse and Xbox pad
   that the game sees; and the controller's motion. Click a key for the ways to press it.
-- **Sensitivity**, the other tab: Aimlabs sens, RWS, precision zone, stick and its dead zones, what they come to, and where Steam has them.
+- **Guide** explains the layouts, modes and WASD modifier. Its **Sensitivity** section covers Aimlabs sens, RWS, precision zone, stick and its dead zones, what they come to, and where Steam has them.
   The three are tied, so moving one moves all, unless you untie the zone or the stick. The stick's ramps and the modifiers' half always go with Base.
   They go into the layouts you download, under a name and title that say what you changed. Nothing changed gives the original.
 
@@ -32,7 +32,7 @@ Start it with `python3 web-app/scripts/serve_web.py --open` (see
 [Build and validate](#build-and-validate) for the first build).
 
 **Pointer** under the controller says what a press on a stick or pad does. *Click* presses
-and leans, and is never felt as a touch. *Touch* only feels a thumb there. Buttons press in both.
+and leans, and is never felt as a touch. *Touch* only feels a thumb there. Bumpers, triggers and back buttons work in both. For face buttons, the D-pad and stick clicks, choose Click. Generic controllers have no Touch mode.
 
 | To | Mouse or finger | Keyboard, on the control in focus |
 |---|---|---|

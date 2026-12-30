@@ -28,20 +28,6 @@ impl Binding {
         self.entry.kind == "chord" && self.entry.flag("edge_binding_invert")
     }
 }
-/// How often the layouts of this thread were moved on in time or bound anew, which is what they cost. A speed can be tested
-/// by it on a machine that is busy with something else.
-#[cfg(test)]
-pub(crate) mod effort {
-    use std::cell::Cell;
-    thread_local!(static SPENT: Cell<usize> = const { Cell::new(0) });
-    pub fn spend() {
-        SPENT.set(SPENT.get() + 1);
-    }
-    /// What it was since the last time.
-    pub fn take() -> usize {
-        SPENT.replace(0)
-    }
-}
 /// The controller reports this often, in milliseconds.
 pub(crate) const FRAME: u64 = 8;
 fn next_frame(now: u64) -> u64 {
@@ -299,5 +285,20 @@ impl Engine {
                 "due":a.due, "commands":a.binding.entry.commands})
             })
             .collect()
+    }
+}
+
+/// How often the layouts of this thread were moved on in time or bound anew, which is what they cost. A speed can be tested
+/// by it on a machine that is busy with something else.
+#[cfg(test)]
+pub(crate) mod effort {
+    use std::cell::Cell;
+    thread_local!(static SPENT: Cell<usize> = const { Cell::new(0) });
+    pub fn spend() {
+        SPENT.set(SPENT.get() + 1);
+    }
+    /// What it was since the last time.
+    pub fn take() -> usize {
+        SPENT.replace(0)
     }
 }

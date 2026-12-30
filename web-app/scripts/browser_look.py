@@ -250,6 +250,16 @@ def halves(controller, real):
     return [left, {n: at for n, at in real.items() if n not in left}]
 
 
+def outputs(browser):
+    """The keys of the keyboard and the mouse are as bright as their colour, and their letters have no outline, which blurs them."""
+    wrong = browser.js("""return [...document.querySelectorAll('.keyboard .key, .mouse .key')].filter(key => {
+        const text = getComputedStyle(key.querySelector('text'));
+        return getComputedStyle(key).opacity !== '1' || text.opacity !== '1' || text.stroke !== 'none';
+      }).map(key => key.dataset.key)""")
+    assert not wrong, ('dim or blurred', len(wrong), wrong[:5])
+    print('PASS: the keyboard and the mouse are bright and sharp', flush=True)
+
+
 def anatomy(browser):
     """The controls stand where they do on the real thing, and the halves mirror each other."""
     for controller, real in MEASURED.items():

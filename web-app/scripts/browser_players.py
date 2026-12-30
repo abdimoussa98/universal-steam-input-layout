@@ -161,7 +161,9 @@ def swaps(browser):
     up(browser, 'dse default', 'on the screen that is up')
     does(browser)
     browser.run('await new Promise(done => setTimeout(done, 600))')
+    browser.click('#layout-choice')
     browser.click('[data-controller="neptune"]')
+    browser.click('#layout-choice')
     up(browser, 'neptune default', 'any screen will do for an Xbox pad')
     says(browser, 'Xbox controller plays', 'which goes on')
     does(browser, LEAN, 1)
@@ -169,7 +171,9 @@ def swaps(browser):
     up(browser, 'dse default', 'on its own screen')
     browser.wait(lambda: engine(browser, 'output', 'down') == ['W'], 'and what it did to get there counts')
     does(browser, None, 1)
+    browser.click('#layout-choice')
     browser.click('[data-controller="ibex"]')
+    browser.click('#layout-choice')
     up(browser, 'ibex default', 'the pointer can look around')
     browser.click(A)
     browser.wait(lambda: engine(browser, 'output', 'text') == 'f', 'and play there')
@@ -182,7 +186,9 @@ def swaps(browser):
     does(browser, BUTTON, 1)
     browser.wait(lambda: engine(browser, 'output', 'text') == 'f', 'until the next press, which plays from Base')
     does(browser, None, 1)
+    browser.click('#layout-choice')
     browser.click('[data-variant="alternative"]')
+    browser.click('#layout-choice')
     up(browser, 'dse alternative', 'its other variant')
     says(browser, 'DualSense Edge plays', 'is no reason to stop')
     # Held while it is pulled out, with the other still there.
@@ -233,7 +239,7 @@ def odd(browser):
     tops = browser.js('return ["#rail .left-over", "#put-down"].map(name => demoPage.find(name).getBoundingClientRect()).map(box => box.y + box.height / 2)')
     assert abs(tops[0] - tops[1]) < 3, ('one line, with its button', tops)
     browser.tap('#put-down')
-    says(browser, 'Tap or hold a control', 'a finger puts it down too')
+    says(browser, 'Tap, hold or drag. Nothing here feels a touch.', 'a finger puts down the generic controller')
     print('PASS: one without a map stays out, any can be put down, and a phone has one line for it', flush=True)
 
 
@@ -255,17 +261,17 @@ def cable(browser):
         browser.size(width, 900)
         rows = browser.js('return [...document.querySelectorAll("header.top > *")].filter(node => node.checkVisibility() && node.offsetWidth).map(node => { const {y, height} = node.getBoundingClientRect(); return Math.round(y + height / 2); })')
         assert max(rows) - min(rows) < 4 and browser.js('return document.documentElement.scrollWidth <= innerWidth'), (width, 'one line over the page', rows)
-    browser.click('#not-there')
+    browser.click('#connection')
     browser.wait(lambda: browser.js('return demoPage.find("#help").matches(":popover-open")'), 'the help opens')
     browser.click('#over-usb')
     browser.wait(lambda: browser.js('return fakeUsb.asked.length === 1 && !demoPage.find("#help").matches(":popover-open")'), 'the browser asks which one')
-    browser.wait(lambda: browser.text('#connect') == 'Connect a controller' and not browser.js('return demoPage.find("#input-status").hasAttribute("data-error")'), 'and to choose none is no fault')
+    browser.wait(lambda: browser.text('#connection') == 'Connect' and not browser.js('return demoPage.find("#input-status").hasAttribute("data-error")'), 'and to choose none is no fault')
     browser.js('globalThis.fakePad = fakeUsb.chosen = new FakePad()')
-    browser.click('#not-there')
+    browser.click('#connection')
     browser.click('#over-usb')
-    browser.wait(lambda: browser.text('#connect') == 'Disconnect', 'it is connected')
+    browser.wait(lambda: browser.text('#connection') == 'Disconnect', 'it is connected')
     says(browser, '8BitDo Ultimate 2C plays. Use the mouse for the trackpads, stick touch, back buttons and gyro', 'it plays at once')
-    assert browser.js('return demoPage.find("#not-there").hidden'), 'there is nothing left to help with'
+    assert browser.js('return demoPage.find("#connection").textContent === "Disconnect"'), 'there is nothing left to help with'
     usb = lambda bits=0, pulls=(0, 0), axes=(0, 0, 0, 0): browser.js('fakePad.does(arguments[0], arguments[1], arguments[2])', bits, list(pulls), list(axes))
 
     def holds(what, why):
@@ -287,12 +293,12 @@ def cable(browser):
     browser.js('fakeUsb.pull(fakePad)')
     holds([], 'nothing stays held')
     browser.js('fakeUsb.plug(globalThis.fakePad = new FakePad())')
-    browser.wait(lambda: browser.text('#connect') == 'Disconnect', 'it is plugged in again')
+    browser.wait(lambda: browser.text('#connection') == 'Disconnect', 'it is plugged in again')
     usb(0x2000)
     holds(['button_diamond/button_b'], 'and plays without being asked for')
     usb()
-    browser.click('#connect')
-    browser.wait(lambda: browser.text('#connect') == 'Connect a controller' and browser.js('return !fakePad.opened'), 'it is let go')
+    browser.click('#connection')
+    browser.wait(lambda: browser.text('#connection') == 'Connect' and browser.js('return !fakePad.opened'), 'it is let go')
     plug(browser, TWO_C, 0, '')
     rest = [0, 0, 0, -1, -1, 0, 0, 0, 0, 9 / 7]
     for control, _, place in CABLE:
@@ -341,8 +347,9 @@ def told(browser):
 def reader(browser):
     """What the page reads itself: once allowed, it is there by itself from then on, and comes before the browser's own gamepad."""
     browser.reload()
-    assert browser.js('return fakeHid.requests.length') == 0 and browser.text('#connect') == 'Connect a controller', 'nothing is asked for'
+    assert browser.js('return fakeHid.requests.length') == 0 and browser.text('#connection') == 'Connect', 'nothing is asked for'
     choose(browser, 'dse', 'alternative')
+    browser.click('#connection')
     browser.click('#connect')
     says(browser, 'Your Steam Controller plays.', 'one that is asked for plays at once')
     up(browser, 'ibex alternative', 'on its screen')
@@ -360,7 +367,7 @@ def reader(browser):
     browser.js('fakeHid.device.frame(0); fakePads.does(0)')
     pull_out = 'fakePads.pull(0); fakeHid.remove()'
     browser.js(pull_out)
-    browser.wait(lambda: browser.text('#connect') == 'Connect a controller' and held(browser) == [], 'it is unplugged')
+    browser.wait(lambda: browser.text('#connection') == 'Connect' and held(browser) == [], 'it is unplugged')
     says(browser, 'right-click keeps it held', 'and the page is the pointer\'s')
     choose(browser, 'neptune', 'default')
     browser.js('fakeHid.reconnect()')
@@ -369,8 +376,8 @@ def reader(browser):
     browser.js('fakeHid.device.frame(1)')
     says(browser, 'Your Steam Controller plays.', 'for its first press')
     browser.js('fakeHid.device.frame(0)')
-    browser.click('#connect')
-    browser.wait(lambda: browser.text('#connect') == 'Connect a controller', 'it can be let go')
+    browser.click('#connection')
+    browser.wait(lambda: browser.text('#connection') == 'Connect', 'it can be let go')
     # A browser remembers what it allowed. The made-up one is told so before the page comes up again.
     browser.cdp('Page.addScriptToEvaluateOnNewDocument', {'source': 'fakeHid.deck(); fakeHid.granted = true;'})
     browser.reload()
@@ -387,6 +394,7 @@ def edge(browser):
     """An Edge that the page reads itself has all of its screen: a touchpad, Mute, four buttons on its back, and a gyro. A plain
     DualSense has all but those four."""
     browser.js('fakeHid.edge()')
+    browser.click('#connection')
     browser.click('#connect')
     says(browser, 'Your DualSense Edge plays.', 'it plays at once')
     up(browser, 'dse default', 'on its screen')
@@ -418,8 +426,9 @@ def edge(browser):
       for (let i = 0; i < 101; i++) { const tick = 1e6 + i * 3000, turn = 90 * 16; fakeHid.device.sony({17: turn & 255, 18: turn >> 8, 27: tick & 255, 28: tick >> 8 & 255, 29: tick >> 16 & 255, 30: tick >> 24}); }""")
     turned = lambda: engine(browser, 'gyro', 'motion', 'pose')[1]
     browser.wait(lambda: abs(turned() - 9) < .2, f'nine degrees of a tenth of a second at ninety, not {turned()}')
-    browser.click('#connect')
+    browser.click('#connection')
     browser.js('fakeHid.edge(0x0ce6)')
+    browser.click('#connection')
     browser.click('#connect')
     says(browser, 'DualSense plays. Use the mouse for the back buttons.', 'a plain one lacks only those')
     print('PASS: an Edge that the page reads itself plays all of its screen: touchpad, Mute, back buttons and gyro', flush=True)

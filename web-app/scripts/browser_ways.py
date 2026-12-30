@@ -10,15 +10,18 @@ from browser_page import choose, engine, fresh, mode, shown
 #   lean     a stick leans to where it goes  touch   a thumb is felt              swipe  a pad sends what a swipe does
 #   turn     the drawing turns               gyro    the gyro is on and reads it
 MOVES = ('press', 'drag', 'press, then drag')
+# A button is under a thumb, or under a finger: the bumpers, the triggers and the back. To touch, the thumbs only rest.
 CLICK = {
-    'button': ('press', 'press', 'press'),
+    'thumb': ('press', 'press', 'press'),
+    'finger': ('press', 'press', 'press'),
     'cap': ('click', 'lean', 'click lean'),
     'ring': ('lean', 'lean', 'lean'),
     'pad': ('push', 'push', 'push'),
     'body': ('', 'turn', 'turn'),
 }
 TOUCH = {
-    'button': ('press', 'press', 'press'),
+    'thumb': ('', '', ''),
+    'finger': ('press', 'press', 'press'),
     'cap': ('touch', 'touch', 'touch'),
     'ring': ('touch', 'touch', 'touch'),
     'pad': ('touch', 'touch swipe', 'touch swipe'),
@@ -26,14 +29,14 @@ TOUCH = {
 }
 # The second touch of a double tap has the gyro on, and then the hand that rests on the stick aims.
 AGAIN = {'cap': ('touch gyro', 'touch gyro turn', 'touch gyro turn'), 'ring': ('touch gyro', 'touch gyro turn', 'touch gyro turn')}
-NUMBS, NUMB = ('dse', 'generic'), {'cap': ('', '', ''), 'ring': ('', '', '')}  # The sticks of these feel no touch.
+NUMB = {'cap': ('', '', ''), 'ring': ('', '', '')}  # The sticks of an Edge feel no touch. On a generic one nothing does, and there is no Touch to choose.
 SCROLLS = {'body': ('', '', '')}  # A finger on the body scrolls the page, as anywhere else on it, unless it is there to touch.
 # By keyboard, on what has the focus: the way in, and what comes of it.
 KEYS = {
-    'click': {'button': {' ': 'press'}, 'cap': {' ': 'click'}, 'ring': {' ': 'click', 'arrow': 'lean'}, 'pad': {' ': 'push', 'arrow': 'push'}, 'body': {'arrow': 'turn'}},
-    'touch': {'button': {' ': 'press'}, 'cap': {' ': 'touch', 'arrow': ''}, 'ring': {' ': 'touch', 'arrow': ''}, 'pad': {' ': 'touch', 'arrow': 'swipe'}, 'body': {'arrow': 'turn'}},
+    'click': {'thumb': {' ': 'press'}, 'finger': {' ': 'press'}, 'cap': {' ': 'click'}, 'ring': {' ': 'click', 'arrow': 'lean'}, 'pad': {' ': 'push', 'arrow': 'push'}, 'body': {'arrow': 'turn'}},
+    'touch': {'thumb': {' ': ''}, 'finger': {' ': 'press'}, 'cap': {' ': 'touch', 'arrow': ''}, 'ring': {' ': 'touch', 'arrow': ''}, 'pad': {' ': 'touch', 'arrow': 'swipe'}, 'body': {'arrow': 'turn'}},
 }
-WHERE = {'button': ('control:button_diamond/button_a', 0, 0), 'cap': ('control:joystick/click', 0, 0), 'ring': ('stick:joystick', .8, 0)}
+WHERE = {'thumb': ('control:button_diamond/button_a', 0, 0), 'finger': ('control:switch/left_bumper', 0, 0), 'cap': ('control:joystick/click', 0, 0), 'ring': ('stick:joystick', .8, 0)}
 PADS = {'ibex': 'left_trackpad', 'neptune': 'left_trackpad', 'dse': 'center_trackpad'}
 SLIDE = 40  # pixels
 ARROW, SPACE = {'key': 'ArrowRight', 'code': 'ArrowRight'}, {'key': ' ', 'code': 'Space', 'text': ' '}
@@ -155,18 +158,23 @@ def typed(browser, key, pressed):
 
 def kinds(browser):
     """What there is to press on the drawing, by what it is. Whatever has no name here has no line in the table either."""
-    return set(browser.js("""const kind = node => node.closest('.cap') ? 'cap' : node.dataset.stick ? 'ring' : node.dataset.pad || node.dataset.map ? 'pad' : node.matches('.face-key,.plate,.arm,.control.face,.behind') ? 'button' : `a new one: ${node.getAttribute('class')}`;
+    return set(browser.js("""const kind = node => node.closest('.cap') ? 'cap' : node.dataset.stick ? 'ring' : node.dataset.pad || node.dataset.map ? 'pad' : node.matches('.face-key,.plate,.arm,.control.face,.behind') ? /bumper|trigger|_back_/.test(node.dataset.control) ? 'finger' : 'thumb' : `a new one: ${node.getAttribute('class')}`;
       return [...new Set([...document.querySelectorAll('.controller [tabindex]')].map(kind)), 'body']"""))
+
+
+def pointers(browser):
+    """What there is to choose for the pointer. Touch only where something feels one."""
+    return browser.js('return [...document.querySelectorAll("#pointer button:not(:disabled)")].map(node => node.dataset.pointer)')
 
 
 def tables(controller, pointer, kind):
     """What must come of each move, by the first and by the second touch of two."""
     first = dict(CLICK if pointer == 'click' else TOUCH)
-    if pointer == 'touch' and controller in NUMBS:
+    if pointer == 'touch' and controller == 'dse':
         first |= NUMB
     if pointer == 'click' and kind == 'finger':
         first |= SCROLLS
-    return [(False, first)] + [(True, AGAIN)] * (pointer == 'touch' and controller not in NUMBS)
+    return [(False, first)] + [(True, AGAIN)] * (pointer == 'touch' and controller != 'dse')
 
 
 def hands(kind):
@@ -180,7 +188,7 @@ def hands(kind):
             pad = PADS.get(controller)      # a generic one has none
             places = {**WHERE, **({'pad': (f'pad:{pad}', -.4, .1)} if pad else {}), 'body': ('.controller', *bare(browser))}
             assert kinds(browser) == set(places), ('each of these needs a line in the table', kinds(browser))
-            for pointer in ('click', 'touch'):
+            for pointer in pointers(browser):
                 mode(browser, pointer)
                 for again, table in tables(controller, pointer, kind):
                     for place, wanted in table.items():
@@ -201,7 +209,8 @@ def keyboard(browser):
     focus = {**{name: where[0] for name, where in WHERE.items()}, 'body': '#motion'}
     for controller in shown(browser):
         choose(browser, controller, 'default')
-        for pointer, table in KEYS.items():
+        for pointer in pointers(browser):
+            table = KEYS[pointer]
             mode(browser, pointer)
             for place, ways in table.items():
                 if place == 'pad' and controller not in PADS:
@@ -210,7 +219,7 @@ def keyboard(browser):
                     fresh(browser)
                     browser.js('demoPage.find(arguments[0]).focus()', focus.get(place, f'pad:{PADS.get(controller)}'))
                     typed(browser, SPACE if key == ' ' else ARROW, True)
-                    want = '' if controller in NUMBS and pointer == 'touch' and place in NUMB else want
+                    want = '' if controller == 'dse' and pointer == 'touch' and place in NUMB else want
                     try:
                         browser.wait(lambda: seen(browser) == want, '', timeout=3)
                     except AssertionError:

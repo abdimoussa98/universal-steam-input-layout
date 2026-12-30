@@ -12,14 +12,29 @@ const layers = {'Modifier 0': 'mod0', 'Modifier 1': 'mod1', 'Modifier 2': 'mod2'
 /** A label wears the colour of the layer that put it there, unless it says the same as on Base. */
 const ids = does => does.flat().map(one => one?.id ?? one).join();
 const tone = (now, base, layer) => ids(now) === ids(base) ? 'base' : layer;
-/** The words on every control, beside what Base says there. Called only when a label changed. */
-export function paintLabels(controller, labels, base) {
-  for (const [control, does] of Object.entries(labels.buttons)) paintButton(controller.parts.get(control), does, base.buttons[control]);
-  for (const [source, stick] of Object.entries(labels.sticks)) paintStick(controller.parts.get(source), stick, base.sticks[source]);
+/** What a quick press takes from the other controls is back before it can be read. So a word that only goes away does so
+ *  this much later, in milliseconds, and not at all if it is back by then. What is new shows at once. */
+const STAYS = 250;
+function settle(part, was, now, paint, fresh, scale) {
+  const less = !fresh && was && now.some((id, i) => id !== was[i]) && now.every((id, i) => !id || id === was[i]);
+  part.next = () => { part.going = clearTimeout(part.going); part.says = now; paint(); };
+  if (less) part.going ??= setTimeout(() => part.next(), STAYS * scale);
+  else part.next();
+}
+/** The words on every control, beside what Base says there. Called only when a label changed. `fresh` is for another layout. */
+export function paintLabels(controller, labels, base, fresh, scale = 1) {
+  for (const [control, does] of Object.entries(labels.buttons)) {
+    const part = controller.parts.get(control);
+    if (part) settle(part, part.says, [does.tap?.id, does.hold?.id], () => paintButton(part, does, base.buttons[control]), fresh, scale);
+  }
+  for (const [source, stick] of Object.entries(labels.sticks)) {
+    const part = controller.parts.get(source), {ways, whole, gyro, holds, aims} = stick;
+    Object.assign(part, {gyro, holds, aims});
+    settle(part, part.says, [...ways, whole].map(does => does?.id), () => paintStick(part, stick, base.sticks[source]), fresh, scale);
+  }
   for (const [source, pad] of Object.entries(labels.pads)) paintPad(controller.parts.get(source), pad, base.pads[source]);
 }
 function paintButton(part, {tap, hold, full, layer}, base) {
-  if (!part) return;
   const second = hold ? `hold ${hold.cap}` : full && tap ? 'full pull' : '';
   part.say(tap?.cap ?? '', second);
   mark(part.node, 'data-tone', tap || hold ? tone([tap, hold], [base.tap, base.hold], layer) : 'base');
@@ -29,8 +44,7 @@ function paintButton(part, {tap, hold, full, layer}, base) {
   mark(part.node, 'data-empty', !tap && !hold);
   mark(part.node, 'aria-label', `${part.title}: ${list([say(tap), hold && `hold for ${hold.text}`])}`);
 }
-function paintStick(part, {ways, whole, rings, layer, gyro, holds, aims}, base) {
-  Object.assign(part, {gyro, holds, aims});
+function paintStick(part, {ways, whole, rings, layer}, base) {
   const all = whole ?? (same(ways) ? ways[0] : null), four = !all && ways.some(Boolean);
   part.labels.forEach((label, i) => {
     const word = four ? ways[i]?.cap ?? '' : '', [dx, dy] = out[i];
@@ -74,11 +88,13 @@ export function paintState(controller, view, mode) {
     mark(part.node, 'data-timed', Boolean(timer));
     countDown(part.lines, timer);
   }
+  controller.waitingForLabel = false;
   const swiping = Object.keys(controller.art.pads).some(source => view.surfaces[source]?.touching);
   for (const source of Object.keys(controller.art.sticks)) {
     const part = controller.parts.get(source);
+    if (part.modifier) paintModifier(part, view.modifier);
     paintLean(part, view.surfaces[source], parked.has(source), way => held.has(`${source}/${way}`));
-    paintFelt(part, parked.has(source), swiping);
+    if (paintFelt(part, parked.has(source), swiping, view.scale)) controller.waitingForLabel = true;
     // The clicks and the keys are easier to reach than what a touch alone does. A thumb decides, and so does the pointer.
     const click = controller.parts.get(`${source}/click`).node, presses = part.node.hasAttribute('data-leaning') || ['held', 'kept'].some(is => click.hasAttribute(`data-${is}`));
     mark(part.node, 'data-lead', !presses && (mode === 'touch' || view.surfaces[source]?.felt) ? 'touch' : 'click');
@@ -86,7 +102,8 @@ export function paintState(controller, view, mode) {
   for (const source of Object.keys(controller.art.pads)) {
     const part = controller.parts.get(source), timer = due.get(`${source}/touch`);
     paintThumb(part, view.surfaces[source], parked.has(source));
-    countDown(part.lines, timer);
+    // The time in which a touch still counts as a tap is told over the drawing. Here it would be a second line, run once more.
+    countDown(part.lines, timer?.kind === 'window' ? timer : null);
     // Where the second touch of a double tap counts, for as long as it does.
     const open = part.circle && timer?.kind === 'window';
     mark(part.node, 'data-open', open);
@@ -107,6 +124,14 @@ export function paintTimer(node, controller, control, family) {
   const part = controller.parts.get(control), held = part?.node.hasAttribute('data-held');
   mark(node, 'data-tone', held ? part.node.dataset.brings ?? part.node.dataset.tone : family ?? part?.timer?.dataset.tone);
 }
+export function paintModifier(part, modifier) {
+  mark(part.modifier, 'r', (modifier?.edge ?? 0) * part.ring);
+  mark(part.modifier, 'data-on', modifier?.active);
+}
+export function paintExample(part, distance, state) {
+  paintModifier(part, state);
+  paintLean(part, {y: -distance}, false, way => way === 'dpad_north' && state.forward);
+}
 /** Where the thumb has the stick, and the ways that the layout counts as pressed. */
 function paintLean(part, surface, parked, held) {
   const {x = 0, y = 0} = surface ?? {}, far = (part.ring - part.cap) * 0.3, leaning = Boolean(x || y);
@@ -123,10 +148,16 @@ function paintLean(part, surface, parked, held) {
   });
 }
 /** How a thumb has the gyro on by touching a stick that feels one, or how it ends that. The layer of a swipe is over with
- *  the swipe: what it takes from the sticks for that moment stays written there. */
-function paintFelt(part, parked, swiping) {
+ *  the swipe: what it takes from the sticks for that moment stays written there, and so does what a quick press takes. */
+function paintFelt(part, parked, swiping, scale) {
   const how = !part.node.hasAttribute('data-feels') ? '' : part.holds ? parked ? 'tap to stop' : 'lift to stop' : [null, 'touch', 'double tap', 'touch + trigger'][part.gyro] ?? '';
-  if (how || !swiping) part.felt(how, how && 'Gyro', Boolean(how && part.holds), part.aims);
+  if (!how && !part.hadFelt) return false;
+  if (how) part.without = null;
+  else part.without ??= performance.now();
+  if (!how && (swiping || performance.now() - part.without < STAYS * scale)) return !swiping;
+  part.hadFelt = Boolean(how);
+  part.felt(how, how && 'Gyro', Boolean(how && part.holds), part.aims);
+  return false;
 }
 /** The thumb on a pad: which way a swipe went, or which key a press is on. */
 function paintThumb(part, surface, parked) {

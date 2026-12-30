@@ -72,6 +72,8 @@ export const glide = () => calm.matches ? 'auto' : 'smooth';
 export function animate(node, frames, ms, easing = 'ease-out') {
   return calm.matches ? null : node.animate(frames, {duration: ms, easing});
 }
+/** A new word comes up from faint to whatever it stands at. */
+export const arrive = node => animate(node, [{opacity: 0.25, offset: 0}], 160);
 const pens = new Map();
 let pen;
 /** How wide a line of text is in the font this machine has. */
@@ -120,7 +122,7 @@ export function legend(parent, [x, y], room, size, name, weight = 600) {
     put(node, text);
     // A comma as tall as a letter is a speck.
     fit(node, text, /^[.,'`]$/.test(text) ? Math.min(tall * 1.35, Math.max(tall, room)) : tall, weight, space);
-    if (text && !same) animate(node, [{opacity: 0}], 160);
+    if (text && !same) arrive(node);
     return true;
   }, {node, move: (nx, ny) => { mark(node, 'x', nx); mark(node, 'y', ny); }});
 }

@@ -6,6 +6,7 @@ import shutil
 import traceback
 from demo_browser_client import Browser
 import browser_files as files
+import browser_flicker
 import browser_gyro as gyro
 import browser_labels
 import browser_look
@@ -75,10 +76,11 @@ PARTS = {
     'scenes-upright': scenes.roomy(scenes.UPRIGHT, touch=True),
     'scenes-sideways': scenes.roomy((*scenes.SIDEWAYS, *scenes.TABLET), touch=True),
     'pads': each(page.pads, page.brightness, page.plain, page.double_tap, page.rings),
+    'flicker': browser_flicker.tapping,
     'truth': browser_labels.truth,
     'presses': browser_labels.presses,
     'fit': browser_look.fits,
-    'look': each(browser_look.anatomy, browser_look.shapes, browser_look.shoulders, browser_look.steady, browser_look.look, browser_look.steady),   # look leaves the wide font on
+    'look': each(browser_look.outputs, browser_look.anatomy, browser_look.shapes, browser_look.shoulders, browser_look.steady, browser_look.look, browser_look.steady),   # look leaves the wide font on
     'upright': lambda browser: browser_look.look(browser, browser_look.UPRIGHT, touch=True),
     'sideways': lambda browser: browser_look.look(browser, browser_look.SIDEWAYS, touch=True),
     'tablet': lambda browser: browser_look.look(browser, browser_look.TABLET, touch=True),

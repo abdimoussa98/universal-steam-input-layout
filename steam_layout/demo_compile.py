@@ -33,7 +33,8 @@ def command(raw, layout, layers, groups):
         return dict(op=match[1], target=layers[layout.resolve(match[2])], beep=match[4] == '1')
     words = raw.split(',')[0].split()
     if words == ['controller_action', 'empty_binding']:
-        return dict(op='empty')
+        name = raw.partition(',')[2].split(',')[0].strip()
+        return dict(op='empty', name=name) if name == 'WASD Modifier' else dict(op='empty')
     if len(words) == 2 and words[0] in {'key_press', 'mouse_button', 'xinput_button', 'mouse_wheel'}:
         return dict(op=words[0], value=words[1])
     if len(words) == 3 and words[0] == 'mode_shift' and words[2] in groups:

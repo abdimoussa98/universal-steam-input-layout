@@ -22,11 +22,7 @@ const repository = 'abdimoussa98/universal-steam-input-layout';
 // The line that installs the latest release, and where to paste it. The scripts it runs are in the repository.
 const script = `https://raw.githubusercontent.com/${repository}/main/install`;
 const unix = `bash -c "$(curl -fsSL ${script}.sh)"`;
-const lines = {
-  windows: [`irm ${script}.ps1 | iex`, 'Press Start, type PowerShell and open it. Paste this and press Enter.'],
-  macos: [unix, 'Open Terminal, paste this and press Enter.'],
-  linux: [unix, 'Open a terminal (Konsole on a Steam Deck, in Desktop Mode), paste this and press Enter.'],
-};
+const lines = {windows: `irm ${script}.ps1 | iex`, macos: unix, linux: unix};
 const hash = async bytes => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)),
   n => n.toString(16).padStart(2, '0')).join('');
 const api = `https://api.github.com/repos/${repository}`;
@@ -218,12 +214,33 @@ export function installDownloads(assetUrl) {
     for (const button of [save, close]) button.disabled = on;
   }
   /** The command for the system chosen. */
+  const steps = {
+    windows: ['Press the Windows key and type PowerShell.', 'Press Enter to open it.', 'Paste with Ctrl + V and press Enter.'],
+    macos: ['Press ⌘ + Space and type Terminal.', 'Press Return to open it.', 'Paste with ⌘ + V and press Return.'],
+    linux: ['On Steam Deck, switch to Desktop Mode.', 'Open your terminal, such as Konsole.', 'Paste with Ctrl + Shift + V and press Enter.'],
+  };
+  const manual = dialog.querySelector('#manual');
+  let copied;
+  function resetCopy() {
+    copyLine.classList.remove('done');
+    copyLine.querySelector('span').textContent = 'Copy command';
+    if (status.textContent === 'Command copied.') status.textContent = '';
+  }
   function offer() {
-    const [command, where] = lines[os.value] ?? [];
+    const command = lines[os.value];
+    clearTimeout(copied);
+    resetCopy();
     line.hidden = !command || Boolean(used);
     line.querySelector('code').textContent = command ?? '';
+    const instructions = dialog.querySelector('#install-steps');
+    instructions.replaceChildren(...(line.hidden ? [] : steps[os.value]).map(text => {
+      const item = document.createElement('li');
+      item.textContent = text;
+      return item;
+    }));
+    if (line.hidden) manual.open = true;
     how.textContent = used ? 'The command installs the layouts as they come. With your sensitivity, save them below and move them to Steam’s folder.'
-      : where ? `${where} It shows what it installs or updates before it does.`
+      : command ? 'Review the proposed changes before you confirm.'
         : 'This works on Windows, macOS and Linux. Choose the one you use Steam on.';
   }
   const nameOf = filename => used ? renamed(filename, used) : filename;
@@ -251,7 +268,10 @@ export function installDownloads(assetUrl) {
     try {
       await navigator.clipboard.writeText(line.querySelector('code').textContent);
       status.textContent = 'Command copied.';
-      copyLine.classList.add('done'); setTimeout(() => copyLine.classList.remove('done'), 2000);
+      copyLine.classList.add('done');
+      copyLine.querySelector('span').textContent = 'Copied';
+      clearTimeout(copied);
+      copied = setTimeout(resetCopy, 2000);
     }
     catch { status.textContent = 'Select the command and copy it yourself.'; }
   };
@@ -353,7 +373,8 @@ export function installDownloads(assetUrl) {
     if (dialog.open) return;
     [chosen, edit, opener] = [values, back, document.activeElement];
     mine.parentNode.hidden = !chosen;
-    yours.textContent = chosen ? `Your sensitivity: ${sensitivityText(chosen)}.` : 'With the layout’s own sensitivity.';
+    yours.textContent = chosen ? `Your sensitivity: ${sensitivityText(chosen)}.` : 'Sensitivity: the recommended one*';
+    manual.open = false;
     use(chosen);
     const demo = window.keybindApp && JSON.parse(window.keybindApp.diagnostic_snapshot());
     demoIdentity.textContent = demo ? `The demo runs ${demo.layout}. Newer downloads may differ from this built-in version.` : '';

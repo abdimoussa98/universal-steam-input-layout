@@ -62,8 +62,8 @@ fn in_standard_order(pad: &web_sys::Gamepad) -> InputFrame {
     {
         input.buttons[n] = pressed(index);
     }
-    for n in 0..2 {
-        input.triggers[n] = buttons
+    for (n, trigger) in input.triggers.iter_mut().enumerate() {
+        *trigger = buttons
             .get(6 + n as u32)
             .dyn_into::<web_sys::GamepadButton>()
             .map(|b| (b.value().clamp(0.0, 1.0) * 1000.0).round() as u16)

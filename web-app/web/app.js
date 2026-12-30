@@ -1,7 +1,7 @@
 // The page: one loop that asks the layout how things stand and shows it. Nothing here decides what a press means.
-import {h, mark, press, put} from './dom.js';
+import {h, mark, press, put, s} from './dom.js';
 import {Controller, ownerOf} from './controller.js';
-import {paintBeyond, paintEvents, paintLabels, paintState} from './paint.js';
+import {paintExample, paintBeyond, paintEvents, paintLabels, paintState} from './paint.js';
 import {installHands} from './hands.js';
 import {Panels} from './panels.js';
 import {Lookup} from './lookup.js';
@@ -23,12 +23,6 @@ const titles = {ibex: 'Steam Controller', neptune: 'Steam Deck', dse: 'DualSense
 const FULL = 6;
 const fraction = scale => scale === 1 ? '1×' : `1/${scale}×`;
 
-/** A controller's name, of which a narrow bar spares a word: Deck, Edge and Generic say enough. */
-const named = name => {
-  const [maker, model] = (titles[name] ?? name).split(' ');
-  if (name === 'generic') return [maker, h('span', {}, ` ${model}`)];
-  return model === 'Deck' || model === 'Edge' ? [h('span', {}, `${maker} `), model] : titles[name] ?? name;
-};
 export class Page {
   constructor(app) {
     this.app = app;
@@ -81,9 +75,17 @@ export class Page {
     for (const node of find('controllers').children) press(node, node.dataset.controller === layout.controller);
     for (const node of find('gyros').children) press(node, node.dataset.gyro === layout.gyro);
     for (const node of find('variants').children) press(node, node.dataset.variant === layout.variant);
-    put(find('version'), layout.tag);
+    put(find('layout-choice'), `${titles[layout.controller]}, ${gyros[layout.gyro]}, ${find('variants').querySelector('[aria-pressed=true]').textContent} ▾`);
+    put(find('gyro-buttons'), layout.variant === 'default' ? 'L1 and R1' : 'L2 and R2');
     this.sensitivity.load(layout.aim, this.catalog.layouts.map(({controller, gyro, variant, aim}) => [titles[controller] ?? controller, `${gyros[gyro]}, ${variant}`, aim.style]));
     this.scenes.load(scenes);
+    if (this.away && location.hash === '#wasd') this.replays();
+    const modes = scenes.flatMap(group => group.scenes).filter(scene => ['Gyro', 'Cursor Gyro', 'Steering', 'Gamepad', 'Menu Keys'].includes(scene.name));
+    find('watch').replaceChildren(...modes.map(({name, index, how}) =>
+      h('div', {}, h('span', {}, h('b', {}, name), how), h('button', {onclick: () => {
+        document.querySelector('.pages a').click();
+        this.scenes.act('play', index);
+      }}, 'Show me'))));
   }
   /** What the layout says, in the names that are printed on this controller. */
   read(json) {
@@ -126,7 +128,7 @@ export class Page {
   pickers() {
     const {layouts} = JSON.parse(this.app.catalog());
     const each = name => [...new Set(layouts.map(l => l[name]))];
-    find('controllers').append(...each('controller').map(name => h('button', {type: 'button', 'data-controller': name, 'aria-label': titles[name] ?? name, onclick: () => this.choose({controller: name})}, named(name))));
+    find('controllers').append(...each('controller').map(name => h('button', {type: 'button', 'data-controller': name, 'aria-label': titles[name] ?? name, onclick: () => this.choose({controller: name})}, titles[name], h('span', {class: 'quiet'}, layouts.find(l => l.controller === name).tag))));
     const kinds = each('gyro');
     find('gyros').hidden = kinds.length < 2;
     find('gyros').append(...kinds.map(name => h('button', {type: 'button', 'data-gyro': name, 'aria-label': gyros[name], onclick: () => this.choose({gyro: name})}, gyros[name].split(' ')[0], h('span', {}, ' gyro'))));
@@ -150,20 +152,84 @@ export class Page {
   download() {
     window.openLayoutDownloads({chosen: this.sensitivity.values, change: () => { location.hash = 'sensitivity'; find('sensitivity').focus(); }});
   }
-  /** Two pages, the playground and Sensitivity. The address says which one is open, so each can be linked to, and Back works. */
+  /** Run the same stick and engine on a separate clock, without moving the playground. */
+  replays() {
+    cancelAnimationFrame(this.exampleFrame);
+    const demo = new Controller(this.layout.controller, {form: 'whole', words: 1});
+    paintLabels(demo, this.base, this.base, true);
+    const part = demo.parts.get('joystick'), r = part.ring * 1.1;
+    part.node.removeAttribute('transform');
+    part.node.removeAttribute('tabindex');
+    for (const node of part.node.querySelectorAll('[tabindex]')) node.removeAttribute('tabindex');
+    document.querySelector('.travel').replaceChildren(s('svg', {viewBox: `${-r} ${-r} ${2*r} ${2*r}`}, part.node));
+    const slider = find('lean'), result = find('result');
+    let origin = performance.now();
+    const show = (elapsed, distance) => {
+      const state = JSON.parse(this.app.lean_example(elapsed, distance));
+      paintExample(part, distance, state);
+      slider.value = Math.round(distance * 100);
+      put(result, state.active ? (state.forward ? 'Modifier + W' : 'Modifier alone') : state.forward ? 'W alone' : 'No key held');
+      return state;
+    };
+    const reset = () => {
+      cancelAnimationFrame(this.exampleFrame);
+      origin = performance.now();
+      show(0, 0);
+    };
+    const play = duration => {
+      reset();
+      // Sample the whole motion even if a browser frame arrives late.
+      let position = 0, engaged = false;
+      const move = now => {
+        const end = Math.min(duration, Math.floor((now - origin) / 10));
+        while (position < end) {
+          position = Math.min(end, position + 4);
+          const state = show(position, position / duration);
+          engaged ||= state.active;
+        }
+        if (position < duration) this.exampleFrame = requestAnimationFrame(move);
+        else put(result, !engaged ? 'W alone. The flick skipped the modifier.' : 'W alone at the edge. The modifier released.');
+      };
+      this.exampleFrame = requestAnimationFrame(move);
+    };
+    slider.oninput = () => {
+      cancelAnimationFrame(this.exampleFrame);
+      const distance = slider.valueAsNumber / 100, start = performance.now();
+      const move = now => {
+        show(Math.round(now - origin), distance);
+        if (now - start < 100) this.exampleFrame = requestAnimationFrame(move);
+      };
+      move(start);
+    };
+    find('slow').onclick = () => play(800);
+    find('fast').onclick = () => play(40);
+    slider.value = 0;
+    paintExample(part, 0, JSON.parse(this.app.lean_example(0, 0)));
+    put(result, 'Lean the stick or play either push at one tenth speed.');
+  }
+  /** Each Guide topic has an address. Keep the paired playground’s original link. */
   pages() {
-    // The way back is to a paired companion as well, where the page was opened with one.
-    if (location.hash.startsWith('#companion=')) for (const link of document.querySelectorAll('.pages [href="#"]')) link.href = location.hash;
+    const [home, guide] = document.querySelectorAll('.pages a');
+    if (location.hash.startsWith('#companion=')) home.href = location.hash;
+    const links = [...find('guide').querySelectorAll('nav a')];
     const turn = () => {
-      this.away = location.hash === '#sensitivity';
-      document.title = this.away ? 'Sensitivity' : 'Layout playground';
+      const topic = links.find(link => link.hash === location.hash);
+      this.away = Boolean(topic);
+      mark(home, 'aria-current', !topic && 'page');
+      mark(guide, 'aria-current', topic && 'page');
+      for (const link of links) mark(link, 'aria-current', link === topic && 'page');
+      document.title = topic?.textContent ?? 'Layout playground';
       mark(document.querySelector('.play'), 'hidden', this.away);
-      mark(find('sensitivity'), 'hidden', !this.away);
+      find('guide').hidden = !topic;
+      const part = topic && find(topic === links[0] ? 'which' : topic.hash.slice(1));
+      for (const section of find('guide').children) if (section.tagName !== 'NAV') section.hidden = section !== part;
       scrollTo({top: 0, behavior: 'instant'});
-      if (this.away) {
+      cancelAnimationFrame(this.exampleFrame);
+      if (topic?.hash === '#wasd') this.replays();
+      if (topic) {
         cancelSound();
         this.release();
-        find('sensitivity').focus({preventScroll: true});
+        part.focus({preventScroll: true});
       } else this.draw();
       this.wake();
     };
@@ -188,16 +254,17 @@ export class Page {
   frame() {
     this.coming = 0;
     let view = this.next();
-    // Nobody sees or hears the playground now. It only has to keep up with a controller that is connected.
-    if (this.away) {
-      this.seen.event = view.sequence;
-      this.sleeping = setTimeout(() => this.wake(), 200);
-      return;
-    }
     // A controller that is connected or used brings its own screen.
     if (view.selection !== this.catalog.selection) {
       this.load();
       view = this.next();
+    }
+    // Nobody sees or hears the playground now. It only has to keep up with a controller that is connected.
+    if (this.away) {
+      this.player.update(view);
+      this.seen.event = view.sequence;
+      this.sleeping = setTimeout(() => this.wake(), 200);
+      return;
     }
     this.view = view;
     if (view.epoch !== this.seen.epoch) this.controller.flights.replaceChildren();
@@ -213,13 +280,13 @@ export class Page {
       this.outputs.colour(id => this.lookup.layerOf(id));
     }
     // Nothing moves by itself any more: look again now and then for a controller being plugged in.
-    if (view.still && !reading) this.sleeping = setTimeout(() => this.wake(), 200);
+    if (view.still && !reading && !this.controller.waitingForLabel) this.sleeping = setTimeout(() => this.wake(), 200);
     else this.wake();
   }
   next() { return this.read(this.app.frame(performance.now(), this.seen.labels, this.seen.event)); }
   show(view) {
     this.player.update(view);
-    if (view.labels) paintLabels(this.controller, view.labels, this.base);
+    if (view.labels) paintLabels(this.controller, view.labels, this.base, this.seen.labels < 0, view.scale);
     paintState(this.controller, view, this.pointer.mode);
     paintBeyond(this.controller, view.beyond);
     paintEvents(this.controller, view.events);

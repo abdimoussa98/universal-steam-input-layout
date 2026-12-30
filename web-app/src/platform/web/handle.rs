@@ -44,6 +44,7 @@ struct Callbacks {
 #[wasm_bindgen]
 pub struct WebHandle {
     play: RefCell<Playground>,
+    example: RefCell<Option<crate::demo::Engine>>,
     state: Rc<RefCell<WebState>>,
     callbacks: RefCell<Option<Callbacks>>,
 }
@@ -59,6 +60,7 @@ impl WebHandle {
             CompanionEndpoint::parse_fragment(&hash).map_err(|e| JsValue::from_str(&e))?;
         let handle = Self {
             play: RefCell::new(Playground::new()),
+            example: RefCell::new(None),
             state: Rc::new(RefCell::new(WebState::new(endpoint))),
             callbacks: RefCell::new(None),
         };
@@ -78,6 +80,23 @@ impl WebHandle {
         });
         Ok(handle)
     }
+    /// Positions from the Guide, using its own clock starting at zero for each replay.
+    pub fn lean_example(&self, elapsed: u32, distance: f64) -> String {
+        let mut example = self.example.borrow_mut();
+        if elapsed == 0 {
+            *example = None;
+        }
+        let engine = example.get_or_insert_with(|| self.play.borrow().example());
+        engine.advance_to(elapsed.into());
+        engine.surface("joystick", [0., -distance.clamp(0., 1.)], false, false);
+        serde_json::json!({
+            "active": engine.modifier_active(),
+            "edge": engine.modifier_edge(),
+            "forward": engine.held.contains("joystick/dpad_north")
+        })
+        .to_string()
+    }
+
     /// The layouts, the chosen one's recipes, and its modifier buttons.
     pub fn catalog(&self) -> String {
         self.play.borrow().catalog().to_string()

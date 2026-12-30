@@ -29,10 +29,10 @@ visible behavior when reorganizing code. Keep unrelated layout files untouched.
   large that came out, never the window, and makes the words larger on a small drawing,
   up to `most` in `art.js`. Hover rules stay inside `@media (hover:hover)`.
 - `pointer.js` says what a press on a stick or pad is for: to click or to touch, never both.
-  What feels a touch comes with the layout. Anything new to press has to answer to each. A
+  Touch leaves thumb buttons idle. Bumpers, triggers and back buttons work in either mode. What feels a touch comes with the layout. Anything new to press has to answer to each. A
   click reaches the engine as a thumb that isn't felt (`Input::Feel`), so no touch bind runs.
   The drawing says what both do in either mode; `data-lead` on a stick or pad says which is in use: on a stick those words are the brighter ones.
-- The page has two halves, the playground and Sensitivity. `pages()` in `app.js` shows one by the address, and the playground
+- The page has two halves, the playground and the Guide (including Sensitivity). `pages()` in `app.js` shows one by the address, and the playground
   keeps up without drawing while the other is open.
 - Sensitivity: `sensitivity.js` has only the sums, `sensitivity-file.js` finds and writes the values in a VDF by
   the names Steam shows, and the panel and pictures draw. It opens with the layout's own numbers (`playground/aim.rs`), so

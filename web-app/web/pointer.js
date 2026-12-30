@@ -6,30 +6,53 @@ import {mark, press, touch} from './dom.js';
 const finger = touch.matches;
 // On a phone each is one line, so that the drawing stays where it is.
 const told = {
-  click: (sticks, pads) => finger ? 'Tap or hold a control. Drag a stick.' : `Click a control; right-click keeps it held. Drag a stick, or drag the body to tilt.${pads ? ' Choose Touch to swipe a pad.' : ''}`,
+  click: (sticks, pads) => {
+    if (!sticks && !pads) return finger ? 'Tap, hold or drag. Nothing here feels a touch.' : 'Click a control; right-click keeps it held. Drag a stick, or drag the body to tilt. Nothing on this controller feels a touch, so Touch is off.';
+    return finger ? 'Tap or hold a control. Drag a stick.' : `Click a control; right-click keeps it held. Drag a stick, or drag the body to tilt.${pads ? ' Choose Touch to swipe a pad.' : ''}`;
+  },
   touch: (sticks, pads) => {
-    if (!sticks && !pads) return finger ? 'Drag the body to tilt. Nothing on this controller feels a touch.' : 'Drag the body to tilt. Nothing on this controller feels a touch, so choose Click to press.';
-    if (!sticks) return finger ? 'Swipe the touchpad. Sticks feel no touch.' : 'Swipe the touchpad, or rest on it. The sticks of an Edge feel no touch.';
-    return finger ? 'Swipe a pad. Double tap a stick to aim.' : 'Swipe a pad, or tap twice and circle. Double tap a stick, hold and drag to aim. Choose Click to lean one.';
+    if (!sticks) return finger ? 'Swipe the touchpad. Sticks feel no touch.' : 'Swipe the touchpad, or rest on it. The sticks of an Edge feel no touch. Choose Click for the buttons under your thumbs.';
+    return finger ? 'Swipe a pad. Double tap a stick to aim.' : 'Swipe a pad, or tap twice and circle. Double tap a stick, hold and drag to aim. Choose Click to press with your thumbs.';
   },
 };
+/** The buttons under the fingers. The other ones are under a thumb, which to touch only rests. */
+const fingers = /bumper|trigger|_back_/;
 export class Pointer {
   constructor(find, changed) {
     this.stage = find('stage');
     this.buttons = [...find('pointer').children];
     this.feels = new Set();
     for (const node of this.buttons) node.addEventListener('click', () => { this.set(node.dataset.pointer); changed(); });
+    this.parts = new Map();
     this.set('click');
   }
-  set(mode) {
+  /** What the visitor chose, as far as this controller can do that: where nothing feels a touch there is only Click. */
+  set(chosen) {
+    this.chosen = chosen;
+    const numb = this.parts.size > 0 && !this.feels.size, mode = numb ? 'click' : chosen;
     this.mode = mode;
-    for (const node of this.buttons) press(node, node.dataset.pointer === mode);
+    for (const node of this.buttons) {
+      press(node, node.dataset.pointer === mode);
+      if (node.dataset.pointer === 'touch') node.disabled = numb;
+    }
     mark(this.stage, 'data-pointer', mode);
+    for (const {node} of this.parts.values()) {
+      const idle = !this.answers(ownerOf(node), false);
+      mark(node, 'data-idle', idle);
+      mark(node, 'aria-disabled', idle && 'true');
+    }
   }
   /** Which sticks and pads of the controller that is up now feel a thumb that only rests there. */
   load(feels, controller) {
     this.feels = new Set(feels);
     for (const [id, {node}] of controller.parts) if (node.matches('.stick,.surface')) mark(node, 'data-feels', this.feels.has(id));
+    this.parts = controller.parts;
+    this.set(this.chosen);
+  }
+  /** Whether a press on this does anything now. The one place that knows: the hands ask it, and what it says no to stands
+   *  back on the drawing. What is `kept` held can always be let go. */
+  answers({node, control, surface}, kept = node.matches('[data-kept]')) {
+    return this.mode === 'click' || kept || (surface ? this.feels.has(surface) : fingers.test(control));
   }
   /** Whether a press on this only touches it now. */
   touches(surface) { return this.mode === 'touch' && this.feels.has(surface); }

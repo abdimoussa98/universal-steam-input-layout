@@ -141,15 +141,38 @@ impl Condition {
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub(crate) enum Operation {
-    AddLayer { target: usize, beep: bool },
-    RemoveLayer { target: usize, beep: bool },
-    HoldLayer { target: usize, beep: bool },
-    Empty,
-    KeyPress { value: String },
-    MouseButton { value: String },
-    XinputButton { value: String },
-    MouseWheel { value: String },
-    ModeShift { source: String, target: usize },
+    AddLayer {
+        target: usize,
+        beep: bool,
+    },
+    RemoveLayer {
+        target: usize,
+        beep: bool,
+    },
+    HoldLayer {
+        target: usize,
+        beep: bool,
+    },
+    Empty {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        name: Option<String>,
+    },
+    KeyPress {
+        value: String,
+    },
+    MouseButton {
+        value: String,
+    },
+    XinputButton {
+        value: String,
+    },
+    MouseWheel {
+        value: String,
+    },
+    ModeShift {
+        source: String,
+        target: usize,
+    },
 }
 impl Operation {
     pub fn output(&self) -> Option<String> {
