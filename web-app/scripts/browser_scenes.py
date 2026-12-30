@@ -147,6 +147,13 @@ def put_away(browser):
     browser.js("document.querySelector('#show-exits').focus()")
     browser.keys('\ue00d')
     browser.wait(lambda: not browser.js("return document.querySelector('#routes').hidden"), 'expand exits')
+    browser.js("document.querySelector('#reset').focus()")
+    browser.keys('\ue004')
+    browser.wait(lambda: marked() == ['switch/left_bumper'], 'keyboard release preview')
+    browser.keys('\ue004')
+    browser.wait(lambda: marked() == ['joystick', 'right_joystick'], 'keyboard stick preview')
+    browser.keys('\ue00c')
+    assert not marked()
     show(browser)
     show(browser, False)
     assert browser.snapshot()['stack'] == before

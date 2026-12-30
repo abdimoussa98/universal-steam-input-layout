@@ -72,8 +72,8 @@ export class WaysOut {
     box.onpointerup = box.onpointercancel = box.onlostpointercapture = e => {
       if (e.pointerId === this.pointer) this.clear();
     };
-    box.onfocusin = e => { if (e.target.matches(':focus-visible')) this.preview(e.target); };
-    box.onfocusout = () => this.clear();
+    box.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) this.preview(e.target); });
+    box.addEventListener('focusout', () => this.clear());
     box.onkeydown = e => { if (e.key === 'Escape') this.clear(); };
     window.addEventListener('blur', () => this.clear());
     document.addEventListener('visibilitychange', () => this.clear());
