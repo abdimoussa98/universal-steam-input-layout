@@ -35,7 +35,8 @@ WATCH = '''
       was.left = left;
     });
   };
-  const stay = async ms => { const until = performance.now() + ms; for (;;) { const now = await new Promise(requestAnimationFrame); look(now); if (now > until) return; } };
+  // RAF timestamps use real time. Earlier gesture simulations advance performance.now().
+  const stay = async ms => { const until = demoClock.realNow() + ms; for (;;) { const now = await new Promise(requestAnimationFrame); look(now); if (now > until) return; } };
   point('pointerdown', at(target)); thumb = true; await stay(70 * scale);
   point('pointerup', at(target)); thumb = false; await stay(500 * scale + 250);
   return {wrong: [...wrong], most, news};
