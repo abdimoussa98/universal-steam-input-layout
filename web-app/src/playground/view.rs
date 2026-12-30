@@ -52,7 +52,7 @@ impl Playground {
             "revision": self.revision, "labels": changed, "mode": engine.mode(), "chips": self.chips(),
             "stack": stack(engine), "timers": timers(engine, self.session.moment()), "rail": self.rail(),
             "held": engine.held, "latched": self.hands.latched().collect::<Vec<_>>(),
-            "modifier": {"edge": engine.modifier_edge(), "active": engine.modifier_active()},
+            "modifier": {"edge": engine.modifier_ring(), "active": engine.modifier_active()},
             "parked": self.hands.parked().collect::<Vec<_>>(), "surfaces": surfaces(engine),
             "triggers": engine.trigger_values, "down": down, "pointer": output.pointer, "wheel": output.wheel,
             "axes": output.axes, "text": output.text, "sequence": output.sequence, "events": events,

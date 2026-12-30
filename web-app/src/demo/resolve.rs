@@ -115,7 +115,12 @@ impl Engine {
     }
     /// The layer that answers a control and its group, by the groups as the layout writes them. A mode shift that
     /// layer holds then swaps its group: it doesn't count as a change of mode for the layers above it (A2, A81).
-    fn owner_on(&self, stack: &[usize], control: &str, shifted: bool) -> Option<(usize, usize)> {
+    pub(super) fn owner_on(
+        &self,
+        stack: &[usize],
+        control: &str,
+        shifted: bool,
+    ) -> Option<(usize, usize)> {
         let (source, name) = control.split_once('/')?;
         let seats = self.marks.seats.get(source)?;
         let mut top: Option<(usize, usize)> = None;
@@ -206,7 +211,7 @@ impl Engine {
     pub(crate) fn rebind(&mut self, before: Vec<usize>) {
         #[cfg(test)]
         super::engine::effort::spend();
-        self.update_modifier(before != self.stack);
+        self.update_modifier(&before);
         let cancelled: Vec<_> = self
             .acts
             .iter()

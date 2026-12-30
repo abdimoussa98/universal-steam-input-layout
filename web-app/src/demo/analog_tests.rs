@@ -235,3 +235,60 @@ fn wasd_preview_needs_time_in_the_zone_but_never_types_a_key() {
         assert!(!e.modifier_active());
     }
 }
+
+#[test]
+fn inherited_modifier_keeps_its_wait_across_pad_touch() {
+    let mut tested = 0;
+    for layout in Layout::catalog().unwrap() {
+        if !matches!(layout.controller.as_str(), "ibex" | "neptune") {
+            continue;
+        }
+        let mut e = Engine::new(layout);
+        e.surface("joystick", [0., -0.6], false, false);
+        tested += 1;
+        e.advance_to(25);
+        pad(&mut e, [0., 0.], true, false);
+        e.advance_to(39);
+        assert!(!e.modifier_active());
+        for time in [40, 174, 175, 176, 300] {
+            e.advance_to(time);
+            assert!(e.modifier_active(), "{} at {time}", e.layout.label());
+            assert!(e.output.down.contains("W"));
+        }
+        pad(&mut e, [0.8, 0.], true, false);
+        pad(&mut e, [0., 0.], false, false);
+        assert!(e.modifier_active());
+        assert!(e.output.down.contains("W"));
+    }
+    assert_eq!(tested, 8);
+}
+
+#[test]
+fn only_the_sticks_own_tap_cover_restarts_its_inherited_modifier() {
+    let mut e = engine();
+    e.surface("joystick", [0., -0.6], true, false);
+    e.advance_to(149);
+    assert!(e.modifier_active());
+    e.advance_to(150);
+    assert!(!e.modifier_active());
+    e.advance_to(190);
+    assert!(e.modifier_active());
+    pad(&mut e, [0., 0.], true, false);
+    assert!(e.modifier_active());
+    e.advance_to(260);
+    pad(&mut e, [0., 0.], false, false);
+    assert!(e.wears("Double Tap"));
+    assert!(e.modifier_ring().is_some());
+    assert!(e.modifier_edge().is_none());
+    assert!(!e.modifier_active());
+    assert!(!e.output.down.contains("W"));
+    e.advance_to(410);
+    assert!(e.output.down.contains("W"));
+    e.advance_to(449);
+    assert!(!e.modifier_active());
+    e.advance_to(450);
+    assert!(e.modifier_active());
+    e.surface("joystick", [0., 0.], false, false);
+    assert!(!e.modifier_active());
+    assert!(!e.output.down.contains("W"));
+}

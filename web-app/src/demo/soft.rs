@@ -89,7 +89,23 @@ impl Engine {
 impl Engine {
     /// Only the named, inverted style-2 slot on the effective left stick gets a preview.
     pub(crate) fn modifier_edge(&self) -> Option<f64> {
-        let (_, gid) = self.owner("joystick/edge")?;
+        self.modifier_edge_on(&self.stack)
+    }
+
+    /// Keep the faint position guide during the right pad's double-tap window.
+    /// Its temporary block still releases movement and disarms the modifier.
+    #[cfg(any(feature = "web", test))]
+    pub(crate) fn modifier_ring(&self) -> Option<f64> {
+        let (top, below) = self.stack.split_last()?;
+        if self.layout.layers[*top].title == "RTP: Double Tap" {
+            self.modifier_edge_on(below)
+        } else {
+            self.modifier_edge()
+        }
+    }
+
+    fn modifier_edge_on(&self, stack: &[usize]) -> Option<f64> {
+        let (_, gid) = self.owner_on(stack, "joystick/edge", true)?;
         let group = &self.layout.groups[gid];
         let entry = group.inputs.get("edge")?.iter().find(|e| {
             e.kind == "Soft_Press" && e.flag("edge_binding_invert") && e.value("soft_press_sytle") == 2
@@ -99,11 +115,19 @@ impl Engine {
     }
 
     /// WM2: rest is outside the inverted zone. Re-entering it starts a fresh wait.
-    pub(crate) fn update_modifier(&mut self, changed: bool) {
+    pub(crate) fn update_modifier(&mut self, before: &[usize]) {
         if !self.surfaces.contains_key("joystick") {
             return;
         }
         let edge = self.modifier_edge();
+        // WM2 measured a fresh wait when the left stick's own tap cover lands.
+        // Other controls can add layers without taking over this edge.
+        let cover = before != self.stack
+            && self.stack.iter().any(|id| {
+                !before.contains(id) && self.layout.layers[*id].title == "LST: Tap Cover"
+            });
+        let previous = self.bound[Phase::Soft as usize].get("joystick/edge");
+        let changed = cover || previous != Some(&self.owner("joystick/edge"));
         let stick = self.surfaces.get_mut("joystick").unwrap();
         let distance = stick.radius() / 32767.;
         let inside = edge.is_some_and(|end| (0.12..end).contains(&distance));

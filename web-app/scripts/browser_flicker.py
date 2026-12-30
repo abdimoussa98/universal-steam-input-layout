@@ -44,6 +44,7 @@ WATCH = '''
 
 def tapping(browser):
     """Each pad, stick and bumper, tapped once, on each controller."""
+    modifier(browser)
     count, news, lines = 0, 0, 0
     browser.size(1440, 900)
     for controller in shown(browser):
@@ -60,3 +61,62 @@ def tapping(browser):
     assert news and lines, 'some taps change words, and on a pad some run a line'
     choose(browser, 'ibex', 'default')
     print(f'PASS: after each of {count} quick taps no word blinks and no line runs twice', flush=True)
+
+
+# A right-pad touch inherits the left edge. Its short-tap window actually blocks
+# movement. Check geometry separately from the lamp, engine and keyboard.
+MODIFIER = """
+  const [scale, distance, target] = args, {find, point, at, frames, settle} = demoPage;
+  find('#reset').click(); demoPage.speed(scale); await demoPage.mode('touch'); await frames(3);
+  const ring = find('#stage .modifier-zone'), key = find('[data-key="W"]'), rows = [];
+  const read = async ms => {
+    await settle(ms * scale);
+    const view = JSON.parse(keybindApp.frame(performance.now(), -1, 0));
+    rows.push([ring.getAttribute('r'), ring.hasAttribute('data-on'), view.modifier.active,
+               key.hasAttribute('data-down'), view.down.some(item => item.id === 'W')]);
+  };
+  demoClock.begin();
+  try {
+    if (distance) keybindApp.thumb('joystick', 'lean', new Float64Array([0, -distance]), false);
+    demoPage.speed(scale);  // Wake rendering after the direct thumb input.
+    await read(600);
+    const pos = at(target);
+    point('pointerdown', pos); await read(0); await read(20); await read(50);
+    point('pointerup', pos); await read(0); await read(149); await read(2); await read(40);
+    point('pointerdown', pos); await read(0); await read(151); await read(180);
+    point('pointermove', at(target, .65, .25)); await read(10);
+    point('pointerup', pos); await read(30); await read(20);
+    return rows;
+  } finally {
+    keybindApp.let_go('lean');
+    demoClock.end();
+  }
+"""
+
+
+def modifier(browser):
+    browser.size(1440, 900)
+    for controller in ('ibex', 'neptune'):
+        for variant in ('default', 'alternative'):
+            for gyro in ('always', 'hold'):
+                choose(browser, controller, variant, gyro)
+                for scale in (1, 8):
+                    rows = browser.run(MODIFIER, scale, .6, 'pad:right_trackpad')
+                    radius = rows[0][0]
+                    assert float(radius) > 0
+                    for i, row in enumerate(rows):
+                        light, movement = i not in (4, 5, 6), i not in (4, 5)
+                        assert row == [radius, light, light, movement, movement], (controller, variant, gyro, scale, i, rows)
+    choose(browser, 'ibex', 'default')
+    for distance, target in ((0, 'pad:right_trackpad'), (1, 'pad:right_trackpad'), (.6, 'pad:left_trackpad')):
+        rows = browser.run(MODIFIER, 8, distance, target)
+        for i, row in enumerate(rows):
+            # Swiping right on the left pad holds Enter, which owns the stick edge.
+            left = target == 'pad:left_trackpad'
+            radius = '0' if left and i == 11 else rows[0][0]
+            light = left and i not in (11, 12)
+            movement = left or (distance == 1 and i not in (4, 5))
+            assert row == [radius, light, light, movement, movement], (distance, target, i, rows)
+    fresh(browser)
+    mode(browser, 'click')
+    print('PASS: WASD ring, modifier and W during pad taps, holds and swipes', flush=True)
