@@ -218,8 +218,14 @@ def pages(browser):
     browser.wait(lambda: not held(), 'and nothing is held any more')
     assert browser.js('const {width, height} = document.querySelector(".controller").getBoundingClientRect(); return width > 300 && height > 150'), 'the controller fits the window that changed meanwhile'
     browser.size(1440, 900)
-    browser.click('.pages [href="#guide"]')
-    browser.wait(lambda: browser.js('return !document.querySelector("#guide").hidden'), 'the Guide opens')
+    browser.click('.pages a:last-child')
+    browser.wait(lambda: shown(browser) == SENSITIVITY, 'Guide returns to the previous topic')
+    browser.click('#guide [href="#modes"]')
+    browser.wait(lambda: browser.js('return document.querySelector("#modes").checkVisibility()'), 'layers and modes opens')
+    for phase, names in [('first', ['Mod 0', 'Gyro']), ('last', ['Base', 'Gyro'])]:
+        browser.click(f'#modes .phase button:{phase}-child')
+        assert browser.js('return location.hash') == '#modes'
+        assert browser.js('return [...document.querySelectorAll("#modes .phaseActive")].map(el => el.textContent)') == names
     browser.click('#guide [href="#wasd"]')
     browser.wait(lambda: browser.js('return document.querySelector("#wasd").checkVisibility()'), 'the example opens')
     browser.js('const lean = document.querySelector("#lean"); lean.value = 60; lean.dispatchEvent(new Event("input"))')

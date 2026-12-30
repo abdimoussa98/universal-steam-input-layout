@@ -89,7 +89,7 @@
   <section id="guide" hidden>
     <nav aria-label="Guide contents">
       <a href="#guide">Which layout?</a><a href="#turning">Gyro and turning</a>
-      <a href="#wasd">WASD modifier</a><a href="#modes">Modes</a>
+      <a href="#wasd">WASD modifier</a><a href="#modes">Layers and modes</a>
       <a href="#sensitivity">Sensitivity</a><a href="#steam">Controllers and Steam</a>
     </nav>
     <article id="which" tabindex="-1">
@@ -107,7 +107,7 @@
       <p>Tap <b id="gyro-buttons"></b> together to enter Gyro mode. Turn with the right stick and aim by moving the controller.</p>
       <p>Push the stick all the way out to turn faster in two steps. The gyro switches off until you ease back. Hold a mouse button and the turn still speeds up, with the gyro aiming throughout.</p>
       <p>Hold a modifier instead to keep the turn at its normal speed.</p>
-      <a href="#modes">Watch the modes →</a>
+      <a href="#wasd">Next · WASD modifier →</a>
     </article>
     <article id="wasd" tabindex="-1" hidden>
       <h2>WASD modifier</h2>
@@ -121,7 +121,19 @@
         <p id="result" role="status">Try either move. The example previews a key in the empty slot at one tenth speed.</p></div>
       </div>
     </article>
-    <article id="modes" tabindex="-1" hidden><h2>Modes</h2><p>Choose a gesture to watch it in the playground.</p><div id="watch"></div></article>
+    <article id="modes" tabindex="-1" hidden>
+      <h2>Layers and modes</h2>
+      <p>What happens when you let go? A held layer ends as soon as you release its button. A mode stays on until you switch out of it.</p>
+      <div class="compare">
+      <div class="phase" role="group" aria-label="Compare layer states"><button aria-pressed="false">While pressed</button><button aria-pressed="true">After release</button></div>
+      <div class="stateRow"><div><b>Held layer</b><span>Mod 0</span></div><div class="route"><span>Base</span> → <span>Mod 0</span> → <span>Base</span></div></div>
+      <div class="stateRow"><div><b>Mode</b><span>Gyro</span></div><div class="route"><span>Base</span> → <span>Gyro</span> → <span>Gyro</span></div></div>
+      </div>
+      <p id="why" role="status"></p>
+      <h3>Can you use both?</h3>
+      <p>Yes. Hold Mod 0 while Gyro is active. Let go and you’re back in Gyro. The mode underneath stays on.</p>
+      <p class="tip">For live demonstrations, look for <b>Watch a gesture</b> in Playground.</p>
+    </article>
     <article id="steam" tabindex="-1" hidden>
       <h2>Controllers and Steam</h2>
       <p>Choose Download above to install the layouts. In Steam, open your game’s controller settings and select the matching template for your controller.</p>
@@ -129,10 +141,15 @@
       <p>In the playground, Click presses buttons and leans sticks. Touch lets you swipe or rest a thumb on a touch-sensitive surface. Bumpers, triggers and back buttons still work. Switch to Click for the face buttons.</p>
     </article>
     <section id="sensitivity" aria-labelledby="sensitivity-title" tabindex="-1" hidden>
-      <div class="sens-intro"><h2 id="sensitivity-title">Sensitivity</h2><button type="button" id="sens-download" class="main">Download with this</button></div>
+      <div class="sens-intro">
+        <div><h2 id="sensitivity-title">Sensitivity</h2>
+          <p>Experiment here and watch the graphs change. Your download settings stay the same until you use these values for a download.</p>
+        </div>
+        <button type="button" id="sens-download" class="main">Use these settings for download</button>
+      </div>
     <div class="sens-parts">
       <section class="card" aria-labelledby="sens-yours">
-        <header><h2 id="sens-yours">Your numbers</h2><button type="button" id="sens-reset" title="Everything here as the layout has it">Reset</button></header>
+        <header><h2 id="sens-yours">Try it yourself</h2><button type="button" id="sens-reset" title="Everything here as the layout has it">Reset</button></header>
         <div class="game">
           <label>Aimlabs sens<input type="number" id="sens-sens" min="0" step="any" inputmode="decimal"></label>
           <label>Dots per 360°<input type="number" id="sens-dots" min="1" max="32000" step="1" inputmode="numeric"></label>
@@ -215,7 +232,23 @@
   <dialog id="downloads" aria-labelledby="downloads-title">
     <header><h2 id="downloads-title">Download layouts</h2><button type="button" class="close-downloads" aria-label="Close downloads">Close</button></header>
     <p>Every layout, ready for Steam’s templates folder.</p>
-    <div class="download-sensitivity"><p class="yours"></p><div class="pick" role="group" aria-label="Which sensitivity"><button type="button" id="download-mine">With mine</button><button type="button" id="download-own">As it comes</button></div><button type="button" id="download-change">Change it</button></div>
+    <div class="download-sensitivity">
+      <div class="pick" role="group" aria-label="Sensitivity">
+        <button type="button" id="download-own">Layout defaults</button>
+        <button type="button" id="download-mine">Custom</button>
+      </div>
+      <p class="yours" aria-live="polite"></p>
+      <details id="customize">
+        <summary>Customize sensitivity</summary>
+        <fieldset id="file-fields">
+          <p>Changing sensitivity can also change how fast the desktop cursor feels.</p>
+          <div class="game"></div>
+          <div class="adjustments"></div>
+          <div class="file-actions"><button type="button" id="file-reset">Reset settings</button>
+          <a id="download-change" href="#sensitivity">Preview these settings in Guide →</a></div>
+        </fieldset>
+      </details>
+    </div>
     <section class="one-line" aria-labelledby="one-line-title">
       <div><h3 id="one-line-title">Install with one line</h3><select aria-label="Your system" id="template-os"><option value="windows">Windows</option><option value="macos">macOS</option><option value="linux">Linux / SteamOS</option><option value="other">Other OS</option></select></div>
       <div class="code-block"><pre tabindex="0"><code></code></pre><button type="button" id="copy-command"><span>Copy command</span>
@@ -225,7 +258,7 @@
       <ol id="install-steps"></ol>
       <p class="one-line-how"></p>
     </section>
-    <p>* The recommended settings balance the stick and gyro. Changing them can also change how fast the desktop cursor feels.</p>
+
     <details id="manual"><summary>Or save the files yourself</summary>
     <p class="download-help"></p>
     <div class="download-everything"><button type="button" id="save-layouts" disabled>Choose folder &amp; save all</button></div>

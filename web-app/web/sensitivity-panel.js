@@ -25,14 +25,13 @@ const STYLES = [['Yaw', 'only turning moves the aim horizontally'], ['Roll', 'on
   ['Laser Pointer', 'the controller points at the screen']];
 const times = n => `${Number(n.toFixed(2))}×`;
 
-export class SensitivityPanel {
-  constructor(find, download) {
-    this.find = name => find(`sens-${name}`);
-    this.chosen = JSON.parse(remembered('sensitivity') ?? '{}');
-    this.dials = [new Dial(this.find('across'), false), new Dial(this.find('up'), true)];
-    this.pictures = [new ZoneLine(find), new StickCurve(find)];
-    this.find('reset').addEventListener('click', () => { this.chosen = {}; this.begin(this.sens.own); });
-    this.find('download').addEventListener('click', download);
+/** The two editors share controls and arithmetic. Each owns its choices. */
+class SensitivityInputs {
+  constructor(find, prefix, key) {
+    this.find = name => find(`${prefix}-${name}`);
+    this.key = key;
+    this.chosen = JSON.parse(remembered(key) ?? '{}');
+    this.find('reset').addEventListener('click', () => { this.chosen = {}; this.begin(this.sens.own); this.changed?.(this.values); });
     for (const [box, kind] of BOXES) this.find(box).addEventListener('change', event => this.change(kind, event.target.checked));
     this.number('sens', value => value > 0 && this.change('sens', value));
     this.number('dots', value => this.change('dots', value));
@@ -47,37 +46,31 @@ export class SensitivityPanel {
     field.addEventListener('input', () => { if (field.value !== '') use(Number(field.value)); });
     field.addEventListener('change', () => this.show(true));
   }
-  /** `styles` has a name, which of its layouts it is and the conversion style of each layout. */
-  load(own, styles) {
+  load(own) {
     const built = reading(new Sensitivity(own));
     for (const kind of SLIDERS) this.find(`${kind}-slide`).style.setProperty('--own', slide[kind].from(built[kind][0]).toFixed(4));
-    this.styles(styles);
     this.begin(own);
+  }
+  copyFrom(other) {
+    this.chosen = {...other.chosen};
+    this.begin(other.sens.own);
   }
   begin(own) {
     this.sens = new Sensitivity(own, this.chosen);
     this.show(true);
   }
-  /** Which controllers turn by which style, and which layout where a controller's own differ. */
-  styles(all) {
-    const by = new Map();
-    for (const [name, variant, style] of all) {
-      const both = all.every(other => other[0] !== name || other[2] === style);
-      by.set(style, (by.get(style) ?? new Set()).add(both ? name : `${name} (${variant})`));
-    }
-    this.find('styles').replaceChildren(...[...by].map(([style, names]) => h('li', {}, h('b', {}, STYLES[style][0]), ` on ${LIST.format([...names])}: ${STYLES[style][1]}.`)));
-  }
   change(kind, value) {
     this.sens.set(kind, value);
     this.show();
+    this.changed?.(this.values);
   }
   /** What goes into the files, or nothing where all is as the layout has it. */
   get values() { return this.sens.values; }
   /** `all` puts even the field that is being typed in as it is kept. */
   show(all = false) {
-    const {sens, find} = this, {own} = sens;
+    const {sens, find} = this;
     const field = (name, value) => { const node = find(name); if (all || node !== document.activeElement) node.value = value; };
-    remember('sensitivity', JSON.stringify(sens.chosen));
+    remember(this.key, JSON.stringify(sens.chosen));
     field('sens', sens.sens);
     field('dots', sens.dots);
     const now = reading(sens);
@@ -89,6 +82,33 @@ export class SensitivityPanel {
     }
     for (const [box, kind] of BOXES) find(box).checked = sens[kind];
     mark(find('reset'), 'disabled', !Object.keys(sens.chosen).length);
+  }
+}
+
+export class SensitivityPanel extends SensitivityInputs {
+  constructor(find, download) {
+    super(find, 'sens', 'sensitivity');
+    this.dials = [new Dial(this.find('across'), false), new Dial(this.find('up'), true)];
+    this.pictures = [new ZoneLine(find), new StickCurve(find)];
+    this.find('download').addEventListener('click', download);
+  }
+  /** `styles` has a name, which of its layouts it is and the conversion style of each layout. */
+  load(own, styles) {
+    this.styles(styles);
+    super.load(own);
+  }
+  /** Which controllers turn by which style, and which layout where a controller's own differ. */
+  styles(all) {
+    const by = new Map();
+    for (const [name, variant, style] of all) {
+      const both = all.every(other => other[0] !== name || other[2] === style);
+      by.set(style, (by.get(style) ?? new Set()).add(both ? name : `${name} (${variant})`));
+    }
+    this.find('styles').replaceChildren(...[...by].map(([style, names]) => h('li', {}, h('b', {}, STYLES[style][0]), ` on ${LIST.format([...names])}: ${STYLES[style][1]}.`)));
+  }
+  show(all = false) {
+    super.show(all);
+    const {sens} = this, {own} = sens;
     this.notes(sens);
     this.steps(sens);
     both(sens.rws, own.mixer).forEach((rws, i) => this.dials[i].update(rws * 100));
@@ -113,4 +133,38 @@ export class SensitivityPanel {
     stick.forEach((value, i) => put(find(`at-stick-${i}`), i ? `${value}, ${times(capped ? value / stick[0] : wanted[i] / wanted[0])} Base` : String(value)));
     put(find('at-vertical'), own.vertical.slice(1).join(' and '));
   }
+}
+
+class DownloadInputs extends SensitivityInputs {
+  preferCustom = remembered('use-custom-sensitivity') === 'true';
+
+  selectCustom(on) {
+    this.preferCustom = on;
+    remember('use-custom-sensitivity', String(on));
+  }
+}
+
+/** Reuse the Guide's units, limits and labels without its figures or notes. */
+export function downloadInputs(find) {
+  const fields = find('file-fields');
+  const copy = node => {
+    const clone = node.cloneNode(true);
+    for (const input of clone.querySelectorAll('input')) input.id = input.id.replace('sens-', 'file-');
+    return clone;
+  };
+  fields.querySelector('.game').replaceWith(copy(find('sens-sens').closest('.game')));
+  const grid = fields.querySelector('.adjustments');
+  for (const kind of SLIDERS) {
+    const slider = find(`sens-${kind}-slide`);
+    const label = slider.labels[0].cloneNode(true);
+    label.htmlFor = `file-${kind}-slide`;
+    const unit = {rws: 'RWS', zone: '°/s', stick: '%', inner: '%', outer: '%'};
+    label.querySelector('span').textContent = `(${unit[kind]})`;
+    const row = h('div', {}, label, copy(slider.closest('.set')));
+    if (kind === 'zone' || kind === 'stick') {
+      row.append(copy(find(kind === 'zone' ? 'sens-keep-zone' : 'sens-keep').closest('label')));
+    }
+    grid.append(row);
+  }
+  return new DownloadInputs(find, 'file', 'download-sensitivity');
 }

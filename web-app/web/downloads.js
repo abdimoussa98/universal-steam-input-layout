@@ -144,7 +144,7 @@ export async function customFiles(files, chosen) {
   return Promise.all(files.map(async ({entry, bytes}) => {
     let changed;
     try { changed = rewritten(bytes, chosen); }
-    catch (error) { throw new Error(`${entry.filename} can’t take your sensitivity: ${error.message}. Choose “As it comes” for the original.`); }
+    catch (error) { throw new Error(`${entry.filename} can’t take your sensitivity: ${error.message}. Choose “Layout defaults” for the original.`); }
     return {entry: {...entry, filename: renamed(entry.filename, chosen), sha256: await hash(changed)}, bytes: changed};
   }));
 }
@@ -207,11 +207,11 @@ export function installDownloads(assetUrl) {
   list.before(demoIdentity);
   const [mine, own, change] = ['mine', 'own', 'change'].map(name => dialog.querySelector(`#download-${name}`));
   const yours = dialog.querySelector('.yours'), aims = dialog.querySelector('.download-gyros'), setting = dialog.querySelector('.download-generic');
-  // `chosen` is the visitor's sensitivity, and `used` what of it goes into the files: nothing, for the originals.
-  let entries, busy = false, loadGeneration = 0, chosen = null, used = null, opener, edit;
+  const custom = dialog.querySelector('#customize'), fields = dialog.querySelector('#file-fields');
+  let entries, busy = false, loadGeneration = 0, used = null, opener, edit, editor;
   function working(on) {
     busy = on;
-    for (const button of [save, close]) button.disabled = on;
+    for (const button of [save, close, fields, own, mine]) button.disabled = on;
   }
   /** The command for the system chosen. */
   const steps = {
@@ -239,7 +239,9 @@ export function installDownloads(assetUrl) {
       return item;
     }));
     if (line.hidden) manual.open = true;
-    how.textContent = used ? 'The command installs the layouts as they come. With your sensitivity, save them below and move them to Steam’s folder.'
+    dialog.querySelector('#one-line-title').textContent = used ? 'Install custom layouts' : 'Install with one line';
+    manual.querySelector('summary').textContent = used ? 'Save custom files' : 'Or save the files yourself';
+    how.textContent = used ? 'Save the files with your sensitivity below, then move them to Steam’s templates folder.'
       : command ? 'Review the proposed changes before you confirm.'
         : 'This works on Windows, macOS and Linux. Choose the one you use Steam on.';
   }
@@ -247,12 +249,23 @@ export function installDownloads(assetUrl) {
   function use(values) {
     if (busy) return;
     used = values;
+    editor.selectCustom(Boolean(used));
+    mine.hidden = !editor.values;
+    mine.parentNode.hidden = mine.hidden;
+    yours.textContent = used ? `Your sensitivity: ${sensitivityText(used)}.` : 'Using layout defaults.';
     for (const [button, on] of [[mine, used], [own, !used]]) button.setAttribute('aria-pressed', String(Boolean(on)));
     for (const link of list.querySelectorAll('a')) link.download = nameOf(link.dataset.filename);
     offer();
   }
-  mine.onclick = () => use(chosen); own.onclick = () => use(null);
-  change.onclick = () => { opener = null; dialog.close(); edit(); };
+  mine.onclick = () => use(editor.values);
+  own.onclick = () => { use(null); custom.open = false; };
+  change.onclick = event => {
+    event.preventDefault();
+    if (busy) return;
+    opener = null;
+    dialog.close();
+    edit();
+  };
   const fetched = async wanted => {
     const files = await loadFiles(wanted, assetUrl('./layouts/'));
     return used ? customFiles(files, used) : files;
@@ -295,7 +308,11 @@ export function installDownloads(assetUrl) {
   renderPaths();
   close.onclick = () => dialog.close();
   dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
-  dialog.addEventListener('close', () => opener?.focus());
+  dialog.addEventListener('close', () => {
+    if (dialog.open) return;
+    editor.changed = null;
+    opener?.focus();
+  });
   async function load() {
     const generation = ++loadGeneration;
     entries = null; aims.hidden = setting.hidden = true;
@@ -369,16 +386,17 @@ export function installDownloads(assetUrl) {
       save.disabled = false;
     } catch (error) { if (generation === loadGeneration) status.textContent = error.message; }
   }
-  window.openLayoutDownloads = ({chosen: values, change: back}) => {
+  window.openLayoutDownloads = ({panel, transferred, change: back}) => {
     if (dialog.open) return;
-    [chosen, edit, opener] = [values, back, document.activeElement];
-    mine.parentNode.hidden = !chosen;
-    yours.textContent = chosen ? `Your sensitivity: ${sensitivityText(chosen)}.` : 'Sensitivity: the recommended one*';
+    [editor, edit, opener] = [panel, back, document.activeElement];
+    editor.changed = use;
+    custom.open = false;
     manual.open = false;
-    use(chosen);
+    use(transferred || editor.preferCustom ? editor.values : null);
     const demo = window.keybindApp && JSON.parse(window.keybindApp.diagnostic_snapshot());
     demoIdentity.textContent = demo ? `The demo runs ${demo.layout}. Newer downloads may differ from this built-in version.` : '';
     dialog.showModal();
+    dialog.scrollTop = 0;
     void load();
   };
   save.onclick = async () => {

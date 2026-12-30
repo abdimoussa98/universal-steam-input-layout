@@ -12,7 +12,7 @@ import {Pointer} from './pointer.js';
 import {Player} from './player.js';
 import {Tilt} from './tilt.js';
 import {Keep, Size, Stage} from './stage.js';
-import {SensitivityPanel} from './sensitivity-panel.js';
+import {downloadInputs, SensitivityPanel} from './sensitivity-panel.js';
 import {Strip} from './strip.js';
 import {gyros} from './downloads.js';
 import {cancelSound, enableSound, tick} from './sound.js';
@@ -44,7 +44,11 @@ export class Page {
     this.keep = new Keep(find);
     this.pointer = new Pointer(find, () => this.wake());
     this.motion = new Motion(find);
-    this.sensitivity = new SensitivityPanel(find, () => this.download());
+    this.files = downloadInputs(find);
+    this.sensitivity = new SensitivityPanel(find, () => {
+      this.files.copyFrom(this.sensitivity);
+      this.download(true);
+    });
     this.player = new Player(find, (...how) => this.act(...how));
     this.tilt = new Tilt(find, app, {pointer: this.pointer, wake: () => this.wake(), aims: () => this.view.gyro.state === 'on'});
     this.release = installHands(this.stage.node, {app, pointer: this.pointer, controller: () => this.controller, keeping: () => this.keep.use(), wake: () => this.wake()});
@@ -53,6 +57,7 @@ export class Page {
     this.looking();
     this.load();
     this.pages();
+    this.compareModes();
     addEventListener('blur', () => { this.release(); this.wake(); });
     addEventListener('resize', () => { if (!this.away) this.draw(); });
     document.addEventListener('visibilitychange', () => {
@@ -61,6 +66,19 @@ export class Page {
       this.wake();
     });
     this.wake();
+  }
+  compareModes() {
+    const phases = [...document.querySelectorAll('#modes .phase button')];
+    const compare = index => {
+      phases.forEach((button, i) => press(button, index === i));
+      for (const row of document.querySelectorAll('#modes .route')) {
+        [...row.children].forEach((cell, i) => cell.classList.toggle('phaseActive', i === index + 1));
+      }
+      put(find('why'), index ? 'Mod 0 ends and Base takes over. Gyro stays active.'
+        : 'Both examples start in Base. Each now has a different set of controls active.');
+    };
+    phases.forEach((button, i) => button.addEventListener('click', () => compare(i)));
+    compare(1);
   }
   /** The chosen layout is another one: draw its controller and read its labels afresh. */
   load() {
@@ -77,15 +95,10 @@ export class Page {
     for (const node of find('variants').children) press(node, node.dataset.variant === layout.variant);
     put(find('layout-choice'), `${titles[layout.controller]}, ${gyros[layout.gyro]}, ${find('variants').querySelector('[aria-pressed=true]').textContent} ▾`);
     put(find('gyro-buttons'), layout.variant === 'default' ? 'L1 and R1' : 'L2 and R2');
+    this.files.load(layout.aim);
     this.sensitivity.load(layout.aim, this.catalog.layouts.map(({controller, gyro, variant, aim}) => [titles[controller] ?? controller, `${gyros[gyro]}, ${variant}`, aim.style]));
     this.scenes.load(scenes);
     if (this.away && location.hash === '#wasd') this.replays();
-    const modes = scenes.flatMap(group => group.scenes).filter(scene => ['Gyro', 'Cursor Gyro', 'Steering', 'Gamepad', 'Menu Keys'].includes(scene.name));
-    find('watch').replaceChildren(...modes.map(({name, index, how}) =>
-      h('div', {}, h('span', {}, h('b', {}, name), how), h('button', {onclick: () => {
-        document.querySelector('.pages a').click();
-        this.scenes.act('play', index);
-      }}, 'Show me'))));
   }
   /** What the layout says, in the names that are printed on this controller. */
   read(json) {
@@ -149,8 +162,12 @@ export class Page {
     on('download', () => this.download());
   }
   /** The layouts to download, with the visitor's sensitivity in them where that isn't the layout's own. */
-  download() {
-    window.openLayoutDownloads({chosen: this.sensitivity.values, change: () => { location.hash = 'sensitivity'; find('sensitivity').focus(); }});
+  download(transferred = false) {
+    window.openLayoutDownloads({panel: this.files, transferred, change: () => {
+      this.sensitivity.copyFrom(this.files);
+      if (location.hash === '#sensitivity') find('sensitivity').focus();
+      else location.hash = 'sensitivity';
+    }});
   }
   /** Run the same stick and engine on a separate clock, without moving the playground. */
   replays() {
@@ -227,6 +244,7 @@ export class Page {
       cancelAnimationFrame(this.exampleFrame);
       if (topic?.hash === '#wasd') this.replays();
       if (topic) {
+        guide.href = topic.hash;
         cancelSound();
         this.release();
         part.focus({preventScroll: true});

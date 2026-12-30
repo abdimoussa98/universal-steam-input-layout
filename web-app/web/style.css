@@ -393,9 +393,9 @@ main { flex:1 0 auto; min-height:680px; height:0; display:grid; grid-template:mi
 #sensitivity h3 { display:flex; align-items:baseline; flex-wrap:wrap; gap:0 8px; margin:18px 0 6px; font-size:12.5px; font-weight:600 }
 #sensitivity h3 label span { margin-left:4px }
 #sensitivity h3 span { color:var(--muted); font-weight:450; font-size:12px }
-#sensitivity [type=number] { width:100%; min-width:0; min-height:32px; padding:5px 9px; border:1px solid #323947; border-radius:8px; background:#0e1015; color:var(--text); font:inherit; font-size:13px; font-variant-numeric:tabular-nums }
-#sensitivity [type=number] { appearance:textfield }
-#sensitivity [type=number]::-webkit-inner-spin-button { display:none }
+:is(#sensitivity,#file-fields) [type=number] { width:100%; min-width:0; min-height:32px; padding:5px 9px; border:1px solid #323947; border-radius:8px; background:#0e1015; color:var(--text); font:inherit; font-size:13px; font-variant-numeric:tabular-nums }
+:is(#sensitivity,#file-fields) [type=number] { appearance:textfield }
+:is(#sensitivity,#file-fields) [type=number]::-webkit-inner-spin-button { display:none }
 .game { display:grid; grid-auto-columns:minmax(0,1fr); grid-auto-flow:column; gap:10px }
 .game label { display:grid; gap:4px; align-content:start; color:var(--muted); font-size:12px }
 .set { display:grid; grid-template-columns:minmax(0,1fr) 76px; gap:14px; align-items:center }
@@ -452,7 +452,7 @@ p + .set { margin-top:10px }
   .tips { grid-column:1 / -1 }
   .tips ul { grid-template-columns:repeat(4,1fr) }
 }
-@media (pointer:coarse) { #sensitivity [type=number] { min-height:40px; font-size:16px } .tick { gap:2px; margin-left:-8px } .tick input { width:40px; height:40px } .tick input::before { width:22px; height:22px; font-size:16px } }
+@media (pointer:coarse) { :is(#sensitivity,#file-fields) [type=number] { min-height:40px; font-size:16px } .tick { gap:2px; margin-left:-8px } .tick input { width:40px; height:40px } .tick input::before { width:22px; height:22px; font-size:16px } }
 /* Here the page is as high as the window. The slider stands in its margin, so that the drawing keeps its room. */
 @media (min-width:1400px) {
   .under { margin-bottom:-7px }
@@ -685,10 +685,7 @@ body > .play { flex:1 0 auto; height:auto }
 #guide article h2,.sens-intro h2 { font-size:24px; letter-spacing:-.5px }
 #guide article h3 { margin:24px 0 0; font-size:17px }
 .sens-intro { flex-wrap:wrap }
-.sens-intro,#watch > div { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 0 }
-#watch > div { border-top:1px solid var(--line) }
-#watch b { display:block }
-#watch button { flex:none }
+.sens-intro { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 0 }
 .example { display:grid; grid-template-columns:210px 1fr; gap:20px; align-items:center }
 .travel { width:min(200px,100%); margin:auto }
 .travel svg { display:block; width:100%; pointer-events:none }
@@ -744,4 +741,40 @@ body > .play { flex:1 0 auto; height:auto }
   .top { display:flex; flex-wrap:wrap }
   .top > .pages,.top > #layout-choice { flex:1 0 100%; margin:0; white-space:normal }
   .top > .gap { display:none }
+}
+
+#guide article .compare{background:#0f1218;border:1px solid #2a303c;border-radius:14px;padding:20px;margin-top:24px}
+.phase{display:flex;gap:4px;padding:3px;margin:0 auto 16px;background:#1c222c;border-radius:10px;width:fit-content}
+.phase button{background:none;border:none;color:#b6bfcd;font-size:13px}
+.phase button[aria-pressed=true]{background:#304941;color:#aff1da}
+.stateRow,.route{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.stateRow{border-top:1px solid #292f39;padding:16px 0 10px}
+.stateRow>div:first-child span{display:block;color:#a2adbf;font-size:13px}
+.route{color:#768397}
+.route span{min-width:86px;text-align:center;background:#181d26;padding:6px 12px;border-radius:7px;font-weight:600;font-size:14px;color:#aab5c5}
+.route span.phaseActive{color:#bcecdf;background:#21413c;box-shadow:inset 0 0 0 1px #498978}
+.stateRow:last-child .phaseActive{color:#a9e6ff;background:#153849;box-shadow:inset 0 0 0 1px #427e95}
+#guide article #why{color:#deebef;font-size:14px;margin:10px 0 28px}
+#guide article .tip{border-top:1px solid #313845;padding-top:16px;margin:25px 0 0;font-size:13px}
+#sensitivity .sens-intro{padding:12px 0 20px}
+#sensitivity .sens-intro p{font-size:14px;margin:6px 0 0;max-width:540px}
+#downloads #customize { width:100%; margin:0; border-top:1px solid var(--line); padding:0 }
+#downloads #customize summary { padding:12px 0 2px; color:#97e1cc; cursor:pointer }
+#file-fields { border:0; padding:14px 0 0; margin:0; min-width:0 }
+.adjustments { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); gap:14px 24px; margin:14px 0 }
+.adjustments > :first-child { grid-column:1/-1 }
+.adjustments label { font-size:13px }
+.adjustments .tick { color:var(--muted); margin-bottom:0 }
+.file-actions { display:flex; flex-wrap:wrap; align-items:center; gap:12px; justify-content:space-between }
+#downloads #download-change { background:none; border:none; padding:5px 0; color:#97e1cc; text-decoration:underline; text-underline-offset:4px }
+@media(max-width:800px) {
+  #guide nav { display:grid; grid-template-columns:1fr 1fr; position:static; overflow:visible }
+  #guide nav a { padding:7px; font-size:12px; white-space:normal }
+  #guide article .compare { padding:10px }
+  .stateRow { flex-direction:column; align-items:stretch }
+  .stateRow>div:first-child span { display:inline; margin-left:10px }
+  .route { gap:3px }
+  .route span { min-width:0; flex:1; padding:5px 3px; font-size:12px }
+  .phase button { font-size:12px; padding:6px }
+  #downloads .yours { flex-basis:100% }
 }

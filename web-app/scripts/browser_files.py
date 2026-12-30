@@ -47,15 +47,24 @@ def loaded(browser, *scripts):
 def chosen(browser):
     """What the visitor set under Sensitivity is in the files, under names of their own, and the originals stay a click away."""
     line = lambda: browser.text('#downloads .yours')
-    assert line() == 'Sensitivity: the recommended one*' and browser.js('return document.querySelector("#download-mine").parentNode.hidden')
+    assert line() == 'Using layout defaults.'
+    browser.click('#customize summary')
+    browser.js("""const field = document.querySelector('#file-rws'); field.value = 4; field.dispatchEvent(new Event('input'))""")
+    assert 'RWS 4.00' in line()
+    assert browser.js('return document.querySelector("#sens-rws").value !== "4.00"')
     browser.click('#download-change')
     browser.wait(lambda: browser.js('return !document.querySelector("#downloads").open && document.activeElement.id === "sensitivity" && document.querySelector(".play").hidden'), 'Change it goes to the page')
+    assert browser.js('return document.querySelector("#sens-rws").value') == '4.00', 'preview copies the draft'
     browser.js("const field = document.querySelector('#sens-rws'); field.value = 3.5; field.dispatchEvent(new Event('input'))")
+    browser.click('#download')
+    assert 'RWS 4.00' in line(), 'experiments in Guide leave downloads alone'
+    browser.click('.close-downloads')
     browser.js('saved = {}')
     browser.click('#sens-download')
     browser.wait(lambda: browser.js('return document.querySelector("#downloads").open'), 'that page has a way to the downloads as well')
     said(browser, f'{ALL} loose VDF files')
     assert line().startswith('Your sensitivity: RWS 3.50, '), line()
+    assert browser.js('return document.querySelector("#file-rws").value === "3.50"')
     browser.click('#save-layouts')
     said(browser, f'Saved {ALL} files to templates.')
     files = browser.js("return Promise.all(Object.entries(saved).map(async ([name, bytes]) => [name, new TextDecoder().decode(bytes)])).then(all => all)")
@@ -87,7 +96,7 @@ def chosen(browser):
       return text.startsWith('"controller_mappings"') ? '"controller_mappings" { }' : text;
     }; saved = {}""")
     browser.click('#save-layouts')
-    said(browser, 'can’t take your sensitivity: it has no title. Choose “As it comes” for the original.')
+    said(browser, 'can’t take your sensitivity: it has no title. Choose “Layout defaults” for the original.')
     assert browser.js('TextDecoder.prototype.decode = decode; return Object.keys(saved).length') == 0, 'nothing is saved then'
     browser.click('.close-downloads')
     browser.wait(lambda: browser.js('return document.activeElement.id === "sens-download"'), 'closing gives the focus back to what opened it')
