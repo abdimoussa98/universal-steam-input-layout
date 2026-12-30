@@ -323,7 +323,7 @@ def told(browser):
         says(browser, 'Xbox controller plays', 'the line of the one that plays')
         browser.js("location.hash='gestures'")
         browser.wait(lambda: browser.js("return !!document.querySelector('#demo-stage .controller')"), 'demo visible')
-        browser.js("document.querySelector('#scene-play').click()")
+        assert browser.text('#scene-play') == 'Play'
         before = browser.text('#scene')
         does(browser, BUTTON)
         does(browser)

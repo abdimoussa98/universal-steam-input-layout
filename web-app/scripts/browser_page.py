@@ -523,7 +523,7 @@ def brightness(browser):
         browser.wait(lambda: browser.js(BRIGHTER)['joystick'] == does, f'what there is on {goal}: {browser.js(BRIGHTER)}')
     fresh(browser)
     mode(browser, 'click')
-    scene = browser.js('return [...document.querySelectorAll("#scenes option")].findIndex(node => node.textContent === "Swipe for keys")')
+    scene = browser.js('return [...document.querySelectorAll("#scenes [data-scene]")].sort((a,b)=>a.dataset.scene-b.dataset.scene).findIndex(node => node.textContent === "Swipe for keys")')
     browser.js('keybindApp.play(arguments[0])', scene)
     browser.wait(lambda: browser.js('return Boolean(document.querySelector(".lit[data-swiped]"))'), 'a swipe that plays lights its key')
     assert browser.js(BRIGHTER) == rest, 'and is a touch'
@@ -702,7 +702,7 @@ def layers(browser):
     fresh(browser)
     browser.js(RISING)
     # Drive the live renderer with the same input traces independently of Guide playback.
-    for index, title in enumerate(browser.js('return [...document.querySelectorAll("#scenes option")].map(node => node.textContent)')):
+    for index, title in enumerate(browser.js('return [...document.querySelectorAll("#scenes [data-scene]")].sort((a,b)=>a.dataset.scene-b.dataset.scene).map(node => node.textContent)')):
         browser.js('keybindApp.play(arguments[0])', index)
         browser.wait(lambda: browser.js('return !JSON.parse(keybindApp.frame(performance.now(),0,0)).replaying'), f'{title} ends')
         state = browser.snapshot()
@@ -949,13 +949,13 @@ def aiming(browser):
 
 
 def tilt(browser):
-    """The drawing can always be turned. The gyro reads that, and aims, only where the layout has it on, from there on."""
+    """Only an active gyro accepts simulated motion."""
     choose(browser, 'ibex', 'default')
     fresh(browser)
     for pointer in ('click', 'touch'):
         mode(browser, pointer)
         lean, axes = drag(browser, '.controller', 90, -40, y=.24)
-        assert 'rotate' in lean and axes == {'Yaw': 0., 'Pitch': 0., 'Roll': 0.}, ('a drag on the body turns the drawing, and with the gyro off nothing reads it', lean, axes)
+        assert not lean and axes == {'Yaw': 0., 'Pitch': 0., 'Roll': 0.}, ('the body stays still while the gyro is off', lean, axes)
         assert browser.js('return demoPage.find("#motion").hasAttribute("data-off")') and browser.text('#gyro-state') == 'Gyro · off', 'the card says so'
     assert engine(browser, 'output', 'pointer') == [0, 0], 'Base has no gyro without a thumb on a stick'
     browser.click('layer:cursor')
@@ -984,7 +984,7 @@ def tilt(browser):
     browser.wait(lambda: browser.text('#gyro-state') == 'Gyro · off', 'the next tap closes it')
     mode(browser, 'click')
     fresh(browser)
-    print('PASS: dragging its body tilts the controller, to click and to touch, and aims only with the gyro on, and each step ticks', flush=True)
+    print('PASS: dragging its body tilts the controller only with the gyro on, and each step ticks', flush=True)
 
 
 GOALS = {'base': 'Base', 'mod0': 'Base + mod0', 'mod1': 'Base + mod1', 'mod2': 'Base + mod2', 'gamepad': 'Gamepad', 'steering': 'Steering', 'menu': 'Menu'}

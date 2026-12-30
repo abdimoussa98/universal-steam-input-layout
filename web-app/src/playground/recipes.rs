@@ -132,17 +132,37 @@ pub(super) struct Watched {
 }
 impl Watched {
     pub fn of(recipe: &Recipe, index: usize, engine: Engine) -> Self {
-        let cues=recipe.beats.iter().zip(recipe.ends()).map(|(beat,end)|{
-            let steps=recipe.steps.iter().filter(|step| (beat.at..=end).contains(&step.at));
-            let controls:BTreeSet<_>=steps.filter_map(|step|moved(&step.input)).collect();
-            let sticks = super::labels::STICKS.iter().all(|s|controls.contains(s));
-            let target=(beat.part==Part::Leave).then(||{
-                let after=recipe.until(engine.fork(),end);
-                super::routes::destination(&after)
-            });
-            json!({"controls":controls, "sticks":sticks, "target":target,"start":beat.at, "end":end})
-        }).collect();
-        let exits = exits::told(&recipe.ways_out(engine));
+        let mut exits = exits::told(&recipe.ways_out(engine.fork()));
+        let cues = recipe
+            .beats
+            .iter()
+            .zip(recipe.ends())
+            .map(|(beat, end)| {
+                let steps = recipe
+                    .steps
+                    .iter()
+                    .filter(|step| (beat.at..=end).contains(&step.at));
+                let controls: BTreeSet<_> = steps.filter_map(|step| moved(&step.input)).collect();
+                let sticks = super::labels::STICKS.iter().all(|s| controls.contains(s));
+                let target = (beat.part == Part::Leave).then(|| {
+                    let after = recipe.until(engine.fork(), end);
+                    super::routes::destination(&after)
+                });
+                // The button/chord catalog has no analog travel. Include the
+                // vertical exit demonstrated by this trace when it reaches Base.
+                let steering = recipe.layer == Some("Steering")
+                    && target.as_ref().is_some_and(|t| t["goal"] == "base")
+                    && controls.contains("joystick");
+                if steering {
+                    exits.push(Exit {
+                        controls: vec!["joystick"],
+                        how: beat.act.clone(),
+                    });
+                }
+                json!({"controls":controls, "sticks":sticks, "vertical":steering.then_some("both"),
+                   "target":target,"start":beat.at, "end":end})
+            })
+            .collect();
         let by = recipe.leaves_by();
         let taken = exits.iter().position(|exit| {
             let named = |control: &&str| exit.controls.iter().any(|c| stands_for(c, control));

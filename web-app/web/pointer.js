@@ -6,9 +6,10 @@ import {mark, press, touch} from './dom.js';
 const finger = touch.matches;
 // On a phone each is one line, so that the drawing stays where it is.
 const told = {
-  click: (sticks, pads) => {
-    if (!sticks && !pads) return finger ? 'Tap, hold or drag. Nothing here feels a touch.' : 'Click a control; right-click keeps it held. Drag a stick, or drag the body to tilt. Nothing on this controller feels a touch, so Touch is off.';
-    return finger ? 'Tap or hold a control. Drag a stick.' : `Click a control; right-click keeps it held. Drag a stick, or drag the body to tilt.${pads ? ' Choose Touch to swipe a pad.' : ''}`;
+  click: (sticks, pads, aiming) => {
+    const drag = aiming ? 'Drag a stick, or drag the body to tilt.' : 'Drag a stick.';
+    if (!sticks && !pads) return finger ? 'Tap, hold or drag. Nothing here feels a touch.' : `Click presses a control and right-click keeps it held. ${drag} Touch is off for this controller.`;
+    return finger ? 'Tap or hold a control. Drag a stick.' : `Click presses a control and right-click keeps it held. ${drag}${pads ? ' Choose Touch to swipe a pad.' : ''}`;
   },
   touch: (sticks, pads) => {
     if (!sticks) return finger ? 'Swipe the touchpad. Sticks feel no touch.' : 'Swipe the touchpad, or rest on it. The sticks of an Edge feel no touch. Choose Click for the buttons under your thumbs.';
@@ -62,15 +63,16 @@ export class Pointer {
     return /stick$/.test(surface) && this.touches(surface);
   }
   /** Whether a press here takes hold of the controller by its body. A finger there scrolls the page instead, unless another
-   *  is on the controller or it is to touch. */
+   *  is on the controller, Touch is chosen or this controller has no Touch mode. */
   grips(event) {
+    if (!this.stage.hasAttribute('data-aiming')) return false;
     // A drawing that is on its way back from the last turn is found where it was a moment ago, so look again.
     const {clientX, clientY} = event.changedTouches?.[0] ?? event, beside = event.target.matches('.controller');
     const under = beside && document.elementFromPoint(clientX, clientY) || event.target;
     if (ownerOf(under)) return false;
     const first = event.pointerType === 'touch' ? event.isPrimary : event.touches?.length === 1;
-    return Boolean(under.closest('.controller')) && (!first || this.mode === 'touch' && !under.matches('.controller'));
+    return Boolean(under.closest('.controller')) && (!first || (this.mode === 'touch' || !this.feels.size) && !under.matches('.controller'));
   }
   /** What to do with it, in a line. */
-  get hint() { return told[this.mode](this.feels.has('joystick'), [...this.feels].some(id => id.endsWith('trackpad'))); }
+  hint(aiming) { return told[this.mode](this.feels.has('joystick'), [...this.feels].some(id => id.endsWith('trackpad')), aiming); }
 }

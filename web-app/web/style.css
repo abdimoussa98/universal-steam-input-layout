@@ -304,7 +304,7 @@ main { flex:1 0 auto; min-height:min(680px, max(580px, 100dvh - 170px)); height:
 .felt[data-on] { fill:#fff }
 .stick .way[data-on] { fill:#0d0f13 }
 .surface { --touch:var(--tone) }
-.pad-top { stop-color:#20262f } .pad-low { stop-color:#151920 }
+.surface .ground { fill:#1a2029 }
 .round-it { fill:none; stroke:transparent; pointer-events:stroke }
 .surface > .face { fill:none; stroke:#4a5367; stroke-width:1.6; pointer-events:none }
 .surface[data-feels-touch] > .face { stroke:#7e838c; stroke:color-mix(in oklab,var(--touch) 50%,#12151c) }
@@ -363,7 +363,7 @@ main { flex:1 0 auto; min-height:min(680px, max(580px, 100dvh - 170px)); height:
 .sent rect { fill:#f3f5f9 }
 .sent text { fill:#0e1014; font-weight:700 }
 #stage[data-live] { cursor:default }
-.shell,.panel { cursor:grab }
+#stage[data-aiming] :is(.shell,.panel) { cursor:grab }
 .body[data-level] { transition:transform .28s ease-out }
 /* The page Sensitivity. */
 #sensitivity { outline:none }
@@ -456,7 +456,7 @@ p + .set { margin-top:10px }
   .centre { grid-area:1 / 1; position:sticky; top:0; align-self:start }
   #stage { flex:none; grid-template-rows:auto }
   .body { height:auto; max-height:none }
-  .controller { height:auto; max-height:calc(var(--size)*max(250px,100vh - 330px)) }
+  .controller { height:auto; max-height:calc(var(--size)*max(226px,100vh - 354px)) }
 }
 @media (max-width:1180px) {
   main { grid-template:auto / minmax(0,1fr) minmax(0,1fr) }
@@ -464,7 +464,7 @@ p + .set { margin-top:10px }
   .left { grid-area:auto; display:flex; align-items:stretch }
   .right { grid-area:auto }
   .body { max-width:calc(900px*var(--size)) }
-  .controller { max-height:calc(var(--size)*max(230px,100dvh - 386px)) }
+  .controller { max-height:calc(var(--size)*max(215px,100dvh - 410px)) }
 }
 /* A tablet on its side: the grips make way, so that everything a hand presses fits under the strip. */
 @media (max-width:1180px) and (max-height:900px) and (orientation:landscape) {
@@ -518,7 +518,7 @@ p + .set { margin-top:10px }
 }
 /* Leave space above the drawing for both groups and the two rows of holds. */
 @media (min-width:620px) and (max-width:900px) and (min-height:620px) {
-  .controller { max-height:calc(var(--size)*max(235px,100dvh - 520px)) }
+  .controller { max-height:calc(var(--size)*max(235px,100dvh - 536px)) }
 }
 @media (max-width:350px) {
   .rail { min-height:92px }
@@ -725,7 +725,8 @@ body > .play { flex:1 0 auto; height:auto }
 .travel svg { display:block; width:100%; pointer-events:none }
 #lean { width:100% }
 .modifier-zone { stroke:#92d9c5; fill:none; stroke-width:1.6; stroke-dasharray:3 3; opacity:.4; pointer-events:none }
-.modifier-zone[data-on] { stroke:#90f5ce; opacity:1; stroke-width:4; stroke-dasharray:none }
+.modifier-zone[data-on] { stroke:#90f5ce; opacity:.75; stroke-width:2; stroke-dasharray:none }
+.stick:is([data-exit],:has([data-exit])) .modifier-zone { visibility:hidden }
 #wasd-link { display:inline-block; color:#97e4cb; font-size:12px; margin-left:6px }
 #wasd #result { color:#98f5d4 }
 #result { min-height:4em }
@@ -809,24 +810,46 @@ body > .play { flex:1 0 auto; height:auto }
 .rail-heading { display:flex; gap:9px; align-items:center; flex:1; min-width:0; min-height:26px }
 #held-note { color:#acb6c7; font-size:12px; line-height:15px; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
 #show-exits { display:flex; align-items:center; gap:5px; font-size:12px; font-weight:600; color:#ff8490; background:none; padding:0; border:0; min-height:26px; margin-left:auto }
-:is(#show-exits,.demo-picker) svg { width:14px; height:14px; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; fill:none }
+#show-exits svg { width:14px; height:14px; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; fill:none }
 #show-exits[aria-expanded=false] svg { transform:rotate(180deg) }
-.centre { --rail-height:76px }
+.centre { --rail-height:92px }
 .rail { height:var(--rail-height); min-height:0; overflow:auto; flex:none }
 .rail[data-routes] { height:auto; overflow:visible }
+.rail[data-routes] .track { height:4px; margin:0 }
 .rail[data-routes] .ways,.rail[data-routes] .left-over { display:none }
 .rail[data-routes]:is([data-phase=idle],[data-phase=Held],[data-phase=Covered]) .track { height:1px; margin:0; background:#282f3b }
 .rail[data-routes]:is([data-phase=idle],[data-phase=Held],[data-phase=Covered]) .track > * { display:none }
-#routes { scrollbar-color:#394352 transparent; position:relative; display:flex; flex-wrap:wrap; align-content:start; gap:0 18px; padding-top:3px; height:calc(var(--rail-height) - 1px); flex:none; overflow:auto; scrollbar-width:thin }
-.rail[data-routes]:not(:is([data-phase=idle],[data-phase=Held],[data-phase=Covered])) + #routes { height:calc(var(--rail-height) - 12px) }
-#routes button { display:flex; align-items:center; gap:10px; padding:4px 0; min-height:36px; background:none; border:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:pan-y; white-space:normal; text-align:left }
+#routes { scrollbar-color:#394352 transparent; position:relative; display:block; height:calc(var(--rail-height) - 4px); margin-bottom:3px; flex:none; overflow:auto; scrollbar-width:none; scroll-snap-type:y mandatory }
+.rail[data-routes]:not(:is([data-phase=idle],[data-phase=Held],[data-phase=Covered])) + #routes { margin-bottom:0 }
+#routes button { scroll-snap-align:start; display:flex; align-items:center; gap:9px; padding:0; width:100%; min-height:44px; background:none; border:none; border-radius:0; box-shadow:inset 0 -1px #242b37; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:none; white-space:normal; text-align:left }
 #routes button:focus-visible { outline-offset:-1px }
-#routes b,#scene .line b { display:inline-block; box-shadow:inset 0 0 0 1px #3c4554; border-radius:6px; background:#171b22; color:#d7dee9; font-weight:550; padding:4px 8px; line-height:17px }
-#routes button[data-preview] b,#scene .line[data-leaving] b { background:#341e26; color:#ffd3d8; box-shadow:inset 0 0 0 1px #ff5365 }
+#routes b,#scene .line em { display:inline-block; font-style:normal; box-shadow:inset 0 0 0 1px #3c4554; border-radius:6px; background:#171b22; color:#d7dee9; font-weight:550; padding:4px 8px; line-height:17px }
+#routes button[data-preview] b,#scene .line[data-leaving] em { background:#341e26; color:#ffd3d8; box-shadow:inset 0 0 0 1px #ff5365 }
 #routes button span,#scene .line span { color:var(--tone); font-weight:620; white-space:pre }
 #routes button span::first-letter,#scene .line span::first-letter { color:#a4afc0 }
 #routes button[data-preview] span::first-letter,#scene .line[data-leaving] span::first-letter { color:#ff8791 }
-.direction { pointer-events:none }
+#routes button small,#routes .exit-play { display:flex; position:relative; gap:5px; align-items:center; justify-content:center; margin-left:auto; min-width:60px; height:44px; font-weight:500; font-size:12px; font-style:normal; color:#ccd6e4 }
+.exit-play::before { content:""; position:absolute; inset:5px 0; border:1px solid #384254; border-radius:8px; background:#53678230 }
+.exit-play svg { width:15px; height:15px; fill:currentColor; pointer-events:none }
+#routes [data-preview] .exit-play { color:#acf2e2 }
+#routes [data-preview] .exit-play::before { border-color:#437069; background:#45978933 }
+#routes button[aria-disabled] { cursor:help }
+@media(max-width:430px),(max-height:520px) and (max-width:1180px) {
+  #routes button { font-size:12px; gap:6px }
+  #routes b { padding:4px 7px; line-height:15px }
+  #routes .exit-play { min-width:54px }
+}
+@media(max-height:520px) and (max-width:1180px) and (orientation:landscape) {
+  #routes button { display:grid; grid-template-columns:1fr 44px; grid-template-rows:auto auto; gap:2px 4px; height:64px; font-size:11px }
+  #routes b { padding:2px 4px; line-height:13px; align-self:end }
+  #routes button span { padding-left:4px; align-self:start; white-space:normal }
+  #routes .exit-play,#routes button small { grid-column:2; grid-row:1/3; min-width:44px; font-size:11px }
+  #routes .exit-play svg { display:none }
+  .centre { --rail-height:132px }
+}
+.direction,.deflect { pointer-events:none }
+.deflect { stroke:#ff6576; stroke-width:4.5; fill:none; stroke-linejoin:round; stroke-linecap:round }
+#demo-stage [data-enter] > :is(.face,.well) { stroke:#94e9d6; stroke-width:3.4; stroke-opacity:1 }
 .direction circle { fill:#32212b }
 .direction path { stroke:#ff8791; stroke-width:5; fill:none; stroke-linecap:round; stroke-linejoin:round }
 #stage .control[data-exit] > .face { stroke:#ff4d5e; stroke-width:4.8; stroke-opacity:1 }
@@ -835,8 +858,6 @@ body > .play { flex:1 0 auto; height:auto }
   .rail-heading { order:-2; flex:none; margin-bottom:3px }
   .rail-heading h2 { margin-bottom:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
   #routes { order:-1; display:block }
-  #routes button { width:fit-content; max-width:100% }
-  #routes button { touch-action:none }
 }
 @media(max-width:355px) {
   .rail-heading { gap:4px }
@@ -851,27 +872,46 @@ body > .play { flex:1 0 auto; height:auto }
 }
 /* Gesture player in Guide */
 #gestures { width:100%; max-width:800px; min-width:0; margin:0 auto; outline:none; --size:1; --share:1 }
-.demo-picker,.walk { display:flex; align-items:center; background:var(--surface); border:1px solid var(--edge); border-radius:11px }
-.demo-picker { position:relative; padding:8px 12px; height:56px; gap:12px; color:#adb8c8 }
-.demo-picker span,.step-info b { font-size:10px; text-transform:uppercase; letter-spacing:1px; font-weight:650; color:#9da9bc }
-.demo-picker span { align-self:flex-start }
-.demo-picker small { margin-left:auto; font-size:12px }
-.demo-picker select { position:absolute; inset:0; width:100%; height:100%; padding:16px 100px 0 12px; appearance:none; background:none; border:none; font-weight:620; font-size:16px; text-overflow:ellipsis }
-.demo-picker select :is(option,optgroup) { background:#151920 }
-#scene { margin:10px 0 4px }
-.step-info { display:flex; align-items:center; justify-content:space-between; color:#a7b2c4; font-size:12px; font-weight:520 }
+.walk { display:flex; align-items:center; background:var(--surface); border:1px solid var(--edge); border-radius:11px }
+#guide:has(#scenes:not([hidden])) nav { max-height:calc(100dvh - 45px); overflow-y:auto; scrollbar-width:thin }
+#scenes { grid-column:1/-1; margin:2px 0 0 8px }
+#scenes button,.gesture-return button { display:flex; align-items:center; text-align:left; width:100%; white-space:normal; min-height:36px; padding:6px 10px; color:#bac5d7; font-weight:550; background:none; border:1px solid transparent; border-radius:8px }
+#scenes [aria-expanded] { justify-content:space-between; min-height:40px; color:#dde4ef }
+#scenes [aria-expanded]::after,.gesture-return button::before { content:""; width:6px; height:6px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(-45deg) }
+#scenes [aria-expanded=true]::after { transform:rotate(45deg) }
+#scenes [data-group] > div { margin:2px 0 6px 11px; padding-left:9px; border-left:1px solid #394353 }
+#scenes [data-scene] { gap:10px }
+#scenes [data-scene]::before { content:""; width:15px; flex:none; height:4px; border-radius:2px; background:var(--tone,#8393ab) }
+@media(max-width:800px) {
+  #scenes [aria-current]::after { content:""; width:5px; height:10px; transform:rotate(45deg); border:solid currentColor; border-width:0 2px 2px 0; margin-left:auto; margin-right:5px }
+}
+#scenes [aria-current] { color:#acf2e2; background:#203a37; border-color:#426d66 }
+@media(hover:hover) { #scenes button:not([aria-current]):hover { background:#232a36 } }
+.gesture-return { display:none }
+.demo-heading,.step-info { display:flex; align-items:center; justify-content:space-between; color:#a7b2c4; font-size:12px; font-weight:550 }
+.demo-heading b { font-size:10px; text-transform:uppercase; letter-spacing:1px; font-weight:650; color:#9da9bc }
+#scene { margin:6px 0 4px }
+.step-info { flex-direction:row-reverse }
+.step-info b { font-weight:560 }
+.step-info span { font-size:clamp(18px,3vw,22px); letter-spacing:-.5px; font-weight:620; color:var(--text) }
+@media(min-width:801px) {
+  #guide:has(#scenes:not([hidden])) { grid-template-columns:clamp(204px,18vw,236px) minmax(0,1fr); padding:14px 32px }
+  #guide:has(#scenes:not([hidden])) nav::before { content:"GUIDE"; color:#9da9bc; padding:6px 12px 10px; letter-spacing:1px; font-size:10px; font-weight:650 }
+  #gestures { max-width:856px }
+}
 .steps { display:flex; gap:5px }
 .steps li { flex:1 }
 .steps button { display:grid; align-items:center; width:100%; height:22px; min-height:22px; padding:0; border:none; background:none }
 .steps b { display:block; height:4px; border-radius:4px; background:#333c4c; overflow:hidden }
+.steps [aria-current] b { background:#45645f }
 .steps [data-done] b { background:#7fc6b7 }
 .steps [aria-current] b::after { content:''; display:block; height:100%; background:#a4f1dd; transform:scaleX(var(--progress,0)); transform-origin:left }
 #scene .line { display:flex; align-items:center; flex-wrap:wrap; gap:5px 10px; font-size:15px }
-#scene .line b { line-height:20px }
+#scene .line b { line-height:20px; color:#98a8bb; font-weight:500; white-space:pre-wrap }
 #scene .line p { width:100%; color:#b9c3d2; font-size:13px; margin:0 }
 #demo-stage { pointer-events:none; margin:7px auto; width:100% }
 #demo-stage .body { height:auto; max-height:none }
-#demo-stage .controller { height:auto; max-height:max(260px,100dvh - 360px) }
+#demo-stage .controller { height:auto; max-height:max(246px,100dvh - 335px) }
 #demo-stage .shell { fill:url(#demo-shell-shade) }
 #demo-stage .control:not([data-held],[data-empty],.click,.surface) > .face { fill:url(#demo-key-shade) }
 .walk { padding:5px; gap:5px }
@@ -884,12 +924,26 @@ body > .play { flex:1 0 auto; height:auto }
 @media(hover:hover) { .walk button:enabled:hover { background:#2c3441 } }
 @media(max-width:980px) {
   #gestures { padding-inline:var(--left,10px) var(--right,10px) }
-  #demo-stage .controller { max-height:none }
+
 }
 @media(max-width:800px) {
   #guide nav { padding:4px; border:1px solid var(--edge); border-radius:11px; background:var(--surface) }
   #guide nav a { padding:6px 8px; line-height:17px }
   #guide nav a[href="#gestures"] { grid-column:1/-1; text-align:center }
+  #guide:has(#scenes:not([hidden])) nav { max-height:none; overflow:visible }
+  #guide nav a[href="#gestures"][aria-current] { text-align:left; padding:10px 12px; font-size:14px }
+  #guide nav a[href="#gestures"][aria-current]::after { content:""; float:right; width:6px; height:6px; margin:7px 4px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(225deg) }
+  #scenes { margin:4px 6px 0 }
+  #scenes button { font-size:14px; min-height:44px; padding-inline:12px }
+  #scenes [data-group] + div { border-top:1px solid var(--edge) }
+  .gesture-return { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; padding-bottom:4px; border-bottom:1px solid #2b3441; color:#acb7ca }
+  .gesture-return button { min-height:44px; width:auto; color:#9fe5d7; gap:9px; padding-left:4px; font-size:14px }
+  .gesture-return button::before { transform:rotate(135deg) }
+  #demo-stage .controller { max-height:max(230px,100dvh - 385px) }
+  #scene .line { font-size:13px }
+  .step-info b { white-space:nowrap }
+  #scene .line b { white-space:normal }
+  .step-info span { font-size:20px }
 }
 @media(max-width:640px) {
   #demo-stage { width:100vw; margin-inline:calc(-1*var(--left)) 0 }

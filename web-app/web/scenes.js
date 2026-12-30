@@ -7,13 +7,25 @@ import {paintLabels, paintState, paintBeyond, paintEvents} from './paint.js';
 const icons = {restart: 'M2 6a6 6 0 1 1 0 4M2 2v4h4', back: 'M4 3v10M13 3 6 8l7 5Z', play: 'M5 3l8 5-8 5Z', pause: 'M5.5 3.5v9M10.5 3.5v9', next: 'M12 3v10M3 3l7 5-7 5Z'};
 const icon = name => s('svg', {viewBox: '0 0 16 16', 'aria-hidden': 'true', class: name}, s('path', {d: icons[name]}));
 
-function outline(controller, cue) {
+function outline(controller, cue, entering = false) {
   if (!controller) return;
   const controls = new Set(cue?.controls);
   for (const [id, part] of controller.parts) {
     const active = controls.has(id) || (id.endsWith('/edge') && controls.has(id.split('/')[0]));
-    mark(part.node, 'data-exit', active && 'taken');
+    mark(part.node, 'data-enter', active && entering);
+    mark(part.node, 'data-exit', active && !entering && 'taken');
     if (!part.stick) continue;
+    const vertical = active && cue.vertical;
+    if (vertical && !part.vertical) {
+      part.vertical = [0, 1].map(i => {
+        const transform = 'rotate(' + (i * 180) + ') translate(0 ' + (-part.ring - 7) + ')';
+        const arrow = s('path', {class:'deflect', transform, d:'M-10 4L0 -3L10 4'});
+        part.node.append(arrow);
+        return arrow;
+      });
+    }
+    part.vertical?.forEach((arrow, i) => mark(arrow, 'display',
+      vertical === 'both' || vertical === (i ? 'down' : 'up') ? null : 'none'));
     const show = active && cue.sticks;
     if (show && !part.direction) {
       const side = id === 'joystick' ? -1 : 1;
@@ -30,7 +42,8 @@ function destination(node, target) {
 }
 
 export class WaysOut {
-  constructor(find) {
+  constructor(find, play) {
+    this.play = play;
     this.find = find;
     const box = this.box = find('routes'), toggle = this.toggle = find('show-exits');
     this.open = true;
@@ -57,26 +70,49 @@ export class WaysOut {
       this.measure();
       mark(toggle, 'aria-expanded', String(this.open));
     };
-    const point = e => this.preview(document.elementFromPoint(e.clientX, e.clientY)?.closest('#routes button'));
+    const hit = e => document.elementFromPoint(e.clientX, e.clientY);
+    const row = e => hit(e)?.closest('#routes button');
+    const target = e => hit(e)?.closest('.exit-play');
     box.onpointerdown = e => {
-      if (e.pointerType === 'mouse' || this.pointer != null) return;
+      this.mouse = e.pointerType === 'mouse';
+      if (this.mouse || this.pointer != null) return;
       e.preventDefault();
       this.pointer = e.pointerId;
+      this.start = target(e);
       box.setPointerCapture(this.pointer);
-      point(e);
+      this.preview(row(e));
     };
     box.onpointermove = box.onpointerover = e => {
-      if (e.pointerId === this.pointer || (e.pointerType === 'mouse' && this.pointer == null)) point(e);
+      if (this.pointer === e.pointerId) {
+        if (target(e) !== this.start) this.start = null;
+        this.preview(row(e));
+      } else if (e.pointerType === 'mouse' && this.pointer == null) this.preview(row(e));
     };
     box.onpointerleave = () => { if (this.pointer == null) this.clear(); };
-    box.onpointerup = box.onpointercancel = box.onlostpointercapture = e => {
+    box.onpointerup = e => {
+      if (e.pointerId !== this.pointer) return;
+      const action = this.start && this.start === target(e) && row(e);
+      this.clear();
+      if (action) this.execute(action);
+    };
+    box.onpointercancel = box.onlostpointercapture = e => {
       if (e.pointerId === this.pointer) this.clear();
+    };
+    box.onclick = e => {
+      if (e.detail && !this.mouse) return;
+      this.execute(e.target.closest('#routes button'));
     };
     box.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) this.preview(e.target); });
     box.addEventListener('focusout', () => this.clear());
     box.onkeydown = e => { if (e.key === 'Escape') this.clear(); };
     window.addEventListener('blur', () => this.clear());
     document.addEventListener('visibilitychange', () => this.clear());
+  }
+  execute(button) {
+    if (!button || button.cue.manual || this.pending) return;
+    this.clear();
+    this.pending = true;
+    this.play(this.revision, button.index);
   }
   preview(button) {
     if (this.current === button) return;
@@ -86,10 +122,12 @@ export class WaysOut {
     outline(this.controller, button?.cue);
   }
   clear() {
-    this.pointer = null;
+    this.pointer = this.start = null;
     this.preview(null);
   }
   update({routes, rail, busy, epoch, route_revision: revision}, controller) {
+    this.pending = false;
+    this.revision = revision;
     const active = !busy && routes;
     const key = [epoch, busy, revision].join();
     if (active) {
@@ -108,10 +146,12 @@ export class WaysOut {
       put(this.find('rail-title'), rail?.headline ?? 'Nothing is held');
     }
     this.box.scrollTop = 0;
-    this.box.replaceChildren(...(active?.ways ?? []).map(cue => {
+    this.box.replaceChildren(...(active?.ways ?? []).map((cue, index) => {
       const result = h('span');
       destination(result, cue);
-      const node = h('button', {type: 'button'}, h('b', {}, cue.how), result);
+      const action = cue.manual ? h('small', {}, 'Manual') : h('i', {class:'exit-play'}, icon('play'), 'Play');
+      const node = h('button', {type: 'button', 'aria-disabled': cue.manual && 'true'}, h('b', {}, cue.how), result, action);
+      node.index = index;
       node.cue = cue;
       return node;
     }));
@@ -128,37 +168,98 @@ export class Scenes {
         this.draw();
       }
     }).observe(this.stage);
-    this.picker.onchange = () => this.play();
+    this.mobile = matchMedia('(max-width:800px)');
+    this.mobile.addEventListener('change', () => {
+      if (!this.demo) return;
+      this.focused = this.mobile.matches;
+      this.layout();
+    });
+    find('all-gestures').onclick = () => {
+      this.act('pause', true);
+      this.focused = false;
+      this.layout();
+      this.picker.querySelector('[aria-current]')?.focus({preventScroll:true});
+      scrollTo({top:this.position ?? 0, behavior:'instant'});
+    };
     this.speed.onchange = () => this.act('scale', Number(this.speed.value));
     const button = (name, label, run, ...icons) => h('button', {type: 'button', id: 'scene-' + name, title: label,
       'aria-label': label, onclick: run}, icons.map(icon));
-    this.back = button('back', 'Previous step', () => this.act('back'), 'back');
-    this.on = button('play', 'Play', () => this.scene.playing ? this.act('pause', !this.paused) : this.play(), 'play', 'pause');
+    this.back = button('back', 'Previous step', () => this.step(this.scene.at - 1), 'back');
+    this.on = button('play', 'Play', () => this.scene.playing ? this.act('pause', !this.paused) : this.start(true), 'play', 'pause');
     this.on.append(h('span'));
-    this.next = button('next', 'Next step', () => this.act('next'), 'next');
-    this.speed.before(button('restart', 'Restart', () => this.play(), 'restart'), this.back, this.on, this.next);
+    this.next = button('next', 'Next step', () => this.step(this.scene.at + 1), 'next');
+    this.speed.before(button('restart', 'Restart', () => this.start(), 'restart'), this.back, this.on, this.next);
     document.addEventListener('visibilitychange', () => {
-      if (this.demo && !document.hidden) { this.demo.wake(); this.draw(); }
+      if (this.demo && document.hidden) this.act('pause', true);
     });
   }
-  load(groups, selection, controller, base) {
-    Object.assign(this, {selection, controller, base});
-    const previous = this.picker.selectedOptions[0]?.textContent;
-    this.picker.replaceChildren(...groups.filter(g => g.scenes.length).map(({title, scenes}) =>
-      h('optgroup', {label: title}, scenes.map(({index, name}) => h('option', {value: index, selected: name === previous}, name)))));
+  load(groups, selection, controller, base, feels) {
+    Object.assign(this, {selection, controller, base, feels});
+    const order = ['stateful', 'held', 'motion'];
+    const titles = {stateful:'Stateful layers', held:'Held layers', motion:'Taps & swipes'};
+    this.groups = order.map(kind => groups.find(g => g.kind === kind)).filter(group => group?.scenes.length);
+    const choices = this.groups.flatMap(group => group.scenes.map(scene => ({...scene, group})));
+    this.selected = choices.find(c => c.name === this.selected?.name) ?? choices[0];
+    this.expanded = this.selected.group.kind;
+    this.picker.replaceChildren(...this.groups.map(({kind, scenes}) => {
+      const title = titles[kind], id = 'gestures-' + kind;
+      const toggle = h('button', {type:'button', 'aria-controls':id, onclick:() => {
+        this.expanded = this.expanded === kind ? null : kind;
+        this.markSelection();
+      }}, title);
+      const list = h('div', {id}, scenes.map(({name, tone, index}) => h('button', {
+        type:'button', 'data-scene':index, 'data-tone':tone, onclick:() => {
+          this.position = scrollY;
+          this.selected = choices.find(c => c.index === index);
+          this.expanded = kind;
+          this.markSelection();
+          this.focused = this.mobile.matches;
+          this.layout();
+          this.start();
+          if (this.focused) {
+            this.find('gestures').focus({preventScroll:true});
+            scrollTo({top:0, behavior:'instant'});
+          }
+        }
+      }, name)));
+      return h('div', {'data-group':kind}, toggle, list);
+    }));
+    this.markSelection();
     if (this.demo) this.show(true);
+  }
+  markSelection() {
+    for (const group of this.picker.children) {
+      const [toggle, list] = group.children, open = group.dataset.group === this.expanded;
+      mark(toggle, 'aria-expanded', String(open));
+      list.hidden = !open;
+      if (group.dataset.group === this.selected.group.kind) put(this.find('gesture-group'), toggle.textContent);
+      for (const button of list.children) mark(button, 'aria-current', Number(button.dataset.scene) === this.selected.index && 'true');
+    }
+  }
+  layout() {
+    const nav = this.picker.parentElement;
+    const open = Boolean(this.demo);
+    this.picker.hidden = !open;
+    nav.hidden = open && this.focused;
+    this.find('gestures').hidden = !open || this.mobile.matches && !this.focused;
+    mark(nav.querySelector('[href="#gestures"]'), 'aria-expanded', String(open));
   }
   show(open) {
     cancelAnimationFrame(this.frame);
     this.demo?.free();
     this.demo = null;
     this.stage.replaceChildren();
-    if (!open) return;
+    if (!open) {
+      this.focused = false;
+      this.layout();
+      return;
+    }
     this.scene = null;
     this.demo = this.app.demonstration(this.selection);
     this.demo.scale(Number(this.speed.value));
+    this.layout();
     this.renderController();
-    this.play();
+    this.start();
   }
   renderController() {
     this.revision = -1;
@@ -167,20 +268,27 @@ export class Scenes {
     const words = Stage.words(drawing);
     if (words !== 1) drawing = new Controller(this.controller, {form: 'whole', words});
     this.drawing = drawing;
+    for (const source of this.feels) mark(drawing.parts.get(source).node, 'data-feels', true);
     // The live controller also has SVG paths with these names.
     const svg = this.drawing.node;
     for (const node of svg.querySelectorAll('[id]')) node.id = 'demo-' + node.id;
     for (const node of svg.querySelectorAll('[href]')) mark(node, 'href', '#demo-' + node.getAttribute('href').slice(1));
     this.stage.replaceChildren(this.drawing.body);
   }
-  play() {
+  start(running = false) {
     this.revision = -1;
     this.sequence = 0;
     this.drawing.flights.replaceChildren();
-    this.act('play', Number(this.picker.value));
+    this.demo.play(this.selected.index);
+    this.act('pause', !running);
+  }
+  step(index) {
+    this.demo.pause(true);
+    this.act('go_to', index);
   }
   act(name, ...args) {
-    if (name === 'go_to' || name === 'back') {
+    if (name === 'pause' && !args[0]) this.demo.wake();
+    if (name === 'go_to') {
       this.drawing.flights.replaceChildren();
       this.revision = -1;
       this.sequence = 0;
@@ -200,8 +308,8 @@ export class Scenes {
     this.tell(scene, view.now);
     Object.assign(this, {scene, paused, revision, sequence});
     const running = scene.playing && !paused;
-    this.back.disabled = !scene.begun;
-    this.next.disabled = !scene.playing;
+    this.back.disabled = scene.at === 0;
+    this.next.disabled = scene.at >= scene.beats.length - 1;
     mark(this.on, 'data-goes', running);
     const title = running ? 'Pause' : scene.playing ? 'Play' : 'Replay';
     put(this.on.lastChild, title);
@@ -214,7 +322,7 @@ export class Scenes {
     const [info, steps, line] = this.find('scene').children;
     if (this.scene?.index !== scene.index || this.scene?.beats.length !== beats.length) {
       steps.replaceChildren(...beats.map(({act}, i) => h('li', {}, h('button', {type: 'button', title: act,
-        'aria-label': 'Step ' + (i + 1) + ', ' + act, onclick: () => this.act('go_to', i)}, h('b')))));
+        'aria-label': 'Step ' + (i + 1) + ', ' + act, onclick: () => this.step(i)}, h('b')))));
     }
     [...steps.children].forEach((node, i) => {
       mark(node, 'aria-current', i === at && 'step');
@@ -225,9 +333,16 @@ export class Scenes {
     put(info.firstChild, playing ? 'Step ' + (at + 1) + ' of ' + beats.length : 'Complete');
     put(info.lastChild, (leaving ? 'Exit ' : '') + scene.name);
     mark(line, 'data-leaving', leaving);
-    put(line.firstChild, beat?.act ?? 'Gesture complete');
-    destination(line.children[1], cue?.target);
+    const entering = beat?.part === 'enter';
+    const act = beat?.act ?? 'Gesture complete';
+    if (line.firstChild.dataset.act !== act) {
+      const keys = act.split(', click ');
+      line.firstChild.replaceChildren(h('em', {}, keys[0]));
+      if (keys.length > 1) line.firstChild.append(' + ', h('em', {}, 'Click ' + keys[1]));
+      line.firstChild.dataset.act = act;
+    }
+    destination(line.children[1], entering && this.selected.tone ? {name: scene.name, goal:this.selected.tone} : cue?.target);
     put(line.lastChild, beat?.result ?? 'Replay or choose another gesture.');
-    outline(this.drawing, leaving ? cue : null);
+    outline(this.drawing, leaving || entering ? cue : null, entering);
   }
 }

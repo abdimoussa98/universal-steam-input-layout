@@ -162,7 +162,7 @@ def watching(browser):
     fresh(browser)
     browser.js("location.hash='gestures'")
     browser.wait(lambda: browser.js("return !!document.querySelector('#demo-stage .controller')"), 'Guide demo')
-    browser.js("const p=document.querySelector('#scenes');p.value=[...p.options].find(o=>o.textContent==='Circle to scroll').value;p.dispatchEvent(new Event('change'))")
+    browser.js("[...document.querySelectorAll('#scenes [data-scene]')].find(o=>o.textContent==='Circle to scroll').click()")
     browser.tap('#scene-play')
     browser.tap('#demo-stage')
     assert browser.snapshot()['held'] == [] and browser.snapshot()['stack'] == ['Base']

@@ -103,6 +103,12 @@ impl Engine {
         }
     }
 
+    #[cfg(any(feature = "web", test))]
+    pub(crate) fn inherited_modifier(&self) -> bool {
+        self.owner_on(&self.stack, "joystick/edge", true)
+            .is_some_and(|(owner, _)| owner == 0 && self.stack.len() > 1)
+    }
+
     fn modifier_edge_on(&self, stack: &[usize]) -> Option<f64> {
         let (_, gid) = self.owner_on(stack, "joystick/edge", true)?;
         let group = &self.layout.groups[gid];

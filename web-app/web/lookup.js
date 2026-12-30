@@ -76,13 +76,15 @@ export class Lookup {
     this.subject = subject;
     this.draw();
   }
-  draw(chips = this.chips) {
+  draw(chips = this.chips, slot = this.slot) {
+    this.slot = slot;
     this.chips = chips;
-    const drawn = `${JSON.stringify(this.subject)} ${this.layers.size}`;
+    const drawn = `${JSON.stringify(this.subject)} ${this.layers.size} ${slot?.edge} ${slot?.inherited}`;
     if (!chips || drawn === this.drawn) return;
     this.drawn = drawn;
     const {control, output} = this.subject;
-    this.modifier.hidden = control !== 'joystick' && control !== 'joystick/click';
+    this.modifier.hidden = !slot?.edge || (control !== 'joystick' && control !== 'joystick/click');
+    put(this.modifier, slot?.inherited ? 'WASD Modifier (empty, inherited from Base)' : 'WASD Modifier (empty)');
     const title = id => this.controller.parts.get(id)?.title ?? id;
     const press = control?.endsWith('/press') ? ', pressed' : this.controller.art.pads[control] ? ', touched' : '';
     put(this.title, output ? `Ways to press ${output.text}` : title(control) + press);

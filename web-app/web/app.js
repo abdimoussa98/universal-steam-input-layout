@@ -30,7 +30,7 @@ export class Page {
     this.seen = {labels: -1, event: 0, epoch: -1};
     this.panels = new Panels(find);
     this.scenes = new Scenes(find, app, json => this.read(json));
-    this.exits = new WaysOut(find);
+    this.exits = new WaysOut(find, (revision, index) => this.act('play_exit', revision, index));
     this.lookup = new Lookup(find, app);
     this.outputs = new Outputs(find, subject => this.lookup.show(subject));
     this.strip = new Strip(find, goal => this.act('goto', goal));
@@ -45,7 +45,7 @@ export class Page {
       this.download(true);
     });
     this.player = new Player(find, (...how) => this.act(...how));
-    this.tilt = new Tilt(find, app, {pointer: this.pointer, wake: () => this.wake(), aims: () => this.view.gyro.state === 'on'});
+    this.tilt = new Tilt(find, app, {pointer: this.pointer, wake: () => this.wake(), aims: () => !this.away && this.view.gyro.state === 'on' && (!this.view.live || this.view.beyond.includes('gyro'))});
     this.release = installHands(this.stage.node, {app, pointer: this.pointer, controller: () => this.controller, keeping: () => this.keep.use(), wake: () => this.wake()});
     this.pickers();
     this.buttons();
@@ -95,7 +95,7 @@ export class Page {
     this.files.load(layout.aim);
     this.sensitivity.load(layout.aim, this.catalog.layouts.map(({controller, gyro, variant, aim}) => [titles[controller] ?? controller, `${gyros[gyro]}, ${variant}`, aim.style]));
     this.exits.clear();
-    this.scenes.load(scenes, this.catalog.selection, layout.controller, this.base);
+    this.scenes.load(scenes, this.catalog.selection, layout.controller, this.base, layout.feels);
     if (this.away && location.hash === '#wasd') this.replays();
   }
   /** What the layout says, in the names that are printed on this controller. */
@@ -292,7 +292,7 @@ export class Page {
     this.seen.labels = view.revision;
     // The comparison table only needs layers that change button bindings.
     const binds = view.chips.filter(chip => chip.bindings), reading = this.lookup.read(binds);
-    this.lookup.draw(binds);
+    this.lookup.draw(binds, view.modifier);
     if (!reading && this.coloured !== this.lookup.layers.size) {
       this.coloured = this.lookup.layers.size;
       this.outputs.colour(id => this.lookup.layerOf(id));
@@ -309,7 +309,7 @@ export class Page {
     paintState(this.controller, view, this.pointer.mode);
     paintBeyond(this.controller, view.beyond);
     paintEvents(this.controller, view.events);
-    this.panels.update(view, this.controller, this.player.line || this.pointer.hint);
+    this.panels.update(view, this.controller, this.player.line || this.pointer.hint(view.gyro.state === 'on'));
     this.exits.update(view, this.controller);
     this.outputs.update(view);
     this.tilt.update(this.controller, view);

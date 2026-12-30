@@ -148,7 +148,7 @@ STEPS = '''
       Object.assign(one, {gated, badge: find('#gyro-state').textContent, count: Number(trail.querySelector('b').textContent)});
       if (gated) one.filled.push(number(ring.querySelector('.full'), 'r') / number(ring.querySelector('.edge'), 'r'));
       if (!trail.hasAttribute('hidden')) one.leads.push(trail.querySelector('.lead').getAttribute('transform').match(/-?[\\d.]+(?:e-?\\d+)?/g).map(Number));
-      one.line = Math.max(one.line, (trail.querySelector('.line').getAttribute('points') ?? '').split(' ').length);
+      one.line = Math.max(one.line, trail.querySelectorAll('.line:not([visibility])').length);
       one.words.push(find('#gyro-text').textContent);
       one.turns += [...document.querySelectorAll('.rate > i')].some(bar => share(bar));
       one.leans += find('.body').style.transform !== '';
@@ -163,12 +163,12 @@ def stepping(browser):
     """The same tilt twice: it carries the pointer along, drawn as a line, and under the gyro cursor only from one step to the
     next, a row of dots. The drawing goes with both, wide enough to be seen."""
     choose(browser, 'ibex', 'default')
-    names = browser.js('return [...document.querySelectorAll("#scenes option")].map(node => node.textContent)')
+    names = browser.js('return [...document.querySelectorAll("#scenes [data-scene]")].sort((a,b)=>a.dataset.scene-b.dataset.scene).map(node => node.textContent)')
     seen = browser.run(STEPS, names.index('Held Gyro Cursor'))
     free, gated = seen[LINES['free']], seen[LINES['steps']]
     assert free['badge'] == 'Held Gyro · right' and not free['gated'] and len(free['places']) > 40, ('it goes along', len(free['places']), free['badge'])
     assert gated['badge'] == 'Held Gyro Cursor · right' and gated['gated'], (gated['badge'], gated['gated'])
-    assert free['line'] > 30 and gated['line'] == 1, ('a line, and then dots', free['line'], gated['line'])
+    assert 2 < free['line'] <= 24 and gated['line'] == 0, ('a line, and then dots', free['line'], gated['line'])
     steps = len(gated['places']) - 1
     assert 20 <= steps <= len(free['places']) * .8 and gated['count'] >= steps, ('it goes in steps, and each is counted', steps, gated['count'], len(free['places']))
     filled = gated['filled']

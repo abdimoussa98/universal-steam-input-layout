@@ -62,7 +62,7 @@
           <div><p class="left-over"></p> <button type="button" id="put-down" title="Until its next press, the pointer plays all of the controller" hidden>Put it down</button><ul class="ways"></ul></div>
         </div>
       </div>
-      <div id="routes" role="group" aria-label="Preview ways out" hidden></div>
+      <div id="routes" role="group" aria-label="Ways out" hidden></div>
       <div id="stage" tabindex="-1"></div>
       <div class="under">
         <div class="reach">
@@ -100,11 +100,12 @@
       <a href="#guide">Which layout?</a><a href="#turning">Gyro and turning</a>
       <a href="#wasd">WASD modifier</a><a href="#modes">Layers and modes</a>
       <a href="#sensitivity">Sensitivity</a><a href="#steam">Controllers and Steam</a>
-      <a href="#gestures">Gestures</a>
+      <a href="#gestures" aria-controls="scenes">Gestures</a>
+      <div id="scenes" hidden></div>
     </nav>
     <section id="gestures" aria-label="Gestures" tabindex="-1" hidden>
-      <label class="demo-picker"><span>Gesture demo</span><select id="scenes" aria-label="Gesture demo"></select><small>Watch only</small>
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></label>
+      <div class="gesture-return"><button id="all-gestures" type="button">All gestures</button><span id="gesture-group"></span></div>
+      <div class="demo-heading"><b>Gesture demo</b><span>Watch only</span></div>
       <div id="scene">
         <div class="step-info"><b></b><span></span></div><ol class="steps"></ol>
         <div class="line" aria-live="polite"><b></b><span></span><p></p></div>
@@ -154,7 +155,8 @@
       <p id="why" role="status"></p>
       <h3>Can you use both?</h3>
       <p>Yes. Hold Mod 0 while Gyro is active. Let go and you’re back in Gyro. The mode underneath stays on.</p>
-      <p class="tip">Choose <a href="#gestures">Gestures</a> in the Guide to watch each move.</p>
+      <p class="tip">Choose <a href="#gestures" aria-controls="scenes">Gestures</a>
+      <div id="scenes" hidden></div> in the Guide to watch each move.</p>
     </article>
     <article id="steam" tabindex="-1" hidden>
       <h2>Controllers and Steam</h2>

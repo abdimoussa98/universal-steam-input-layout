@@ -17,7 +17,7 @@ CLICK = {
     'cap': ('click', 'lean', 'click lean'),
     'ring': ('lean', 'lean', 'lean'),
     'pad': ('push', 'push', 'push'),
-    'body': ('', 'turn', 'turn'),
+    'body': ('', '', ''),
 }
 TOUCH = {
     'thumb': ('', '', ''),
@@ -25,7 +25,7 @@ TOUCH = {
     'cap': ('touch', 'touch', 'touch'),
     'ring': ('touch', 'touch', 'touch'),
     'pad': ('touch', 'touch swipe', 'touch swipe'),
-    'body': ('', 'turn', 'turn'),
+    'body': ('', '', ''),
 }
 # The second touch of a double tap has the gyro on, and then the hand that rests on the stick aims.
 AGAIN = {'cap': ('touch gyro', 'touch gyro turn', 'touch gyro turn'), 'ring': ('touch gyro', 'touch gyro turn', 'touch gyro turn')}
@@ -33,8 +33,8 @@ NUMB = {'cap': ('', '', ''), 'ring': ('', '', '')}  # The sticks of an Edge feel
 SCROLLS = {'body': ('', '', '')}  # A finger on the body scrolls the page, as anywhere else on it, unless it is there to touch.
 # By keyboard, on what has the focus: the way in, and what comes of it.
 KEYS = {
-    'click': {'thumb': {' ': 'press'}, 'finger': {' ': 'press'}, 'cap': {' ': 'click'}, 'ring': {' ': 'click', 'arrow': 'lean'}, 'pad': {' ': 'push', 'arrow': 'push'}, 'body': {'arrow': 'turn'}},
-    'touch': {'thumb': {' ': ''}, 'finger': {' ': 'press'}, 'cap': {' ': 'touch', 'arrow': ''}, 'ring': {' ': 'touch', 'arrow': ''}, 'pad': {' ': 'touch', 'arrow': 'swipe'}, 'body': {'arrow': 'turn'}},
+    'click': {'thumb': {' ': 'press'}, 'finger': {' ': 'press'}, 'cap': {' ': 'click'}, 'ring': {' ': 'click', 'arrow': 'lean'}, 'pad': {' ': 'push', 'arrow': 'push'}, 'body': {'arrow': ''}},
+    'touch': {'thumb': {' ': ''}, 'finger': {' ': 'press'}, 'cap': {' ': 'touch', 'arrow': ''}, 'ring': {' ': 'touch', 'arrow': ''}, 'pad': {' ': 'touch', 'arrow': 'swipe'}, 'body': {'arrow': ''}},
 }
 WHERE = {'thumb': ('control:button_diamond/button_a', 0, 0), 'finger': ('control:switch/left_bumper', 0, 0), 'cap': ('control:joystick/click', 0, 0), 'ring': ('stick:joystick', .8, 0)}
 PADS = {'ibex': 'left_trackpad', 'neptune': 'left_trackpad', 'dse': 'center_trackpad'}
@@ -123,10 +123,15 @@ def moved(browser, hand, place, move, again):
 
 def grabbed(browser, hand, place):
     """The drawing taken by its body again and again while it is still on its way back from the last turn, on a slow phone."""
+    fresh(browser)
+    browser.click('layer:gyro')
+    browser.wait(lambda: engine(browser, 'mode') == 'Gyro', 'enter Gyro')
+    browser.js("if(demoPage.find('stick:right_joystick').hasAttribute('data-feels')) keybindApp.park('right_joystick',0,0,false)")
+    browser.wait(lambda: browser.js("return demoPage.find('#gyro-state').hasAttribute('data-on')"), 'gyro is active')
     browser.cdp('Emulation.setCPUThrottlingRate', {'rate': 6})
     for again in range(6):
         found = moved_to(browser, hand, place, 'drag')
-        assert found == 'turn', f'taken by its body for the {again + 1}. time it turns, not {found or "nothing"}'
+        assert 'turn' in found.split(), f'taken by its body for the {again + 1}. time it turns, not {found or "nothing"}'
         hand.up()
         time.sleep(.05 * again)
     browser.cdp('Emulation.setCPUThrottlingRate', {'rate': 1})

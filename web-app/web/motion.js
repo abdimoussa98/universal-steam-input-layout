@@ -1,5 +1,4 @@
-// The motion card: what the gyro reads while a layer has it on, and what the layout makes of that. The drawing turns either
-// way, see `tilt.js`: that is only to look at.
+// The motion card shows the active gyro's readings and pointer output.
 import {h, mark, put, touch} from './dom.js';
 import {Ring, Trail} from './aim.js';
 
@@ -21,6 +20,7 @@ const waits = {
 };
 export class Motion {
   constructor(find) {
+    this.touchMode = find('pointer').querySelector('[data-pointer="touch"]');
     this.badge = find('gyro-state');
     this.text = find('gyro-text');
     this.ring = new Ring(find('gyro-step'));
@@ -50,7 +50,7 @@ export class Motion {
     this.ring.update(step);
     this.trail.update(gyro, pointer);
     put(this.text, step ? 'At the edge the mouse steps'
-      : on ? hand || replaying ? 'The mouse follows every tilt' : touch.matches && mode === 'click' ? 'Choose Touch and drag the body to aim' : 'Drag the body to aim'
+      : on ? hand || replaying ? 'The mouse follows every tilt' : touch.matches && mode === 'click' && !this.touchMode.disabled ? 'Choose Touch and drag the body to aim' : 'Drag the body to aim'
         : layer ? `To aim: ${lower(chips.find(chip => chip.goal === layer.tone).how)}` : (!feels && waits[state]?.bare || waits[state]?.[thumb ? 'touch' : mode]) ?? none);
   }
 }

@@ -52,7 +52,7 @@ impl Playground {
             "revision": self.revision, "labels": changed, "mode": engine.mode(), "chips": self.chips(), "routes": self.exits, "route_revision":self.route_revision,
             "stack": stack(engine), "timers": timers(engine, self.session.moment()), "rail": self.rail(),
             "held": engine.held, "latched": self.hands.latched().collect::<Vec<_>>(),
-            "modifier": {"edge": engine.modifier_ring(), "active": engine.modifier_active(), "preview": engine.modifier_preview()},
+            "modifier": {"edge": engine.modifier_ring(), "inherited": engine.inherited_modifier(), "active": engine.modifier_active(), "preview": engine.modifier_preview()},
             "parked": self.hands.parked().collect::<Vec<_>>(), "surfaces": surfaces(engine),
             "triggers": engine.trigger_values, "down": down, "pointer": output.pointer, "wheel": output.wheel,
             "axes": output.axes, "text": output.text, "sequence": output.sequence, "events": events,
@@ -200,4 +200,27 @@ fn shown(event: &Event) -> Value {
     };
     json!({"sequence": event.sequence, "at": event.at, "kind": event.kind, "id": event.detail, "text": text,
         "what": kind, "from": from, "causes": causes, "level": event.level})
+}
+
+impl Playground {
+    /// The labels of one layer as it settles, from a layout nobody has touched yet.
+    fn labels_in(&self, goal: &str) -> Option<Labels> {
+        if goal != "base" && names::named(goal).is_none() {
+            return None;
+        }
+        let mut engine = Engine::new(self.session.engine.layout.clone());
+        // Lookup is independent of the live bar. Some controllers need Gyro first.
+        if goal == super::gestures::TEMP
+            && !engine.layout.controls().contains(super::gestures::THUMB)
+        {
+            engine = super::gestures::reach(&engine, &super::Hands::default(), "gyro", false)?
+                .settled(600);
+        }
+        let plan = super::gestures::reach(&engine, &super::Hands::default(), goal, false);
+        let settled = plan.map(|plan| plan.settled(600));
+        match goal {
+            "base" => Some(Labels::of(&engine)),
+            _ => settled.map(|engine| Labels::of(&engine)),
+        }
+    }
 }

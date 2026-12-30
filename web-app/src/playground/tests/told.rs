@@ -77,8 +77,7 @@ pub(super) const TOLD: [(&str, &[&str]); 16] = [
             "Start | held | Fn, Steering",
             "Start + L3 | tap | Let go to switch",
             "Left stick | held | D, A",
-            "Start | held | Fn",
-            "Start + L3 | tap | Steering off, Let go to switch",
+            "Left stick | held | Steering off, W",
         ],
     ),
     (

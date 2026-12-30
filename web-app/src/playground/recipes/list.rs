@@ -272,7 +272,13 @@ fn steering() -> Recipe {
         .slide(LEFT_STICK, 60, |along| [(along * 2. * PI).sin() * 0.95, 0.])
         .lift(LEFT_STICK, [0.; 2])
         .wait(300);
-    leave_menu_mode(script, L3).done("Steering", Stateful, Some("Steering"))
+    script
+        .leave("Push left stick fully up or down", "back to Base")
+        .slide(LEFT_STICK, 9, |along| [0., -along])
+        .wait(220)
+        .lift(LEFT_STICK, [0.; 2])
+        .wait(300)
+        .done("Steering", Stateful, Some("Steering"))
 }
 fn gamepad() -> Recipe {
     let script = menu_mode(R3)

@@ -57,11 +57,11 @@ impl Plan {
             steps: vec![],
         }
     }
-    fn wait(&mut self, ms: u64) -> &mut Self {
+    pub(super) fn wait(&mut self, ms: u64) -> &mut Self {
         self.engine.advance_to(self.engine.now + ms);
         self
     }
-    fn act(&mut self, change: Move) -> &mut Self {
+    pub(super) fn act(&mut self, change: Move) -> &mut Self {
         for input in self.hands.apply(&change, &self.engine) {
             self.engine.input(&input);
         }

@@ -233,7 +233,7 @@ fn the_gyro_reads_only_while_it_is_on() {
     };
     let off = turn(&mut play, [0.3, -1., 0.], 40);
     assert_eq!(off["state"], "tap", "Base has it off");
-    near(&off["pose"], [12., -40., 0.]);
+    near(&off["pose"], [0.; 3]);
     near(&off["turned"], [0.; 3]);
     near(&off["rate"], [0.; 3]);
     assert_eq!(play.session.engine.output.pointer, [0.; 2]);
@@ -245,7 +245,7 @@ fn the_gyro_reads_only_while_it_is_on() {
     let seen = turn(&mut play, [0.3, -1., 0.], 40);
     near(&seen["rate"], [30., -100., 0.]);
     near(&seen["turned"], [12., -40., 0.]);
-    near(&seen["pose"], [24., -80., 0.]);
+    near(&seen["pose"], [12., -40., 0.]);
     assert_ne!(play.session.engine.output.pointer, [0.; 2], "it aims");
     assert_eq!(seen["step"], serde_json::Value::Null, "Gyro has no steps");
     let first = turn(&mut play, [0., 2., 0.], 1);

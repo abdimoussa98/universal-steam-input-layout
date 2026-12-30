@@ -7,6 +7,10 @@ use crate::demo::Engine;
 const LOOK_MS: u64 = 16;
 
 impl Playground {
+    #[cfg(feature = "web")]
+    pub(crate) fn view_paused(&self) -> bool {
+        self.session.paused
+    }
     pub fn pause(&mut self, paused: bool) {
         self.stop = None;
         self.session.paused = paused;

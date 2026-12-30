@@ -44,7 +44,7 @@ and leans, and is never felt as a touch. *Touch* only feels a thumb there. Bumpe
 | Lean a stick, press a pad | *Click*: drag the stick, click the pad; right-click leaves a stick there | Arrows; Space clicks |
 | Swipe a pad | *Touch*: drag on it, or use two fingers on a laptop. To scroll with the right pad, tap its top or bottom twice, hold, and go round | Arrows |
 | Aim with the gyro | *Touch*: double tap a stick, and the thumb stays until the next tap. Then drag the body | Space twice |
-| Tilt the controller | Drag its body; on a phone in *Touch*, or with a second finger | Arrows in the motion card, Shift rolls |
+| Tilt while gyro is active | Drag the body. On a phone, use *Touch* or a second finger | Arrows in the motion card, Shift rolls |
 
 - **On a phone** a finger beside a small key means that key, and Keep held lets one hand hold
   a button and press another. Turned sideways, several fingers play at once.
@@ -54,11 +54,17 @@ and leans, and is never felt as a touch. *Touch* only feels a thumb there. Bumpe
 - **The brighter words** on a stick are what your hand does there, or, with no hand on it, what it reaches first: the clicks.
 - **Stateful Layers** stay on. **Held Layers** follow the controls you hold. The bar only offers
   direct gestures. A hollow mark means a mode needs an exit first. Gray marks indicate unavailable holds.
-- **Ways out** lists each exit and its destination. Hover, focus or hold a row to preview just that
-  gesture in red. Arrows show which way to push the sticks. Releasing the preview leaves your inputs alone.
-- **Guide → Gestures** plays the selected layout on a separate, read-only controller. Choose a gesture,
-  change speed, step through it or replay it. Playground keeps your own input history and replay.
-- **Gyro**: the drawing always turns when it is dragged. The motion card reads that only while a layer has the gyro on.
+- **Ways out** lists gestures and their destinations. Hover, focus or touch a row to preview it.
+  Click the row or press Enter or Space to play it once in Playground. On touchscreens, tap **Play**
+  to run it. Sliding between rows only previews them. Release physical controls yourself.
+  In Steering, try the left stick all the way up or down when the arrows show that exit.
+- **Guide → Gestures** opens a separate read-only controller. Expand a group and choose a gesture.
+  On mobile, **All gestures** returns to the list. Only Play starts playback. Stepping, restarting
+  and changing layouts leave the demo paused. Playground keeps your own input history and replay.
+- **Motion** shows a fading trail for continuous gyro and individual dots for cursor steps.
+  When the gyro switches off, the drawing levels and ignores simulated tilt.
+- The **WASD Modifier** mark only appears while using the left stick on a layer with that slot.
+  The released layouts inherit the empty slot from Base in Gyro and Steering.
 
 ## Controller input
 

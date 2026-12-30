@@ -164,6 +164,9 @@ impl WebHandle {
     pub fn park(&self, source: &str, x: f64, y: f64, press: bool) {
         self.now().park(source, [x, y], press);
     }
+    pub fn play_exit(&self, revision: u32, index: usize) {
+        self.now().play_exit(revision.into(), index);
+    }
     pub fn goto(&self, layer: &str) {
         if !self.play.borrow().can_navigate() {
             return;
@@ -319,7 +322,10 @@ pub struct Demonstration {
 #[wasm_bindgen]
 impl Demonstration {
     pub fn frame(&mut self, now: f64, labels: f64, event: f64) -> String {
-        self.play.tick(now);
+        // A paused step shows the controller just before its first input.
+        if !self.play.view_paused() {
+            self.play.tick(now);
+        }
         self.play.view(labels as u64, event as u64).to_string()
     }
     pub fn play(&mut self, recipe: usize) {

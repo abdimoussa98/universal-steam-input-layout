@@ -17,7 +17,7 @@ const LINGER = 700; // how long what was used stays the brighter one, in millise
 
 export class Pad {
   constructor(source, {at, angle, ...shape}, size) {
-    const [w, h] = shape.size, [x, y] = [w / 2, h / 2], outline = padPath(shape), [keys, gaps, shade] = ['keys', 'gaps', 'shade'].map(name => `${name}-${source}`);
+    const [w, h] = shape.size, [x, y] = [w / 2, h / 2], outline = padPath(shape), [keys, gaps] = ['keys', 'gaps'].map(name => `${name}-${source}`);
     this.inside = padPath({...shape, size: [w - 2 * RIM, h - 2 * RIM], corner: shape.corner - RIM});
     // Half way down, a pad that narrows is this much less wide, and its sides lean.
     const taper = shape.taper ?? 0, middle = x * (1 - taper / 2), lean = Math.atan(x * taper / h) * 180 / Math.PI;
@@ -48,12 +48,11 @@ export class Pad {
     for (const line of this.lines) mark(line, 'mask', `url(#${gaps})`);
     const press = s('g', {class: 'press', 'data-map': source, tabindex: 0, role: 'button'}), says = s('g', {class: 'says'}), turn = s('g', {class: 'round'}, this.orbit);
     this.node = s('g', {class: 'surface', 'data-pad': source, tabindex: 0, role: 'button', transform: `translate(${xy(...at)}) rotate(${angle})`},
-      s('radialGradient', {id: shade, cy: 0.45, r: 0.75}, s('stop', {class: 'pad-top', offset: 0}), s('stop', {class: 'pad-low', offset: 1})),
       s('clipPath', {id: keys}, s('path', {d: outline})),
       // A line that counts down leaves out the words as well.
       s('mask', {id: gaps, maskUnits: 'userSpaceOnUse', x: -w, y: -h, width: 2 * w, height: 2 * h}, s('rect', {x: -w, y: -h, width: 2 * w, height: 2 * h, fill: '#fff'}), this.cuts),
       ways.map(([dx, dy], i) => s('clipPath', {id: `side-${source}-${i}`}, s('path', {d: `M0 0L${xy(w * (dx + dy), h * (dy - dx))}L${xy(w * (dx - dy), h * (dy + dx))}Z`}))),
-      s('path', {class: 'round-it', d: outline, 'stroke-width': size(ROUND)}), s('path', {class: 'ground', d: outline, fill: `url(#${shade})`}),
+      s('path', {class: 'round-it', d: outline, 'stroke-width': size(ROUND)}), s('path', {class: 'ground', d: outline}),
       this.face, this.lit, press, says, turn, ...this.lines, this.path, this.trail, this.ghost, this.thumb, this.ring);
     this.keys = [...ways, null].map((_, i) => {
       // What is seen of a key, and all that presses it: together those are the whole pad.

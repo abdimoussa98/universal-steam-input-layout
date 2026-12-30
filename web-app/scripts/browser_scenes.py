@@ -10,13 +10,13 @@ EXITS = {(e['controller'], e['variant']): e['layers']      # hold gyro ends ever
          for e in json.loads((Path(__file__).resolve().parents[1] / 'tests/fixtures/demo-exits.json').read_text())}
 # The groups on the page and the layer, by its name in the layout, that each gesture is about.
 GROUPS = {
-    'Layers you hold': {'Mod 0': 'Modifier 0', 'Mod 1': 'Modifier 1', 'Mod 2': 'Modifier 2', 'Fn': 'Fn Layer',
+    'Held layers': {'Mod 0': 'Modifier 0', 'Mod 1': 'Modifier 1', 'Mod 2': 'Modifier 2', 'Fn': 'Fn Layer',
                         'Held Gyro': 'Held Gyro', 'Held Gyro Cursor': 'Held Gyro Cursor'},
     'Stateful layers': {mode: mode for mode in ('Gyro', 'Gyro Cursor', 'Steering', 'Gamepad', 'Menu')},
-    'Taps and swipes': dict.fromkeys(('Tap a modifier', 'Swipe for keys')),
+    'Taps & swipes': dict.fromkeys(('Tap a modifier', 'Swipe for keys')),
 }
 # Those are about a layer too, but one that is over with the gesture: the page may sort them either way.
-LAYERS = {**GROUPS['Layers you hold'], **GROUPS['Stateful layers'], 'Tap, then hold': 'Scroll Down', 'Circle to scroll': 'Circular Scroll'}
+LAYERS = {**GROUPS['Held layers'], **GROUPS['Stateful layers'], 'Tap, then hold': 'Scroll Down', 'Circle to scroll': 'Circular Scroll'}
 MODES = set(GROUPS['Stateful layers'])
 LACKS = {'dse': {'Held Gyro'}, 'generic': {'Held Gyro', 'Swipe for keys'}}
 LAYOUTS = tuple(which for which in (('ibex', 'default'), ('neptune', 'default'), ('dse', 'alternative'), ('generic', 'default')) if which in EXITS)
@@ -29,6 +29,8 @@ def expected(controller, variant, layer):
     for way in EXITS[controller, variant].get(layer, ()):
         kind, *named = way.replace('let go', 'let_go').split()
         found.update(both.get(kind, named))
+    if layer == 'Steering':
+        found.add('joystick')  # Full vertical travel is an analog exit.
     return found
 
 
@@ -41,9 +43,9 @@ def show(browser, open=True):
 def sorted_out(browser):
     for controller, variant in LAYOUTS:
         choose(browser, controller, variant)
-        groups = browser.js('''return Object.fromEntries([...document.querySelectorAll('#scenes optgroup')].map(g =>
-          [g.label,[...g.children].map(o=>o.textContent)]))''')
-        assert list(groups) == list(GROUPS), groups
+        groups = browser.js('''return Object.fromEntries([...document.querySelectorAll('#scenes [data-group]')].map(g =>
+          [g.firstChild.textContent,[...g.lastChild.children].map(o=>o.textContent)]))''')
+        assert list(groups) == ['Stateful layers','Held layers','Taps & swipes'], groups
         for title, wanted in GROUPS.items():
             missing = set(wanted) - set(groups[title]) - LACKS.get(controller, set())
             assert not missing, (controller, title, missing)
@@ -56,7 +58,9 @@ const {frames, find} = demoPage, [index] = args, pick = find('#scenes'), speed =
 demoClock.begin();
 try {
   speed.value = 1; speed.dispatchEvent(new Event('change'));
-  pick.value = index; pick.dispatchEvent(new Event('change'));
+  pick.querySelectorAll('[data-scene]')[index].click();
+  if (find('#scene-play').textContent !== 'Play') throw new Error('Selection started playback');
+  find('#scene-play').click();
   let seen = [], last;
   for (let i=0; i<400; i++) {
     await frames(1);
@@ -70,7 +74,7 @@ try {
       const line = find('#scene .line');
       seen.push({at, count: marks.length, done:marks.filter(n=>n.hasAttribute('data-done')).length,
         act:line.firstChild.textContent, result:line.lastChild.textContent, target:line.children[1].textContent,
-        leaving:line.hasAttribute('data-leaving'), outlined, arrows});
+        vertical:document.querySelectorAll("#demo-stage .deflect:not([display])").length, leaving:line.hasAttribute('data-leaving'), outlined, arrows});
       last=at;
     }
     if (at<0) return seen;
@@ -86,7 +90,7 @@ def played(controller, variant):
         choose(browser, controller, variant)
         fresh(browser)
         show(browser)
-        titles = browser.js("return [...document.querySelector('#scenes').options].map(o=>o.textContent)")
+        titles = browser.js("return [...document.querySelectorAll('#scenes [data-scene]')].map(o=>o.textContent)")
         for index, name in enumerate(titles):
             *playing, over = browser.run(WATCH, index)
             assert [v['at'] for v in playing] == list(range(over['count'])), (name, playing)
@@ -98,6 +102,8 @@ def played(controller, variant):
                     assert not view['outlined'] and not view['arrows']
                     continue
                 assert view['target'] and all(c == RED for _, c in view['outlined']), (name, view)
+                if name == 'Steering':
+                    assert view['vertical'] == 2 and not view['arrows'], view
                 if view['act'] == 'Push both sticks out':
                     assert view['arrows'] == 2, (name, view)
             exits = [v for v in playing if v['leaving']]
@@ -141,6 +147,12 @@ def put_away(browser):
     browser.fingers('touchEnd')
     browser.run("await demoPage.frames(2)")
     assert not marked() and browser.snapshot()['stack'] == before
+    play = browser.at('#routes button .exit-play')
+    browser.fingers('touchStart', left)
+    browser.fingers('touchMove', play)
+    browser.fingers('touchEnd')
+    browser.run('await demoPage.frames(4)')
+    assert not marked() and browser.snapshot()['stack'] == before
     browser.js("document.querySelector('#show-exits').focus()")
     browser.keys('\ue00d')
     browser.wait(lambda: browser.js("return document.querySelector('#routes').hidden"), 'collapse exits')
@@ -157,14 +169,32 @@ def put_away(browser):
     show(browser)
     show(browser, False)
     assert browser.snapshot()['stack'] == before
+    browser.tap('#routes button:nth-child(2) .exit-play')
+    browser.wait(lambda: browser.text('#rail-title') == 'Mod 0', 'two sticks leave Mod 0 held')
+    assert 'switch/left_bumper' in browser.snapshot()['held']
+    browser.tap('#routes button .exit-play')
+    browser.wait(lambda: 'switch/left_bumper' not in browser.snapshot()['held'], 'release the latch')
     fresh(browser)
-    print('PASS: direct transitions, touch and slide preview without executing the exit', flush=True)
+    browser.tap('layer:steering')
+    browser.wait(lambda: browser.js("return !!document.querySelector('#routes button .exit-play')"), 'Steering exits')
+    browser.fingers('touchStart', browser.at('#routes button b'))
+    browser.wait(lambda: browser.js("return document.querySelectorAll('#stage .deflect:not([display])').length") == 2, 'vertical cues')
+    browser.fingers('touchEnd')
+    assert browser.snapshot()['mode'] == 'Steering'
+    browser.tap('#routes button .exit-play')
+    browser.wait(lambda: browser.snapshot()['mode'] == 'Base', 'play the vertical exit')
+    fresh(browser)
+    print('PASS: touch previews, two-stick and Steering exits, and intentional playback', flush=True)
 
 
 def walked(browser):
     show(browser)
-    browser.js('''const p=document.querySelector('#scenes');p.value=[...p.options].find(o=>o.textContent==='Gyro Cursor').value;
-        p.dispatchEvent(new Event('change')); document.querySelector('#scene-play').click()''')
+    browser.tap('#scenes [data-tone=cursor]')
+    assert browser.text('#scene-play') == 'Play'
+    assert browser.js("return document.querySelector('#guide nav').hidden")
+    browser.tap('#all-gestures')
+    assert browser.js("return !!document.querySelector('#scenes [data-tone=cursor][aria-current]')")
+    browser.tap('#scenes [data-tone=cursor]')
     def step():
         return browser.text('#scene .step-info b')
     assert step().startswith('Step 1')
@@ -173,11 +203,15 @@ def walked(browser):
     browser.click('#scene-back')
     assert step().startswith('Step 3')
     browser.click('#scene-next')
-    browser.wait(lambda: browser.text('#scene-play') == 'Play', 'auto-pause')
+    assert step().startswith('Step 4') and browser.text('#scene-play') == 'Play'
+    for size in ((1180, 740), (390, 844)):
+        browser.size(*size, touch=True)
+        assert step().startswith('Step 4') and browser.text('#scene-play') == 'Play'
     browser.click('#scene-restart')
-    assert step().startswith('Step 1') and browser.text('#scene-play') == 'Pause'
+    assert step().startswith('Step 1') and browser.text('#scene-play') == 'Play'
     browser.click('#scene-play')
     choose(browser, 'dse', 'alternative')
+    assert browser.text('#scene-play') == 'Play'
     assert browser.js("return !!document.querySelector('#demo-stage svg.dse') && !document.querySelector('#demo-stage svg.ibex')")
     show(browser, False)
     print('PASS: step, pause, restart and change controller', flush=True)
@@ -188,6 +222,8 @@ def roomy(sizes, touch=False):
         for width, height in sizes:
             browser.size(width, height, touch=touch)
             show(browser)
+            if width <= 800:
+                browser.js("document.querySelector('#scenes [aria-current]').click()")
             for controller, variant in LAYOUTS:
                 choose(browser, controller, variant)
                 ok = browser.js('''const r = document.querySelector('#demo-stage .controller').getBoundingClientRect();

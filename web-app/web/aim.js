@@ -1,11 +1,11 @@
 // What the gyro makes of a tilt, in the motion card: how far it is on its way to the next step of the mouse, and where the
-// mouse went. In steps that is a row of dots, one for each, and with a smooth gyro a line.
+// mouse went. In steps that is a row of dots, one for each, and with a smooth gyro a short fading trail.
 import {animate, h, mark, put, s} from './dom.js';
 import {xy} from './art.js';
 
 const [R, WIDE, HIGH] = [30, 140, 56]; // the ring, and the room for the trail
 const SCALE = 1.5; // how large the mouse's way is drawn
-const DOTS = 26, LINE = 90; // how much of it stays
+const DOTS = 26, LINE = 24, FADE = 380; // a short tail, in milliseconds
 /** The tilt since the last step. Its edge is the least the gyro has to turn for the mouse to move. */
 export class Ring {
   constructor(node) {
@@ -33,50 +33,85 @@ export class Ring {
 /** Where the mouse went. The end of it stays in view, and it begins anew with a gyro that comes on. */
 export class Trail {
   constructor(node) {
-    this.line = s('polyline', {class: 'line'});
+    this.lines = Array.from({length: LINE}, () => s('line', {class: 'line'}));
     this.dots = Array.from({length: DOTS}, () => s('circle', {r: 2.3}));
-    this.lead = s('path', {class: 'lead', d: 'M0 0L0 13.5L3.4 10.6L5.7 15.6L8 14.6L5.8 9.7L10.2 9.4Z'});
-    this.view = s('g', {}, this.line, ...this.dots, this.lead);
+    this.lead = s('circle', {class: 'lead', r: 3.6});
+    this.trail = s('g', {}, ...this.lines, ...this.dots);
+    this.view = s('g', {}, this.trail, this.lead);
     this.count = h('p', {class: 'steps-taken'}, h('b'), h('span'));
     this.svg = s('svg', {viewBox: `0 0 ${WIDE} ${HIGH}`, role: 'img', 'aria-label': 'Where the mouse went'}, this.view);
     this.node = node;
     node.append(this.svg, this.count);
     this.forget();
   }
-  forget() { Object.assign(this, {way: [], at: [WIDE * 0.42, HIGH / 2], key: null, taken: 0}); }
+  forget() {
+    cancelAnimationFrame(this.frame);
+    this.lines.forEach(line => {
+      line.until = 0;
+      mark(line, 'visibility', 'hidden');
+    });
+    this.dots.forEach(dot => mark(dot, 'visibility', 'hidden'));
+    Object.assign(this, {way: [], key: null, taken: 0});
+  }
+  fade() {
+    cancelAnimationFrame(this.frame);
+    const now = performance.now();
+    let active = false;
+    for (const line of this.lines) {
+      if (!line.until) continue;
+      const left = (line.until - now) / FADE;
+      if (left <= 0) {
+        mark(line, 'visibility', 'hidden');
+        line.until = 0;
+      } else {
+        mark(line, 'opacity', left * left);
+        active = true;
+      }
+    }
+    if (active) this.frame = requestAnimationFrame(() => this.fade());
+  }
   update({state, step, layer}, [x, y]) {
     const key = state === 'on' ? `${layer?.tone} ${Boolean(step)}` : null, taken = step?.taken ?? 0;
     mark(this.node, 'hidden', !key);
-    if (!key) return void this.forget();
-    if (key !== this.key) Object.assign(this, {way: [[x, y]], key, from: taken});
-    const [px, py] = this.way.at(-1);
-    if (x !== px || y !== py) {
-      // Of several steps in one frame each has its dot, on the straight way between.
-      const parts = step ? Math.max(1, Math.min(DOTS, taken - this.taken)) : 1;
-      for (let i = 1; i <= parts; i++) this.way.push([px + (x - px) * i / parts, py + (y - py) * i / parts]);
-      this.way = this.way.slice(step ? -DOTS : -LINE);
+    if (key !== this.key) {
+      this.forget();
+      this.key = key;
+      this.from = this.taken = taken;
+      this.origin = [x, y];
+      this.at = [0, 0];
+      this.segment = 0;
     }
+    if (!key) return;
+    const [a,b] = this.at, [x0,y0] = this.origin;
+    const u = (x - x0) * SCALE, v = (y - y0) * SCALE;
+    // Keep the latest position in view without flattening turns or
+    // stacking successive cursor steps at the edge.
+    const bound = (n, size) => Math.max(6, Math.min(size - 6, size / 2 + n));
+    const cx = bound(u, WIDE), cy = bound(v, HIGH);
+    mark(this.trail, 'transform', 'translate(' + xy(cx - u, cy - v) + ')');
+    if (step && taken !== this.taken) {
+      const parts = Math.min(DOTS, taken - this.taken);
+      for (let i = 1; i <= parts; i++) this.way.push([a + (u - a) * i / parts, b + (v - b) * i / parts]);
+      this.way = this.way.slice(1 - DOTS);
+      this.dots.forEach((dot, i) => {
+        const point = this.way[i];
+        mark(dot, 'visibility', point ? null : 'hidden');
+        if (!point) return;
+        mark(dot, 'cx', point[0]);
+        mark(dot, 'cy', point[1]);
+        mark(dot, 'opacity', (i + 1) / this.way.length);
+      });
+    } else if (!step && (a !== u || b !== v)) {
+      const line = this.lines[this.segment++ % LINE];
+      line.until = performance.now() + FADE;
+      for (const [name, value] of Object.entries({x1:a, y1:b, x2:u, y2:v})) mark(line, name, value);
+      mark(line, 'visibility', null);
+      this.fade();
+    }
+    this.at = [u, v];
     this.taken = taken;
-    this.draw(Boolean(step), [x, y]);
+    mark(this.lead, 'transform', 'translate(' + xy(cx, cy) + ')');
     put(this.count.firstChild, step ? taken - this.from : '');
     put(this.count.lastChild, !step ? '' : taken - this.from === 1 ? 'step' : 'steps');
-  }
-  draw(steps, [x, y]) {
-    // The view goes along once the end of the way would leave it.
-    const within = (n, from, to) => Math.min(to, Math.max(from, n));
-    const end = [x * SCALE + this.at[0], y * SCALE + this.at[1]], seen = [within(end[0], 12, WIDE - 18), within(end[1], 9, HIGH - 18)];
-    this.at = this.at.map((n, i) => n + seen[i] - end[i]);
-    const spot = ([a, b]) => [a * SCALE + this.at[0], b * SCALE + this.at[1]];
-    mark(this.line, 'points', steps ? '' : this.way.map(point => xy(...spot(point))).join(' '));
-    this.dots.forEach((dot, i) => {
-      const point = steps && this.way[i];
-      mark(dot, 'visibility', point ? null : 'hidden');
-      if (!point) return;
-      const [cx, cy] = spot(point);
-      mark(dot, 'cx', cx);
-      mark(dot, 'cy', cy);
-      mark(dot, 'opacity', (i + 1) / this.way.length);
-    });
-    mark(this.lead, 'transform', `translate(${xy(...seen)})`);
   }
 }

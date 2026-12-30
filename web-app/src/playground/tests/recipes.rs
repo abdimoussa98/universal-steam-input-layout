@@ -95,8 +95,7 @@ const LINES: [(&str, &[Line]); 16] = [
             ("Transition Set 1", ""),
             ("Steering", ""),
             ("Steering", "D, A"),
-            ("Transition Set 2", ""),
-            ("", ""),
+            ("", "W"),
         ],
     ),
     (

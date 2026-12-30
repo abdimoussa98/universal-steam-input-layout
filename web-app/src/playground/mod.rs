@@ -14,7 +14,7 @@ mod tests;
 mod view;
 mod walk;
 
-use crate::demo::{Catalog, Engine, Input, Layout, Phase, Session};
+use crate::demo::{Catalog, Input, Layout, Phase, Session};
 use gestures::{MODES, Plan};
 use hands::{Hands, LATCH, Move, PAD, Thumb};
 use hardware::{GYRO, Real};
@@ -38,6 +38,7 @@ struct Moment {
     /// Which binds run, not their turn: one that comes again every frame changes nothing.
     binds: Vec<(usize, Phase, bool)>,
     queued: bool,
+    replaying: bool,
     waiting: Option<u64>,
 }
 /// A layer the page can bring up for you, and how you would do it yourself.
@@ -53,6 +54,7 @@ pub struct Playground {
     hands: Hands,
     /// Moves still to come, by the layout's clock.
     queue: VecDeque<(u64, Move)>,
+    exiting: bool,
     real: Real,
     bias: [i32; 3],
     /// How the controller was turned when the gyro came on. While it is off there is nothing to read.
@@ -90,6 +92,7 @@ impl Playground {
             selection: 0,
             hands: Hands::default(),
             queue: VecDeque::new(),
+            exiting: false,
             real: Real::default(),
             bias: [0; 3],
             aimed: None,
@@ -134,6 +137,7 @@ impl Playground {
     fn clean(&mut self) {
         self.hands = Hands::default();
         self.queue.clear();
+        self.exiting = false;
         self.real.last = None;
         self.tapped = None;
         self.watched = None;
@@ -170,6 +174,7 @@ impl Playground {
             }
         }
         self.session.run_to(end);
+        self.exiting &= !self.queue.is_empty();
     }
     /// The page was asleep. Its fingers are gone, and the time it missed didn't pass.
     pub fn wake(&mut self) {
@@ -183,6 +188,7 @@ impl Playground {
     }
     /// A hand on the drawn controller ends whatever plays by itself. It may play this control unless a real one does.
     fn take_over(&mut self, control: &str) -> bool {
+        self.cancel_exit();
         if self.session.replaying {
             self.reset();
         }
@@ -215,12 +221,17 @@ impl Playground {
     }
     /// This hand lets go of everything it holds.
     pub fn let_go(&mut self, hand: &str) {
-        for change in self.hands.leaving(hand) {
+        let leaving = self.hands.leaving(hand);
+        if self.exiting && !leaving.is_empty() {
+            self.cancel_exit();
+        }
+        for change in leaving {
             self.perform(change);
         }
     }
     /// Every hand but the latches lets go, as when the page loses the pointer.
     pub fn let_go_all(&mut self) {
+        self.cancel_exit();
         for hand in self.hands.names() {
             if hand != LATCH && hand != PAD {
                 self.let_go(&hand);
@@ -229,6 +240,7 @@ impl Playground {
     }
     /// Keep a control held until the next time.
     pub fn latch(&mut self, control: &str) {
+        self.cancel_exit();
         let latched = self.hands.latched().any(|c| c == control);
         if latched {
             self.perform(Move::LetGo(control.into(), LATCH.into()));
@@ -250,6 +262,7 @@ impl Playground {
     }
     /// Leave a thumb where it is on a stick or a pad until the next time.
     pub fn park(&mut self, source: &str, position: [f64; 2], press: bool) {
+        self.cancel_exit();
         let parked = self.hands.parked().any(|s| s == source);
         if parked {
             self.perform(Move::Lift(source.into(), LATCH.into()));
@@ -305,7 +318,7 @@ impl Playground {
     }
     /// Turn the controller, in degrees of pitch, yaw and roll.
     pub fn motion(&mut self, degrees: [f64; 3], duration_ms: u64) {
-        if self.take_over(GYRO) {
+        if self.session.engine.gyro_open() && self.take_over(GYRO) {
             let duration_ms = duration_ms.max(1);
             self.session.input(Input::Motion {
                 degrees,
@@ -314,7 +327,7 @@ impl Playground {
         }
     }
     pub fn recenter(&mut self) {
-        if !self.free(GYRO) {
+        if !self.session.engine.gyro_open() || !self.free(GYRO) {
             return;
         }
         self.session.input(Input::Recenter);
@@ -331,6 +344,7 @@ impl Playground {
             held: engine.held.clone(),
             binds: engine.running(),
             queued: !self.queue.is_empty(),
+            replaying: self.session.replaying,
             waiting: engine.next_deadline(),
         };
         if self.moment.as_ref() == Some(&moment) {
@@ -345,7 +359,7 @@ impl Playground {
             if !self.live || self.chips.is_empty() {
                 self.chips = self.offer();
             }
-            let exits = routes::current(engine);
+            let exits = routes::current(self);
             if self.exits != exits {
                 self.route_revision += 1;
                 self.exits = exits;
@@ -368,23 +382,6 @@ impl Playground {
             },
         };
         goals.map(chip).collect()
-    }
-    /// The labels of one layer as it settles, from a layout nobody has touched yet.
-    fn labels_in(&self, goal: &str) -> Option<Labels> {
-        if goal != "base" && names::named(goal).is_none() {
-            return None;
-        }
-        let mut engine = Engine::new(self.session.engine.layout.clone());
-        // Lookup is independent of the live bar. Some controllers need Gyro first.
-        if goal == gestures::TEMP && !engine.layout.controls().contains(gestures::THUMB) {
-            engine = gestures::reach(&engine, &Hands::default(), "gyro", false)?.settled(600);
-        }
-        let plan = gestures::reach(&engine, &Hands::default(), goal, false);
-        let settled = plan.map(|plan| plan.settled(600));
-        match goal {
-            "base" => Some(Labels::of(&engine)),
-            _ => settled.map(|engine| Labels::of(&engine)),
-        }
     }
 }
 impl Default for Playground {
