@@ -22,13 +22,13 @@ class DemoCompilerTests(unittest.TestCase):
         return compile_layout(json.dumps(data).encode(), controller='ibex', variant='default', version='1.2', tag='ibex-v1.2')
 
     def test_reproducible_catalog_and_source_digests(self):
-        # The committed copy may be of an earlier release: every build compiles the latest ones afresh. It has to be
+        # The committed copy may be of an earlier release, without a controller that is new: every build compiles the latest ones afresh. It has to be
         # what the compiler makes of the releases it names.
         layouts = json.loads(OUTPUT.read_text())
         self.assertEqual([compile_release(l['controller'], l['variant'], l['version'], gyro=l.get('gyro', 'always')) for l in layouts], layouts)
         found = [(l['controller'], l.get('gyro', 'always'), l['variant']) for l in layouts]
         versions = {l['controller']: l['version'] for l in layouts}
-        self.assertEqual(found, [(c.name, *pair) for c in controllers.CONTROLLERS for pair in c.layouts(versions[c.name])])
+        self.assertEqual(found, [(c.name, *pair) for c in controllers.CONTROLLERS if c.name in versions for pair in c.layouts(versions[c.name])])
         self.assertTrue(all(len(l['sha256']) == 64 for l in layouts))
 
     def test_all_layer_inheritance_expectations_match_the_released_sources(self):
