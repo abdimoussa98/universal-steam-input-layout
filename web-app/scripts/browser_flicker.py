@@ -44,6 +44,7 @@ WATCH = '''
 
 def tapping(browser):
     """Each pad, stick and bumper, tapped once, on each controller."""
+    idle_ring(browser)
     modifier(browser)
     count, news, lines = 0, 0, 0
     browser.size(1440, 900)
@@ -113,10 +114,50 @@ def modifier(browser):
         for i, row in enumerate(rows):
             # Swiping right on the left pad holds Enter, which owns the stick edge.
             left = target == 'pad:left_trackpad'
-            radius = '0' if left and i == 11 else rows[0][0]
+            radius = '0' if not distance or (left and i == 11) else rows[0][0]
             light = left and i not in (11, 12)
             movement = left or (distance == 1 and i not in (4, 5))
             assert row == [radius, light, light, movement, movement], (distance, target, i, rows)
     fresh(browser)
     mode(browser, 'click')
     print('PASS: WASD ring, modifier and W during pad taps, holds and swipes', flush=True)
+
+
+def idle_ring(browser):
+    """The Playground's position guide belongs to the left stick alone, even on a phone."""
+    browser.size(440, 840, touch=True)
+    choose(browser, 'ibex', 'default')
+    for pointer in ('click', 'touch'):
+        mode(browser, pointer)
+        fresh(browser)
+        result = browser.run("""
+          const {find, at, point, settle} = demoPage, ring = find('#stage .modifier-zone');
+          const visible = () => Number(ring.getAttribute('r')) > 0;
+          demoClock.begin();
+          try {
+            if (visible()) return 'at rest';
+            for (const target of ['pad:right_trackpad', 'pad:left_trackpad', 'control:switch/left_bumper',
+                                  'control:switch/right_bumper', 'stick:right_joystick']) {
+              const pos = at(target);
+              for (const type of ['pointerdown', 'pointerup']) {
+                point(type, pos, 0, {pointerType: 'touch'});
+                await settle(30);
+                if (visible()) return target + ' ' + type;
+              }
+              await settle(500);
+              if (visible()) return target + ' after release';
+            }
+            keybindApp.thumb('joystick', 'lean', new Float64Array([0, -.6]), false);
+            demoPage.speed(1);
+            await settle(500);
+            if (!visible()) return 'missing on lean';
+            keybindApp.let_go('lean');
+            await settle(500);
+            return visible() ? 'still visible after centering' : '';
+          } finally { keybindApp.let_go('lean'); demoClock.end(); }
+        """)
+        assert not result, (pointer, result)
+    browser.size(1440, 900)
+    mode(browser, 'click')
+    fresh(browser)
+    print('PASS: only the left stick reveals its zone in Click and Touch', flush=True)

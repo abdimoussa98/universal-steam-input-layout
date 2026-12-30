@@ -91,9 +91,12 @@ export function paintState(controller, view, mode) {
   controller.waitingForLabel = false;
   const swiping = Object.keys(controller.art.pads).some(source => view.surfaces[source]?.touching);
   for (const source of Object.keys(controller.art.sticks)) {
-    const part = controller.parts.get(source);
-    if (part.modifier) paintModifier(part, view.modifier);
-    paintLean(part, view.surfaces[source], parked.has(source), way => held.has(`${source}/${way}`));
+    const part = controller.parts.get(source), surface = view.surfaces[source];
+    if (part.modifier) {
+      const usingStick = surface?.touching || surface?.click || surface?.x || surface?.y;
+      paintModifier(part, usingStick ? view.modifier : null);
+    }
+    paintLean(part, surface, parked.has(source), way => held.has(`${source}/${way}`));
     if (paintFelt(part, parked.has(source), swiping, view.scale)) controller.waitingForLabel = true;
     // The clicks and the keys are easier to reach than what a touch alone does. A thumb decides, and so does the pointer.
     const click = controller.parts.get(`${source}/click`).node, presses = part.node.hasAttribute('data-leaning') || ['held', 'kept'].some(is => click.hasAttribute(`data-${is}`));
