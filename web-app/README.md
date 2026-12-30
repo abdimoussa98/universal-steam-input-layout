@@ -58,7 +58,8 @@ and leans, and is never felt as a touch. *Touch* only feels a thumb there. Butto
 Press a button on any controller and it plays, at full speed, on its own screen if it has one. The one used
 last plays. What it lacks, or a browser doesn't pass on, is greyed out and left to the mouse. **Connect a
 controller** reads all of a Steam Controller 2, a Steam Deck, a DualSense or a DualSense Edge over WebHID, with its
-pads, touches, grips and gyro: once, on HTTPS or localhost. After that it connects by itself. **Not picked up?** finds one that macOS
+pads, touches, grips and gyro: once, on HTTPS or localhost. After that it connects by itself, but a Steam Controller
+on Linux has to be chosen again each time. An 8BitDo that a browser on Linux or a Mac doesn't know plays all the same. **Not picked up?** finds one that macOS
 hides, such as an 8BitDo on a cable, over USB. A look at another screen or a click on a layer puts it down until its next press.
 
 The reports, gyro scales and clocks follow the pinned SDL 3.4.18 and have synthetic-report tests. **Calibrate**

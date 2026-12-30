@@ -31,12 +31,14 @@ const hash = async bytes => Array.from(new Uint8Array(await crypto.subtle.digest
   n => n.toString(16).padStart(2, '0')).join('');
 const api = `https://api.github.com/repos/${repository}`;
 // Up to the version named here a release has always gyro alone, under its older file names.
-const controllers = {ibex: ['Steam Controller 2', 'ibex_', '1.8'], neptune: ['Steam Deck', '', '90.84'], dse: ['DualSense Edge', 'dse_', '1.9']};
+const controllers = {ibex: ['Steam Controller 2', 'ibex_', '1.8'], neptune: ['Steam Deck', '', '90.84'], dse: ['DualSense Edge', 'dse_', '1.9'],
+  // The first release of this one may still have to come.
+  generic: ['Generic controller', 'generic_', '0']};
 const variants = {default: 'Default', alternative: 'Alternative'};
 export const gyros = {always: 'Always gyro', hold: 'Hold gyro'};
 const gyroOf = entry => entry.gyro ?? 'always';
 function releaseInfo(tag) {
-  const match = /^(ibex|neptune|dse)-v(\d+(?:\.\d+)+)$/.exec(tag || '');
+  const match = /^(ibex|neptune|dse|generic)-v(\d+(?:\.\d+)+)$/.exec(tag || '');
   return match && {id: match[1], version: match[2]};
 }
 function newer(a, b) {
@@ -77,7 +79,7 @@ export async function latestPublishedLayouts(fetcher = fetch) {
     }
     if (releases.length < 100) break;
   }
-  const groups = await Promise.all(Object.keys(controllers).map(async id => {
+  const groups = await Promise.all(Object.keys(controllers).filter(id => latest[id] || id !== 'generic').map(async id => {
     const release = latest[id];
     if (!release) throw new Error(`No published release for ${id}.`);
     const files = await get(`${api}/contents/versions/${id}/${release.version}?ref=${release.tag}`);
@@ -208,7 +210,7 @@ export function installDownloads(assetUrl) {
   const demoIdentity = document.createElement('p'); demoIdentity.className = 'demo-identity';
   list.before(demoIdentity);
   const [mine, own, change] = ['mine', 'own', 'change'].map(name => dialog.querySelector(`#download-${name}`));
-  const yours = dialog.querySelector('.yours'), aims = dialog.querySelector('.download-gyros');
+  const yours = dialog.querySelector('.yours'), aims = dialog.querySelector('.download-gyros'), setting = dialog.querySelector('.download-generic');
   // `chosen` is the visitor's sensitivity, and `used` what of it goes into the files: nothing, for the originals.
   let entries, busy = false, loadGeneration = 0, chosen = null, used = null, opener, edit;
   function working(on) {
@@ -276,7 +278,7 @@ export function installDownloads(assetUrl) {
   dialog.addEventListener('close', () => opener?.focus());
   async function load() {
     const generation = ++loadGeneration;
-    entries = null; aims.hidden = true;
+    entries = null; aims.hidden = setting.hidden = true;
     list.replaceChildren(); source.textContent = '';
     save.disabled = true;
     status.textContent = 'Checking published releases…';
@@ -341,6 +343,7 @@ export function installDownloads(assetUrl) {
         }
         list.append(card);
       }
+      setting.hidden = !entries.some(entry => entry.controller === controllers.generic[0]);
       aims.hidden = !entries.some(entry => gyroOf(entry) === 'hold');
       status.textContent = `${entries.length} loose VDF files · no archive to unpack.`;
       save.disabled = false;

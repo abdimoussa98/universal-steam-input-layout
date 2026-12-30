@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Convert: make a controller's four layouts from an Ibex release by that controller's rules (R177).
 
-Ibex, the Steam Controller 2, is the base layout. Neptune's (the Steam Deck's) and the DualSense Edge's layouts are
+Ibex, the Steam Controller 2, is the base layout. Neptune's (the Steam Deck's), the DualSense Edge's and the generic layouts are
 made from an Ibex snapshot by the rules in steam_layout/convert.py (Layer Definition of Done section 12) and never
 edited by hand. This writes `<controller>/<stem>_latest.json` , always and hold gyro (R190) for both variants; export the VDFs and save the
 snapshot after (docs/publishing.md).
 
     python3 -m tools.convert neptune                  # from the newest Ibex snapshot
+    python3 -m tools.convert generic
     python3 -m tools.convert dse --ibex 1.0           # from versions/ibex/1.0/
     python3 -m tools.convert dse --version 1.1        # the version to write (default below)
     python3 -m tools.convert neptune --check          # exit 1 if the working layouts are not that conversion
@@ -56,7 +57,7 @@ def default_version(controller, made):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("controller", help="neptune or dse")
+    parser.add_argument("controller", help="neptune, dse or generic")
     parser.add_argument("--ibex", help="the Ibex version to convert (default: the newest snapshot)")
     parser.add_argument("--version", help="the version to write (default: see above)")
     parser.add_argument("--check", action="store_true", help="compare with the working layouts; write nothing")

@@ -175,10 +175,14 @@ def store(browser):
     assert link == ['https://store.steampowered.com/app/714010/Aimlabs/', '_blank', 'noopener'], link
 
 
+# Before and after the generic layout's first release.
+EDGES = (' and DualSense Edge', ', DualSense Edge and Generic controller')
+
+
 def styles(browser):
     """How a turn becomes a movement in two dimensions, for every controller, by the name that Steam has for it."""
     lines = browser.js('return [...document.querySelectorAll("#sens-styles li")].map(node => node.textContent)')
-    assert len(lines) == 2 and lines[0].startswith('Player Space on Steam Controller and DualSense Edge: ') and lines[1].startswith('Yaw + Roll on Steam Deck: '), lines
+    assert len(lines) == 2 and lines[0].split(': ')[0] in [f'Player Space on Steam Controller{others}' for others in EDGES] and lines[1].startswith('Yaw + Roll on Steam Deck: '), lines
     told = browser.run("""const {SensitivityPanel} = await import(document.querySelector('script[type=module]').src.replace('start.js', 'sensitivity-panel.js'));
       const list = document.createElement('ul');
       SensitivityPanel.prototype.styles.call({find: () => list}, [['Deck', 'default', 2], ['Deck', 'alternative', 0], ['Edge', 'default', 2], ['Edge', 'alternative', 2]]);

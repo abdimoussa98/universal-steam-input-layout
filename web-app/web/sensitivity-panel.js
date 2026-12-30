@@ -4,6 +4,7 @@ import {LIMITS, Sensitivity, mixed} from './sensitivity.js';
 import {Dial, StickCurve, ZoneLine} from './sensitivity-pictures.js';
 
 /** What a slider says from one end to the other. Each step of these is as large a change as the next, so that the usual ones have the most room. */
+const LIST = new Intl.ListFormat('en-GB');
 const evenly = (least, most) => ({to: at => least * (most / least) ** at, from: value => Math.min(1, Math.log(Math.max(least, value) / least) / Math.log(most / least))});
 const slide = {
   rws: evenly(50, 3000),
@@ -64,7 +65,7 @@ export class SensitivityPanel {
       const both = all.every(other => other[0] !== name || other[2] === style);
       by.set(style, (by.get(style) ?? new Set()).add(both ? name : `${name} (${variant})`));
     }
-    this.find('styles').replaceChildren(...[...by].map(([style, names]) => h('li', {}, h('b', {}, STYLES[style][0]), ` on ${[...names].join(' and ')}: ${STYLES[style][1]}.`)));
+    this.find('styles').replaceChildren(...[...by].map(([style, names]) => h('li', {}, h('b', {}, STYLES[style][0]), ` on ${LIST.format([...names])}: ${STYLES[style][1]}.`)));
   }
   change(kind, value) {
     this.sens.set(kind, value);

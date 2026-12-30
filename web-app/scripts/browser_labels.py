@@ -134,11 +134,12 @@ WORDS = '''
   };
   const words = async () => {
     // A brighter word is a hair wider too.
-    const said = read(), places = all => JSON.stringify(all.map(({owner, text, at}) => [owner, text, at?.map(n => Math.round(n * 8))]));
+    const said = read(), places = all => JSON.stringify(all.map(({owner, text, at}) => [owner, text, at?.map(n => n.toFixed(2))]));
+    const same = (one, other) => one.owner === other?.owner && one.text === other.text && (one.at ?? []).every((n, i) => Math.abs(n - other.at[i]) < .15);
     await demoPage.mode('touch');
     const touched = read();
     await demoPage.mode('click');
-    if (places(said) !== places(touched)) throw new Error(`To touch, it says ${places(touched)}, not ${places(said)}`);
+    if (said.length !== touched.length || !said.every((one, i) => same(one, touched[i]))) throw new Error(`To touch, it says ${places(touched)}, not ${places(said)}`);
     return said;
   };
 '''
@@ -174,6 +175,12 @@ def choose(browser, controller, variant, gyro='always'):
                   document.querySelector(`[data-gyro="${arguments[2]}"]`)?.click();
                   demoPage.find(`[data-variant="${arguments[1]}"]`).click()''', controller, variant, gyro)
     browser.run('await demoPage.frames(3)')
+
+
+def shown(browser, *names):
+    """Those of these controllers that the page has. A new one is there from its first release on."""
+    have = browser.js('return [...document.querySelectorAll("#controllers [data-controller]")].map(node => node.dataset.controller)')
+    return [name for name in names or have if name in have]
 
 
 # Each fault, where the check has to report it, and how it is put there.

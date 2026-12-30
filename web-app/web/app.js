@@ -18,14 +18,15 @@ import {gyros} from './downloads.js';
 import {cancelSound, enableSound, tick} from './sound.js';
 
 const find = id => document.getElementById(id);
-const titles = {ibex: 'Steam Controller', neptune: 'Steam Deck', dse: 'DualSense Edge'};
+const titles = {ibex: 'Steam Controller', neptune: 'Steam Deck', dse: 'DualSense Edge', generic: 'Generic controller'};
 /** The slider's right end is full speed, and each step to the left is half as fast. */
 const FULL = 6;
 const fraction = scale => scale === 1 ? '1×' : `1/${scale}×`;
 
-/** A controller's name, of which a narrow bar spares the maker's word: Deck and Edge say enough. */
+/** A controller's name, of which a narrow bar spares a word: Deck, Edge and Generic say enough. */
 const named = name => {
   const [maker, model] = (titles[name] ?? name).split(' ');
+  if (name === 'generic') return [maker, h('span', {}, ` ${model}`)];
   return model === 'Deck' || model === 'Edge' ? [h('span', {}, `${maker} `), model] : titles[name] ?? name;
 };
 export class Page {

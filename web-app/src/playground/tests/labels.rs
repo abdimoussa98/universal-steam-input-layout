@@ -179,10 +179,9 @@ fn labels_hold_still_while_something_else_is_going_on() {
         tapped.advance_to(60);
         tapped.input(&Input::control(left, false));
         let mut pressed = Engine::new(layout.clone());
-        let pad = if layout.controller == "dse" {
-            "center_trackpad"
-        } else {
-            "right_trackpad"
+        let pads = ["right_trackpad", "center_trackpad"];
+        let Some(pad) = pads.into_iter().find(|pad| layout.has(pad)) else {
+            continue;
         };
         pressed.input(&thumb(pad, [0., -0.9], false));
         pressed.advance_to(20);

@@ -34,7 +34,10 @@ impl Table {
         self.play.session.engine.output.pointer != before
     }
     fn feels() -> impl Iterator<Item = Self> {
-        Self::every().filter(|table| !table.place().starts_with("dse"))
+        Self::every().filter(|table| {
+            let layout = &table.play.session.engine.layout;
+            layout.controls().contains("joystick/touch")
+        })
     }
 }
 /// Left and then right, and right and then left; and out again in either order. Each stick speaks for itself, and the

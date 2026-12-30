@@ -2,10 +2,18 @@
 
 Every release, newest first: one section per controller and version, headed
 `## <controller> <version>`. `ibex` is the Steam Controller 2, `neptune` the
-Steam Deck and `dse` the DualSense Edge. Pushing the tag
+Steam Deck, `dse` the DualSense Edge and `generic` any other controller. Pushing the tag
 `<controller>-v<version>` publishes the release with its section as the notes
 ([publishing](docs/publishing.md)). A conversion's section names the Ibex
 release it is made from, as `From ibex <version>.`
+
+## generic 1.0
+
+From ibex 1.10: the first layouts for other controllers, such as 8BitDo, Flydigi
+and Xbox ([generic/](generic/README.md)). They are the DualSense Edge's without a
+touchpad and a mute button. Turn on **Enable Steam Input for generic controllers**
+in Steam's controller settings. Played on a real Steam with virtual controllers,
+not yet with one in hand.
 
 ## neptune 90.86
 

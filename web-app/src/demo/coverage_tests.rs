@@ -15,9 +15,9 @@ fn route(e: &mut Engine, menu: &str, stick: &str) {
 /// In always gyro. `Gyro` asks for no button and its modifiers follow it; Base's own mask is never met by a menu button alone.
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[test]
-fn the_edges_gyro_is_always_on_in_gyro_mode_and_off_in_base() {
+fn without_stick_touch_the_gyro_is_always_on_in_gyro_mode_and_off_in_base() {
     for layout in Layout::catalog().unwrap() {
-        if layout.controller != "dse" || layout.holds_gyro() {
+        if layout.controls().contains("joystick/touch") || layout.holds_gyro() {
             continue;
         }
         let mut e = Engine::new(layout.clone());
@@ -52,12 +52,10 @@ fn the_edges_gyro_is_always_on_in_gyro_mode_and_off_in_base() {
 fn swipes_gamepad_axes_and_stateful_exits_work_for_every_variant() {
     for layout in Layout::catalog().unwrap() {
         let mut e = Engine::new(layout.clone());
-        let source = if layout.controller == "dse" {
-            "center_trackpad"
-        } else {
-            "left_trackpad"
-        };
+        let pads = ["left_trackpad", "center_trackpad"];
+        let pad = pads.into_iter().find(|pad| layout.has(pad));
         for (position, touching) in [([0., 0.], true), ([0.8, 0.], true), ([0.8, 0.], false)] {
+            let Some(source) = pad else { break };
             e.input(&Input::Surface {
                 source: source.into(),
                 position,
@@ -65,7 +63,8 @@ fn swipes_gamepad_axes_and_stateful_exits_work_for_every_variant() {
                 click: false,
             });
         }
-        assert_eq!(e.output.text, "\n", "{}", e.snapshot());
+        let typed = if pad.is_some() { "\n" } else { "" };
+        assert_eq!(e.output.text, typed, "{}", e.snapshot());
         assert!(e.output.down.is_empty(), "{}", e.snapshot());
         route(&mut e, "switch/button_escape", "right_joystick/click");
         assert_eq!(e.mode(), "Gamepad", "{}", e.snapshot());

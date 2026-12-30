@@ -38,6 +38,8 @@ struct WebState {
     arrived: Option<&'static str>,
     /// Those that were there when the page last looked.
     known: BTreeSet<String>,
+    /// The visitor chose the controller that is up.
+    picked: bool,
     samples: std::collections::VecDeque<(String, f64, InputFrame)>,
 }
 
@@ -67,6 +69,7 @@ impl WebState {
             turns: Turns::default(),
             arrived: None,
             known: BTreeSet::new(),
+            picked: false,
             samples: std::collections::VecDeque::new(),
         }
     }
@@ -113,12 +116,17 @@ impl WebState {
         let next = self.turns.next(devices, playing.as_deref(), own, now_ms());
         let there = devices.iter().map(|d| d.id.clone()).collect();
         let before = std::mem::replace(&mut self.known, there);
-        if next.is_some() {
-            self.select(next);
+        if let Some(id) = next {
+            let new = !before.contains(&id);
+            let brings = self.kind(&id).brings(self.picked).filter(|_| new);
+            self.select(Some(id));
+            self.arrived = self.arrived.or(brings);
         } else if playing.is_none() {
             // It waits on its own screen for its first press.
             let new = self.known.difference(&before);
-            let screen = new.filter_map(|id| self.kind(id).screen).next();
+            let screen = new
+                .filter_map(|id| self.kind(id).brings(self.picked))
+                .next();
             self.arrived = screen.or(self.arrived);
         }
     }

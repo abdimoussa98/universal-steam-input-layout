@@ -1,7 +1,7 @@
 """What a person can do on the page, done with a real mouse, fingers and keys, against the layout's own state."""
 import re
 
-from browser_labels import DEFAULTS, TRUTH, WAYS, choose, gyro_of, name
+from browser_labels import DEFAULTS, TRUTH, WAYS, choose, gyro_of, name, shown
 
 L1, SELECT, START, A, Y = 'control:switch/left_bumper', 'control:switch/button_menu', 'control:switch/button_escape', 'control:button_diamond/button_a', 'control:button_diamond/button_y'
 # Everything that waits for the layout does so on a clock this suite moves, so a slow machine can't turn a tap to a hold.
@@ -149,7 +149,7 @@ def sizing(browser):
         browser.run('await demoPage.frames(3)')
         assert browser.text('#size-now') == f'{percent}%', browser.text('#size-now')
         return drawn()
-    for controller in ('ibex', 'neptune', 'dse'):
+    for controller in shown(browser):
         choose(browser, controller, 'default')
         full = pick(100)
         for percent in (40, 70, 160):
@@ -362,8 +362,10 @@ def pads(browser):
     browser.size(1440, 900)
     count = 0
     for layout in DEFAULTS:
-        choose(browser, layout['controller'], 'default')
         base = next(s for s in layout['states'] if s['state'] == 'Base')['pads']
+        if not base:
+            continue
+        choose(browser, layout['controller'], 'default')
         source, does = next((source, does) for source, does in base.items() if 'swipe up' in does)
         pad = f'pad:{source}'
         mode(browser, 'touch')
@@ -573,7 +575,7 @@ def double_tap(browser):
 def rings(browser):
     """What parts a stick's four keys is as wide all the way, and stays when the mouse is over the stick."""
     choose(browser, 'ibex', 'default')
-    for controller in ('ibex', 'neptune', 'dse'):
+    for controller in shown(browser):
         choose(browser, controller, 'default')
         for away in (True, False):
             x, y = (2, 2) if away else browser.js("return demoPage.at('stick:joystick', .6, -.6)")
@@ -721,8 +723,11 @@ TOUCHING = CLOCKED % '''
 
 def touching(browser):
     """To touch, a press anywhere on a stick or a pad rests a thumb there, and neither presses nor leans it. Every button
-    still presses, and the sticks of an Edge, which feel no touch, do nothing."""
-    for controller, sticks, pads in (('ibex', ('joystick', 'right_joystick'), ('left_trackpad', 'right_trackpad')), ('neptune', ('joystick', 'right_joystick'), ('left_trackpad', 'right_trackpad')), ('dse', (), ('center_trackpad',))):
+    still presses, and the sticks of an Edge or a generic one, which feel no touch, do
+    nothing."""
+    for controller, sticks, pads in (('ibex', ('joystick', 'right_joystick'), ('left_trackpad', 'right_trackpad')), ('neptune', ('joystick', 'right_joystick'), ('left_trackpad', 'right_trackpad')), ('dse', (), ('center_trackpad',)), ('generic', (), ())):
+        if controller not in shown(browser):
+            continue
         choose(browser, controller, 'default')
         mode(browser, 'touch')
         feels = browser.js('return [...document.querySelectorAll("[data-feels]")].map(node => node.dataset.stick ?? node.dataset.pad)')
@@ -780,7 +785,7 @@ def clicking(browser):
     """To click is no touch: whatever is clicked or leaned on a stick or a pad, and however fast, the layout feels no thumb.
     No layer that a touch brings is ever on the list, and none is left when it is over."""
     count = 0
-    for controller in ('ibex', 'neptune', 'dse'):
+    for controller in shown(browser):
         choose(browser, controller, 'default')
         mode(browser, 'click')
         targets = [(f'control:{stick}/click', 0, 0) for stick in ('joystick', 'right_joystick')] + [(f'stick:{stick}', *way) for stick in ('joystick', 'right_joystick') for way in ((.8, 0), (0, -.8))]

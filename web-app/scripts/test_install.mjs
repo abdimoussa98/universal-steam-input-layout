@@ -11,7 +11,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 const system = {win32: 'windows', darwin: 'macos'}[process.platform] ?? 'linux';
 const script = new URL(`../../install.${system === 'windows' ? 'ps1' : 'sh'}`, import.meta.url);
 const vdf = (version, extra = '') => `"controller_mappings"\n{\n\t"version"\t\t"3"\n\t"title"\t\t"Universal Layout :: Always Gyro :: Default :: ${version}${extra}"\n\t"é"\t"100% ^ & \\"x\\""\n}\n`;
-const files = (version = '1.10') => ['ibex', 'neptune', 'dse'].flatMap(id => ['always', 'hold'].flatMap(gyro => ['default', 'alternative'].map(variant => {
+const files = (version = '1.10', ids = ['ibex', 'neptune', 'dse', 'generic']) => ids.flatMap(id => ['always', 'hold'].flatMap(gyro => ['default', 'alternative'].map(variant => {
   const bytes = new TextEncoder().encode(vdf(version) + `// ${id} ${gyro} ${variant}\n`);
   return {entry: {filename: `${id}_universal-layout_${gyro}-gyro_${variant}_${version}.vdf`, version, gyro, variant,
     sha256: createHash('sha256').update(bytes).digest('hex')}, bytes: bytes.buffer};
@@ -54,7 +54,9 @@ test('a new install puts every layout in Steam’s folder, byte for byte, under 
   assert.match(got.text, /Universal Layout for Steam Input/);
   assert.match(got.text, /Ready to install/);
   assert.match(got.text, /still open, Continue, 0 left/, 'the terminal stays open, with nothing left behind in it');
-  assert.equal(place.names().length, 13);
+  assert.match(got.text, /Generic controller +1\.10 +new/);
+  assert.match(got.text, /Enable Steam Input for\s+generic controllers/);
+  assert.equal(place.names().length, 17);
   for (const {entry, bytes} of files()) assert.deepEqual(readFileSync(join(place.folder, entry.filename.replace('_1.10', ''))), Buffer.from(bytes));
   assert.equal(place.read('gamepad_fps.vdf'), 'steam’s own');
   assert.deepEqual(place.saved(), []);
@@ -69,7 +71,7 @@ test('it says which older version it replaces, and keeps a copy', t => {
   assert.match(got.text, /Steam Deck +90\.78 → 90\.86 +update/);
   assert.match(got.text, /DualSense Edge +90\.86 +new/);
   assert.match(got.text, /A copy of the old files is kept/);
-  assert.equal(place.names().length, 12, 'nothing old is left in the list');
+  assert.equal(place.names().length, 16, 'nothing old is left in the list');
   assert.deepEqual(place.saved(), ['ibex_single-set-default_hold-gyro_1.4.vdf', 'ibex_single-set-default_hold-gyro_1.6.vdf', 'single-set-default_hold-gyro_90.78.vdf']);
 });
 
@@ -94,6 +96,14 @@ test('what was installed before is replaced by a newer version or other numbers,
   assert.doesNotMatch(place.read(IBEX), /rws/);
   assert.match(run(place, files('1.9'), ['Enter']).text, /1\.10 +newer, stays/);
   assert.match(place.read(IBEX), /:: 1\.10"/);
+});
+
+test('a release from before the generic layouts installs what it has, and says nothing of them', t => {
+  const place = steam(t), got = run(place, files('1.10', ['ibex', 'neptune', 'dse']));
+  assert.equal(got.status, 0, got.stdout + got.stderr);
+  assert.doesNotMatch(got.text, /[Gg]eneric/);
+  assert.equal(place.names().length, 12);
+  assert.match(run(steam(t), files().slice(0, -1), ['Enter']).text, /not one that this knows/, 'some of them, but not all four');
 });
 
 test('closing it changes nothing', t => {

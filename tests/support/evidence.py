@@ -34,7 +34,7 @@ The list includes historical builders and fixtures, not just working layouts.
     found = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
                            cwd=root, check=True, capture_output=True).stdout.decode().split("\0")
     directories = {"tests", "steam_layout", "tools", "resources", "findings", "versions", "docs", "skills",
-                   ".github", "archived", "neptune", "ibex", "dse"}
+                   ".github", "archived", "neptune", "ibex", "dse", "generic"}
     root_files = {"CHANGELOG.md", "README.md", "todos.md"}
     suffixes = {".py", ".json", ".vdf", ".cpp", ".hpp", ".h", ".mjs", ".md", ".csv", ".yml", ".yaml", ".toml"}
     files = {}

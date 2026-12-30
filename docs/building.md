@@ -7,14 +7,15 @@ Since 2026-10-15 **Ibex, the Steam Controller 2, is the base layout** (R177):
 |---|---|---|
 | `ibex/` | A builder in `findings/<date>-<slug>/`, as below | 90 |
 | `neptune/` | `python3 -m tools.convert neptune`, from an Ibex snapshot (R179). Built by the builders below up to 90.74 | 90 |
-| `dse/` | `python3 -m tools.convert dse`, from an Ibex snapshot (R180 to R185, R190) | 74 |
+| `dse/` | `python3 -m tools.convert dse`, from an Ibex snapshot (R180 to R185, R190) | 72 |
+| `generic/` | `python3 -m tools.convert generic`, from an Ibex snapshot (R192) | 68 |
 
 Each directory holds four layouts: always gyro and hold gyro, each default and
 alternative (R189). **Hold gyro is made from always gyro**
 (`steam_layout/hold_gyro.py`, R190), so a change is made once and reaches both.
 
-A change is built on Ibex, and then the two conversions are run. A change for
-the Deck or the Edge alone is a new conversion rule in `steam_layout/convert.py`
+A change is built on Ibex, and then the three conversions are run. A change for
+one of those alone is a new conversion rule in `steam_layout/convert.py`
 and the [Layer Definition of Done §12](../resources/Layer%20Definition%20of%20Done.md#12-controllers-and-conversions),
 never an edit of their layouts. A test fails when a converted layout is not
 what `tools.convert` makes from the Ibex release its CHANGELOG section names
@@ -24,6 +25,7 @@ what `tools.convert` makes from the Ibex release its CHANGELOG section names
 python3 findings/<date>-<slug>/build_candidate.py --install   # writes ibex/*_latest.json
 python3 -m tools.convert neptune                                # writes neptune/*_latest.json
 python3 -m tools.convert dse                                    # writes dse/*_latest.json
+python3 -m tools.convert generic                                # writes generic/*_latest.json
 python3 -m tools.convert dse --check                            # exit 1 if dse/ is not that conversion
 ```
 

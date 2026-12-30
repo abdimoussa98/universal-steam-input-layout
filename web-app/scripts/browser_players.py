@@ -1,6 +1,6 @@
 """Every kind of controller that can play the page, made up here: which screen it brings, what it does there, and what is left to
 the pointer. `WAYS` has a line for each way into the page that a controller or the pointer beside it has."""
-from browser_labels import choose
+from browser_labels import choose, shown
 from browser_page import A, engine, held, mode
 from browser_ways import Pointer, bare, moved_to, seen
 
@@ -26,7 +26,7 @@ LEFT = {
     'touch': (('back', 'press', 'press'), ('pad', 'touch', 'touch swipe'), ('button', '', ''), ('ring', 'touch', 'touch'), ('body', '', 'turn')),
 }
 PADS = {'ibex': 'pad:left_trackpad', 'neptune': 'pad:left_trackpad', 'dse': 'pad:center_trackpad'}
-LACKS = {'ibex': 'trackpads, stick touch, back buttons and gyro', 'neptune': 'trackpads, stick touch, back buttons and gyro', 'dse': 'touchpad, back buttons, Mute and gyro'}
+LACKS = {'generic': 'back buttons and gyro', 'ibex': 'trackpads, stick touch, back buttons and gyro', 'neptune': 'trackpads, stick touch, back buttons and gyro', 'dse': 'touchpad, back buttons, Mute and gyro'}
 
 
 def does(browser, now=None, index=0):
@@ -65,6 +65,7 @@ def drawn(browser):
 def kinds(browser):
     """The first press on any controller plays, with nothing to choose, and each way in has its outcome."""
     count, hand = 0, Pointer(browser, 'mouse')
+    choose(browser, 'neptune', 'default')    # from here on the visitor's choice stands (`arrivals` has the other case)
     for ident, name, home in KINDS:
         for start, variant in (('ibex', 'default'), ('dse' if home != 'dse' else 'neptune', 'alternative')):
             choose(browser, start, variant)
@@ -82,6 +83,32 @@ def kinds(browser):
         count += beside(browser, hand, ident, home or 'ibex')
     choose(browser, 'ibex', 'default')
     print(f'PASS: {len(KINDS)} kinds of controller play at their first press on their own screen: {count} ways in, by them and beside them', flush=True)
+
+
+def arrivals(browser):
+    """One without a screen of its own comes up on the generic one, until the visitor picks another. Steam's own stand-in, which
+    can be any controller, comes up where the page is."""
+    generic = 'generic default' if shown(browser, 'generic') else 'ibex default'
+    steams = CHROME % ('Microsoft X-Box 360 pad 0', '28de', '11ff')
+    for ident, comes in ((XBOX, generic), (SWITCH, generic), ('Xbox 360 Controller (XInput STANDARD GAMEPAD)', generic), (KINDS[2][0], generic), (steams, 'ibex default')):
+        for before in (False, True):
+            browser.reload()
+            plug(browser, ident)
+            if before:                  # it is there before its first press, which it isn't in every browser
+                up(browser, comes, f'{ident} is plugged in')
+            does(browser, BUTTON)
+            up(browser, comes, f'{ident} plays')
+            does(browser)
+            pull(browser)
+        choose(browser, 'neptune', 'default')
+        plug(browser, ident)
+        does(browser, BUTTON)
+        browser.wait(lambda: seen(browser) == 'press', f'{ident} plays')
+        up(browser, 'neptune default', f'{ident}, after another screen was picked')
+        does(browser)
+        pull(browser)
+    choose(browser, 'ibex', 'default')
+    print('PASS: a controller without a screen of its own comes up on the generic one, until another is picked', flush=True)
 
 
 def beside(browser, hand, ident, home):

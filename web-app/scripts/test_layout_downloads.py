@@ -18,14 +18,15 @@ class LayoutDownloadsTests(unittest.TestCase):
             git('init')
             git('config', 'user.name', 'Test')
             git('config', 'user.email', 'test@example.invalid')
-            for controller in controllers.CONTROLLERS:
+            older = [c for c in controllers.CONTROLLERS if c.last_single_set]     # a newer one may have no release yet
+            for controller in older:
                 last = controller.last_single_set
                 for gyro, variant in controller.layouts(last):
                     path = root / 'versions' / controller.name / last / f'{controller.stem(variant, gyro, last)}_{last}.vdf'
                     path.parent.mkdir(parents=True, exist_ok=True)
                     path.write_bytes(f'{controller.name} {variant} release'.encode())
             git('add', 'versions'); git('commit', '-m', 'release')
-            for controller in controllers.CONTROLLERS:
+            for controller in older:
                 git('tag', f'{controller.name}-v{controller.last_single_set}')
             bundle = root / 'dist'
             entries = package_layouts(bundle, root)

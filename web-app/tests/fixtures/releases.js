@@ -4,7 +4,7 @@
   const repository = 'abdimoussa98/universal-steam-input-layout';
   const api = `https://api.github.com/repos/${repository}`;
   const raw = `https://raw.githubusercontent.com/${repository}/`;
-  const ids = {'Steam Controller 2':'ibex', 'Steam Deck':'neptune', 'DualSense Edge':'dse'};
+  const ids = {'Steam Controller 2':'ibex', 'Steam Deck':'neptune', 'DualSense Edge':'dse', 'Generic controller':'generic'};
   window.releaseFixture = {online:false, version:'99.2', requests:[]};
   let bundled;
   async function files() {
@@ -25,7 +25,7 @@
     releaseFixture.requests.push(path);
     if (!releaseFixture.online) return new Response('',{status:403});
     const version = releaseFixture.version;
-    if(path.includes('/releases?')) return Response.json(Object.values(ids).map(id=>({tag_name:`${id}-v${version}`})));
+    if(path.includes('/releases?')) return Response.json([...new Set((await files()).map(e=>e.id))].map(id=>({tag_name:`${id}-v${version}`})));
     const entries = await files();
     if(path.includes('/contents/versions/')) {
       const id = path.match(/versions\/(\w+)\//)[1];

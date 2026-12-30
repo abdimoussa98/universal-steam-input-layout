@@ -1,4 +1,4 @@
-"""Conversions: Neptune's and the DualSense Edge's layouts made from an Ibex release (R177).
+"""Conversions: Neptune's, the DualSense Edge's and the generic layouts made from an Ibex release (R177).
 
 Ibex, the Steam Controller 2, is the base layout. Every other controller's layout is made from an Ibex release by
 that controller's rules, one function each below, and never edited by hand (Layer Definition of Done section 12):
@@ -14,6 +14,7 @@ that controller's rules, one function each below, and never edited by hand (Laye
     R184  dse      `mute`: the mute button is the middle mouse button
     R185  dse      `gyro_enable`: `Gyro`'s enable mask is 0, no button needed, and its modifiers state none
     R190  dse      `gyro_enable`: in hold gyro that mask is any bumper or trigger. Neptune's hold gyro is Ibex's
+    R192  generic  the Edge's R181, R182, R185 and R190, and no pad: it has none of R183's and R184's
     R178  all      `delete_unreachable`: (f) a layer the layout can no longer reach goes, with every command naming it
 
     data, report = convert.convert(ibex, "dse", "default", "1.0")          # a new dict; `ibex` is not changed

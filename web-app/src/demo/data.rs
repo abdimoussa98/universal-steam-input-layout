@@ -59,6 +59,11 @@ impl Layout {
     pub(crate) fn holds_gyro(&self) -> bool {
         self.gyro == "hold"
     }
+    /// Whether the controller has this pad or stick.
+    #[cfg(any(feature = "web", test))]
+    pub(crate) fn has(&self, source: &str) -> bool {
+        self.layers.iter().any(|l| l.sources.contains_key(source))
+    }
     pub fn controls(&self) -> BTreeSet<String> {
         self.layers
             .iter()

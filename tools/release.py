@@ -287,6 +287,17 @@ def latest_release(controller, at="HEAD", cwd=None, every=None):
     return max(found, key=controllers.version_key) if found else None
 
 
+def released(at="HEAD", cwd=None):
+    """Every controller that has a release, with its latest version. Only one from after R189 may not have had its first."""
+    every = tags(cwd)
+    for controller in controllers.CONTROLLERS:
+        version = latest_release(controller.name, at, cwd, every)
+        if version:
+            yield controller, version
+        elif controller.last_single_set:
+            raise ValueError(f"no release tag for {controller.name}: fetch the full history and tags first")
+
+
 def working_version(controller):
     """The version all working titles of a controller end with; a problem if they disagree."""
     found = {}

@@ -161,7 +161,8 @@ fn played(layout: &Arc<Layout>, recipe: &Recipe) -> Vec<(String, String)> {
 fn each_line_of_a_scene_is_what_the_layout_does() {
     on_each_layout(|_, layout| {
         for recipe in Recipe::all(layout) {
-            let edge = layout.controller == "dse" && recipe.name == "Temp Cursor Gyro";
+            let edge =
+                !layout.controls().contains("joystick/touch") && recipe.name == "Temp Cursor Gyro";
             let name = format!("{}{}", recipe.name, if edge { ", Edge" } else { "" });
             let (_, lines) = LINES.iter().find(|(n, _)| *n == name).unwrap();
             let lines = lines

@@ -5,13 +5,13 @@ Fixture responsibility: contracts/shared. See docs/testing.md and tests/test-map
 from tests.support.fixtures.controllers import *
 
 class RegistryTests(unittest.TestCase):
-    """Current registry contracts on all twelve controller/gyro/variant files; no conversion is reused."""
+    """Current registry contracts on all sixteen controller/gyro/variant files; no conversion is reused."""
     @classmethod
     def setUpClass(cls):
         cls.data = {path: load_json(path) for path in controllers.working_layouts()}
 
     def test_ibex_is_the_base_and_comes_first(self):                                        # R177
-        self.assertEqual([c.name for c in controllers.CONTROLLERS], ["ibex", "neptune", "dse"])
+        self.assertEqual([c.name for c in controllers.CONTROLLERS], ["ibex", "neptune", "dse", "generic"])
         self.assertIs(controllers.BASE, controllers.get("ibex"))
         self.assertEqual([c.name for c in controllers.CONTROLLERS if c.base], ["ibex"])
         self.assertEqual(controllers.BASE.controller_type, "controller_triton")
@@ -84,9 +84,19 @@ class RegistryTests(unittest.TestCase):
         for switch in ("left_trackpad_touch", "right_trackpad_touch"):      # the touchpad's two halves (A76)
             self.assertFalse(dse.lacks("switch", switch))
 
+    def test_the_generic_controller_lacks_what_the_edge_lacks_and_every_pad(self):        # R178, R192
+        generic = controllers.GENERIC
+        for control in (("joystick", "touch"), ("right_joystick", "touch"), ("left_trackpad", "click"),
+                        ("right_trackpad", "click"), ("switch", "left_trackpad_touch"), ("switch", "right_trackpad_touch")):
+            self.assertTrue(generic.lacks(*control), control)
+        for name in ("button_back_left", "button_back_right", "button_back_left_upper", "button_back_right_upper"):
+            self.assertFalse(generic.lacks("switch", name), name)          # some pads have them
+        self.assertFalse(generic.single_set("1.0"))                        # no release from before R189
+
     def test_gyro_styles(self):                                                                  # R177, R179, R180
         self.assertEqual({c.name: controllers.GYRO_STYLES[c.gyro_style] for c in controllers.CONTROLLERS},
-                         {"ibex": "Player Space", "neptune": "Yaw + Roll", "dse": "Player Space"})
+                         {"ibex": "Player Space", "neptune": "Yaw + Roll", "dse": "Player Space",
+                          "generic": "Player Space"})
 
     def test_every_gyro_to_mouse_group_states_its_controllers_style(self):                 # R177, R179, R180
         for controller in controllers.with_layouts():

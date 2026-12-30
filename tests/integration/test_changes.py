@@ -28,7 +28,7 @@ class ScriptTests(unittest.TestCase):
         result = self.run_script()
         self.assertEqual(result.returncode, 0, result.stderr)
         working = sum(len(controller.working()) for controller in controllers.with_layouts())
-        self.assertEqual(working, 12)                                     # Ibex, Neptune and the Edge, four each
+        self.assertEqual(working, 16)                                     # four of each controller
         self.assertEqual(result.stdout.count("Changes from "), working)  # one report per working layout
 
 

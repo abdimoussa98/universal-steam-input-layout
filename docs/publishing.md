@@ -17,8 +17,7 @@ for delivery, or publishing it:
 2. **Each controller that changed gets its next version** at the end of
    `controller_mappings.title`, such as `90.74` to `90.75`, one per release
    batch, the same in all four of its layouts. Ibex's builder writes Ibex's;
-   `python3 -m tools.convert <controller>` writes the next one for the Deck and
-   the Edge. A controller whose layout did not change keeps its version. The
+   `python3 -m tools.convert <controller>` writes the next one for the others. A controller whose layout did not change keeps its version. The
    version is separate from the schema `version`, the export `revision` and the
    runtime layer IDs, which a release never changes. Versions compare as
    numbers: 90.10 is higher than 90.9.

@@ -23,7 +23,8 @@ GROUPS = {
 # Those are about a layer too, but one that is over with the gesture: the page may sort them either way.
 LAYERS = {**GROUPS['Layers you hold'], **GROUPS['Stateful layers'], 'Tap, then hold': 'Scroll Down', 'Circle to scroll': 'Circular Scroll'}
 MODES = set(GROUPS['Stateful layers'])
-LAYOUTS = (('ibex', 'default'), ('neptune', 'default'), ('dse', 'alternative'))
+LACKS = {'dse': {'Temp Gyro'}, 'generic': {'Temp Gyro', 'Swipe for keys'}}
+LAYOUTS = tuple(which for which in (('ibex', 'default'), ('neptune', 'default'), ('dse', 'alternative'), ('generic', 'default')) if which in EXITS)
 RED = 'rgb(255, 77, 94)'
 
 # Plays one gesture on a clock of its own, and returns every view of it that differs from the one before.
@@ -80,7 +81,7 @@ def sorted_out(browser):
         assert list(groups) == list(GROUPS), groups
         for title, wanted in GROUPS.items():
             shown = {name: rest for name, *rest in groups[title]}
-            missing = set(wanted) - set(shown) - ({'Temp Gyro'} if controller == 'dse' else set())
+            missing = set(wanted) - set(shown) - LACKS.get(controller, set())
             assert not missing, (controller, title, missing)
             layered = title != 'Taps and swipes'
             assert all(tone == dot == layered for tone, dot, _ in shown.values()), ('a dot in the colour of its layer', controller, shown)

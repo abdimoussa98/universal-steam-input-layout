@@ -224,7 +224,7 @@ fn a_layer_that_takes_itself_off_flickers_and_stops_nothing() {
 #[test]
 fn a_double_tap_near_the_edge_of_the_right_pad_scrolls_in_a_circle() {
     let pad = "right_trackpad";
-    for mut t in Thumbs::every().filter(|t| t.0.layout.controller != "dse") {
+    for mut t in Thumbs::every().filter(|t| t.0.layout.has(pad)) {
         for (first, second, scrolls) in [
             (0., -0.85, true),
             (-0.85, -0.85, true),

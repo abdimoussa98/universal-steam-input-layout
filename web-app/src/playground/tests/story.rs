@@ -61,7 +61,7 @@ fn line(act: &Value) -> String {
 fn each_scene_is_told_in_a_few_rows_on_every_layout() {
     on_each_layout(|index, layout| {
         let [l, r] = modifiers(layout).map(names::control);
-        let edge = layout.controller == "dse";
+        let edge = !layout.controls().contains("joystick/touch");
         let pad = if edge { "Touchpad" } else { "Left pad" };
         for recipe in Recipe::all(layout) {
             let own = edge && recipe.name == "Temp Cursor Gyro";

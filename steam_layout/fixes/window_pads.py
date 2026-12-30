@@ -22,7 +22,8 @@ Scroll Wheel Mode Off, so a swipe types its key once (the Ibex 1.3 builder sets 
 and are unchanged.
 
 On the DualSense Edge the whole pad, `center_trackpad`, has the left pad's role and there is no right
-pad (R183): the left pad's part applies to the whole pad and the right pad's part is left out.
+pad (R183): the left pad's part applies to the whole pad and the right pad's part is left out. The generic controller has no pad, and
+nothing changes (R192).
 
 Idempotent; works with numeric IDs or title tokens.
 """
@@ -71,6 +72,8 @@ def swipe_keys(layout):
 
 def fix(data):
     layout = Layout(data)
+    if swipe_pad(layout) not in layout.active(next(iter(layout.presets))):
+        return {"changed": []}                    # a controller with no pad at all (R192)
     base, keys = swipe_keys(layout)
     changed = []
     pad = swipe_pad(layout)

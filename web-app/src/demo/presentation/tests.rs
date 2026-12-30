@@ -57,9 +57,9 @@ fn executed_lifecycle_survives_hold_and_tracks_release_windows() {
 #[test]
 fn a_press_has_its_centre_and_ring_where_the_layout_puts_them() {
     for layout in Layout::catalog().unwrap() {
-        let edge = layout.controller == "dse";
+        let pad = layout.has("right_trackpad");
         let e = Engine::new(layout);
-        if !edge {
+        if pad {
             let (inner, outer) = e.press_ranges("right_trackpad");
             assert!(
                 inner > outer && outer > 0.4 && inner < 1.,

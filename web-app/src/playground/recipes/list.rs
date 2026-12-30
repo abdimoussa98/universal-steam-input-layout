@@ -88,7 +88,7 @@ pub(super) fn of(layout: &Layout) -> Vec<Recipe> {
     if feels {
         scenes.push(circle());
         scenes.push(swipe("left_trackpad", "left pad"));
-    } else {
+    } else if layout.has("center_trackpad") {
         scenes.push(swipe("center_trackpad", "touchpad"));
     }
     scenes

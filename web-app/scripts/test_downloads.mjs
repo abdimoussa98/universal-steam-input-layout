@@ -69,13 +69,13 @@ const LAST={ibex:'1.8',neptune:'90.84',dse:'1.9'};
 /** What a release has: `old` ones have always gyro alone, under the names of then. */
 const released=(id,v,old)=>['default','alternative'].flatMap(variant=>old ? [`${id==='neptune'?'':id+'_'}single-set-${variant}_hold-gyro_${v}.vdf`]
   : ['always','hold'].map(gyro=>`${id}_universal-layout_${gyro}-gyro_${variant}_${v}.vdf`));
-function github({version='100.10', old=false, offline=false, corrupt=false, paged=false}={}) {
+function github({version='100.10', generic=false, old=false, offline=false, corrupt=false, paged=false}={}) {
   const calls=[];
   const fetcher=async(url, options)=>{
     url=String(url); calls.push([url,options]);
     if(url.includes('/releases?')) {
       if(offline) return new Response('',{status:403});
-      const releases=['ibex','neptune','dse'].flatMap(id=>[
+      const releases=['ibex','neptune','dse',...(generic?['generic']:[])].flatMap(id=>[
         {tag_name:`${id}-v${old?LAST[id]:version}`}, {tag_name:`${id}-v1.7`}, ...(old?[]:[{tag_name:`${id}-v100.9`}]),
         {tag_name:`${id}-v999.0`,draft:true}, {tag_name:`${id}-v998.0`,prerelease:true},
       ]);
@@ -117,6 +117,13 @@ test('a release from before hold gyro has its two always gyro files, by the name
     'single-set-default_hold-gyro_90.84.vdf','single-set-alternative_hold-gyro_90.84.vdf',
     'dse_single-set-default_hold-gyro_1.9.vdf','dse_single-set-alternative_hold-gyro_1.9.vdf'].map(name=>`always,${name}`));
   assert.throws(()=>validateCatalog({layouts:[{...entries[0],gyro:'hold'}]}),/Invalid/);
+});
+test('a generic controller is offered once it is released, and is not missed before that',async()=>{
+  assert(!(await latestPublishedLayouts(github().fetcher)).some(e=>e.controller==='Generic controller'));
+  const entries=await latestPublishedLayouts(github({generic:true}).fetcher), own=entries.filter(e=>e.controller==='Generic controller');
+  assert.equal(entries.length,16);
+  assert.deepEqual(own.map(e=>e.filename),['always','hold'].flatMap(gyro=>['default','alternative'].map(variant=>
+    `generic_universal-layout_${gyro}-gyro_${variant}_100.10.vdf`)));
 });
 test('opening downloads rechecks releases without rebuilding and explicitly identifies bundled fallback',async()=>{
   const old=await currentLayouts(assetUrl,github({version:'100.10'}).fetcher);

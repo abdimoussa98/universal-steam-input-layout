@@ -1,7 +1,7 @@
 """The controllers this repo has layouts for, in one place.
 
 Ibex, the Steam Controller 2, is the base layout (R177): every layout change is made on it, and
-the Steam Deck's and the DualSense Edge's layouts are converted from an Ibex release by their
+the Steam Deck's, the DualSense Edge's and the generic layouts are converted from an Ibex release by their
 rules (steam_layout/convert.py). Each controller has a working directory with a
 `<stem>_latest.json` and `.vdf` for each way the gyro turns on and each variant, four in all, and
 its snapshots under `versions/<name>/<version>/`. A release up to `last_single_set` has the names of
@@ -17,7 +17,7 @@ its time, `single-set-<variant>_hold-gyro`, and always gyro only (R189).
 
 The header values are what Steam writes for each controller: `controller_caps` from Steam's
 own exports (the Deck from the working layouts, the Steam Controller 2 from the exploratory
-layout of findings/2026-07-11-layer-order-swap/, the DualSense Edge from archived/dse/).
+layout of findings/2026-07-11-layer-order-swap/, the DualSense Edge from archived/dse/, the generic one from a Flydigi Apex 5).
 
 Plan: plans/2026-10-15-controller-dirs-and-release-pipeline.md, part 1.
 """
@@ -33,6 +33,7 @@ GYRO_STYLES = {0: "Yaw", 1: "Roll", 2: "Yaw + Roll", 3: "Local Space", 4: "Playe
                6: "Laser Pointer"}
 GYRO_STYLE = "gyro_to_2d_conversion_style"
 STICK_TOUCHES = (("joystick", "touch"), ("right_joystick", "touch"))
+PAD_TOUCHES = (("switch", "left_trackpad_touch"), ("switch", "right_trackpad_touch"))
 
 _DESCRIPTION = ("WASD movement, gyro aiming, right-stick turn assist, and circular trackpad scrolling. "
                 "{fire}: mouse buttons; {mods}: modifiers. Includes Fn controls, Steering, Cursor Gyro, "
@@ -40,6 +41,9 @@ _DESCRIPTION = ("WASD movement, gyro aiming, right-stick turn assist, and circul
 _EDGE_DESCRIPTION = ("WASD movement, gyro aiming, right-stick turn assist, and touchpad swipes for Escape, "
                      "Enter, Tab and Backspace. {fire}: mouse buttons; {mods}: modifiers; mute: middle mouse. "
                      "Includes Fn controls, Steering, Cursor Gyro, and Gamepad modes.")
+_GENERIC_DESCRIPTION = ("WASD movement, gyro aiming and right-stick turn assist. {fire}: mouse buttons; {mods}: "
+                        "modifiers. Back buttons, where the controller has them: Space, Shift, Ctrl and Alt. "
+                        "Includes Fn controls, Steering, Cursor Gyro, and Gamepad modes.")
 _ROLES = {"default": {"fire": "L2/R2", "mods": "L1/R1"}, "alternative": {"fire": "L1/R1", "mods": "L2/R2"}}
 _THUMB = {"always": "Always gyro: a thumb on a stick turns the gyro on.",
           "hold": "Hold gyro: a thumb on a stick and any bumper or trigger held turn the gyro on."}
@@ -58,7 +62,7 @@ class Controller:
     gyro_style: int               # gyro_to_2d_conversion_style in every gyro-to-mouse group (Part 3 of the plan)
     about: str                    # controller_mappings.description, with the variant's {fire} and {mods}
     about_gyro: dict              # gyro -> the sentence that ends the description since R189
-    last_single_set: str          # the last release with the names from before R189, and with always gyro only
+    last_single_set: str          # the last release with the names from before R189, and with always gyro only; or none
     urls: dict = field(default_factory=dict)     # (gyro, variant) -> controller_mappings.url, a Steam Workshop item
     old_prefix: str = None        # the prefix up to `last_single_set`, where it was another
     base: bool = False            # the base layout (R177); every other one is a conversion of it
@@ -84,7 +88,7 @@ class Controller:
 
     def single_set(self, version):
         """True if `version` is from before R189: the old names, and always gyro only."""
-        return version_key(version) <= version_key(self.last_single_set)
+        return bool(self.last_single_set) and version_key(version) <= version_key(self.last_single_set)
 
     def gyros(self, version):
         """The gyros a version has layouts for."""
@@ -181,15 +185,22 @@ DSE = Controller(
            (("switch", "button_back_right_upper"), ("switch", "button_back_right"))),
     whole_pad=True, mute="button_capture", always_gyro=True, arrow_shift=True,
     swipe_sensitivity="550")                    # the author's 1.2.2
+# Any other pad: the Edge's rules without a touchpad and a mute button (R192). The caps are a Flydigi Apex 5's as Steam
+# exports them. Bit 22, the upper back buttons, has to be there: else L4 and R4 do what Y and B do on a pad of another type.
+GENERIC = Controller(
+    name="generic", label="Generic controller", controller_type="controller_generic", controller_caps="6448500735",
+    prefix="generic_", gyro_style=4, about=_GENERIC_DESCRIPTION, about_gyro=_NO_THUMB, last_single_set="",
+    absent=frozenset(STICK_TOUCHES + PAD_TOUCHES), absent_sources=frozenset({"left_trackpad", "right_trackpad"}),
+    swaps=DSE.swaps, always_gyro=True)
 
-CONTROLLERS = (IBEX, NEPTUNE, DSE)
+CONTROLLERS = (IBEX, NEPTUNE, DSE, GENERIC)
 BASE = IBEX
 _BY_NAME = {controller.name: controller for controller in CONTROLLERS}
 _BY_TYPE = {controller.controller_type: controller for controller in CONTROLLERS}
 
 
 def get(name):
-    """The controller of a directory name: "ibex", "neptune" or "dse"."""
+    """The controller of a directory name: "ibex", "neptune", "dse" or "generic"."""
     if name not in _BY_NAME:
         raise ValueError(f"unknown controller {name!r}: one of {', '.join(_BY_NAME)}")
     return _BY_NAME[name]

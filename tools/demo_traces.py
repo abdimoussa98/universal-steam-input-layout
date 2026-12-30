@@ -2,10 +2,9 @@
 import json
 from pathlib import Path
 import subprocess
-from steam_layout import controllers
 from steam_layout.model import Layout
 from steam_layout.simulator import Simulator
-from tools.release import latest_release, tags
+from tools.release import released
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / 'web-app/tests/fixtures/demo-traces.json'
@@ -50,15 +49,13 @@ def sequences():
 
 def generate():
     traces = []
-    releases = tags(cwd=ROOT)
-    for controller in controllers.CONTROLLERS:
-        version = latest_release(controller.name, cwd=ROOT, every=releases)
+    for controller, version in released(cwd=ROOT):
         for gyro, variant in controller.layouts(version):
             path = f'versions/{controller.name}/{version}/{controller.stem(variant, gyro, version)}_{version}.json'
             raw = subprocess.run(['git', 'show', f'{controller.name}-v{version}:{path}'], cwd=ROOT, check=True, capture_output=True).stdout
             layout = Layout(json.loads(raw))
             for name, events in sequences():
-                if ('center_trackpad' in name) != (controller.name == 'dse') and 'trackpad' in name:
+                if 'trackpad' in name and (controller.name == 'generic' or ('center_trackpad' in name) != (controller.name == 'dse')):
                     continue
                 sim = Simulator(layout)
                 steps = []

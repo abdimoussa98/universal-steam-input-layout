@@ -596,6 +596,7 @@ p + .set { margin-top:10px }
   .top > .pages { flex-basis:60% }
   .top > #controllers { flex:1 0 auto; width:auto }
   #controllers button { white-space:nowrap }
+  #controllers:has(:nth-child(4)) span { display:none }
   .top > #gyros { order:2 }
 }
 @media (max-width:480px) { #chips [data-goal=temp] b { width:min-content; min-width:7.4em } }

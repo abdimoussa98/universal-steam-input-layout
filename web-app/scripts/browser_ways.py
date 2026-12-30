@@ -3,7 +3,7 @@
 A control or a way to press it that has no line here fails the suite, so nothing new goes in untried."""
 import time
 
-from browser_page import choose, engine, fresh, mode
+from browser_page import choose, engine, fresh, mode, shown
 
 # What can be seen to come of a move, while the hand is still down.
 #   press    a button is held                click   a stick is pressed in        push   a pad is pressed
@@ -26,7 +26,7 @@ TOUCH = {
 }
 # The second touch of a double tap has the gyro on, and then the hand that rests on the stick aims.
 AGAIN = {'cap': ('touch gyro', 'touch gyro turn', 'touch gyro turn'), 'ring': ('touch gyro', 'touch gyro turn', 'touch gyro turn')}
-NUMB = {'cap': ('', '', ''), 'ring': ('', '', '')}  # The sticks of an Edge feel no touch.
+NUMBS, NUMB = ('dse', 'generic'), {'cap': ('', '', ''), 'ring': ('', '', '')}  # The sticks of these feel no touch.
 SCROLLS = {'body': ('', '', '')}  # A finger on the body scrolls the page, as anywhere else on it, unless it is there to touch.
 # By keyboard, on what has the focus: the way in, and what comes of it.
 KEYS = {
@@ -162,11 +162,11 @@ def kinds(browser):
 def tables(controller, pointer, kind):
     """What must come of each move, by the first and by the second touch of two."""
     first = dict(CLICK if pointer == 'click' else TOUCH)
-    if pointer == 'touch' and controller == 'dse':
+    if pointer == 'touch' and controller in NUMBS:
         first |= NUMB
     if pointer == 'click' and kind == 'finger':
         first |= SCROLLS
-    return [(False, first)] + [(True, AGAIN)] * (pointer == 'touch' and controller != 'dse')
+    return [(False, first)] + [(True, AGAIN)] * (pointer == 'touch' and controller not in NUMBS)
 
 
 def hands(kind):
@@ -175,14 +175,17 @@ def hands(kind):
         count = 0
         browser.size(*((1180, 900) if kind == 'finger' else (1440, 900)), touch=kind == 'finger')
         hand = Pointer(browser, kind)
-        for controller in ('ibex', 'neptune', 'dse'):
+        for controller in shown(browser):
             choose(browser, controller, 'default')
-            places = {**WHERE, 'pad': (f'pad:{PADS[controller]}', -.4, .1), 'body': ('.controller', *bare(browser))}
+            pad = PADS.get(controller)      # a generic one has none
+            places = {**WHERE, **({'pad': (f'pad:{pad}', -.4, .1)} if pad else {}), 'body': ('.controller', *bare(browser))}
             assert kinds(browser) == set(places), ('each of these needs a line in the table', kinds(browser))
             for pointer in ('click', 'touch'):
                 mode(browser, pointer)
                 for again, table in tables(controller, pointer, kind):
                     for place, wanted in table.items():
+                        if place not in places:
+                            continue
                         for move, want in zip(MOVES, wanted):
                             found = moved(browser, hand, places[place], move, again)
                             assert found == ' '.join(sorted(want.split())), f"{controller}, {kind} to {pointer}, {place}, {move}{' again' * again}: {found or 'nothing'}, not {want or 'nothing'}"
@@ -196,16 +199,18 @@ def keyboard(browser):
     """Each control by Space and the arrows, while it has the focus."""
     count = 0
     focus = {**{name: where[0] for name, where in WHERE.items()}, 'body': '#motion'}
-    for controller in ('ibex', 'neptune', 'dse'):
+    for controller in shown(browser):
         choose(browser, controller, 'default')
         for pointer, table in KEYS.items():
             mode(browser, pointer)
             for place, ways in table.items():
+                if place == 'pad' and controller not in PADS:
+                    continue
                 for key, want in ways.items():
                     fresh(browser)
-                    browser.js('demoPage.find(arguments[0]).focus()', focus.get(place, f'pad:{PADS[controller]}'))
+                    browser.js('demoPage.find(arguments[0]).focus()', focus.get(place, f'pad:{PADS.get(controller)}'))
                     typed(browser, SPACE if key == ' ' else ARROW, True)
-                    want = '' if controller == 'dse' and pointer == 'touch' and place in NUMB else want
+                    want = '' if controller in NUMBS and pointer == 'touch' and place in NUMB else want
                     try:
                         browser.wait(lambda: seen(browser) == want, '', timeout=3)
                     except AssertionError:

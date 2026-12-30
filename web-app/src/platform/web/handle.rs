@@ -106,8 +106,10 @@ impl WebHandle {
     /// Look at another screen. A controller that has its own is put down with that, until its next press.
     pub fn choose(&self, layout: usize) {
         let mut play = self.play.borrow_mut();
+        let before = play.controller().to_owned();
         play.choose(layout);
         let mut state = self.state.borrow_mut();
+        state.picked |= before != play.controller();
         let own = state.source().and_then(|id| state.kind(id).screen);
         if own.is_some_and(|own| own != play.controller()) {
             state.select(None);

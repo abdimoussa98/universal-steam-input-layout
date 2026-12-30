@@ -1,6 +1,6 @@
 """Hold gyro (steam_layout/hold_gyro.py): always gyro plus a change to `Gyro` (R190).
 
-Current layouts of all three controllers, both variants, read only. What a real Steam does with them is in
+Current layouts of all four controllers, both variants, read only. What a real Steam does with them is in
 findings/2026-12-28-hold-gyro-and-names/; the simulator doesn't know which gyro a mode shift gives.
 
 Fixture responsibility: contracts/shared. See docs/testing.md.
@@ -87,7 +87,7 @@ class HoldGyroTests(unittest.TestCase):
                 hold_gyro.apply(made)                           # once only
 
     def test_the_first_release_with_the_new_names_changed_nothing_in_always_gyro(self):                  # R189
-        for controller in controllers.CONTROLLERS:
+        for controller in (c for c in controllers.CONTROLLERS if c.last_single_set):
             first = controllers.next_version(controller.last_single_set)
             for variant in controllers.VARIANTS:
                 with self.subTest(controller.name, variant=variant):

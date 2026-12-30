@@ -1,7 +1,7 @@
 """The page on a phone, played with real touches: they go through the browser's own scrolling, as a thumb's do."""
 import time
 
-from browser_labels import choose
+from browser_labels import choose, shown
 from browser_page import A, L1, engine, held, soon, tapped
 
 UPRIGHT, SIDEWAYS = (390, 664), (844, 340)
@@ -33,7 +33,7 @@ def seen(browser, target):
 def whole(browser):
     """Upright, all of the controller is on the screen at once, and a fingertip beside a small key still means that key."""
     browser.size(*UPRIGHT, touch=True)
-    for controller in ('ibex', 'neptune', 'dse'):
+    for controller in shown(browser):
         choose(browser, controller, 'default')
         fresh(browser)
         browser.at(UP)
@@ -178,7 +178,7 @@ def turning(browser):
     out = '''return [...document.querySelectorAll('[data-control],[data-stick],[data-pad]')].map(node => [node.dataset, node.querySelector('.face,.well').getBoundingClientRect()])
       .filter(([, box]) => box.x < 0 || box.y < 0 || box.right > innerWidth || box.bottom > innerHeight).map(([data]) => Object.values(data)[0])'''
     assert held(browser) == ['switch/left_bumper'] and browser.js('return demoPage.find(arguments[0]).hasAttribute("data-kept")', L1), 'L1 is still held after a turn'
-    for controller in ('neptune', 'dse', 'ibex'):
+    for controller in shown(browser, 'neptune', 'dse', 'generic', 'ibex'):
         choose(browser, controller, 'default')
         browser.run('await demoPage.frames(3)')
         assert browser.js(out) == [], f'{controller}: off the screen are {browser.js(out)}'
@@ -204,7 +204,7 @@ def calm(browser):
     """Nothing that is said of a press while it runs may push the drawing away from the finger."""
     for size in (UPRIGHT, (320, 460), (820, 1100)):
         browser.size(*size, touch=True)
-        for controller in ('ibex', 'dse'):
+        for controller in shown(browser, 'ibex', 'dse', 'generic'):
             choose(browser, controller, 'default')
             moved = browser.run('''const top = () => Math.round(demoPage.find('.controller').getBoundingClientRect().y), out = [];
               demoPage.find('#reset').click(); demoClock.begin(); await demoPage.frames(2);

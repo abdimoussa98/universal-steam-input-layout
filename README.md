@@ -1,8 +1,8 @@
 # Universal Steam Input Layout
 
 Custom Steam Input controller layouts for the Steam Controller 2 (Ibex, the
-base layout), the Steam Deck and the DualSense Edge, built from action layers
-on a single action set.
+base layout), the Steam Deck, the DualSense Edge and generic controllers (8BitDo,
+Flydigi, Xbox and others), built from action layers on a single action set.
 
 Layers are added and removed with explicit `add_layer` and `remove_layer`
 commands, and the layouts never switch action sets. `hold_layer` is used only
@@ -40,14 +40,21 @@ when your hand turns one) and 2479 dots per 360°, which is Aimlabs at 2.90. For
 another speed, set yours under **Sensitivity** in the [web playground](web-app/README.md)
 and download from there. It also says how to change it in Steam.
 
+## Generic controllers
+
+A generic controller needs one setting: in Steam, **Settings > Controller >
+Enable Steam Input for generic controllers**. A gyro and back buttons are used
+where the controller has them. Without back buttons there is no Space, Shift,
+Ctrl, Alt or Windows key. More in [generic/](generic/README.md).
+
 ## The four layouts
 
 Each controller has two ways to turn the gyro on, and each comes in two variants.
 
 | Layout | The gyro aims in Gyro mode |
 |---|---|
-| **Always gyro** | While a thumb is on a stick. On the DualSense Edge, which can't sense a thumb, always |
-| **Hold gyro** | While a thumb is on a stick and any bumper or trigger is held. On the Edge, while any bumper or trigger is held |
+| **Always gyro** | While a thumb is on a stick. On the DualSense Edge and generic controllers, which can't sense a thumb, always |
+| **Hold gyro** | While a thumb is on a stick and any bumper or trigger is held. On those two, while any bumper or trigger is held |
 
 | Variant | Triggers | Modifiers |
 |---|---|---|
@@ -81,7 +88,7 @@ python3 -m tests.runner
 The [testing guide](docs/testing.md) documents focused commands, fixture ownership
 and the pattern for adding tests.
 
-The layouts are **generated**. Ibex's are built; the Deck's and the Edge's are
+The layouts are **generated**. Ibex's are built; the other controllers' are
 converted from Ibex by their rules ([building](docs/building.md)). To change a
 layout, build the change on Ibex and convert; a hand edit is lost on the next
 build.
@@ -95,6 +102,7 @@ build.
 ├── ibex/                  Steam Controller 2: the base layout, JSON and VDF. Generated
 ├── neptune/               Steam Deck: the four working layouts. Converted from Ibex
 ├── dse/                   DualSense Edge: the four working layouts. Converted from Ibex
+├── generic/               Any other controller: the four working layouts. Converted from Ibex
 ├── versions/<c>/<v>/      one snapshot per controller and version. Never changed once tagged
 ├── .github/workflows/     the release pipeline: a pushed tag publishes the bundle
 ├── tools/                 the command-line scripts: audits, converters, editors
@@ -110,7 +118,7 @@ build.
 
 | Directory | What belongs there | What doesn't |
 |---|---|---|
-| `ibex/`, `neptune/`, `dse/` | Each controller's four working layouts, `<stem>_latest.json` and `.vdf` ([controllers](resources/Controllers.md)) | Hand edits, candidates, backups |
+| `ibex/`, `neptune/`, `dse/`, `generic/` | Each controller's four working layouts, `<stem>_latest.json` and `.vdf` ([controllers](resources/Controllers.md)) | Hand edits, candidates, backups |
 | `versions/` | `<controller>/<version>/`: the JSON and VDF of a version, with the version in the file name | Edits to a tagged snapshot |
 | `tools/` | A script someone runs: `python3 -m tools.<name>`. [Reference](docs/tools.md) | Logic that two scripts share: that goes in `steam_layout/` |
 | `steam_layout/` | Importable code, the fixes in `fixes/`, the chain engine's source in `engine/`, and the two config files: `flow_config.json` (rules and the exceptions register) and `traced_stacks.json` | Scripts with a command line |

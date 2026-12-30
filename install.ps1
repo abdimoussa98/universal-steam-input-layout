@@ -122,7 +122,7 @@ function Read-Release {
       $in = $entry.Open(); $out = New-Object IO.MemoryStream; $in.CopyTo($out); $files[$entry.Name] = $out.ToArray()
     }
   } catch { throw "The layouts couldn't be downloaded from GitHub. Check your connection and try again." }
-  $all = @(foreach ($device in @('ibex', 'Steam Controller 2'), @('neptune', 'Steam Deck'), @('dse', 'DualSense Edge')) {
+  $all = @(foreach ($device in @('ibex', 'Steam Controller 2'), @('neptune', 'Steam Deck'), @('dse', 'DualSense Edge'), @('generic', 'Generic controller')) {
     foreach ($gyro in 'always', 'hold') { foreach ($variant in 'default', 'alternative') {
       $name = "$($device[0])_universal-layout_$gyro-gyro_$variant"; $bytes = $files["${name}_latest.vdf"]
       if ($bytes -and $utf8.GetString($bytes) -match '"title"\s+"[^"\n]* :: (\d+(\.\d+)+)"') {
@@ -130,7 +130,9 @@ function Read-Release {
       }
     } }
   })
-  if ($all.Count -ne 12) { throw 'The latest release is not one that this knows. Use the downloads on the website instead.' }
+  # Releases up to December 2026 have no generic layouts.
+  $generic = @($all | Where-Object { $_.Id -eq 'generic' }).Count
+  if ($all.Count - $generic -ne 12 -or $generic -notin 0, 4) { throw 'The latest release is not one that this knows. Use the downloads on the website instead.' }
   $all
 }
 function Find-Steam {
@@ -231,6 +233,7 @@ try {
   Show-Screen @("${Bold}Copying the layouts...")
   $backup = Install-Plan $steam $plan
   $done = @("$Good${Bold}Done. The layouts are in Steam's templates.", '', "${Dim}You find them in a game's controller layouts,", "${Dim}under Templates. Not there? Restart Steam.")
+  if ($layouts | Where-Object { $_.Id -eq 'generic' }) { $done += '', "${Dim}For a generic one, turn this on in Steam's controller", "${Dim}settings: Enable Steam Input for generic controllers." }
   if ($backup) { $done += '', "${Dim}The old files are kept here:", "$Dim$(Limit-Text $backup)" }
   Open-Folder $folder
   [void](Read-Choice $done @('Close'))

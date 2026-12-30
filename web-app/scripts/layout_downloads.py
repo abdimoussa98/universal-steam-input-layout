@@ -7,19 +7,14 @@ import sys
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
-from steam_layout import controllers
-from tools.release import latest_release, tags
+from tools.release import released
 
 
 def package_layouts(bundle, repo=REPO):
     destination = bundle / 'layouts'
     destination.mkdir(parents=True, exist_ok=True)
     entries = []
-    releases = tags(cwd=repo)
-    for controller in controllers.CONTROLLERS:
-        version = latest_release(controller.name, cwd=repo, every=releases)
-        if version is None:
-            raise ValueError(f'No release tag for {controller.name}; fetch the full Git history and tags')
+    for controller, version in released(cwd=repo):
         tag = f'{controller.name}-v{version}'
         for gyro, variant in controller.layouts(version):
             filename = f'{controller.stem(variant, gyro, version)}_{version}.vdf'

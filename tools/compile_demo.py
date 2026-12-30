@@ -6,7 +6,7 @@ import subprocess
 
 from steam_layout import controllers
 from steam_layout.demo_compile import compile_layout
-from tools.release import latest_release, tags
+from tools.release import released
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / 'web-app/profiles/demo-layouts.json'
@@ -21,12 +21,8 @@ def compile_release(name, variant, version, repo=ROOT, gyro='always'):
 
 
 def catalog(repo=ROOT):
-    releases = tags(cwd=repo)
     result = []
-    for controller in controllers.CONTROLLERS:
-        version = latest_release(controller.name, cwd=repo, every=releases)
-        if version is None:
-            raise ValueError(f'Missing release tags for {controller.name}; fetch tags first')
+    for controller, version in released(cwd=repo):
         result.extend(compile_release(controller.name, variant, version, repo, gyro)
                       for gyro, variant in controller.layouts(version))
     return json.dumps(result, separators=(',', ':'), ensure_ascii=False) + '\n'

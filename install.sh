@@ -142,8 +142,10 @@ release() {
   local i=0 device id gyro variant name version
   body=("${Bold}Getting the newest layouts from GitHub..."); show; body=()
   curl -fsSL -o "$work/zip" "$from" 2>/dev/null || fail "The layouts couldn't be downloaded from GitHub. Check your connection and try again."
-  for device in 'ibex|Steam Controller 2' 'neptune|Steam Deck' 'dse|DualSense Edge'; do
+  for device in 'ibex|Steam Controller 2' 'neptune|Steam Deck' 'dse|DualSense Edge' 'generic|Generic controller'; do
     id=${device%%|*}
+    # Releases up to December 2026 have no generic layouts.
+    if [ $id = generic ] && ! packed "$id/"; then continue; fi
     for gyro in always hold; do for variant in default alternative; do
       i=$((i + 1)); name="$id/${id}_universal-layout_$gyro-gyro_${variant}_latest.vdf"
       unzipped "$name" >"$work/$i.vdf" 2>/dev/null; version=$(version_of "$work/$i.vdf")
@@ -151,6 +153,9 @@ release() {
       echo "$device|$gyro|$variant|$version|$(sha "$work/$i.vdf")" >>"$work/list"
     done; done
   done
+}
+packed() { # whether the release has a file whose name has $1
+  LC_ALL=C grep -qaF "$1" "$work/zip"
 }
 unzipped() { # the file $1 of the release
   if command -v unzip >/dev/null; then unzip -p "$work/zip" "$1"
@@ -278,6 +283,7 @@ why=$(install_plan 2>&1) || fail "${why:-Steam's folder can't be written to.}"
 backup=$(cat "$work/backup")
 say "$Good${Bold}Done. The layouts are in Steam's templates."
 say ''; say "${Dim}You find them in a game's controller layouts,"; say "${Dim}under Templates. Not there? Restart Steam."
+if grep -q '^generic|' "$work/list"; then say ''; say "${Dim}For a generic one, turn this on in Steam's controller"; say "${Dim}settings: Enable Steam Input for generic controllers."; fi
 if [ -n "$backup" ]; then say ''; say "${Dim}The old files are kept here:"; say "$Dim$(short "$backup")"; fi
 open_folder "$folder"
 choose Close

@@ -7,6 +7,8 @@ pub struct Kind {
     pub screen: Option<&'static str>,
     /// Steam may be standing in for another controller with this one.
     pub stand_in: bool,
+    /// It surely is Steam's, by its number.
+    pub steams: bool,
     /// The page can read its own reports, which say more than a browser's gamepad does.
     pub readable: bool,
 }
@@ -36,6 +38,12 @@ const READ: [(u16, &[u16]); 2] = [
 const LONGEST: usize = 24;
 
 impl Kind {
+    /// The screen that comes up as it is plugged in. One without its own gets the generic one, unless the visitor has
+    /// `picked` a controller, or it is the pad that Steam makes up for any controller at all.
+    pub fn brings(&self, picked: bool) -> Option<&'static str> {
+        self.screen
+            .or((!picked && !self.steams).then_some("generic"))
+    }
     /// `id` is a gamepad's own: Chrome writes `Name (STANDARD GAMEPAD Vendor: 054c Product: 0df2)`, and Firefox
     /// `054c-0df2-Name`.
     pub fn of(id: &str) -> Self {
@@ -51,6 +59,7 @@ impl Kind {
                 name: (*name).into(),
                 screen: Some(screen),
                 stand_in: false,
+                steams: false,
                 readable: READ.iter().any(among),
             };
         }
@@ -67,6 +76,7 @@ impl Kind {
         Self {
             stand_in: name == "Xbox controller",
             screen: None,
+            steams: maker.is_some_and(|(vendor, _)| vendor == VALVE),
             readable: false,
             name,
         }
@@ -131,6 +141,7 @@ mod tests {
             let kind = Kind::of(&id);
             assert_eq!((kind.name.as_str(), kind.screen), (name, Some(screen)));
             assert!(!kind.stand_in, "{id}");
+            assert_eq!([true, false].map(|p| kind.brings(p)), [Some(screen); 2]);
             assert_eq!(kind.readable, name != "DualShock 4", "{id}");
         }
     }
@@ -178,6 +189,8 @@ mod tests {
             assert_eq!((kind.name.as_str(), kind.screen), (name, None), "{id}");
             assert_eq!(kind.stand_in, name == "Xbox controller", "{id}");
             assert!(!kind.readable, "{id}");
+            let generic = (!id.contains("28de")).then_some("generic");
+            assert_eq!([true, false].map(|p| kind.brings(p)), [None, generic]);
         }
     }
 }

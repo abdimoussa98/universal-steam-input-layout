@@ -13,7 +13,7 @@ modules: `python3 -m tools.<name>`. The exporter is `node tools/convert_vdf.mjs`
 | [`audit_cleanups`](#cleanup-audit-audit_cleanups) | Cleanup audit: what cleanups and releases remove, and where a layer must have one | Nothing |
 | [`audit_layer`](#layer-report-audit_layer) | Report on one layer: below, above, inherited, exits | Nothing |
 | [`change_report`](#change-report-change_report) | What differs between two layouts | Only with `--out` |
-| [`convert`](#conversions-convert) | Makes the Deck's or the Edge's layouts from an Ibex snapshot by their rules | The controller's working JSON |
+| [`convert`](#conversions-convert) | Makes the Deck's, the Edge's or the generic layouts from an Ibex snapshot by their rules | The controller's working JSON |
 | [`release`](#releases-release) | Checks a version before its tag, saves snapshots, builds the release bundle | Snapshots, or the bundle |
 | [`convert_runtime_ids`](#convert_runtime_ids-ids-and-titles) | Numeric runtime IDs to `{{Base::Title}}` tokens and back | The layout |
 | [`duplicate_layer`](#duplicate_layer-copy-a-layer) | Copies a layer without shifting any ID | The layout, and a backup |
@@ -264,9 +264,9 @@ python3 -m tools.change_report --out findings/<date>-<slug>/     # also write <n
 
 ## Conversions: `convert`
 
-Ibex is the base layout (R177). `convert` makes Neptune's or the DualSense
-Edge's four working layouts from an Ibex snapshot by that controller's rules
-(`steam_layout/convert.py`; R178 to R185, R190), ending with the fix pipeline, and
+Ibex is the base layout (R177). `convert` makes Neptune's, the DualSense
+Edge's or the generic controller's four working layouts from an Ibex snapshot by that controller's rules
+(`steam_layout/convert.py`; R178 to R185, R190, R192), ending with the fix pipeline, and
 prints what each rule did. It writes the controller's latest release version
 again when the conversion is that release, and its next version otherwise.
 

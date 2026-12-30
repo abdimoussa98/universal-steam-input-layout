@@ -43,7 +43,7 @@ class DemoCompilerTests(unittest.TestCase):
                 self.assertEqual(found.get('gyro', 'always'), gyro)
                 shifts = [c for g in found['groups'] for name, entries in g['inputs'].items() for e in entries
                           for c in e['commands'] if c['op'] == 'mode_shift' and c['source'] == 'gyro']
-                self.assertEqual(len(shifts), 2 if gyro == 'hold' and controller.name != 'dse' else 0, (controller.name, gyro, variant))
+                self.assertEqual(len(shifts), 2 if gyro == 'hold' and controller.name in ('ibex', 'neptune') else 0, (controller.name, gyro, variant))
                 self.assertTrue(all(found['groups'][c['target']]['mode'] == 'disabled' for c in shifts))
 
     def test_unknown_command_and_settings_fail_closed(self):

@@ -188,7 +188,26 @@ const dse = {
   sticks: {joystick: {at: [630, 455], ring: 75, cap: 45, name: 'L3'}, right_joystick: {at: [953, 455], ring: 75, cap: 45, name: 'R3'}},
   pads: {center_trackpad: {at: [791.5, 252], size: [384, 206], angle: 0, corner: 22, taper: 0.09, arch: 10}},
 };
-export const controllers = {ibex, neptune, dse};
+// The shape most other controllers share: the left stick over the D-pad, the right one under the face keys.
+const generic = {
+  title: 'Generic controller', view: [306, 51, 888, 765], controls: [318, 53, 864, 617], unit: 1.02, most: {buttons: 1.25, pads: 1}, axis: 750,
+  shell: whole('M750 184C700 184 652 183 606 183C566 183 524 187 488 195C450 204 422 226 404 260C368 334 339 462 330 580C323 668 334 748 388 768C428 782 462 768 487 730C508 698 524 672 552 660C570 652 592 652 612 652L750 652Z', 750),
+  deck: whole('M750 412L664 412C600 412 560 436 541 482C512 552 470 640 452 700C445 724 440 748 433 772C458 768 472 753 487 730C508 698 524 672 552 660C570 652 592 652 612 652L750 652Z', 750),
+  dots: [{at: [750, 232], r: 25}, {pill: [750, 372, 58, 24]}],
+  buttons: [
+    ...mirror([
+      ...ibex.buttons.filter(({id}) => /^(left_trigger|switch\/left_bumper)/.test(id)),
+      menu(669, 302, 122, 50),
+      {...plate('switch/button_back_left_upper', 'L4', 409, 590, 128, 42), behind: true},
+      {...plate('switch/button_back_left', 'L5', 409, 642, 128, 42), behind: true},
+    ], 750),
+    ...cross([632, 516], 72, 25),
+    ...diamond([1014, 318], 58, 31),
+  ],
+  sticks: {joystick: {at: [490, 318], ring: 73, cap: 46, name: 'L3'}, right_joystick: {at: [868, 516], ring: 73, cap: 46, name: 'R3'}},
+  pads: {},
+};
+export const controllers = {ibex, neptune, dse, generic};
 /** A pad's outline around its own centre: a rounded square, or the Edge's, which is narrower at the bottom by `taper` and has
  *  a top that bends up by `arch`, as the shell over it does. */
 export function padPath({size: [w, h], corner, taper = 0, arch = 0}) {

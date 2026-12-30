@@ -30,6 +30,7 @@ MEASURED = {
              'dpad/dpad_south': (478, 367), 'dpad/dpad_west': (423, 312), 'dpad/dpad_east': (533, 312), 'button_diamond/button_y': (1104, 238),
              'button_diamond/button_x': (1030, 312), 'button_diamond/button_b': (1177, 312), 'button_diamond/button_a': (1104, 386)},
 }
+DRAWN = [layout['controller'] for layout in DEFAULTS]      # the generic one has no photograph to measure
 PAIRS = [('left', 'right'), ('switch/button_menu', 'switch/button_escape'), ('joystick', 'right_joystick')]
 
 STATE = '''
@@ -294,7 +295,7 @@ def shapes(browser):
 
 def shoulders(browser):
     """Each trigger and bumper stands clear of the other and of the shell, and the line that times it goes all the way round."""
-    for controller in MEASURED:
+    for controller in DRAWN:
         choose(browser, controller, 'default')
         gaps = browser.js("""const {find} = demoPage, shell = document.querySelector('.shell'), out = {};
           for (const side of ['left', 'right']) {
@@ -378,7 +379,7 @@ def fits(browser):
     windows = [(1920, 1080), (1440, 900), (1440, 620), (1280, 720), (1181, 600), (1100, 900), (1024, 600), (760, 900), (620, 760), (480, 900), (390, 664), (320, 460)]
     count = 0
     for touch, sizes in ((False, windows + windows[::-1]), (True, (*UPRIGHT, *SIDEWAYS, *TABLET, *UPRIGHT))):
-        for controller in MEASURED:
+        for controller in DRAWN:
             choose(browser, controller, 'default')
             known = {}
             for size in sizes:

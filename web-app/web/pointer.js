@@ -6,8 +6,9 @@ import {mark, press, touch} from './dom.js';
 const finger = touch.matches;
 // On a phone each is one line, so that the drawing stays where it is.
 const told = {
-  click: () => finger ? 'Tap or hold a control. Drag a stick.' : 'Click a control; right-click keeps it held. Drag a stick, or drag the body to tilt. Choose Touch to swipe a pad.',
-  touch: sticks => {
+  click: (sticks, pads) => finger ? 'Tap or hold a control. Drag a stick.' : `Click a control; right-click keeps it held. Drag a stick, or drag the body to tilt.${pads ? ' Choose Touch to swipe a pad.' : ''}`,
+  touch: (sticks, pads) => {
+    if (!sticks && !pads) return finger ? 'Drag the body to tilt. Nothing on this controller feels a touch.' : 'Drag the body to tilt. Nothing on this controller feels a touch, so choose Click to press.';
     if (!sticks) return finger ? 'Swipe the touchpad. Sticks feel no touch.' : 'Swipe the touchpad, or rest on it. The sticks of an Edge feel no touch.';
     return finger ? 'Swipe a pad. Double tap a stick to aim.' : 'Swipe a pad, or tap twice and circle. Double tap a stick, hold and drag to aim. Choose Click to lean one.';
   },
@@ -48,5 +49,5 @@ export class Pointer {
     return Boolean(under.closest('.controller')) && (!first || this.mode === 'touch' && !under.matches('.controller'));
   }
   /** What to do with it, in a line. */
-  get hint() { return told[this.mode](this.feels.has('joystick')); }
+  get hint() { return told[this.mode](this.feels.has('joystick'), [...this.feels].some(id => id.endsWith('trackpad'))); }
 }

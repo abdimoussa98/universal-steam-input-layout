@@ -1,18 +1,19 @@
 # Controllers
 
-What is true of the three controllers the layouts are made for: Steam's names
+What is true of the four controllers the layouts are made for: Steam's names
 for them, their inputs, and the gyro setting each one uses. The rules that make
 one layout from another are in the
 [Layer Definition of Done §12](Layer%20Definition%20of%20Done.md#12-controllers-and-conversions);
 the registry the tools read is [controllers.py](../steam_layout/controllers.py).
 
-## The three
+## The four
 
 | Directory | Controller | `controller_type` | `controller_caps` | Gyro style |
 |---|---|---|---|---|
 | `ibex/` | Steam Controller 2, the base layout (R177) | `controller_triton` | `1096859647` | Player Space (4) |
 | `neptune/` | Steam Deck | `controller_neptune` | `23117823` | Yaw + Roll (2) |
 | `dse/` | DualSense Edge | `controller_ps5_edge` | `852975615` | Player Space (4) |
+| `generic/` | Any other controller | `controller_generic` | `6448500735` | Player Space (4) |
 
 `controller_triton` and `controller_ps5_edge` are Steam's internal names, read
 from the Steam client on this Mac on 2026-10-15; the author named the Steam
@@ -39,6 +40,24 @@ triggers, the D-pad, the face buttons, the gyro, and in `switch` the four grips,
 
 The grips' Steam names: L4 `button_back_left_upper`, L5 `button_back_left`,
 R4 `button_back_right_upper`, R5 `button_back_right`.
+
+### Generic controllers
+
+Measured on a real Steam (Linux, offline) on 2026-12-29, with virtual pads made
+after SDL's own source, not with one in hand:
+
+- Steam's type for a Flydigi Apex 5 is `controller_generic`, and it plays no
+  layout until **Enable Steam Input for generic controllers** is on. An 8BitDo
+  Ultimate 2 is `controller_8bitdo`, and needs no setting.
+- On both the gyro works, and so do four back buttons, under the four names above.
+  Not every pad has them. No pad has a touchpad, a stick touch or a mute button.
+- `controller_caps` is the Apex 5's. **Bit 22, the upper back buttons, has to be
+  set:** without it, on a pad of another type, L4 and R4 do what Y and B do.
+- A generic layout loaded by its name plays on the 8BitDo and on an Xbox One pad,
+  which has no gyro and no back buttons. On a Switch Pro Controller A and B, and
+  X and Y, trade places.
+- Steam's code offers a generic layout for 8BitDo and Xbox pads in its own list,
+  and not for Switch, PlayStation, Steam Deck or Steam Controller 2. Read, not tried.
 
 ### Mask bits beyond the Deck's
 
@@ -69,7 +88,7 @@ values, read from the Steam client on this Mac on 2026-10-15:
 | 6 | Laser Pointer | Like a laser pointer |
 
 The Deck is held in both hands, so turning and leaning it both aim: Yaw + Roll
-(author, 2026-10-15). The two controllers use Player Space. Every layout
+(author, 2026-10-15). The other controllers use Player Space. Every layout
 states its style in all eleven gyro-to-mouse groups: until Neptune 90.74 only
 Base's did (4, since 90.4), and Steam's default for an unset style is not in the
 client's code.
