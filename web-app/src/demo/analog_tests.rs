@@ -263,6 +263,15 @@ fn inherited_modifier_keeps_its_wait_across_pad_touch() {
     assert_eq!(tested, 8);
 }
 
+fn assert_stick_preview_during_pad_window(e: &Engine) {
+    assert!(e.wears("Double Tap"));
+    assert!(e.modifier_ring().is_some());
+    assert!(e.modifier_preview());
+    assert!(e.modifier_edge().is_none());
+    assert!(!e.modifier_active());
+    assert!(!e.output.down.contains("W"));
+}
+
 #[test]
 fn only_the_sticks_own_tap_cover_restarts_its_inherited_modifier() {
     let mut e = engine();
@@ -277,12 +286,7 @@ fn only_the_sticks_own_tap_cover_restarts_its_inherited_modifier() {
     assert!(e.modifier_active());
     e.advance_to(260);
     pad(&mut e, [0., 0.], false, false);
-    assert!(e.wears("Double Tap"));
-    assert!(e.modifier_ring().is_some());
-    assert!(e.modifier_preview());
-    assert!(e.modifier_edge().is_none());
-    assert!(!e.modifier_active());
-    assert!(!e.output.down.contains("W"));
+    assert_stick_preview_during_pad_window(&e);
     e.advance_to(410);
     assert!(e.output.down.contains("W"));
     e.advance_to(449);
