@@ -73,15 +73,15 @@ pub(super) fn of(layout: &Layout) -> Vec<Recipe> {
         function(),
     ];
     if feels {
-        scenes.push(thumb_gyro());
+        scenes.push(held_gyro());
     }
     scenes.extend([
-        temporary_cursor_gyro(&hand),
+        held_gyro_cursor(&hand),
         gyro(&hand),
-        cursor_gyro(&hand),
+        gyro_cursor(&hand),
         steering(),
         gamepad(),
-        menu_keys(),
+        menu(),
         tap(&hand),
         tap_then_hold(&hand),
     ]);
@@ -145,7 +145,7 @@ fn function() -> Recipe {
         .done("Fn", Held, Some("Fn Layer"))
 }
 /// The modifier only narrows a gyro that is on already. The same tilt is done before and under it, to see the difference.
-fn temporary_cursor_gyro(hand: &Hand) -> Recipe {
+fn held_gyro_cursor(hand: &Hand) -> Recipe {
     let label = hand.left();
     let script = Script::default();
     let script = match hand.feels {
@@ -156,7 +156,7 @@ fn temporary_cursor_gyro(hand: &Hand) -> Recipe {
             .enter(format!("Tap {} together", hand.both()), "Gyro is on")
             .tap_both([hand.left, hand.right]),
     };
-    // The temporary gyro of a thumb waits for no button, and the mode's does in hold gyro.
+    // The held gyro of a thumb waits for no button, and the mode's does in hold gyro.
     let waits = hand.aim.filter(|_| !hand.feels);
     let script = match waits {
         Some(button) => script
@@ -177,14 +177,14 @@ fn temporary_cursor_gyro(hand: &Hand) -> Recipe {
         .wait(60)
         .enter(
             format!("Hold {label}"),
-            "Mod 0, and a moment later Temp Cursor Gyro",
+            "Mod 0, and a moment later Held Gyro Cursor",
         )
         .down(hand.left)
         .wait(400)
         .using("Same tilt again", "now the pointer goes in steps")
         .waver()
         .wait(120)
-        .leave("Push both sticks out", "Temp Cursor Gyro ends, Mod 0 stays")
+        .leave("Push both sticks out", "Held Gyro Cursor ends, Mod 0 stays")
         .both_sticks()
         .wait(250);
     let script = script
@@ -195,7 +195,7 @@ fn temporary_cursor_gyro(hand: &Hand) -> Recipe {
         true => script,
         false => gyro_off(script, hand),
     };
-    script.done("Temp Cursor Gyro", Held, Some("Temp Cursor Gyro"))
+    script.done("Held Gyro Cursor", Held, Some("Held Gyro Cursor"))
 }
 fn gyro_off(script: Script, hand: &Hand) -> Script {
     let script = script.leave(
@@ -204,7 +204,7 @@ fn gyro_off(script: Script, hand: &Hand) -> Script {
     );
     script.tap_both([hand.left, hand.right]).wait(300)
 }
-fn thumb_gyro() -> Recipe {
+fn held_gyro() -> Recipe {
     let script = Script::default()
         .enter("Tap the right stick, touch it again", "the gyro is on")
         .tap_touch(RIGHT_STICK)
@@ -215,7 +215,7 @@ fn thumb_gyro() -> Recipe {
     script
         .leave("Lift the thumb", "the gyro is off")
         .lift(RIGHT_STICK, [0.; 2])
-        .done("Temp Gyro", Held, Some("Temporary Gyro"))
+        .done("Held Gyro", Held, Some("Held Gyro"))
 }
 fn gyro(hand: &Hand) -> Recipe {
     let tap = format!("Tap {} together", hand.both());
@@ -232,9 +232,9 @@ fn gyro(hand: &Hand) -> Recipe {
         .wait(300)
         .done("Gyro", Stateful, Some("Gyro"))
 }
-fn cursor_gyro(hand: &Hand) -> Recipe {
+fn gyro_cursor(hand: &Hand) -> Recipe {
     let script = Script::default()
-        .enter("Hold Select, click R3", "Cursor Gyro is coming")
+        .enter("Hold Select, click R3", "Gyro Cursor is coming")
         .menu_click(SELECT, R3)
         .enter("Let go", "it is on, over Gyro")
         .up(SELECT)
@@ -242,10 +242,10 @@ fn cursor_gyro(hand: &Hand) -> Recipe {
     let script = hand.aims(script, "the pointer goes in steps").waver();
     let script = hand.eases(script).wait(120);
     let script = script
-        .leave("Push both sticks out", "Cursor Gyro ends, Gyro stays")
+        .leave("Push both sticks out", "Gyro Cursor ends, Gyro stays")
         .both_sticks()
         .wait(420);
-    gyro_off(script, hand).done("Cursor Gyro", Stateful, Some("Cursor Gyro"))
+    gyro_off(script, hand).done("Gyro Cursor", Stateful, Some("Gyro Cursor"))
 }
 /// The stateful layers that a menu button and a stick click bring: the same again ends them.
 fn menu_mode(stick: &str) -> Script {
@@ -281,9 +281,9 @@ fn gamepad() -> Recipe {
         .wait(300);
     leave_menu_mode(script, R3).done("Gamepad", Stateful, Some("Gamepad"))
 }
-fn menu_keys() -> Recipe {
+fn menu() -> Recipe {
     let script = Script::default()
-        .enter("Hold Select and Start", "Menu Keys comes after a moment")
+        .enter("Hold Select and Start", "Menu comes after a moment")
         .down(SELECT)
         .wait(40)
         .down(START)
@@ -303,7 +303,7 @@ fn menu_keys() -> Recipe {
         .leave("Push both sticks out", "back to Base")
         .both_sticks()
         .wait(300)
-        .done("Menu Keys", Stateful, Some("Menu Keys"))
+        .done("Menu", Stateful, Some("Menu"))
 }
 fn tap(hand: &Hand) -> Recipe {
     Script::default()

@@ -42,7 +42,7 @@ def gestures(variant):
               (0, 'right_trackpad/edge', True), (0, pad, True), (0, 'right_trackpad/dpad_north', True)]
     yield from {
         'Modifier 0': known['Base + mod0'], 'Modifier 1': known['Base + mod1'], 'Modifier 2': known['Base + mod2'],
-        'Fn Layer': known['Base + fn'], 'Temp Cursor Gyro': known['Base + mod0'], 'Temporary Gyro': thumb,
+        'Fn Layer': known['Base + fn'], 'Held Gyro Cursor': known['Base + mod0'], 'Held Gyro': thumb,
         **{mode: known[mode] for mode in MODES}, 'Scroll Down': tap, 'Circular Scroll': circle}.items()
 
 

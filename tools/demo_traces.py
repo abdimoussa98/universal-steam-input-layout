@@ -53,7 +53,7 @@ def generate():
         for gyro, variant in controller.layouts(version):
             path = f'versions/{controller.name}/{version}/{controller.stem(variant, gyro, version)}_{version}.json'
             raw = subprocess.run(['git', 'show', f'{controller.name}-v{version}:{path}'], cwd=ROOT, check=True, capture_output=True).stdout
-            layout = Layout(json.loads(raw))
+            layout = Layout.from_release(json.loads(raw))
             for name, events in sequences():
                 if 'trackpad' in name and (controller.name == 'generic' or ('center_trackpad' in name) != (controller.name == 'dse')):
                     continue

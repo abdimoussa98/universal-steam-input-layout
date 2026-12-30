@@ -78,7 +78,7 @@ belong to the cursor redesign. Deck validation remains pending.
 - **Inheritance review, already traced:**
   - The repeat stops once Mod 2 is on top, because both `R2!L2: Modifier 2`
     variants and `L2&R2: Tap Cover` define LT `edge`.
-  - `R2: Tap Cover` inherits LT. The self-removal redesign gives `R2: Temp Cursor
+  - `R2: Tap Cover` inherits LT. The self-removal redesign gives `R2: Held Gyro Cursor
     Gyro` a repeating LT self-exit, exposing the parent's repeating Mod 2 chord.
     Default's R1 overlays use the corresponding bumper path.
   - All seven Double Tap windows override LT `edge`, so the repeat can't run

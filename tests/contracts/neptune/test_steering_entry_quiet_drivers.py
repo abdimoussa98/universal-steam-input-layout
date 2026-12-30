@@ -53,7 +53,7 @@ class SteeringEntryQuietDrivers(unittest.TestCase):
                             family == 'Gyro | ' and (source, name) in (pad.control(first), pad.control(second))
                             or family == 'Steering | ' and (source, name) == pad.control(second))
                         if targeted:
-                            protected = {'Cursor Gyro'} | ({'Steering'} if family == 'Steering | ' else set())
+                            protected = {'Gyro Cursor'} | ({'Steering'} if family == 'Steering | ' else set())
                             old_commands = actions(expected)
                             expected['bindings']['binding'] = [action for action in old_commands
                                 if not any(op == 'remove_layer' and target in protected
@@ -157,12 +157,12 @@ class SteeringEntryQuietDrivers(unittest.TestCase):
                     'flickstick_haptic_bump_per_angle': '1', 'mouse_move_threshold': '5'}
         for variant, _, layout, old in self.each():
             # The gyro style is each controller's own since 90.75 (R179); test_controllers checks it.
-            now = json.loads(json.dumps(without_gyro_style(layout.active('Cursor Gyro'))))
+            now = json.loads(json.dumps(without_gyro_style(layout.active('Gyro Cursor'))))
             self.assertEqual(now['right_joystick']['settings'].pop('edge_binding_radius'), '21700')             # Ibex 1.8 (R186)
-            self.assertEqual(now, without_gyro_style(old.active('Cursor Gyro')))
-            for stack, activation_owner in ((('Base', 'Gyro', 'Cursor Gyro'), 'Gyro'),
-                                             (('Base', 'Cursor Gyro'), 'Base'),
-                                             (('Base', 'Cursor Gyro', 'Gyro'), 'Gyro')):
+            self.assertEqual(now, without_gyro_style(old.active('Gyro Cursor')))
+            for stack, activation_owner in ((('Base', 'Gyro', 'Gyro Cursor'), 'Gyro'),
+                                             (('Base', 'Gyro Cursor'), 'Base'),
+                                             (('Base', 'Gyro Cursor', 'Gyro'), 'Gyro')):
                 mode, merged = gyro_settings(layout, stack)
                 self.assertEqual(mode, 'gyro_to_mouse')
                 for key, value in response.items():

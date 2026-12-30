@@ -1,4 +1,5 @@
 //! The page's controls, used the way the page uses them, on every layout.
+use super::goals;
 use crate::demo::{Input, Layout};
 use crate::playground::{Playground, gestures, labels::Does};
 
@@ -68,7 +69,7 @@ fn sends(does: Option<&Does>) -> Option<String> {
 #[test]
 fn every_chip_brings_its_layer_up_and_takes_it_away() {
     for mut table in Table::every() {
-        for goal in gestures::HOLDS.into_iter().chain(gestures::MODES) {
+        for goal in goals(&table) {
             table.goto(goal);
             assert!(table.active(goal), "{goal}: {}", table.place());
             table.goto(goal);
@@ -100,10 +101,9 @@ fn every_chip_brings_its_layer_up_and_takes_it_away() {
 // Too long for a browser, where one test may not hold the page for 20 s. The browser suite goes from layer to layer.
 #[test]
 fn chips_go_straight_from_one_layer_to_any_other() {
-    let goals = || gestures::HOLDS.into_iter().chain(gestures::MODES);
     for mut table in [Table::on(0), Table::on(Layout::first("dse") + 1)] {
-        for from in goals() {
-            for to in goals().filter(|to| *to != from) {
+        for from in goals(&table) {
+            for to in goals(&table).filter(|to| *to != from) {
                 table.goto("base").goto(from);
                 let offered = table.play.chips.iter().any(|c| c.goal == to && c.possible);
                 let play = &table.play;
@@ -268,7 +268,7 @@ fn pressing_and_swiping_a_pad_does_what_its_labels_say() {
 fn a_stick_off_its_middle_says_what_the_layer_does() {
     let text = |ways: &[Option<Does>; 4]| ways.clone().map(|d| d.map(|d| d.id));
     for mut table in Table::every() {
-        let goals = gestures::HOLDS.into_iter().chain(gestures::MODES);
+        let goals = goals(&table);
         for goal in ["base"].into_iter().chain(goals) {
             table.play.reset();
             let want = table.play.layer_labels(goal).unwrap();

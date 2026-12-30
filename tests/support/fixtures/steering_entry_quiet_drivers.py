@@ -43,6 +43,7 @@ from tools.convert_runtime_ids import generate_lookup, ids_to_titles
 def by_title(data):
     """The layout with its layer commands written by title, so two builds compare whatever their layer order (90.64)."""
     data = json.loads(data) if isinstance(data, str) else data
+    data = {**data, "controller_mappings": Layout.from_release(data).cm}
     text, _ = ids_to_titles(json.dumps(data), generate_lookup(data))
     return json.loads(text)
 

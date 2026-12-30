@@ -39,7 +39,7 @@ class MenuButtons(ScenarioCase):
                     pad.hold(first).wait(hold).tap(second).wait(300).tap(second).wait(300)   # each tap types from its window
                     self.assertEqual(pad.typed(), [key, key])                # pressing it again sends it again (every press since 90.28)
                     pad.mark().hold(second).wait(500)
-                    self.assertEqual((pad.typed(), pad.stack), ([], pad.layers("Base", "Menu Keys")))    # held: Menu Keys, not a repeat
+                    self.assertEqual((pad.typed(), pad.stack), ([], pad.layers("Base", "Menu")))    # held: Menu, not a repeat
                     pad.let_go(second).let_go(first).wait(300)
                     self.assertEqual(pad.typed(), [])                        # nothing extra
 

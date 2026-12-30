@@ -1,4 +1,4 @@
-# Quiet Temp Cursor entry and Steering stick-touch inheritance
+# Quiet Held Gyro Cursor entry and Steering stick-touch inheritance
 
 Status: **implemented as 90.47**, both variants, on 2026-10-10. All four
 audits pass; 311 scenarios and 304 regression methods pass. JSON/VDF exports
@@ -14,10 +14,10 @@ existing rules R140/R141. It replaces the earlier proposal to close the
 window and clear Steering. The cursor-add haptic changes remain in scope.
 
 Here LST/RST means the **left/right stick-touch gesture families**, including
-their Entry Point, Tap Cover, Double Tap and Temporary Gyro layers. These are
-separate from the bumper/trigger **Temp Cursor Gyro** response overlays.
+their Entry Point, Tap Cover, Double Tap and Held Gyro layers. These are
+separate from the bumper/trigger **Held Gyro Cursor** response overlays.
 
-## 1. Silence the bumper/trigger Temp Cursor adds
+## 1. Silence the bumper/trigger Held Gyro Cursor adds
 
 Change the existing delayed Chorded Press's `haptic_intensity` from `"1"`
 to `"0"` in these four owners per variant:
@@ -30,14 +30,14 @@ to `"0"` in these four owners per variant:
 | `Gyro \| R1: Modifier 1`, right bumper | `Gyro \| R2: Modifier 1`, right trigger soft pull |
 
 These are **eight activator settings in total**. The changes belong in the
-modifier owners that add the cursor overlays; the Temp Cursor Gyro layers
+modifier owners that add the cursor overlays; the Held Gyro Cursor layers
 themselves need no edits.
 
 Keep the 200 ms delay, owner chord, nonrepeating apply, reset, release,
 cancellation and gyro response settings. The add commands already request
 no beep. Each owner also has two stick-touch Release completion adds; all
 eight of those per variant already have haptics Off. A scan of all groups
-and disabled activator banks found no additional Temp Cursor add routes.
+and disabled activator banks found no additional Held Gyro Cursor add routes.
 
 Fn bumps, Steering full-clear feedback, and the LST/RST second-touch bump
 are separate behaviors and stay as configured.
@@ -53,7 +53,7 @@ remained an exact `apply_all` fixed point in both variants.
 ## 2. Inherit the touch gestures with protected windows
 
 `Steering` currently replaces both stick-touch inputs with quiet Release
-cleanup of that side's Entry Point, Tap Cover and Temporary Gyro. These are
+cleanup of that side's Entry Point, Tap Cover and Held Gyro. These are
 release-only overrides, not empty Press bindings. Deleting the whole input
 node exposes Base's repeating touch-entry binding and its helper lifecycle.
 
@@ -63,7 +63,7 @@ The shared touch helpers will behave as follows:
 |---|---|
 | Touch and keep holding | Entry Point, then Tap Cover after 150 ms; release removes the helpers. |
 | Short touch, then lift | Open that stick's Double Tap window for 200 ms. |
-| Touch again inside the window | Remove the window, add Entry Point and Temporary Gyro; lifting ends the temporary gyro. |
+| Touch again inside the window | Remove the window, add Entry Point and Held Gyro; lifting ends the held gyro. |
 | Driver press during the window | Scroll down/up instead of entering S/W. A short press is consumed; a held press can acquire the driver after expiry. |
 | Start/Select during the window | A short press is blocked; a held menu must wait for the window to end. |
 | Right-stick deflection during the window | The window blocks the inherited ramp entry. |
@@ -105,7 +105,7 @@ Use the existing layers and keep the total at **88**.
 | `Steering`, north and south | Keep the existing full-deflection Soft Press clear unchanged: threshold `29031`, 50 ms repeats, existing beep and Low bump. It is unavailable while either window replaces these directions. |
 | `Steering \| LS: Entry Guard` | Keep its two touch overrides and movement/edge exits. Touching or lifting a thumb must not end first-movement protection or open touch helpers over the guard. |
 | W/S, Steering Mod 0/1/2, covers, menu and ramp owners | Preserve their existing touch replacements and guarded recovery; exposing Base through Steering must not override these higher owners. |
-| Other shared LST/RST helpers | Reuse existing Entry Point, Tap Cover and Temporary Gyro gestures, gyro selectors, timing and feedback. |
+| Other shared LST/RST helpers | Reuse existing Entry Point, Tap Cover and Held Gyro gestures, gyro selectors, timing and feedback. |
 
 When Entry Guard disarms, Base's repeating touch entries can resume for a
 thumb that is still resting on a stick. This must work with either result of
@@ -148,7 +148,7 @@ with no layer mutation, beep or haptic through 199 ms. After the 200 ms
 expiry, the exposed full-deflection Steering clear resumed within its
 50 ms retry interval; Base/Gyro kept their movement output. Twenty additional
 cases covered actual touch entry, driver/menu restrictions, second-touch
-Temporary Gyro and Entry Guard. Four explicit window-over-Steering stack
+Held Gyro and Entry Guard. Four explicit window-over-Steering stack
 checks found no open inherited routes with the replacements present.
 These are simulator results, not full release or native Steam validation.
 

@@ -21,7 +21,7 @@ the ongoing gyro profile remain silent.
 
 ## Accepted behavior
 
-- Temp Cursor Gyro alone supplies the four Gated response/haptic overrides.
+- Held Gyro Cursor alone supplies the four Gated response/haptic overrides.
   Normal Tap Covers have no active gyro override; removing cursor exposes the
   lower gyro settings and activation rules.
 - Cursor cancellation bindings repeatedly remove only their own cursor layer.
@@ -128,7 +128,7 @@ entries; Mod 2 and unrelated recovery edges retain their existing design.
 | Layer | LS/RS touch input | Primary owner input |
 |---|---|---|
 | Mod 0/1 parent | Existing guarded recovery and cursor-add-before-helper-removal release | Release exit + 300 ms apply + 350 ms independent reset |
-| Temp Cursor Gyro | Omit `touch` entirely to inherit the parent; do not substitute an empty binding | Existing release-only replacement |
+| Held Gyro Cursor | Omit `touch` entirely to inherit the parent; do not substitute an empty binding | Existing release-only replacement |
 | Normal Tap Cover | Retain explicit guarded recovery and cleanup-only touch release; no cursor additions | Existing release-only replacement |
 
 Remove only the normal covers' active gyro source associations. Do not disable

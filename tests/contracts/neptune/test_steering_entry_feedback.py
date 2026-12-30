@@ -78,7 +78,7 @@ class SteeringEntryAndFeedback(unittest.TestCase):
             for source, prefix in (('joystick', 'LST'), ('right_joystick', 'RST')):
                 entry = layout.active(GUARD)[source]['inputs']['touch']['activators']['release']
                 self.assertEqual(set(layout.layer_ops(entry)), {('remove_layer', f'{prefix}: {name}')
-                    for name in ('Entry Point', 'Tap Cover', 'Temporary Gyro')})
+                    for name in ('Entry Point', 'Tap Cover', 'Held Gyro')})
             for source in ('left_trackpad', 'right_trackpad'):
                 for name in ('touch', 'click'):
                     binding = layout.active(GUARD)[source]['inputs'][name]

@@ -7,8 +7,8 @@ const say = does => does ? does.text : 'nothing';
 export const same = all => all.every(does => does && does.id === all[0].id);
 const list = parts => parts.filter(Boolean).join(', ');
 const each = ways => ways.map((does, i) => `${wayNames[i]} ${say(does)}`).join(', ');
-const layers = {'Modifier 0': 'mod0', 'Modifier 1': 'mod1', 'Modifier 2': 'mod2', 'Fn Layer': 'fn', 'Menu Keys': 'menu', 'mode Gyro': 'gyro',
-  'mode Cursor Gyro': 'cursor', 'mode Steering': 'steering', 'mode Gamepad': 'gamepad'};
+const layers = {'Modifier 0': 'mod0', 'Modifier 1': 'mod1', 'Modifier 2': 'mod2', 'Fn Layer': 'fn', 'Menu': 'menu', 'mode Gyro': 'gyro',
+  'mode Gyro Cursor': 'cursor', 'mode Steering': 'steering', 'mode Gamepad': 'gamepad'};
 /** A label wears the colour of the layer that put it there, unless it says the same as on Base. */
 const ids = does => does.flat().map(one => one?.id ?? one).join();
 const tone = (now, base, layer) => ids(now) === ids(base) ? 'base' : layer;

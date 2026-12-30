@@ -102,7 +102,7 @@ In the fallback:
 | Stick up, down | W, S, at once |
 | Stick left, right | A, D, from `Steering` |
 | Let the stick go | The fallback stays |
-| Press a bumper with the stick out | That bumper's Gyro modifier, as in `Gyro`: a tap scrolls, a hold is Temp Cursor Gyro, the face buttons are its keys. The fallback stays underneath and keeps typing W or S |
+| Press a bumper with the stick out | That bumper's Gyro modifier, as in `Gyro`: a tap scrolls, a hold is Held Gyro Cursor, the face buttons are its keys. The fallback stays underneath and keeps typing W or S |
 | Let the stick go while that bumper is held | Nothing changes. After the bumper is let go the fallback is still on |
 | Press a bumper with the stick at centre | A strong bump; the fallback goes and the bumper drives at once |
 | Let that bumper go with the stick up or down | Steering base, so the fallback comes on again, with its bump |
@@ -175,7 +175,7 @@ The Release of both buttons in `Gyro | L1!R1: Modifier 2` and
 
 | | Removes |
 |---|---|
-| Today | Itself, the three Tap Covers, the two Gyro modifiers, `Cursor Gyro`, `Gyro` |
+| Today | Itself, the three Tap Covers, the two Gyro modifiers, `Gyro Cursor`, `Gyro` |
 | Planned | The same, and both Gyro Modifier 2 layers, the four Base modifiers, the fallback and `Steering` |
 
 - The beep goes on the removal of `Steering` as well as on `Gyro`'s. Leaving

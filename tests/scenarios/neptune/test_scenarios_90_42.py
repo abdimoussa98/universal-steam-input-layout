@@ -20,7 +20,7 @@ def direction_pulses(pad):
 class FnEntryFeedback(ScenarioCase):
     @scenario('90.42 F1', rests=('A16', 'A36'))
     def test_delayed_fn_entry_bumps_once_without_a_beep(self):
-        for owner in (None, 'Steering', GUARD, 'Cursor Gyro'):
+        for owner in (None, 'Steering', GUARD, 'Gyro Cursor'):
             for button, _, side in MENUS:
                 for pad in self.each(start=('Base', owner) if owner else None):
                     prefix = 'Stateful | ' if owner else ''

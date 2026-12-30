@@ -43,7 +43,7 @@ AUDIT = ROOT / 'findings/2026-10-12-remove-list-audit'
 TAKEN = {'default': (4013, 1162, 2851), 'alternative': (4083, 1174, 2909)}      # 90.57, taken out, 90.58
 
 
-MODES = ('Steering', 'Steering | LS: Entry Guard', 'Cursor Gyro', 'Gamepad')
+MODES = ('Steering', 'Steering | LS: Entry Guard', 'Gyro Cursor', 'Gamepad')
 
 
 HELD_PAD_LAYERS = {(host, stick, target) for host in ('RTP: Circular Scroll', 'RTP: Entry Point')

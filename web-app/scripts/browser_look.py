@@ -11,7 +11,7 @@ UPRIGHT, SIDEWAYS, TABLET = ((390, 664), (320, 460)), ((844, 340), (667, 331)), 
 # Fonts that visitors have. The first is a little wider than a Mac's own, and Linux has its twin. The second is as wide
 # as one could be: macOS and Windows have it, and bare Linux has the other.
 PLAIN, WIDE = "Arial,'Liberation Sans'", "Verdana,'DejaVu Sans'"
-STATES = ('Base', 'Base + mod0', 'Base + mod2', 'Base + fn', 'Base + fn start', 'Gamepad', 'Menu Keys', 'Steering')
+STATES = ('Base', 'Base + mod0', 'Base + mod2', 'Base + fn', 'Base + fn start', 'Gamepad', 'Menu', 'Steering')
 # Half way into Gamepad: R3 has been clicked, and Start is still held.
 HALFWAY = [[0, 'switch/button_escape', True], [400, 'right_joystick/click', True], [64, 'right_joystick/click', False]]
 # Where the middles of the controls are on the real controllers, measured from photographs (Steam Controller 2 and
@@ -115,7 +115,7 @@ LOOK = '''
   for (const node of document.querySelectorAll('button, h2, #stack b, th, #chips b')) {
     if (node.checkVisibility() && node.scrollWidth > node.clientWidth + 1 && !(wide && tiny)) wrong.push(`"${node.textContent}" is cut off`);
   }
-  // In the bar of layers the hints may be shortened, though not Base's, and nothing stands on anything else.
+  // Layer names and group headings must fit without overlapping.
   const layers = document.querySelector('#chips'), inBar = [...layers.querySelectorAll('b, span, em')].filter(node => node.checkVisibility()).map(node => {
     const words = document.createRange(); words.selectNodeContents(node);
     return [node.textContent, (node.matches('span') ? node : words).getBoundingClientRect()];
@@ -124,7 +124,6 @@ LOOK = '''
     if (a.right > layers.getBoundingClientRect().right) wrong.push(`"${name}" sticks out of the bar`);
     for (const [other, b] of inBar.slice(0, i)) if (Math.min(a.right, b.right) - Math.max(a.x, b.x) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.y, b.y) > 1) wrong.push(`"${name}" stands on "${other}"`);
   }
-  for (const node of layers.querySelectorAll('[data-kind=base] span')) if (node.checkVisibility() && node.scrollHeight > node.clientHeight + 2) wrong.push(`"${node.textContent}" is shortened`);
   if (matchMedia('(pointer: coarse)').matches) for (const node of document.querySelectorAll('button, select, input')) {
     const {width, height} = node.getBoundingClientRect();
     if (node.checkVisibility() && Math.min(width, height) < 36) wrong.push(`"${node.id || node.textContent}" is ${Math.round(width)} by ${Math.round(height)}, too small for a finger`);
@@ -294,7 +293,7 @@ def shapes(browser):
         assert .46 < shape['size'] < .58 and .9 < shape['square'] < 1.2 and shape['off'] < .04, seen
     assert len({shape['weight'] for shape in seen.values()}) == 1 and len({round(shape['length'], 1) for shape in seen.values()}) == 4, ('four shapes, drawn with one pen', seen)
     said = lambda: browser.js("""return [...['menu', 'escape'].map(key => demoPage.find(`control:switch/button_${key}`)).map(node => [node.getAttribute('aria-label').split(':')[0], node.querySelector('.tag .glyph').getAttribute('d')]),
-      document.body.innerText.match(/\\b(Select|Start|Create|Options)\\b/g)]""")
+      [document.body.innerText, ...Array.from(document.querySelectorAll('#chips button'), node => node.title)].join(' ').match(/\\b(Select|Start|Create|Options)\\b/g)]""")
     [[left, burst], [right, _], words] = said()
     assert (left, right) == ('Create', 'Options') and set(words) == {'Create', 'Options'}, ('the Edge has its own menu buttons', left, right, words)
     choose(browser, 'ibex', 'default')
@@ -412,7 +411,7 @@ def steady(browser):
     states = next(l['states'] for l in DEFAULTS if l['controller'] == 'ibex')
     gestures, places = {s['state']: s['gesture'] for s in states}, {}
     choose(browser, 'ibex', 'default')
-    for state in ('Base', 'Base + mod2', 'Base + fn', 'Gamepad', 'Steering', 'Menu Keys'):
+    for state in ('Base', 'Base + mod2', 'Base + fn', 'Gamepad', 'Steering', 'Menu'):
         browser.run(STATE, gestures[state])
         for width in range(320, 1500, 20):
             browser.size(width, 800)

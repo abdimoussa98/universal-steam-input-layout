@@ -292,8 +292,8 @@ export class Page {
     this.show(view);
     this.seen.event = view.sequence;
     this.seen.labels = view.revision;
-    // The gyro over a modifier leaves the buttons as the modifier has them.
-    const binds = view.chips.filter(chip => chip.goal !== 'temp'), reading = this.lookup.read(binds);
+    // The comparison table only needs layers that change button bindings.
+    const binds = view.chips.filter(chip => chip.bindings), reading = this.lookup.read(binds);
     this.lookup.draw(binds);
     if (!reading && this.coloured !== this.lookup.layers.size) {
       this.coloured = this.lookup.layers.size;

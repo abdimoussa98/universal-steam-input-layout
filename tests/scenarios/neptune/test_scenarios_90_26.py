@@ -3,7 +3,7 @@
 The record is findings/2026-10-04-standard-delays/README.md.
 
 - A "hold" is a delayed `add_layer` with a reset on the same input (R120): the modifiers' cursor
-  and covers, the Fn layers, `Menu Keys`, the second-press covers and the Tap Covers of the stick
+  and covers, the Fn layers, `Menu`, the second-press covers and the Tap Covers of the stick
   and pad Entry Points. Its reset repeats 50 ms after its delay (R121).
 - A hold that nothing disturbs lands at its delay, and its reset never repeats.
 - A removal from outside restarts a delay that is counting (A13). Later than 50 ms into a 200 ms
@@ -21,13 +21,13 @@ import unittest
 
 from tests.scenario import SOURCES, ScenarioCase, scenario
 
-MENU_KEYS = "Menu Keys"
+MENU_LAYER = "Menu"
 # the button, the layer its hold adds, and the hold's time (the modifiers' 300 ms since Ibex 1.3)
-SINGLE = (("L1", "L1: Temp Cursor Gyro", 300), ("R1", "R1: Temp Cursor Gyro", 300),
+SINGLE = (("L1", "L1: Held Gyro Cursor", 300), ("R1", "R1: Held Gyro Cursor", 300),
           ("Select", "Menu Left: Fn Layer", 200), ("Start", "Menu Right: Fn Layer", 200))
 # the first and the second button, the layer the second one's hold adds, and its time
 PAIRS = (("L1", "R1", "L1&R1: Tap Cover", 300), ("R1", "L1", "L1&R1: Tap Cover", 300),
-         ("Select", "Start", MENU_KEYS, 200), ("Start", "Select", MENU_KEYS, 200))
+         ("Select", "Start", MENU_LAYER, 200), ("Start", "Select", MENU_LAYER, 200))
 STARTS = (None, ("Base", "Gyro"))
 # pad: its Click Entry Point, and the outer layer and its key for a click on the left
 PADS = {"RP": ("RTP: Click Entry Point", "RTP: Mouse Buttons", "mouse_button BACK"),
@@ -52,11 +52,11 @@ class Holds(ScenarioCase):
                     self.assertTrue(pad.has(layer), layer)
 
     @scenario("90.26 H2", rules=("R121",), rests=("A16",))
-    def test_modifier_2_and_menu_keys_take_200_ms_from_the_second_button(self):
+    def test_modifier_2_and_menu_take_200_ms_from_the_second_button(self):
         for first, second, layer, ms in PAIRS:
             for pad in self.each():
                 pad.hold(first).wait(40).hold(second).wait(ms - 1)
-                self.assertTrue(pad.lacks(layer), layer)                     # Menu Keys came at 150 ms in 90.25
+                self.assertTrue(pad.lacks(layer), layer)                     # Menu came at 150 ms in 90.25
                 pad.wait(1)
                 self.assertTrue(pad.has(layer), layer)
 

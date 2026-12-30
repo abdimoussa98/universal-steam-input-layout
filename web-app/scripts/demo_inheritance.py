@@ -28,7 +28,7 @@ def expectations(item):
                          check=True, capture_output=True).stdout
     assert hashlib.sha256(raw).hexdigest() == item['sha256'], path
     data = json.loads(raw)
-    layout = Layout(data)
+    layout = Layout.from_release(data)
     layers = {title: i for i, title in enumerate(layout.presets)}
     groups = {gid: i for i, gid in enumerate(layout.groups)}
     controls = sorted({(source, name) for title in layout.presets

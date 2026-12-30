@@ -159,7 +159,7 @@ impl Engine {
             .filter(|l| !ahead.stack.contains(l));
         let names = titles.map(|layer| own_name(&self.layout.layers[*layer].title));
         let mut names =
-            names.filter(|n| n.starts_with("Modifier ") || matches!(*n, "Fn Layer" | "Menu Keys"));
+            names.filter(|n| n.starts_with("Modifier ") || matches!(*n, "Fn Layer" | "Menu"));
         holding.then(|| names.next().map(String::from)).flatten()
     }
     /// This engine once every button, trigger and thumb has let go.

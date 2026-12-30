@@ -25,7 +25,7 @@ class MenuAndTransitions(ScenarioCase):
     @scenario("90.10 T1", rules=("R157", "R161", "R163"))
     def test_one_gesture_enters_steering_and_the_other_three_clear(self):
         """The name is from 90.10, when only Steering was built. Since 90.21 Select plus the right-stick
-        click enters Cursor Gyro, which brings Gyro with it (90.21 C1), and since 90.22 the two same-side
+        click enters Gyro Cursor, which brings Gyro with it (90.21 C1), and since 90.22 the two same-side
         gestures enter Gamepad (90.22 G1). From Base no gesture only clears any more."""
         for start in (None, ("Base", "Gyro")):
             for menu, stick in GESTURES:
@@ -37,7 +37,7 @@ class MenuAndTransitions(ScenarioCase):
                     pad.mark().let_go(menu)
                     cursor = (menu, stick) == ("Select", "RS")
                     self.assertEqual(pad.has("Steering"), (menu, stick) == ("Start", "LS"))
-                    self.assertEqual(pad.has("Cursor Gyro"), cursor)
+                    self.assertEqual(pad.has("Gyro Cursor"), cursor)
                     self.assertEqual(pad.has("Gamepad"), same_side)
                     self.assertEqual(pad.has("Gyro"), bool(start) or cursor)          # Gyro is kept as it was
                     self.assertEqual([what for what, _ in pad.seen("haptic", "beep")], FEEDBACK)
@@ -150,7 +150,7 @@ class MenuAndTransitions(ScenarioCase):
     @scenario("90.10 T8", rules=("R138",), rests=("A10",))
     def test_the_other_menu_button_types_one_backspace_or_enter_before_fn_is_up(self):
         """Changed in 90.25. The press no longer types at once: a tap types the key once, from its window, and
-        a hold of 150 ms enters Menu Keys (90.25 M1, M2). The key held down is the double tap and hold (M3)."""
+        a hold of 150 ms enters Menu (90.25 M1, M2). The key held down is the double tap and hold (M3)."""
         for first, second, key in (("Start", "Select", "BACKSPACE"), ("Select", "Start", "RETURN")):
             for pad in self.each():
                 pad.hold(first).wait(50).hold(second)

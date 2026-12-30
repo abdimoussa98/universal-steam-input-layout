@@ -15,7 +15,7 @@ A cleanup function on an input is a guarded recovery there that removes the laye
 Left out of all three: an Always On window, a stateful layer and a ramp layer (one that no
 button, thumb or stick keeps on: a cancellation or a return to centre ends it). The six stick-touch helpers are left
 out of R169 only. R171 also leaves out the layer's own button (its Release removes the layer)
-and a button that removes the layer by cancellation (R135), as in the Temp Cursor layers.
+and a button that removes the layer by cancellation (R135), as in the Held Gyro Cursor layers.
 
 How a layer answers an input:
 

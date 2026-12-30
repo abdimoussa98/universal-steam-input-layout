@@ -1,4 +1,4 @@
-"""Scenarios for 90.25: the pad touch bumps, the middle-click mouse, Menu Keys and the Tap Cover resets.
+"""Scenarios for 90.25: the pad touch bumps, the middle-click mouse, Menu and the Tap Cover resets.
 
 The record is findings/2026-10-04-pad-bumps-and-menu-keys/README.md; the plan is
 plans/2026-10-04-pad-bumps-and-menu-layer.md.
@@ -7,7 +7,7 @@ plans/2026-10-04-pad-bumps-and-menu-layer.md.
   its scenarios, P1, P2, P4 and P6, went with it. The ones kept here read the pads as they are now.
 - `RTP: Middle Click` is a mouse pad. The simulator has no cursor; the static tests check the mode.
 - With one menu button held, the other goes through the Menu chain's recipe: a tap types Enter or
-  Backspace, a double tap and hold holds it, and a 200 ms hold enters `Menu Keys` (150 ms in 90.25).
+  Backspace, a double tap and hold holds it, and a 200 ms hold enters `Menu` (150 ms in 90.25).
   Until 90.27 only the first press of a hold did; 90.28 made it every press, and M4, which pinned the
   old behaviour, went (tests/scenarios/neptune/test_scenarios_90_28.py).
 - The stick and pad Entry Points' delayed Tap Cover has a reset, which a normal touch never fires.
@@ -16,7 +16,7 @@ import unittest
 
 from tests.scenario import DIRECTIONS, SOURCES, ScenarioCase, scenario
 
-MENU_KEYS = "Menu Keys"
+MENU_LAYER = "Menu"
 # first held, pressed, key, the chain's Entry Point, window, second-press layer and cover, the first button's Entry Point and Fn layer
 CHAINS = (
     ("Select", "Start", "RETURN", "Menu Left!Right: Entry Point", "Menu Left!Right: Double Tap", "Menu Left!Right: Enter",
@@ -24,7 +24,7 @@ CHAINS = (
     ("Start", "Select", "BACKSPACE", "Menu Right!Left: Entry Point", "Menu Right!Left: Double Tap",
      "Menu Right!Left: Backspace", "Menu Right!Left: Double Tap Cover", "Menu Right: Entry Point", "Menu Right: Fn Layer"),
 )
-STATEFUL_STARTS = (("Base", "Steering"), ("Base", "Gyro", "Cursor Gyro"))
+STATEFUL_STARTS = (("Base", "Steering"), ("Base", "Gyro", "Gyro Cursor"))
 
 
 def bumps(pad):
@@ -134,7 +134,7 @@ class ChordedMenu(ScenarioCase):
                 self.assertEqual((pad.stack, pad.typed()), (pad.layers("Base"), [key]))
 
     @scenario("90.25 M2", rules=("R157", "R162"), rests=("A16",))
-    def test_holding_both_menu_buttons_enters_menu_keys(self):
+    def test_holding_both_menu_buttons_enters_menu(self):
         for start in (("Base",), ("Base", "Gyro")):
             for first, second, _, entry, _, _, _, plain, _ in CHAINS:
                 for pad in self.each(start=start):
@@ -142,11 +142,11 @@ class ChordedMenu(ScenarioCase):
                     pad.hold(first).wait(40).mark().hold(second).wait(199)
                     self.assertEqual(pad.top, entry)
                     pad.wait(2)
-                    self.assertEqual(pad.stack, pad.layers("Base", MENU_KEYS))            # Gyro is gone
+                    self.assertEqual(pad.stack, pad.layers("Base", MENU_LAYER))            # Gyro is gone
                     self.assertEqual((pad.seen("beep"), bumps(pad)),
-                                     ([("beep", MENU_KEYS)], [("1", plain), ("1", entry)]))
+                                     ([("beep", MENU_LAYER)], [("1", plain), ("1", entry)]))
                     pad.let_go(second).let_go(first).wait(500)
-                    self.assertEqual((pad.stack, pad.typed()), (pad.layers("Base", MENU_KEYS), []))
+                    self.assertEqual((pad.stack, pad.typed()), (pad.layers("Base", MENU_LAYER), []))
 
     @scenario("90.25 M3", rules=("R120",), rests=("A10",))
     def test_a_double_tap_and_hold_holds_the_key_and_a_third_press_chains(self):
@@ -173,7 +173,7 @@ class ChordedMenu(ScenarioCase):
                 pad.hold(first).wait(250)
                 self.assertEqual(pad.names()[-2:], (plain, fn))              # the hold brings the Fn layer alone (90.28)
                 pad.hold(second).wait(210)
-                self.assertEqual(pad.stack, pad.layers("Base", MENU_KEYS))
+                self.assertEqual(pad.stack, pad.layers("Base", MENU_LAYER))
 
     @scenario("90.25 M6", rests=("A7",))
     def test_letting_go_of_the_first_button_ends_its_family(self):
@@ -196,7 +196,7 @@ class ChordedMenu(ScenarioCase):
                     pad.hold(first).wait(40).hold(second)
                     self.assertEqual(pad.down(), [key])                      # at once
                     pad.wait(400)
-                    self.assertTrue(pad.lacks(MENU_KEYS))
+                    self.assertTrue(pad.lacks(MENU_LAYER))
                     pad.let_go(second).let_go(first).wait(300)
                     self.assertEqual(pad.stack, home)
 
@@ -212,7 +212,7 @@ class ChordedMenu(ScenarioCase):
 
 
 class MenuKeys(ScenarioCase):
-    START = ("Base", MENU_KEYS)
+    START = ("Base", MENU_LAYER)
 
     @scenario("90.25 K1")
     def test_the_dpad_is_the_arrows_and_the_face_buttons_are_the_four_keys(self):
@@ -246,10 +246,10 @@ class MenuKeys(ScenarioCase):
         for first, second in (("LS", "RS"), ("RS", "LS")):
             for pad in self.each(start=self.START):
                 pad.push(first, "up" if first == "LS" else None).wait(50)
-                self.assertTrue(pad.has(MENU_KEYS))
+                self.assertTrue(pad.has(MENU_LAYER))
                 pad.mark().push(second, "up" if second == "LS" else None)
-                self.assertTrue(pad.lacks(MENU_KEYS))
-                self.assertEqual(pad.seen("beep"), [("beep", MENU_KEYS)])
+                self.assertTrue(pad.lacks(MENU_LAYER))
+                self.assertEqual(pad.seen("beep"), [("beep", MENU_LAYER)])
 
     @scenario("90.25 K5", rules=("R157",), rests=("A11", "A27"))
     def test_a_stick_out_plus_a_button_leaves_and_the_press_counts_as_bases(self):
@@ -257,8 +257,8 @@ class MenuKeys(ScenarioCase):
             for button, base_key in (("A", "F"), ("Down", "3")):
                 for pad in self.each(start=self.START):
                     pad.push(stick, "left" if stick == "LS" else None).wait(50).mark().hold(button)
-                    self.assertTrue(pad.lacks(MENU_KEYS))
-                    self.assertEqual(pad.seen("beep"), [("beep", MENU_KEYS)])
+                    self.assertTrue(pad.lacks(MENU_LAYER))
+                    self.assertEqual(pad.seen("beep"), [("beep", MENU_LAYER)])
                     self.assertEqual(pad.typed(), [base_key])                # not Enter or the arrow: Base's key (A11)
 
     @scenario("90.25 K6", rules=("R158", "R161", "R163"), rests=("A27",))
@@ -269,13 +269,13 @@ class MenuKeys(ScenarioCase):
                     pad.hold(menu).wait(50).mark().click(stick)
                     self.assertEqual((pad.top, pad.typed()), ("Transition Set 2", []))    # the chord, not the stick's key
                     pad.mark().let_go(menu)
-                    self.assertTrue(pad.lacks(MENU_KEYS, "Transition Set 2"))
+                    self.assertTrue(pad.lacks(MENU_LAYER, "Transition Set 2"))
                     self.assertEqual((pad.seen("beep"), bumps(pad)), ([("beep", "Transition Set 2")], [("1", "Transition Set 2")]))
                     pad.mark().lift(stick).wait(300).click(stick)
                     self.assertEqual(pad.typed(), [key])                     # Base again
 
     @scenario("90.25 K7", rules=("R140",), rests=("A7",))
-    def test_a_pad_tap_opens_its_window_over_menu_keys_and_the_face_buttons_wait(self):
+    def test_a_pad_tap_opens_its_window_over_menu_and_the_face_buttons_wait(self):
         for pad in self.each(start=self.START):
             pad.touch("RP").wait(60).lift("RP")
             self.assertEqual(pad.stack, pad.layers(*self.START, "RTP: Double Tap"))

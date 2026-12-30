@@ -268,8 +268,8 @@ What the audit shows:
 
 ### Decided: the radius (author, 2026-10-10)
 
-"Copy the value from the cursor edge gyro temp layers." `L1: Temp Cursor
-Gyro` and `R1: Temp Cursor Gyro` state no radius on either stick, in both
+"Copy the value from the cursor edge gyro temp layers." `L1: Held Gyro Cursor
+Gyro` and `R1: Held Gyro Cursor` state no radius on either stick, in both
 variants: Steam's default, near the rim. So the ten layers lose their 13276
 and all fourteen Steering layers are on the default, as from 90.31 to 90.48.
 

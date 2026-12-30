@@ -68,7 +68,7 @@ def display_binding(activators, held):
 
 
 def _stacks(mode, context):
-    base = ['Base'] + ({'base': [], 'gyro': ['Gyro'], 'steering': ['Steering'], 'menu': ['Menu Keys']}[mode])
+    base = ['Base'] + ({'base': [], 'gyro': ['Gyro'], 'steering': ['Steering'], 'menu': ['Menu']}[mode])
     if context == 'none' or mode == 'menu':
         return [base]
     if mode == 'steering':
@@ -87,12 +87,12 @@ def export_profile(raw, *, controller, version):
     if controller != 'ibex':
         raise ValueError('Only the reviewed Ibex default family is supported; export other controllers after reviewing their stacks')
     try:
-        layout = Layout(json.loads(raw))
+        layout = Layout.from_release(json.loads(raw))
     except (KeyError, TypeError, ValueError) as exc:
         raise ValueError('Malformed layout') from exc
     report = {'assumptions': [
         'Legacy face rows: fresh presses with only L1/R1 held, pads untouched, sticks centered.',
-        'Manual Base/Gyro, Steering and Menu Keys selection; does not simulate Steam layer mutations.',
+        'Manual Base/Gyro, Steering and Menu selection; does not simulate Steam layer mutations.',
         'Pure empty chord entries are guards; they contribute no key output alongside an active output chord.',
         'Legacy face rows exclude layer operations from output labels; dashboard recipes separately describe reviewed timing windows. Stale Steam stacks are not inferred.',
     ], 'issues': [], 'layer_operations': []}
@@ -291,7 +291,7 @@ def export_dashboard(layout, report):
                     repeat=int(rate) if rate is not None else None
             recipe=dict(mode=mode,control=control,hold_ms=hold_ms,output_ms=timed[0][0],window_ms=window_ms,
                         cover_ms=cover_ms,repeat_ms=repeat,tap_label=timed[0][1],
-                        hold_label='Cursor gyro' if control in ('l1','r1') else 'Function layer',
+                        hold_label='Held Gyro Cursor' if control in ('l1','r1') else 'Function layer',
                         both_sticks_consume=False,
                         touch_completes=all(any(kind=='release' and op=='add_layer' and t==hold_target
                             for kind,e in entries(activators(parent,stick,'touch')) for op,t in layout.layer_ops(e))
@@ -301,7 +301,7 @@ def export_dashboard(layout, report):
                             for stick in ('joystick','right_joystick')),cancel_controls=[])
             if control in ('l1', 'r1'):
                 # The entry modifier is the primary hold binding. The delayed
-                # cursor-gyro overlay is an effect, not a replacement for it.
+                # Held Gyro Cursor overlay is an effect, not a replacement for it.
                 recipe['modifier_label'] = parent.rsplit(': ', 1)[1].replace('Modifier ', 'Mod ')
             base_stack=_stacks(mode,'none')[0]
             phase_targets={'pressed':parent,'hold':hold_target,'window':window,'second':second,'cover':cover}

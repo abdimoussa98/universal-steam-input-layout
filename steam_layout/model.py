@@ -42,8 +42,28 @@ def defined(group, name):
     return bool(group and group.get("inputs", {}).get(name, {}).get("activators"))
 
 
+def current_title(title):
+    """Use current layer names in tagged releases and frozen comparisons."""
+    prefix, separator, name = title.rpartition(": ")
+    return prefix + separator + {
+        "Menu Keys": "Menu",
+        "Cursor Gyro": "Gyro Cursor",
+        "Temp Cursor Gyro": "Held Gyro Cursor",
+        "Temporary Gyro": "Held Gyro",
+        "Temp Gyro": "Held Gyro",
+    }.get(name, name)
+
+
 class Layout:
     """Titles, presets and groups of one layout, with per-layer active groups cached."""
+
+    @classmethod
+    def from_release(cls, data):
+        """Expose the current name when loading a release with the former layer title."""
+        cm = data["controller_mappings"]
+        layers = {key: {**layer, "title": current_title(layer["title"])}
+                  for key, layer in cm["action_layers"].items()}
+        return cls({"controller_mappings": {**cm, "action_layers": layers}})
 
     def __init__(self, data):
         cm = data["controller_mappings"]

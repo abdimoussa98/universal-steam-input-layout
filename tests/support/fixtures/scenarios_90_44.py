@@ -16,7 +16,7 @@ from tests.support.fixtures.steering_entry_quiet_drivers import gyro_settings
 ORDERS = (('L1', 'R1'), ('R1', 'L1'))
 
 
-CURSOR = 'Cursor Gyro'
+CURSOR = 'Gyro Cursor'
 
 
 def enter_with_drivers(pad, drivers):

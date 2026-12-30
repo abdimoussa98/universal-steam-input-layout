@@ -52,7 +52,7 @@ class ModifierStickHalf(unittest.TestCase):
             pad.hold(button).wait(100)
             self.assertEqual(stick(pad) * 2, whole, where)
             pad.wait(400)
-            self.assertEqual(stick(pad) * 2, whole, f'{where}: also once the hold has its cursor gyro on')
+            self.assertEqual(stick(pad) * 2, whole, f'{where}: also once the hold has its gyro cursor on')
             pad.let_go(button).wait(500)
             self.assertEqual(stick(pad), whole, where)
 

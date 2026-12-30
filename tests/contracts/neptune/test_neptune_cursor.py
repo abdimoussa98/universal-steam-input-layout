@@ -1,4 +1,4 @@
-"""Check saved Temp Cursor Gyro contracts, not Steam's timer/chord scheduling.
+"""Check saved Held Gyro Cursor contracts, not Steam's timer/chord scheduling.
 
 The numeric layouts are converted before inspecting targets. Runtime races,
 physical deflection thresholds, and overlapping chords still need Deck testing.
@@ -17,7 +17,7 @@ def bindings(entry):
 
 
 def stick_family(prefix):
-    return {prefix + ": " + suffix for suffix in ("Entry Point", "Tap Cover", "Temporary Gyro")}
+    return {prefix + ": " + suffix for suffix in ("Entry Point", "Tap Cover", "Held Gyro")}
 
 
 def ordinary_outputs(side):
@@ -66,8 +66,8 @@ class NeptuneCursorTests(unittest.TestCase):
 
     def test_cursor_profile_preserves_sensitivity_and_owner_activation(self):
         for variant, layout in self.layouts.items():
-            cursor_titles = {title for title in layout["presets"] if title.endswith(": Temp Cursor Gyro")}
-            expected = {button + ": Temp Cursor Gyro" for button, *_ in owners(variant)}
+            cursor_titles = {title for title in layout["presets"] if title.endswith(": Held Gyro Cursor")}
+            expected = {button + ": Held Gyro Cursor" for button, *_ in owners(variant)}
             self.assertEqual(cursor_titles, expected)
             base = self.source(layout, "Base", "gyro")["settings"]
             self.assertEqual(base["gyro_natural_sensitivity"], "466")
@@ -75,14 +75,14 @@ class NeptuneCursorTests(unittest.TestCase):
             self.assertEqual(base["gyro_ratchet_button_requireany_or_all"], "1")
             for button, _, owner, _, _ in owners(variant):
                 with self.subTest(variant=variant, owner=owner):
-                    cursor = self.source(layout, button + ": Temp Cursor Gyro", "gyro")
+                    cursor = self.source(layout, button + ": Held Gyro Cursor", "gyro")
                     self.assertEqual(cursor["mode"], "gyro_to_mouse")
                     self.assertEqual(cursor.get("inputs", {}), {})
                     self.assertEqual(without_gyro_style(cursor["settings"]), {"layer": "1", **CURSOR_PROFILE})  # R179
                     gyro_owner = self.source(layout, "Gyro | " + owner, "gyro")["settings"]
                     self.assertEqual(gyro_owner["gyro_ratchet_button_mask"], "211109453758464")
                     self.assertEqual(gyro_owner["gyro_ratchet_button_requireany_or_all"], "0")
-                    for suffix in (": Tap Cover", ": Temp Cursor Gyro"):
+                    for suffix in (": Tap Cover", ": Held Gyro Cursor"):
                         title = button + suffix
                         self.assertFalse(any("always_on_action" in group.get("inputs", {})
                                              for _, group in self.active_groups(layout, title)))
@@ -90,7 +90,7 @@ class NeptuneCursorTests(unittest.TestCase):
     def test_only_primary_delay_and_touch_completion_enter_cursor(self):
         for variant, layout in self.layouts.items():
             for button, selector, regular, source, name in owners(variant):
-                cursor_add = addition(button + ": Temp Cursor Gyro")
+                cursor_add = addition(button + ": Held Gyro Cursor")
                 for title in (regular, "Gyro | " + regular):
                     with self.subTest(variant=variant, layer=title):
                         routes = {(s, n, e["activation"]) for s, n, e in self.entries(layout, title)
@@ -108,7 +108,7 @@ class NeptuneCursorTests(unittest.TestCase):
                         self.assertNotEqual(delayed["settings"].get("hold_repeats"), "1")
                         release = bindings(primary["release"])
                         self.assertEqual(release[0], addition(button + ": Double Tap"))
-                        self.assertIn(removal(button + ": Temp Cursor Gyro"), release[1:])
+                        self.assertIn(removal(button + ": Held Gyro Cursor"), release[1:])
                         for stick, prefix in (("joystick", "LST"), ("right_joystick", "RST")):
                             touch = self.source(layout, title, stick)["inputs"]["touch"]["activators"]
                             self.assertEqual(touch["release"]["settings"]["haptic_intensity"], "0")
@@ -126,7 +126,7 @@ class NeptuneCursorTests(unittest.TestCase):
             # (In 90.31 and 90.32 the fallback's window was one more; 90.33 deleted it.)
             self.assertEqual(sorted(timed), sorted(t for t in layout["presets"] if t.endswith(": Double Tap")))
             for button, _, regular, source, name in owners(variant):
-                target = removal(button + ": Temp Cursor Gyro")
+                target = removal(button + ": Held Gyro Cursor")
                 for title in (regular, "Gyro | " + regular):
                     with self.subTest(variant=variant, layer=title):
                         primary = self.source(layout, title, source)["inputs"][name]["activators"]
@@ -137,7 +137,7 @@ class NeptuneCursorTests(unittest.TestCase):
                             "hold_repeats": "1", "repeat_rate": "350", "interruptable": "0"})    # the delay + 50 ms (R121)
                         self.assertGreater(int(reset["settings"]["repeat_rate"]),
                                            int(primary["chord"]["settings"]["delay_start"]))
-                for suffix in (": Tap Cover", ": Temp Cursor Gyro"):
+                for suffix in (": Tap Cover", ": Held Gyro Cursor"):
                     title = button + suffix
                     # Both successful cursor entry and a normal override must replace
                     # the whole primary input, retiring its apply AND periodic reset.
@@ -215,7 +215,7 @@ class NeptuneCursorTests(unittest.TestCase):
     def test_cursor_cancellations_remove_only_themselves_and_leave_outputs_to_parent(self):
         for variant, layout in self.layouts.items():
             for side, (button, _, _, _, _) in enumerate(owners(variant)):
-                title = button + ": Temp Cursor Gyro"
+                title = button + ": Held Gyro Cursor"
                 expected = set(ordinary_outputs(side)) | {primary_input(variant, 1 - side)}
                 self.assertEqual(len(expected), 13)
                 for source, name in expected:
@@ -263,7 +263,7 @@ class NeptuneCursorTests(unittest.TestCase):
     def test_cursor_edges_preserve_one_stick_hold_and_repeat_self_removal_for_two(self):
         for variant, layout in self.layouts.items():
             for button, selector, owner, _, _ in owners(variant):
-                title = button + ": Temp Cursor Gyro"
+                title = button + ": Held Gyro Cursor"
                 for source in ("joystick", "right_joystick"):
                     with self.subTest(variant=variant, layer=title, source=source):
                         group = self.source(layout, title, source)
@@ -297,7 +297,7 @@ class NeptuneCursorTests(unittest.TestCase):
                 # An overlay is shared by the normal and the Gyro modifier, so its lists keep both. The
                 # cursor and the Tap Cover are never on the stack together, so neither lists the other
                 # (cleanup rule 6, author 2026-10-02).
-                for suffix in (": Tap Cover", ": Temp Cursor Gyro"):
+                for suffix in (": Tap Cover", ": Held Gyro Cursor"):
                     title = button + suffix
                     # Until 90.56 a Tap Cover also listed the Steering Modifier 2 layer it marked the hold of.
                     # 90.57 took that timer out, and the cover is never on with a Steering layer.
@@ -310,15 +310,15 @@ class NeptuneCursorTests(unittest.TestCase):
                         for stick, prefix in (("joystick", "LST"), ("right_joystick", "RST")):
                             group = self.source(layout, title, stick)
                             self.assertEqual(group["mode"], "dpad" if stick == "joystick" else "joystick_mouse")
-                            self.assertEqual(group["settings"], RING[stick] if suffix == ": Temp Cursor Gyro" else {"layer": "1"})
-                            if suffix == ": Temp Cursor Gyro":
+                            self.assertEqual(group["settings"], RING[stick] if suffix == ": Held Gyro Cursor" else {"layer": "1"})
+                            if suffix == ": Held Gyro Cursor":
                                 # Until 90.23 the cursor left the touch out and inherited the modifier's. Since
                                 # 90.24 it has its own cleanup there (R169), beside a Release that clears the trio.
                                 self.assertEqual(set(group["inputs"]), {"click", "edge", "touch"})
                                 touch = group["inputs"]["touch"]["activators"]
                                 self.assertEqual(set(touch), {"Full_Press", "chord", "release"})
                                 self.assert_removals(bindings(touch["release"]), [
-                                    f"{prefix}: {part}" for part in ("Entry Point", "Tap Cover", "Temporary Gyro")])
+                                    f"{prefix}: {part}" for part in ("Entry Point", "Tap Cover", "Held Gyro")])
                                 self.assert_removals(bindings(touch["Full_Press"]), overlay_targets)
                                 self.assertEqual(bindings(touch["chord"]), [EMPTY])
                                 continue
@@ -336,7 +336,7 @@ class NeptuneCursorTests(unittest.TestCase):
                             self.assertNotEqual(fallback["settings"].get("interruptable"), "0")
                             self.assert_removals(bindings(fallback), overlay_targets)
                             self.assert_removals(bindings(touch["activators"]["release"]), stick_family(prefix))
-                        self.assertFalse(any(addition(button + ": Temp Cursor Gyro") in e["actions"]
+                        self.assertFalse(any(addition(button + ": Held Gyro Cursor") in e["actions"]
                                              for _, _, e in self.entries(layout, title)))
 
     def test_rtp_timer_replaces_inherited_cancellation_and_repeating_cover_inputs(self):

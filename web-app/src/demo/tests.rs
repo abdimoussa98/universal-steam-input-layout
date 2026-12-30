@@ -46,7 +46,7 @@ fn stateful_cursor_is_reached_by_menu_and_click_release() {
     e.advance_to(120);
     button(&mut e, "right_joystick/click", false);
     button(&mut e, "switch/button_menu", false);
-    assert_eq!(e.mode(), "Cursor Gyro", "{}", e.snapshot());
+    assert_eq!(e.mode(), "Gyro Cursor", "{}", e.snapshot());
     assert_eq!(e.gyro_status()["threshold"], 5.);
 }
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]

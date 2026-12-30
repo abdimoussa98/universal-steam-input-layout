@@ -51,9 +51,9 @@ class RequiredCleanups(ScenarioCase):
                     self.assertTrue(pad.lacks(*layers), label)
         for pad in self.each(start=("Base", "Gyro")):                    # the cursor layer over the Gyro modifier
             pad.hold("L1").wait(500).miss("L1")
-            self.assertEqual(pad.top, "L1: Temp Cursor Gyro")
+            self.assertEqual(pad.top, "L1: Held Gyro Cursor")
             pad.touch("LS")
-            self.assertTrue(pad.lacks("L1: Temp Cursor Gyro", "Gyro | L1: Modifier 0") and pad.has("Gyro"))
+            self.assertTrue(pad.lacks("L1: Held Gyro Cursor", "Gyro | L1: Modifier 0") and pad.has("Gyro"))
 
     @scenario("90.24 K2", rules=("R169",), rests=("A17", "A27"))
     def test_a_stick_touch_does_nothing_while_the_layers_button_is_held(self):

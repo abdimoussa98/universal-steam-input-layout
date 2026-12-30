@@ -3,11 +3,11 @@
 pub(super) const TOLD: [(&str, &[&str]); 16] = [
     (
         "Mod 0",
-        &["{l} | held | Mod 0, Temp Cursor Gyro", "{l} + A | tap | G"],
+        &["{l} | held | Mod 0, Held Gyro Cursor", "{l} + A | tap | G"],
     ),
     (
         "Mod 1",
-        &["{r} | held | Mod 1, Temp Cursor Gyro", "{r} + A | tap | H"],
+        &["{r} | held | Mod 1, Held Gyro Cursor", "{r} + A | tap | H"],
     ),
     (
         "Mod 2",
@@ -19,22 +19,22 @@ pub(super) const TOLD: [(&str, &[&str]); 16] = [
     ),
     ("Fn", &["Select | held | Fn", "Select + A | tap | F3"]),
     (
-        "Temp Cursor Gyro",
+        "Held Gyro Cursor",
         &[
-            "Right stick | held | Temp Gyro, Moves the pointer",
+            "Right stick | held | Held Gyro, Moves the pointer",
             "Tilt |  | Moves the pointer",
-            "{l} | held | Mod 0, Temp Cursor Gyro",
+            "{l} | held | Mod 0, Held Gyro Cursor",
             "{l} + Tilt |  | Moves the pointer",
             "{l} + Left stick | held | A",
         ],
     ),
     (
-        "Temp Cursor Gyro, Edge",
+        "Held Gyro Cursor, Edge",
         &[
             "{l} | tap | Mod 0, Scroll down",
             "{l} + {r} | tap | Gyro",
             "Tilt |  | Moves the pointer",
-            "{l} | held | Mod 0, Temp Cursor Gyro",
+            "{l} | held | Mod 0, Held Gyro Cursor",
             "{l} + Tilt |  | Moves the pointer",
             "{l} + Right stick | held | Moves the pointer",
             "{l} + Left stick | held | A",
@@ -43,9 +43,9 @@ pub(super) const TOLD: [(&str, &[&str]); 16] = [
         ],
     ),
     (
-        "Temp Gyro",
+        "Held Gyro",
         &[
-            "Right stick | held | Temp Gyro",
+            "Right stick | held | Held Gyro",
             "Tilt |  | Moves the pointer",
         ],
     ),
@@ -60,13 +60,13 @@ pub(super) const TOLD: [(&str, &[&str]); 16] = [
         ],
     ),
     (
-        "Cursor Gyro",
+        "Gyro Cursor",
         &[
-            "Select | held | Fn, Cursor Gyro",
+            "Select | held | Fn, Gyro Cursor",
             "Select + R3 | tap | Let go to switch",
             "Right stick | held | Moves the pointer",
             "Tilt |  | Moves the pointer",
-            "Left stick | held | A, Cursor Gyro off",
+            "Left stick | held | A, Gyro Cursor off",
             "{l} | tap | Mod 0, Scroll down",
             "{l} + {r} | tap | Gyro off",
         ],
@@ -92,13 +92,13 @@ pub(super) const TOLD: [(&str, &[&str]); 16] = [
         ],
     ),
     (
-        "Menu Keys",
+        "Menu",
         &[
-            "Select | held | Menu Keys",
+            "Select | held | Menu",
             "Select + Start | held | Fn",
             "D-pad down | tap | ↓",
             "A | tap | Enter",
-            "Left stick | held | A, Menu Keys off",
+            "Left stick | held | A, Menu off",
             "Right stick | held | Moves the pointer",
         ],
     ),
@@ -116,7 +116,7 @@ pub(super) const TOLD: [(&str, &[&str]); 16] = [
         &["{pad} | held | Enter", "{pad} | held | Tab"],
     ),
 ];
-/// In hold gyro a trigger is down while the gyro of a mode is on. The temporary gyro of a thumb waits for none.
+/// In hold gyro a trigger is down while the gyro of a mode is on. The held gyro of a thumb waits for none.
 pub(super) fn fired(fire: &str, rows: &mut Vec<String>) {
     let mode = |row: &String| row.ends_with("| tap | Gyro") || row.starts_with("Select + R3");
     let Some(on) = rows.iter().position(mode) else {
@@ -137,8 +137,8 @@ pub(super) fn unfelt(name: &str, rows: &mut Vec<String>) {
             let ways = ["D", "A"].map(|key| format!("Left stick | held | {key}"));
             rows.splice(2..3, ways);
         }
-        "Cursor Gyro" => rows.swap(2, 3),
-        "Menu Keys" => rows.swap(4, 5),
+        "Gyro Cursor" => rows.swap(2, 3),
+        "Menu" => rows.swap(4, 5),
         _ => {}
     }
 }

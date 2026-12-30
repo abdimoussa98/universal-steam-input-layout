@@ -19,7 +19,7 @@ class SteeringRtpMenu(unittest.TestCase):
     def test_menu_entry_conditions_repeat_and_do_not_repeat_key_output(self):
         for _, _, layout in self.each():
             # Not the Entry Guard: it binds both as a silent Start Press (90.43, tests/test_steering_entry_feedback.py).
-            for title in ('Base', 'Steering', 'Cursor Gyro'):
+            for title in ('Base', 'Steering', 'Gyro Cursor'):
                 for button, mask in (('button_menu', '4096'), ('button_escape', '16384')):
                     acts = layout.active(title)['switch']['inputs'][button]['activators']
                     self.assertEqual(list(acts), ['chord'])

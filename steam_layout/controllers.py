@@ -36,14 +36,14 @@ STICK_TOUCHES = (("joystick", "touch"), ("right_joystick", "touch"))
 PAD_TOUCHES = (("switch", "left_trackpad_touch"), ("switch", "right_trackpad_touch"))
 
 _DESCRIPTION = ("WASD movement, gyro aiming, right-stick turn assist, and circular trackpad scrolling. "
-                "{fire}: mouse buttons; {mods}: modifiers. Includes Fn controls, Steering, Cursor Gyro, "
+                "{fire}: mouse buttons; {mods}: modifiers. Includes Fn controls, Steering, Gyro Cursor, "
                 "and Gamepad modes.")
 _EDGE_DESCRIPTION = ("WASD movement, gyro aiming, right-stick turn assist, and touchpad swipes for Escape, "
                      "Enter, Tab and Backspace. {fire}: mouse buttons; {mods}: modifiers; mute: middle mouse. "
-                     "Includes Fn controls, Steering, Cursor Gyro, and Gamepad modes.")
+                     "Includes Fn controls, Steering, Gyro Cursor, and Gamepad modes.")
 _GENERIC_DESCRIPTION = ("WASD movement, gyro aiming and right-stick turn assist. {fire}: mouse buttons; {mods}: "
                         "modifiers. Back buttons, where the controller has them: Space, Shift, Ctrl and Alt. "
-                        "Includes Fn controls, Steering, Cursor Gyro, and Gamepad modes.")
+                        "Includes Fn controls, Steering, Gyro Cursor, and Gamepad modes.")
 # Historical releases keep their original Steam descriptions.
 _LAST_DESCRIPTION = {"ibex": "1.10", "neptune": "90.86", "dse": "1.10", "generic": "1.0"}
 _ROLES = {"default": {"fire": "L2/R2", "mods": "L1/R1"}, "alternative": {"fire": "L1/R1", "mods": "L2/R2"}}
@@ -132,7 +132,7 @@ class Controller:
             return (f"Mouse and keyboard controls for shooters. Tap both {roles['mods']} buttons for Gyro mode. "
                     f"{self.about_gyro[gyro]} {roles['fire']} are mouse buttons. Hold either {roles['mods']} button for more keys. "
                     "Assign a walk key to the left stick’s empty WASD Modifier. Push gently to walk or flick past it. "
-                    f"{extra} Includes Steering, Cursor Gyro, Menu Keys and Gamepad.")
+                    f"{extra} Includes Steering, Gyro Cursor, Menu and Gamepad.")
         text = self.about.format(**_ROLES[variant])
         return text if self.single_set(version) else f"{text} {self.about_gyro[gyro]}"
 

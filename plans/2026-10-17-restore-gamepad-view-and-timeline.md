@@ -156,7 +156,7 @@ phases with no timer, without shifting the controller.
   the compact canvas at every rotation. Keep it centered below the controller.
 - Retain drag-to-rotate and a clear inactive/active indication driven by the
   real layout gate. Show the blocking reason on hover or in expanded details.
-- In Cursor Gyro, show a small movement-threshold meter and emitted-movement
+- In Gyro Cursor, show a small movement-threshold meter and emitted-movement
   pulse; retain the optional threshold beep. Use the same logical clock so
   slowdown makes buildup and emissions understandable.
 - Keep fine motion, roll, recenter, sound and calibration accessible through

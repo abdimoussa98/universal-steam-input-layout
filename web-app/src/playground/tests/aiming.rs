@@ -91,10 +91,10 @@ fn the_layer_that_has_the_gyro_is_named() {
     let mut table = Table::on(0);
     assert_eq!(on(&table), is("tap", "none", false));
     table.tap_and_rest(STICKS[1]);
-    assert_eq!(on(&table), is("on", "Temp Gyro", false));
+    assert_eq!(on(&table), is("on", "Held Gyro", false));
     table.play.hold(L1, "one");
     table.wait(480);
-    assert_eq!(on(&table), is("on", "Temp Cursor Gyro", true));
+    assert_eq!(on(&table), is("on", "Held Gyro Cursor", true));
     table.play.let_go("one");
     table.wait(480).lift(STICKS[1]);
     assert_eq!(on(&table), is("tap", "none", false));
@@ -105,7 +105,7 @@ fn the_layer_that_has_the_gyro_is_named() {
     assert_eq!(on(table.wait(320)), is("on", "Gyro", false));
     table.goto("cursor");
     table.play.thumb(STICKS[0], "thumb", CENTRE, false);
-    assert_eq!(on(table.wait(320)), is("on", "Cursor Gyro", true));
+    assert_eq!(on(table.wait(320)), is("on", "Gyro Cursor", true));
 }
 /// The mouse moves when the tilt has got to the ring's edge, and not before: then it begins at the middle again.
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
@@ -160,16 +160,19 @@ fn the_bar_says_what_is_on_top_and_what_is_under_it() {
     let mut table = Table::on(0);
     assert_eq!(at(&table), "base top");
     table.play.hold(L1, "one");
-    assert_eq!(at(table.wait(96)), "mod0 top");
+    assert_eq!(at(table.wait(96)), "base top, mod0 top");
     // A moment later its own gyro layer lies over it. That waits for a thumb on a stick, and the card says which layer it is.
-    assert_eq!(at(table.wait(480)), "mod0 under, temp top");
+    assert_eq!(at(table.wait(480)), "base top, mod0 under, temp top");
     let gyro = table.gyro();
     assert_eq!(
         (&gyro["state"], &gyro["layer"]["tone"]),
         (&json!("off"), &json!("temp"))
     );
     table.play.hold("switch/right_bumper", "two");
-    assert_eq!(at(table.wait(480)), "mod0 under, mod1 under, mod2 top");
+    assert_eq!(
+        at(table.wait(480)),
+        "base top, mod0 under, mod1 under, mod2 top"
+    );
     table.play.let_go_all();
     table.wait(480).goto("cursor");
     assert_eq!(at(&table), "gyro under, cursor top");

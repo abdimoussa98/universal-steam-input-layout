@@ -28,7 +28,7 @@ fn inherited_outputs_obey_chord_guards() {
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[test]
 fn absent_inputs_inherit_but_disabled_and_other_modes_do_not() {
-    let mut e = on(&["Base", "L1: Modifier 0", "L1: Temp Cursor Gyro"]);
+    let mut e = on(&["Base", "L1: Modifier 0", "L1: Held Gyro Cursor"]);
     e.held.insert("switch/left_bumper".into());
     let top = *e.stack.last().unwrap();
     let gid = e.layout.layers[top].sources["button_diamond"];

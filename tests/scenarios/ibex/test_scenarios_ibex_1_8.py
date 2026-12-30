@@ -1,5 +1,5 @@
 """Scenarios for Ibex 1.8 (Neptune 90.84, DSE 1.9): the both-sticks exits, a second driver in Steering, and
-the opener of `Menu Keys`.
+the opener of `Menu`.
 
 The record is findings/2026-12-27-right-stick-ring-and-steering-order/README.md. A pushed stick here is one past its
 ring, which the right one could not reach until 1.8 (A86), so these say what follows when it does. The gestures were
@@ -9,7 +9,7 @@ import unittest
 
 from tests.scenario import ScenarioCase, scenario
 
-ENDS = {"Cursor Gyro": ("Base", "Gyro", "Cursor Gyro"), "Menu Keys": ("Base", "Menu Keys")}
+ENDS = {"Gyro Cursor": ("Base", "Gyro", "Gyro Cursor"), "Menu": ("Base", "Menu")}
 
 
 class BothSticksOut(ScenarioCase):
@@ -30,9 +30,9 @@ class BothSticksOut(ScenarioCase):
             for first, last in (("LS", "RS"), ("RS", "LS")):
                 for pad in self.each():
                     pad.hold(button).wait(450)
-                    self.assertTrue(pad.has(f"{button}: Temp Cursor Gyro"), button)
+                    self.assertTrue(pad.has(f"{button}: Held Gyro Cursor"), button)
                     pad.push(first).wait(200).push(last).wait(200)
-                    self.assertFalse(pad.has(f"{button}: Temp Cursor Gyro"), (button, first, last))
+                    self.assertFalse(pad.has(f"{button}: Held Gyro Cursor"), (button, first, last))
 
 
 class SecondDriver(ScenarioCase):
@@ -60,9 +60,9 @@ class OpeningMenuKeys(ScenarioCase):
             for gap in (20, 60, 120, 190, 300):
                 for pad in self.each():
                     pad.hold(first).wait(gap).hold(second).wait(300)
-                    self.assertTrue(pad.has("Menu Keys"), (first, gap))
+                    self.assertTrue(pad.has("Menu"), (first, gap))
                     pad.let_go(second).wait(30).let_go(first).wait(500)
-                    self.assertEqual((pad.names(), pad.down()), (("Base", "Menu Keys"), []), (first, gap))
+                    self.assertEqual((pad.names(), pad.down()), (("Base", "Menu"), []), (first, gap))
 
     @scenario("ibex 1.8 O2", rules=("R188",), rests=("A52", "A87"))
     def test_letting_go_of_either_early_does_not_open_it(self):
@@ -71,7 +71,7 @@ class OpeningMenuKeys(ScenarioCase):
                 for ms in (30, 120, 170):
                     for pad in self.each():
                         pad.hold(first).wait(100).hold(second).wait(ms).let_go(early).wait(400)
-                        self.assertFalse(pad.has("Menu Keys"), (first, early, ms))
+                        self.assertFalse(pad.has("Menu"), (first, early, ms))
                         pad.let_go(late).wait(500)
                         self.assertEqual((pad.names(), pad.down()), (("Base",), []), (first, early, ms))
 
@@ -82,7 +82,7 @@ class OpeningMenuKeys(ScenarioCase):
                 pad.hold(first).wait(250).mark()
                 for tap in range(3):
                     pad.tap(second).wait(300)
-                    self.assertFalse(pad.has("Menu Keys"), (first, tap))
+                    self.assertFalse(pad.has("Menu"), (first, tap))
                 pad.let_go(first).wait(500)
                 self.assertEqual((pad.typed(), pad.names(), pad.down()), ([key] * 3, ("Base",), []), first)
 

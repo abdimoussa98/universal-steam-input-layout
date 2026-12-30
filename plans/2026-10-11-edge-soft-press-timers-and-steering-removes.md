@@ -78,7 +78,7 @@ layers and the two Steering Modifier 2 layers. `Steering` binds no edge. The
 two stick windows keep their empty edge.
 
 With it, as decided the same day: no Steering layer states an outer ring
-radius on the left stick, like the Temp Cursor Gyro layers. Ten state 13276
+radius on the left stick, like the Held Gyro Cursor layers. Ten state 13276
 today. The Soft Press has its own threshold, so the timers don't move with
 the radius.
 

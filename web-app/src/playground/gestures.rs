@@ -8,10 +8,22 @@ use super::{
 use crate::demo::{Engine, Layout, presentation::own_name};
 
 /// What sets a button apart from what it is on Base, for as long as something is held. Of these only the topmost counts.
-const BINDS: [&str; 4] = ["mod0", "mod1", "mod2", "fn"];
+pub(super) const BINDS: [&str; 4] = ["mod0", "mod1", "mod2", "fn"];
 /// The layer that a modifier lays over itself. It has the gyro in steps, where something else has the gyro on.
 pub(super) const TEMP: &str = "temp";
-pub(super) const HOLDS: [&str; 5] = ["mod0", "mod1", "mod2", "fn", TEMP];
+const SURFACES: [&str; 5] = ["thumb", "circle", "arrow", "mouse", "middle"];
+const HOLDS: [&str; 10] = [
+    "mod0", "mod1", "mod2", "fn", "thumb", TEMP, "circle", "arrow", "mouse", "middle",
+];
+
+pub(super) fn holds(layout: &Layout) -> impl Iterator<Item = &'static str> + use<'_> {
+    HOLDS.into_iter().filter(|goal| {
+        layout
+            .layers
+            .iter()
+            .any(|layer| Some(own_name(&layer.title)) == named(goal))
+    })
+}
 pub(super) const MODES: [&str; 5] = ["gyro", "cursor", "steering", "gamepad", "menu"];
 /// The hand that does a gesture for you.
 pub(super) const AUTO: &str = "auto";
@@ -35,8 +47,11 @@ pub(super) struct Plan {
 const SETTLED_MS: u64 = 500;
 impl Plan {
     pub fn new(engine: &Engine, hands: &Hands) -> Self {
+        // A reachability probe needs layer deadlines, not frames of pointer motion.
+        let mut probe = engine.fork();
+        probe.output.probing = true;
         Self {
-            engine: engine.fork(),
+            engine: probe,
             hands: hands.clone(),
             began: engine.now,
             steps: vec![],
@@ -80,6 +95,9 @@ impl Plan {
     /// Let go of every latch but the ones to keep. To let go of the bumpers soon after they went down is a tap, which
     /// would bring Gyro: then they are held until it no longer is one.
     fn clear(&mut self, keep: &[&str]) -> &mut Self {
+        if self.hands.latched().next().is_none() && self.hands.parked().next().is_none() {
+            return self;
+        }
         let until = self.engine.now + SETTLED_MS;
         while self.engine.now < until && self.taps_a_mode(keep) {
             self.wait(20);
@@ -102,7 +120,7 @@ impl Plan {
         self
     }
     fn leave_mode(&mut self, sides: [&str; 2]) {
-        // Leaving Cursor Gyro leaves the Gyro it stands on, so there can be two to leave.
+        // Leaving Gyro Cursor leaves the Gyro it stands on, so there can be two to leave.
         for _ in 0..2 {
             match self.engine.mode() {
                 "Base" => return,
@@ -132,6 +150,7 @@ pub(super) fn active(engine: &Engine, goal: &str) -> bool {
     let top = topmost(engine, &BINDS);
     match goal {
         "base" => engine.mode() == "Base" && top.is_none(),
+        _ if SURFACES.contains(&goal) => named(goal).is_some_and(|name| engine.wears(name)),
         TEMP => shown(engine, TEMP) == "top" && engine.gyro_open(),
         _ if BINDS.contains(&goal) => top == named(goal),
         _ => named(goal) == Some(engine.mode()),
@@ -140,6 +159,7 @@ pub(super) fn active(engine: &Engine, goal: &str) -> bool {
 /// Where a chip's layer is, as the stack has it: on `top` of what is held or of the modes, on `under` another, or `off`.
 pub(super) fn shown(engine: &Engine, goal: &str) -> &'static str {
     let top = match kind(goal) {
+        "stateful" if goal == "base" => engine.mode() == "Base",
         "held" => topmost(engine, &HOLDS) == named(goal),
         _ => active(engine, goal),
     };
@@ -154,12 +174,11 @@ pub(super) fn lit(engine: &Engine, hands: &Hands, goal: &str) -> bool {
     let aims = active(engine, TEMP) && hands.parked().next().is_some();
     active(engine, goal) && !(aims && BINDS.contains(&goal))
 }
-/// What sorts the chips, in the words that sort the scenes: a layer that is held, one that stays, or Base.
+/// Base is the stateful selection whenever no other mode is active.
 pub(super) fn kind(goal: &str) -> &'static str {
     match goal {
         _ if HOLDS.contains(&goal) => "held",
-        _ if MODES.contains(&goal) => "stateful",
-        _ => "base",
+        _ => "stateful",
     }
 }
 /// The two buttons that hold the modifiers in this layout, left then right.
@@ -193,6 +212,7 @@ fn moves(engine: &Engine, hands: &Hands, goal: &str, lit: bool) -> Option<Plan> 
     let sides = modifiers(&engine.layout);
     let toggled = goal != "base" && lit;
     match goal {
+        _ if SURFACES.contains(&goal) && !toggled => return surface_plan(engine, hands, goal),
         TEMP if !toggled => return aim_plans(engine, hands, sides),
         _ if HOLDS.contains(&goal) && !toggled => return hold_plans(engine, hands, goal, sides),
         _ => {}
@@ -215,6 +235,35 @@ fn moves(engine: &Engine, hands: &Hands, goal: &str, lit: bool) -> Option<Plan> 
         "menu" => plan.both([SELECT, START], 320),
         _ => {}
     }
+    plan.holding(goal).then_some(plan)
+}
+/// Keep the second touch or the pad click down until the latch is released.
+fn surface_plan(engine: &Engine, hands: &Hands, goal: &str) -> Option<Plan> {
+    let (source, radius, press) = match goal {
+        "thumb" => (STICKS[1], 0., false),
+        "circle" => ("right_trackpad", 0.9, false),
+        "arrow" => ("left_trackpad", 0.9, true),
+        "mouse" => ("right_trackpad", 0.9, true),
+        "middle" => ("right_trackpad", 0., true),
+        _ => return None,
+    };
+    let mut plan = Plan::new(engine, hands);
+    plan.clear(&[]);
+    if !plan.steps.is_empty() {
+        plan.wait(400);
+    }
+    if !press {
+        plan.act(Move::Thumb(source.into(), LATCH.into(), Thumb::default()))
+            .wait(60)
+            .act(Move::Lift(source.into(), LATCH.into()))
+            .wait(60);
+    }
+    let thumb = Thumb {
+        position: [0., -radius],
+        press,
+    };
+    plan.act(Move::Thumb(source.into(), LATCH.into(), thumb))
+        .wait(120);
     plan.holding(goal).then_some(plan)
 }
 fn hold_plans(engine: &Engine, hands: &Hands, goal: &str, sides: [&str; 2]) -> Option<Plan> {
@@ -248,21 +297,29 @@ fn hold_plans(engine: &Engine, hands: &Hands, goal: &str, sides: [&str; 2]) -> O
         }
         plan.holding(goal).then_some(plan)
     };
-    attempt(buttons).or_else(|| attempt(&[]))
+    attempt(buttons).or_else(|| {
+        hands.latched().find(|c| buttons.contains(&c.as_str()))?;
+        attempt(&[])
+    })
 }
 /// A modifier over a gyro that is on. That takes nothing where the mode has it on, or a thumb on a stick, at once or after a
 /// tap, or the mode Gyro where a stick feels no thumb.
 fn aim_plans(engine: &Engine, hands: &Hands, sides: [&str; 2]) -> Option<Plan> {
+    // All attempts share the same releases and exit gesture.
+    let mut start = Plan::new(engine, hands);
+    start.clear(&[]);
+    if !start.steps.is_empty() {
+        start.wait(400);
+    }
+    if engine.mode() != "Gyro" {
+        start.leave_mode(sides);
+    }
     let attempt = |touches: usize, gyro: bool| {
-        let mut plan = Plan::new(engine, hands);
-        plan.clear(&[]);
-        if !plan.steps.is_empty() {
-            plan.wait(400);
-        }
-        if gyro || engine.mode() != "Gyro" {
-            plan.leave_mode(sides);
-        }
+        let mut plan = Plan::new(&start.engine, &start.hands);
+        plan.began = start.began;
+        plan.steps.clone_from(&start.steps);
         if gyro {
+            plan.leave_mode(sides);
             plan.both(sides, 50);
         }
         for touch in 1..=touches {
@@ -321,6 +378,11 @@ pub(super) fn how(layout: &Layout, mode: &str, goal: &str) -> String {
             (false, _) => format!("Tap {l} + {r}, hold {l}"),
         },
         "base" => "Let go of all".into(),
+        "thumb" => "Tap a stick, then touch and hold it".into(),
+        "circle" => "Tap the right pad, then touch and hold its top".into(),
+        "arrow" => "Press and hold the left pad near its edge".into(),
+        "mouse" => "Press and hold the right pad near its edge".into(),
+        "middle" => "Press and hold the center of either pad".into(),
         "mod0" if steering => format!("Hold {l}, stick down"),
         "mod1" if steering => format!("Hold {r}, stick up"),
         "mod0" => format!("Hold {l}"),

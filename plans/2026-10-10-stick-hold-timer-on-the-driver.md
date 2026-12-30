@@ -81,7 +81,7 @@ for the hold timer; two more if the cover timer moves as well.
 | Entry | `L1: Modifier 0`, on L1 | The R1 copy of a stick modifier, on R1 |
 | --- | --- | --- |
 | Release | Remove the marker and the modifier, open the window | The W layer's Release: remove the W layer and the stick family |
-| Hold timer | Self-chord, 200 ms: add `L1: Temp Cursor Gyro` | Self-chord, 200 ms: add the hold marker |
+| Hold timer | Self-chord, 200 ms: add `L1: Held Gyro Cursor` | Self-chord, 200 ms: add the hold marker |
 | Output | None | W, so the key stays down |
 | Reset | Repeats every 250 ms: remove the marker | The same, for the hold marker |
 

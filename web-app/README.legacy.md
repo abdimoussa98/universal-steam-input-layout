@@ -162,7 +162,7 @@ available below the controller. Narrow windows can scroll the
 controller diagram horizontally to keep labels readable.
 Bumpers show **Mod 0 :: Scroll down** and **Mod 1 :: Scroll up**: hold the
 modifier, or tap then hold to scroll. A single tap also produces a scroll step.
-The delayed cursor-gyro effect does not replace the modifier binding.
+The delayed Held Gyro Cursor effect does not replace the modifier binding.
 Menu buttons retain **Escape :: Fn** and **Tab :: Fn** for their key/function-layer
 alternatives. The timer uses the same compact wording, with each gesture's
 sequence and delayed effects available on hover.
@@ -208,7 +208,7 @@ The bumper model also recognizes both sticks deflected as a Tap Cover gesture.
 Trackpad interactions and combined menu/state-changing gestures can make timing
 uncertain until controls are released. Known inherited modifier bindings remain
 visible during that uncertainty; releasing the owner restores the base reference.
-A temporary gyro cover that removes itself on a fresh button press shows the
+A held gyro cover that removes itself on a fresh button press shows the
 binding that press exposes underneath, rather than an empty label. Select the mode manually if a gesture changed it. Standard
 browser Gamepad input cannot report capacitive stick touch, so its timing can
 differ from native or direct WebHID input. Trigger pressure has no activation marker when

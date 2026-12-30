@@ -3,7 +3,7 @@
 		"version": "3",
 		"revision": "12834",
 		"title": "Universal Layout :: Always Gyro :: Alternative :: 1.10",
-		"description": "WASD movement, gyro aiming, right-stick turn assist, and touchpad swipes for Escape, Enter, Tab and Backspace. L1/R1: mouse buttons; L2/R2: modifiers; mute: middle mouse. Includes Fn controls, Steering, Cursor Gyro, and Gamepad modes. Always gyro: the gyro is on without holding anything.",
+		"description": "WASD movement, gyro aiming, right-stick turn assist, and touchpad swipes for Escape, Enter, Tab and Backspace. L1/R1: mouse buttons; L2/R2: modifiers; mute: middle mouse. Includes Fn controls, Steering, Gyro Cursor, and Gamepad modes. Always gyro: the gyro is on without holding anything.",
 		"creator": "76561198079670632",
 		"progenitor": "",
 		"url": "",
@@ -45,13 +45,13 @@
 				"parent_set_name": "Preset_1000001"
 			},
 			"Preset_1000011": {
-				"title": "Cursor Gyro",
+				"title": "Gyro Cursor",
 				"legacy_set": "1",
 				"set_layer": "1",
 				"parent_set_name": "Preset_1000001"
 			},
 			"Preset_1000012": {
-				"title": "Menu Keys",
+				"title": "Menu",
 				"legacy_set": "1",
 				"set_layer": "1",
 				"parent_set_name": "Preset_1000001"
@@ -105,13 +105,13 @@
 				"parent_set_name": "Preset_1000001"
 			},
 			"Preset_1000061": {
-				"title": "L2: Temp Cursor Gyro",
+				"title": "L2: Held Gyro Cursor",
 				"legacy_set": "1",
 				"set_layer": "1",
 				"parent_set_name": "Preset_1000001"
 			},
 			"Preset_1000064": {
-				"title": "R2: Temp Cursor Gyro",
+				"title": "R2: Held Gyro Cursor",
 				"legacy_set": "1",
 				"set_layer": "1",
 				"parent_set_name": "Preset_1000001"

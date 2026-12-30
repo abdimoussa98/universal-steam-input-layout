@@ -75,7 +75,7 @@ Ibex and Neptune don't change: their `Gyro` states its mask.
    setting is `layout` 0, with the same four arrows. A click near the centre
    can now give an arrow, as in 1.2.2; 1.4 meant it to give nothing.
 2. **`Gyro` (R185).** Its mask is an explicit 0, and its Any/All goes. Its four
-   modifiers and `Cursor Gyro` state none, as in 1.2.2: they sit on `Gyro` and
+   modifiers and `Gyro Cursor` state none, as in 1.2.2: they sit on `Gyro` and
    take its 0.
 3. **Base's gyro (R185).** `base_gyro_mask` and `base_gyro` go, so Base has the
    mask it had until 1.2.

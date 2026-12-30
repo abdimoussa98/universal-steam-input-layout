@@ -26,7 +26,7 @@ fn engine(stack: &[usize]) -> Engine {
     ], "layers": [
         {"title": "Base", "sources": {"gyro": 0}},
         {"title": "Gyro", "sources": {"gyro": 1, "switch": 2}},
-        {"title": "Cursor Gyro", "sources": {"gyro": 4}},
+        {"title": "Gyro Cursor", "sources": {"gyro": 4}},
         {"title": "Gamepad", "sources": {"gyro": 0}},
     ]});
     let mut engine = Engine::new(Arc::new(serde_json::from_value(layout).unwrap()));

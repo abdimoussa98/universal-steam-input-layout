@@ -121,7 +121,7 @@ export class SensitivityPanel extends SensitivityInputs {
     put(find('zone-note'), keepZone ? 'Moving the zone moves the RWS by as much, and the other way round, so fine aim feels the same.' : `The zone stays at ${plain(zone)} °/s, so a higher RWS makes fine aim faster too.`);
     mark(find('capped'), 'hidden', !capped);
     mark(find('cursor-note'), 'hidden', Math.abs(pointer - 1) < 0.005);
-    put(find('cursor-note'), `Cursor Gyro goes by the same RWS and dots, so with these its pointer is ${times(pointer)} as fast.`);
+    put(find('cursor-note'), `Gyro Cursor goes by the same RWS and dots, so with these its pointer is ${times(pointer)} as fast.`);
     put(find('stick-note'), `Held at its edge, it speeds up to ${stick[1]} and then ${stick[2]}. Those two always go with it.${keep ? ' Moving it moves the RWS by as much, and the other way round.' : ''}`);
   }
   /** Where Steam has each of them, with what is chosen now. */

@@ -52,9 +52,9 @@ alternative layout has the same shapes with L2 and R2 for L1 and R1.
 | Step | Layer | On L1 |
 |---|---|---|
 | 1. Entry | `Base` | Self-chord, repeats every 50 ms: add `L1: Modifier 0` |
-| 2. Timer | `L1: Modifier 0` | Reset (repeats every 250 ms): remove the hold marker. Self-chord, 200 ms: add the hold marker `L1: Temp Cursor Gyro` |
+| 2. Timer | `L1: Modifier 0` | Reset (repeats every 250 ms): remove the hold marker. Self-chord, 200 ms: add the hold marker `L1: Held Gyro Cursor` |
 | 3a. Quick release | `L1: Modifier 0` | Release: remove the marker and the modifier, add `L1: Double Tap` |
-| 3b. Late release | `L1: Temp Cursor Gyro` or `L1: Tap Cover` | Release: remove the marker and the modifier. No window |
+| 3b. Late release | `L1: Held Gyro Cursor` or `L1: Tap Cover` | Release: remove the marker and the modifier. No window |
 | 4. Window | `L1: Double Tap` | Always-on at 50 ms: scroll. Always-on at 150 ms: remove the window. A press of L1: remove the window, add `L1: Scroll Down` |
 | 5. Second tap | `L1: Scroll Down` | Press: scroll. Reset (repeats every 200 ms): remove the cover. Self-chord, 150 ms: add `L1: Double Tap Cover`. Release: remove the layer, add the window again |
 | 6. Held second tap | `L1: Double Tap Cover` | Press repeats the scroll every 50 ms, no chord. Release: remove it and `L1: Scroll Down` |
@@ -183,7 +183,7 @@ The four final click layers are `LTP: Arrow Keys`, `RTP: Mouse Buttons`,
   layer as the backup
 - binds both stick touches: a cleanup function, its guard (a chord on the
   pad's touch), and a Release that removes that stick's three layers
-  (`Entry Point`, `Tap Cover`, `Temporary Gyro`)
+  (`Entry Point`, `Tap Cover`, `Held Gyro`)
 
 So when the thumb lifts, the click layer's own Release runs three
 `remove_layer` commands on layers that sit **under** it. Nothing in the binds

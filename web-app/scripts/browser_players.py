@@ -421,7 +421,7 @@ def edge(browser):
     browser.wait(lambda: 'swipe' in seen(browser), 'a swipe sends what it says')
     # Its gyro, 1000 reports a second for a tenth of a second, 90 degrees a second to the left.
     browser.js("""fakeHid.device.sony({8: 0x10}); fakeHid.device.sony({8: 0x90}); fakeHid.device.sony({8: 0x10}); fakeHid.device.sony();""")
-    browser.wait(lambda: engine(browser, 'mode') == 'Cursor Gyro', 'Create and R3 bring Cursor Gyro')
+    browser.wait(lambda: engine(browser, 'mode') == 'Gyro Cursor', 'Create and R3 bring Gyro Cursor')
     browser.js("""clearInterval(fakeHid.device.timer);
       for (let i = 0; i < 101; i++) { const tick = 1e6 + i * 3000, turn = 90 * 16; fakeHid.device.sony({17: turn & 255, 18: turn >> 8, 27: tick & 255, 28: tick >> 8 & 255, 29: tick >> 16 & 255, 30: tick >> 24}); }""")
     turned = lambda: engine(browser, 'gyro', 'motion', 'pose')[1]

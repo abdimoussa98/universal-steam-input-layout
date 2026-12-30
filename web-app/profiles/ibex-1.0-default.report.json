@@ -1,7 +1,7 @@
 {
   "assumptions": [
     "Legacy face rows: fresh presses with only L1/R1 held, pads untouched, sticks centered.",
-    "Manual Base/Gyro, Steering and Menu Keys selection; does not simulate Steam layer mutations.",
+    "Manual Base/Gyro, Steering and Menu selection; does not simulate Steam layer mutations.",
     "Pure empty chord entries are guards; they contribute no key output alongside an active output chord.",
     "Legacy face rows exclude layer operations from output labels; dashboard recipes separately describe reviewed timing windows. Stale Steam stacks are not inferred.",
     "Dashboard timings are configured expectations, not observed Steam outputs.",
@@ -1550,7 +1550,7 @@
       "mode": "menu",
       "context": "none",
       "face": "button_a",
-      "owner": "Menu Keys",
+      "owner": "Menu",
       "activation": "chord",
       "command": "controller_action remove_layer 7 0 1, , "
     },
@@ -1558,7 +1558,7 @@
       "mode": "menu",
       "context": "none",
       "face": "button_b",
-      "owner": "Menu Keys",
+      "owner": "Menu",
       "activation": "chord",
       "command": "controller_action remove_layer 7 0 1, , "
     },
@@ -1566,7 +1566,7 @@
       "mode": "menu",
       "context": "none",
       "face": "button_x",
-      "owner": "Menu Keys",
+      "owner": "Menu",
       "activation": "chord",
       "command": "controller_action remove_layer 7 0 1, , "
     },
@@ -1574,7 +1574,7 @@
       "mode": "menu",
       "context": "none",
       "face": "button_y",
-      "owner": "Menu Keys",
+      "owner": "Menu",
       "activation": "chord",
       "command": "controller_action remove_layer 7 0 1, , "
     },
@@ -1582,7 +1582,7 @@
       "mode": "menu",
       "context": "left",
       "face": "button_a",
-      "owner": "Menu Keys",
+      "owner": "Menu",
       "activation": "chord",
       "command": "controller_action remove_layer 7 0 1, , "
     },
@@ -1590,7 +1590,7 @@
       "mode": "menu",
       "context": "left",
       "face": "button_b",
-      "owner": "Menu Keys",
+      "owner": "Menu",
       "activation": "chord",
       "command": "controller_action remove_layer 7 0 1, , "
     },
@@ -1598,7 +1598,7 @@
       "mode": "menu",
       "context": "left",
       "face": "button_x",
-      "owner": "Menu Keys",
+      "owner": "Menu",
       "activation": "chord",
       "command": "controller_action remove_layer 7 0 1, , "
     },
@@ -1606,7 +1606,7 @@
       "mode": "menu",
       "context": "left",
       "face": "button_y",
-      "owner": "Menu Keys",
+      "owner": "Menu",
       "activation": "chord",
       "command": "controller_action remove_layer 7 0 1, , "
     },
@@ -1614,7 +1614,7 @@
       "mode": "menu",
       "context": "right",
       "face": "button_a",
-      "owner": "Menu Keys",
+      "owner": "Menu",
       "activation": "chord",
       "command": "controller_action remove_layer 7 0 1, , "
     },
@@ -1622,7 +1622,7 @@
       "mode": "menu",
       "context": "right",
       "face": "button_b",
-      "owner": "Menu Keys",
+      "owner": "Menu",
       "activation": "chord",
       "command": "controller_action remove_layer 7 0 1, , "
     },
@@ -1630,7 +1630,7 @@
       "mode": "menu",
       "context": "right",
       "face": "button_x",
-      "owner": "Menu Keys",
+      "owner": "Menu",
       "activation": "chord",
       "command": "controller_action remove_layer 7 0 1, , "
     },
@@ -1638,7 +1638,7 @@
       "mode": "menu",
       "context": "right",
       "face": "button_y",
-      "owner": "Menu Keys",
+      "owner": "Menu",
       "activation": "chord",
       "command": "controller_action remove_layer 7 0 1, , "
     },
@@ -1646,7 +1646,7 @@
       "mode": "menu",
       "context": "both",
       "face": "button_a",
-      "owner": "Menu Keys",
+      "owner": "Menu",
       "activation": "chord",
       "command": "controller_action remove_layer 7 0 1, , "
     },
@@ -1654,7 +1654,7 @@
       "mode": "menu",
       "context": "both",
       "face": "button_b",
-      "owner": "Menu Keys",
+      "owner": "Menu",
       "activation": "chord",
       "command": "controller_action remove_layer 7 0 1, , "
     },
@@ -1662,7 +1662,7 @@
       "mode": "menu",
       "context": "both",
       "face": "button_x",
-      "owner": "Menu Keys",
+      "owner": "Menu",
       "activation": "chord",
       "command": "controller_action remove_layer 7 0 1, , "
     },
@@ -1670,7 +1670,7 @@
       "mode": "menu",
       "context": "both",
       "face": "button_y",
-      "owner": "Menu Keys",
+      "owner": "Menu",
       "activation": "chord",
       "command": "controller_action remove_layer 7 0 1, , "
     }

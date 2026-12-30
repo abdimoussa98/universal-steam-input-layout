@@ -649,12 +649,11 @@ def layers(browser):
     """Every layer's button, and every gesture the page can show."""
     fresh(browser)
     bar = browser.js('return Object.fromEntries([...document.querySelectorAll("#chips > *")].map(kind => [kind.dataset.kind, [...kind.querySelectorAll("button")].map(node => node.dataset.goal)]))')
-    assert bar == {'base': ['base'], 'held': ['mod0', 'mod1', 'mod2', 'fn', 'temp'], 'stateful': ['gyro', 'cursor', 'steering', 'gamepad', 'menu']}, bar
-    for step, visible in enumerate((False, True, False)):
-        assert browser.js("return document.querySelector('#chips span').checkVisibility()") == visible
-        assert browser.js("return document.querySelector('#hints').getAttribute('aria-pressed')") == str(visible).lower()
-        if step < 2:
-            browser.click('#hints')
+    assert bar == {'stateful': ['base', 'gyro', 'cursor', 'steering', 'gamepad', 'menu'],
+                   'held': ['mod0', 'mod1', 'mod2', 'fn', 'thumb', 'temp', 'circle', 'arrow', 'mouse', 'middle']}, bar
+    assert browser.js("return [...document.querySelectorAll('#chips em')].filter(el => el.checkVisibility()).map(el => el.textContent)") == ['Stateful Layers', 'Held Layers']
+    for goal, label in {'menu': 'Menu', 'cursor': 'Gyro Cursor', 'thumb': 'Held Gyro', 'temp': 'Held Gyro Cursor'}.items():
+        assert browser.text(f'layer:{goal}') == label
     goals = sum(bar.values(), [])
     for goal in goals[1:] + goals[:1]:
         browser.click('layer:base')
@@ -664,8 +663,11 @@ def layers(browser):
         browser.run('await demoPage.frames(2); for (const motion of document.getAnimations()) motion.finish()')
         # A layer that is up is filled with the colour of its dot at any other time, and no other has a fill.
         odd = browser.js("""const tone = goal => { const dot = document.createElement('i'); dot.className = 'dot'; dot.dataset.tone = goal; document.body.append(dot); const colour = getComputedStyle(dot).backgroundColor; dot.remove(); return colour; };
-          return [...document.querySelectorAll('#chips button:not(:hover)')].filter(node => { const fill = getComputedStyle(node).backgroundColor;
-            return node.getAttribute('aria-pressed') === 'true' ? getComputedStyle(node).color !== tone(node.dataset.goal) || fill === 'rgba(0, 0, 0, 0)' : fill !== 'rgba(0, 0, 0, 0)'; }).map(node => node.dataset.goal)""")
+          return [...document.querySelectorAll('#chips button:not(:hover)')].filter(node => {
+            const {backgroundColor: fill, boxShadow} = getComputedStyle(node), colour = tone(node.dataset.goal);
+            if (node.hasAttribute('data-under')) return getComputedStyle(node).color !== getComputedStyle(document.body).color || fill !== 'rgba(0, 0, 0, 0)' || !boxShadow.includes(colour) || !boxShadow.includes('0px 0px 0px 1.5px');
+            return node.getAttribute('aria-pressed') === 'true' ? fill !== colour : fill !== 'rgba(0, 0, 0, 0)';
+          }).map(node => node.dataset.goal)""")
         assert not odd, (goal, odd)
         # The gyro over a modifier is the top one of the two, and what is under it is outlined.
         under = browser.js("return [...document.querySelectorAll('#chips [data-under]')].map(node => [node.dataset.goal, getComputedStyle(node).boxShadow !== 'none'])")
@@ -890,14 +892,14 @@ def aiming(browser):
         mode(browser, 'touch')
         for source, side in (('joystick', 'left'), ('right_joystick', 'right')):
             for scale in (1, 8):
-                assert browser.run(DOUBLE_TAP, f'stick:{source}', scale, 100) == [f'Temp Gyro · {side}', [f'{source}/touch']], (controller, source, scale)
+                assert browser.run(DOUBLE_TAP, f'stick:{source}', scale, 100) == [f'Held Gyro · {side}', [f'{source}/touch']], (controller, source, scale)
             assert browser.run(DOUBLE_TAP, f'stick:{source}', 1, 700) == ['Gyro · off', []], (controller, source, 'two single taps')
     choose(browser, 'ibex', 'default')
     browser.run(DOUBLE_TAP, 'stick:right_joystick', 1, 100)
     assert browser.text('#gyro-text') == 'Drag the body to aim', browser.text('#gyro-text')
     drag(browser, '.controller', 90, 0, y=.24)
     x, y = engine(browser, 'output', 'pointer')
-    assert x > 0 and abs(y) < 1e-6 and browser.text('#gyro-state') == 'Temp Gyro · right', ('right is right, and the thumb is still there', x, y)
+    assert x > 0 and abs(y) < 1e-6 and browser.text('#gyro-state') == 'Held Gyro · right', ('right is right, and the thumb is still there', x, y)
     browser.click(A)
     assert engine(browser, 'output', 'text') == '', 'a thumb cannot press A in Touch'
     mode(browser, 'click')
@@ -914,7 +916,7 @@ def aiming(browser):
     fresh(browser)
     browser.js('demoPage.find("stick:right_joystick").focus()')
     soon(browser, *[lambda: browser.keys(' ')] * 2)
-    browser.wait(lambda: browser.text('#gyro-state') == 'Temp Gyro · right', 'Space twice does it as well')
+    browser.wait(lambda: browser.text('#gyro-state') == 'Held Gyro · right', 'Space twice does it as well')
     mode(browser, 'click')
     fresh(browser)
     print('PASS: a double tap on a stick has the gyro on and leaves the thumb there, at two speeds, and a drag of the controller then aims', flush=True)
@@ -931,11 +933,11 @@ def tilt(browser):
         assert browser.js('return demoPage.find("#motion").hasAttribute("data-off")') and browser.text('#gyro-state') == 'Gyro · off', 'the card says so'
     assert engine(browser, 'output', 'pointer') == [0, 0], 'Base has no gyro without a thumb on a stick'
     browser.click('layer:cursor')
-    browser.wait(lambda: engine(browser, 'mode') == 'Cursor Gyro', 'Cursor Gyro')
+    browser.wait(lambda: engine(browser, 'mode') == 'Gyro Cursor', 'Gyro Cursor')
     browser.wait(lambda: browser.text('#gyro-text') == 'Double tap a stick, or hold it, to aim', 'it says what the gyro waits for')
     browser.click('#sound')
     browser.run('for (let i = 0; i < 2; i++) await demoPage.press("stick:right_joystick");')
-    browser.wait(lambda: browser.text('#gyro-state') == 'Temp Gyro · right', 'a double tap opens it here too')
+    browser.wait(lambda: browser.text('#gyro-state') == 'Held Gyro · right', 'a double tap opens it here too')
     lean, axes = drag(browser, '.controller', 120, 0, y=.24)
     assert 'rotate' in lean and axes == {'Yaw': 18., 'Pitch': 0., 'Roll': 0.} and not browser.js('return demoPage.find("#motion").hasAttribute("data-off")'), ('with the gyro on the card reads it', lean, axes)
     state = browser.snapshot()
@@ -959,7 +961,7 @@ def tilt(browser):
     print('PASS: dragging its body tilts the controller, to click and to touch, and aims only with the gyro on, and each step ticks', flush=True)
 
 
-GOALS = {'base': 'Base', 'mod0': 'Base + mod0', 'mod1': 'Base + mod1', 'mod2': 'Base + mod2', 'gamepad': 'Gamepad', 'steering': 'Steering', 'menu': 'Menu Keys'}
+GOALS = {'base': 'Base', 'mod0': 'Base + mod0', 'mod1': 'Base + mod1', 'mod2': 'Base + mod2', 'gamepad': 'Gamepad', 'steering': 'Steering', 'menu': 'Menu'}
 
 
 def table(browser):
@@ -1036,9 +1038,9 @@ def hardware(browser):
     feel = 'for (const touches of args) { fakeHid.device.frame(touches); await new Promise(done => setTimeout(done, 40)); }'
     for touches, badge in (((left, 0, left), 'left'), ((left | right, left, left | right), 'left + right'), ((right,), 'right'), ((0,), None)):
         browser.run(feel, *touches)
-        browser.wait(lambda: browser.text('#gyro-state') == (f'Temp Gyro · {badge}' if badge else 'Gyro · off'), f'its thumbs have it on: {badge}, not {browser.text("#gyro-state")}')
+        browser.wait(lambda: browser.text('#gyro-state') == (f'Held Gyro · {badge}' if badge else 'Gyro · off'), f'its thumbs have it on: {badge}, not {browser.text("#gyro-state")}')
     browser.js('for (const buttons of [0x4000, 0x4020, 0x4000, 0, 0x100000]) fakeHid.device.frame(buttons)')
-    browser.wait(lambda: engine(browser, 'mode') == 'Cursor Gyro', 'Select and R3 bring Cursor Gyro')
+    browser.wait(lambda: engine(browser, 'mode') == 'Gyro Cursor', 'Select and R3 bring Gyro Cursor')
     turn(0x100000, 1000)
     browser.wait(lambda: engine(browser, 'gyro', 'motion', 'ticks') > 0, 'its gyro moves the pointer')
     browser.wait(lambda: 'rotate' in browser.js(lean), 'the drawing turns with the one in the hand')

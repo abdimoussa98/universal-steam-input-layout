@@ -7,11 +7,11 @@ from tests.support.fixtures.scenarios_90_39 import *
 class BackportedInteractions(ScenarioCase):
     @scenario('90.39 M1', rules=('R133',), rests=('A16', 'A27', 'A36'))
     def test_menu_holds_with_resting_thumbs_in_each_entry_context(self):
-        for owner in ('Base', 'Gyro', 'Steering', 'Cursor Gyro'):
+        for owner in ('Base', 'Gyro', 'Steering', 'Gyro Cursor'):
             for button, side in (('Select', 'Left'), ('Start', 'Right')):
                 for stick in ('LS', 'RS'):
                     for pad in self.each(start=('Base', owner) if owner != 'Base' else None):
-                        prefix = 'Stateful | ' if owner in ('Steering', 'Cursor Gyro') else ''
+                        prefix = 'Stateful | ' if owner in ('Steering', 'Gyro Cursor') else ''
                         target = prefix + f'Menu {side}: Fn Layer'
                         pad.touch(stick).wait(400).hold(button).wait(199)
                         self.assertTrue(pad.lacks(target))
@@ -22,7 +22,7 @@ class BackportedInteractions(ScenarioCase):
 
     @scenario('90.39 M2', rules=('R114',), rests=('A16', 'A25', 'A36'), either=('A9',))
     def test_held_menu_after_rtp_window_and_missed_release(self):
-        for owner in ('Steering', 'Cursor Gyro'):
+        for owner in ('Steering', 'Gyro Cursor'):
             for button, side in (('Select', 'Left'), ('Start', 'Right')):
                 for pad in self.each(start=('Base', owner)):
                     target = f'Stateful | Menu {side}: Fn Layer'
@@ -36,7 +36,7 @@ class BackportedInteractions(ScenarioCase):
     @scenario('90.39 M3', rests=('A16', 'A36'))
     def test_opposite_menu_button_repeats_in_entry_and_fn_contexts(self):
         for first, second, key in (('Select', 'Start', 'RETURN'), ('Start', 'Select', 'BACKSPACE')):
-            for owner in ('Base', 'Steering', 'Cursor Gyro'):
+            for owner in ('Base', 'Steering', 'Gyro Cursor'):
                 for held in (50, 250):
                     for pad in self.each(start=None if owner == 'Base' else ('Base', owner)):
                         pad.hold(first).wait(held).mark()
@@ -206,8 +206,8 @@ class BackportedInteractions(ScenarioCase):
 
     @scenario('90.39 O1', rules=('R133',), rests=('A16', 'A25', 'A36'))
     def test_reordered_modifier_cursor_scroll_and_two_driver_inputs(self):
-        for driver, cursor, scroll in (('L1', 'L1: Temp Cursor Gyro', 'L1: Scroll Down'),
-                                       ('R1', 'R1: Temp Cursor Gyro', 'R1: Scroll Up')):
+        for driver, cursor, scroll in (('L1', 'L1: Held Gyro Cursor', 'L1: Scroll Down'),
+                                       ('R1', 'R1: Held Gyro Cursor', 'R1: Scroll Up')):
             for pad in self.each():
                 pad.hold(driver).wait(200)
                 self.assertTrue(pad.has(cursor))
@@ -357,7 +357,7 @@ class FallbackWindow(ScenarioCase):
             pad.lift("LS")
             self.assertEqual(pad.top, "LST: Double Tap")                     # lifted inside 150 ms: the stick's window
             pad.wait(50).touch("LS")
-            self.assertTrue(pad.has("LST: Temporary Gyro"))                  # the double touch
+            self.assertTrue(pad.has("LST: Held Gyro"))                  # the double touch
             pad.lift("LS").wait(600)
             self.assertEqual(pad.stack, pad.layers("Base"))
 

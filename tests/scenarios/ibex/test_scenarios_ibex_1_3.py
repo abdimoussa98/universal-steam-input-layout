@@ -2,12 +2,12 @@
 
 The record is findings/2026-12-21-layout-fixes/README.md; the plan is plans/2026-12-21-layout-fixes.md.
 
-- A bumper or trigger modifier held past 300 ms brings its cursor gyro; at 250 ms it hasn't yet, and its tap
+- A bumper or trigger modifier held past 300 ms brings its gyro cursor; at 250 ms it hasn't yet, and its tap
   still scrolls (R121). Until 1.3 the hold was 200 ms.
 - Only the Fn layers turn the gyro off: a menu button held for less than Fn's 200 ms, or tapped, leaves the gyro
   to the layer under it (R142).
 - On the Edge (D1 to D4, `controller="dse"`): the layers that changed since DSE 1.2 and that no Edge scenario put
-  on the stack (R165). A menu button's double tap leaves the gyro as it was, on in `Gyro` and off in Base; a swipe in a bumper's Double Tap types its key; `Menu Keys`' clear still works without the deleted
+  on the stack (R165). A menu button's double tap leaves the gyro as it was, on in `Gyro` and off in Base; a swipe in a bumper's Double Tap types its key; `Menu`' clear still works without the deleted
   click layers; a pad click during the turn assist gives the arrow, and the ramp comes back.
 
 Momentum, the right stick's sensitivity and Base's gyro speeds are settings the simulator doesn't model; the
@@ -18,7 +18,7 @@ import unittest
 from tests.scenario import DIRECTIONS, ScenarioCase, scenario
 from tests.scenarios.dse.test_scenarios_dse_1_0 import click, gyro_aims, let_go, swipe
 
-MODIFIERS = {"L1": ("L1: Modifier 0", "L1: Temp Cursor Gyro"), "R1": ("R1: Modifier 1", "R1: Temp Cursor Gyro")}
+MODIFIERS = {"L1": ("L1: Modifier 0", "L1: Held Gyro Cursor"), "R1": ("R1: Modifier 1", "R1: Held Gyro Cursor")}
 MENU = {"Select": "Menu Left", "Start": "Menu Right"}
 CP = "center_trackpad"
 # a menu button: its tap's window, the second press's layer and cover, and the key the second press types
@@ -29,7 +29,7 @@ WHEEL = {"L1": "mouse_wheel SCROLL_DOWN", "R1": "mouse_wheel SCROLL_UP"}      # 
 
 class ModifierHold(ScenarioCase):
     @scenario("ibex 1.3 H1", rules=("R121",), rests=("A12",))
-    def test_the_cursor_gyro_comes_after_300_ms_of_hold(self):
+    def test_the_gyro_cursor_comes_after_300_ms_of_hold(self):
         for button, (modifier, cursor) in MODIFIERS.items():
             for start, below in ((None, modifier), (("Base", "Gyro"), f"Gyro | {modifier}")):
                 for pad in self.each(start=start):
@@ -115,16 +115,16 @@ class OnTheEdge(ScenarioCase):
                 self.assertEqual(pad.names(), ("Base",))
 
     @scenario("ibex 1.3 D3", rules=("R158", "R178"), rests=("A27",), controller="dse")
-    def test_on_the_edge_a_menu_button_and_a_stick_click_clear_menu_keys(self):
-        """`Menu Keys`' stick-click chords no longer remove the deleted click layers (R178 f); the clear is that of
+    def test_on_the_edge_a_menu_button_and_a_stick_click_clear_menu(self):
+        """`Menu`' stick-click chords no longer remove the deleted click layers (R178 f); the clear is that of
         90.25 K6."""
         for menu in ("Start", "Select"):
             for stick, key in (("LS", "Q"), ("RS", "E")):
-                for pad in self.each(start=("Base", "Menu Keys"), controller="dse"):
+                for pad in self.each(start=("Base", "Menu"), controller="dse"):
                     pad.hold(menu).wait(50).mark().click(stick)
                     self.assertEqual((pad.top, pad.typed()), ("Transition Set 2", []), (menu, stick))
                     pad.let_go(menu)
-                    self.assertTrue(pad.lacks("Menu Keys", "Transition Set 2"))
+                    self.assertTrue(pad.lacks("Menu", "Transition Set 2"))
                     pad.mark().lift(stick).wait(300).click(stick)
                     self.assertEqual(pad.typed(), [key])                     # Base again
 

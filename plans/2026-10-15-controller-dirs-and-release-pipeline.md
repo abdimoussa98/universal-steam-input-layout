@@ -294,8 +294,8 @@ this Mac on 2026-10-15:
 | 6 | Laser Pointer | Like a laser pointer |
 
 **What 90.74 has:** eleven gyro groups per variant run gyro to mouse: Base,
-`Gyro` and its four modifiers, `Cursor Gyro`, the two `Temp Cursor Gyro`
-layers and the two `Temporary Gyro` layers. Only Base's states a style: 4,
+`Gyro` and its four modifiers, `Gyro Cursor`, the two `Held Gyro Cursor`
+layers and the two `Held Gyro` layers. Only Base's states a style: 4,
 Player Space, since 90.4 (commit 5bf46a7, 2026-09-29). The other ten leave it
 unset, as every Deck layout before 90.4 did. No layout in the repo's history or
 in Steam's folders on this Mac states 2, so there is no older bind to copy, only
@@ -335,7 +335,7 @@ published by the pipeline after the backfill.
    disabled (`Gamepad`, the menu and Fn layers, the three Transition Sets).
    **Read as the whole layout, Base included,** though the question asked about
    `Gyro`: "always" says so, the gyro off layer is Base's, and on the Deck Base
-   gets its gyro from a thumb on a stick, through the `Temporary Gyro` layers
+   gets its gyro from a thumb on a stick, through the `Held Gyro` layers
    the Edge deletes. If only `Gyro` was meant, Base keeps its mask and the Edge
    has no gyro in Base. R185.
 6. **The mute button is middle mouse.** R184.
@@ -423,7 +423,7 @@ and the gyro style, so the counts hold for the Edge conversion of Ibex 1.0.
 
 - **Stick touch (R182):** 426 activators go, 213 per stick. Eight layers can't
   be reached any more: `LST: Entry Point`, `LST: Tap Cover`, `LST: Double Tap`,
-  `LST: Temporary Gyro`, and the same four `RST:` layers. Base's stick touch
+  `LST: Held Gyro`, and the same four `RST:` layers. Base's stick touch
   was their only way in.
 - **22 layers are deleted:** the eight above; the right pad's seven
   (`RTP: Entry Point`, `RTP: Tap Cover`, `RTP: Double Tap`,

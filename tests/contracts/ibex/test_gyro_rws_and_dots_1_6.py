@@ -15,8 +15,8 @@ from steam_layout.model import Layout
 
 OVERWATCH_DEGREES_A_COUNT = 0.0066  # at an in-game sensitivity of 1
 RESPONSE = ('gyro_natural_sensitivity', 'flickstick_rotation_sensitivity', 'gyro_vertical_horizontal_ratio')
-CURSOR = {'default': ('Cursor Gyro', 'L1: Temp Cursor Gyro', 'R1: Temp Cursor Gyro'),
-          'alternative': ('Cursor Gyro', 'L2: Temp Cursor Gyro', 'R2: Temp Cursor Gyro')}
+CURSOR = {'default': ('Gyro Cursor', 'L1: Held Gyro Cursor', 'R1: Held Gyro Cursor'),
+          'alternative': ('Gyro Cursor', 'L2: Held Gyro Cursor', 'R2: Held Gyro Cursor')}
 
 
 class GyroRwsAndDots(unittest.TestCase):

@@ -143,7 +143,7 @@ class NeptuneRecoveryTests(unittest.TestCase):
                                 prefix = 'LST' if source == 'joystick' else 'RST'
                                 self.assertEqual(value['activators']['release']['bindings']['binding'],
                                     [removal(prefix + ': ' + suffix) for suffix in
-                                     ('Temporary Gyro', 'Tap Cover', 'Entry Point')])
+                                     ('Held Gyro', 'Tap Cover', 'Entry Point')])
 
     def test_timed_windows_block_both_edges_and_preserve_ordered_boundaries(self):
         blank = {"activators": {"Full_Press": {"bindings": {"binding": EMPTY}}}, "disabled_activators": {}}

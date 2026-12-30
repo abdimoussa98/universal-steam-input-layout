@@ -186,7 +186,7 @@ adding feedback to every removal.
 
 Preserve the distinct contracts: ordinary Base Modifier 2 still toggles
 Gyro; menu-plus-stick clear still preserves Gyro; held/used Modifier 2 uses
-scoped release cleanup. Gamepad and Menu Keys retain their existing exits.
+scoped release cleanup. Gamepad and Menu retain their existing exits.
 Full clearing may expose Base entries while a control remains physically
 held. A newly added, valid Base helper is not an orphan: tests must inspect
 remove/add history and the final state after all controls are up.
@@ -213,7 +213,7 @@ Add release scenarios and focused binding checks for both variants:
 | Fallback | Up and down, shallow versus near-rim movement on hardware, direction already held at entry, return via driver/touch, repeated entry cycles, and separate assertions for silent retries and stable layers. |
 | Missed releases | Reach RTP Entry Point/Tap Cover and Circular Scroll naturally, lose stick/pad releases, then clear. Lose first, second, or both driver releases and exercise touch/edge recovery. Require no stale helpers once all controls are up. |
 | Stale state | Inject old Steering helpers and either Steering/fallback stacking order; prove full clear removes them. Label injected stacks separately from naturally reached ones. |
-| Inheritance | RTP held before/during entry, menu/Fn layers, temporary cursor, ordinary and new Tap Covers, directional windows, all ramp stages, alternative soft/full trigger pulls. Preserve protected windows and valid ordinary modifier behavior. |
+| Inheritance | RTP held before/during entry, menu/Fn layers, Held Gyro Cursor, ordinary and new Tap Covers, directional windows, all ramp stages, alternative soft/full trigger pulls. Preserve protected windows and valid ordinary modifier behavior. |
 
 Run relevant cases under both modeled held-input re-exposure outcomes (A9)
 and both independent-entry orders where relevant (A32). State correctness

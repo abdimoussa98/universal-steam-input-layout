@@ -10,7 +10,7 @@ fn scene(layout: &Layout, name: &str) -> Recipe {
     let mut all = Recipe::all(layout).into_iter();
     all.find(|r| r.name == name).unwrap()
 }
-/// The layers a player knows, without Base: Mod 0 · Temp Cursor Gyro.
+/// The layers a player knows, without Base: Mod 0 · Held Gyro Cursor.
 fn places(engine: &Engine) -> String {
     let known = |title: &&str| Role::of(title) != Role::Helper && *title != "Base";
     let titles = engine.stack_titles().into_iter().filter(known);
@@ -30,11 +30,11 @@ type Line = (&'static str, &'static str);
 const LINES: [(&str, &[Line]); 16] = [
     (
         "Mod 0",
-        &[("Mod 0 · Temp Cursor Gyro", ""), ("Mod 0", "G"), ("", "")],
+        &[("Mod 0 · Held Gyro Cursor", ""), ("Mod 0", "G"), ("", "")],
     ),
     (
         "Mod 1",
-        &[("Mod 1 · Temp Cursor Gyro", ""), ("Mod 1", "H"), ("", "")],
+        &[("Mod 1 · Held Gyro Cursor", ""), ("Mod 1", "H"), ("", "")],
     ),
     (
         "Mod 2",
@@ -48,43 +48,43 @@ const LINES: [(&str, &[Line]); 16] = [
     ),
     ("Fn", &[("Fn", ""), ("Fn", "F3"), ("", "")]),
     (
-        "Temp Cursor Gyro",
+        "Held Gyro Cursor",
         &[
-            ("Temp Gyro", ""),
-            ("Temp Gyro", "*"),
-            ("Temp Gyro · Mod 0 · Temp Cursor Gyro", ""),
-            ("Temp Gyro · Mod 0 · Temp Cursor Gyro", "*"),
+            ("Held Gyro", ""),
+            ("Held Gyro", "*"),
+            ("Held Gyro · Mod 0 · Held Gyro Cursor", ""),
+            ("Held Gyro · Mod 0 · Held Gyro Cursor", "*"),
             ("Mod 0", "A"),
             ("", ""),
         ],
     ),
     // The Edge can't feel a thumb, so there the gyro is on in the mode.
     (
-        "Temp Cursor Gyro, Edge",
+        "Held Gyro Cursor, Edge",
         &[
             ("Gyro", "Scroll down"),
             ("Gyro", "*"),
-            ("Gyro · Mod 0 · Temp Cursor Gyro", ""),
-            ("Gyro · Mod 0 · Temp Cursor Gyro", "*"),
+            ("Gyro · Mod 0 · Held Gyro Cursor", ""),
+            ("Gyro · Mod 0 · Held Gyro Cursor", "*"),
             ("Gyro · Mod 0", "A"),
             ("Gyro", ""),
             ("", "Scroll down"),
         ],
     ),
     (
-        "Temp Gyro",
-        &[("Temp Gyro", ""), ("Temp Gyro", "*"), ("", "")],
+        "Held Gyro",
+        &[("Held Gyro", ""), ("Held Gyro", "*"), ("", "")],
     ),
     (
         "Gyro",
         &[("Gyro", "Scroll down"), ("Gyro", "*"), ("", "Scroll down")],
     ),
     (
-        "Cursor Gyro",
+        "Gyro Cursor",
         &[
             ("Transition Set 1", ""),
-            ("Gyro · Cursor Gyro", ""),
-            ("Gyro · Cursor Gyro", "*"),
+            ("Gyro · Gyro Cursor", ""),
+            ("Gyro · Gyro Cursor", "*"),
             ("Gyro", "A"),
             ("", "Scroll down"),
         ],
@@ -110,13 +110,8 @@ const LINES: [(&str, &[Line]); 16] = [
         ],
     ),
     (
-        "Menu Keys",
-        &[
-            ("Menu Keys", ""),
-            ("Menu Keys", ""),
-            ("Menu Keys", "↓, Enter"),
-            ("", "A"),
-        ],
+        "Menu",
+        &[("Menu", ""), ("Menu", ""), ("Menu", "↓, Enter"), ("", "A")],
     ),
     ("Tap a modifier", &[("Mod 0", ""), ("", "Scroll down")]),
     (
@@ -162,7 +157,7 @@ fn each_line_of_a_scene_is_what_the_layout_does() {
     on_each_layout(|_, layout| {
         for recipe in Recipe::all(layout) {
             let edge =
-                !layout.controls().contains("joystick/touch") && recipe.name == "Temp Cursor Gyro";
+                !layout.controls().contains("joystick/touch") && recipe.name == "Held Gyro Cursor";
             let name = format!("{}{}", recipe.name, if edge { ", Edge" } else { "" });
             let (_, lines) = LINES.iter().find(|(n, _)| *n == name).unwrap();
             let lines = lines
@@ -271,9 +266,9 @@ fn a_scene_stays_until_a_hand_comes() {
 /// The same tilt twice: a gyro that is free moves the pointer in every report, and the cursor's holds it until a whole
 /// step has built up. What has built up and where the pointer is are together the way the hand went, which the page draws.
 #[test]
-fn the_cursor_gyro_moves_the_pointer_in_steps() {
+fn the_gyro_cursor_moves_the_pointer_in_steps() {
     on_each_layout(|_, layout| {
-        let recipe = scene(layout, "Temp Cursor Gyro");
+        let recipe = scene(layout, "Held Gyro Cursor");
         let case = layout.label();
         let line =
             |act: &str| {

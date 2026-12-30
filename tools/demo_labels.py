@@ -36,7 +36,7 @@ BUTTONS = (
     *('button_diamond/button_' + c for c in 'abxy'), *('dpad/' + d for d in DIRECTIONS.values()), *BUMPERS, *TRIGGERS,
     SELECT, START, L3, R3, 'switch/button_back_left_upper', 'switch/button_back_left',
     'switch/button_back_right_upper', 'switch/button_back_right', 'switch/button_capture')
-MODES = ('Gyro', 'Steering', 'Cursor Gyro', 'Menu Keys', 'Gamepad')
+MODES = ('Gyro', 'Steering', 'Gyro Cursor', 'Menu', 'Gamepad')
 TAP = 60
 # Longer than any chain of delays in the layouts, so a hold has reached its end and a tap's windows have closed.
 SETTLE = 900
@@ -66,9 +66,9 @@ def states(variant):
         'Base': [],
         'Gyro': [(0, left, True), (60, right, True), (60, right, False), (60, left, False), (400, '', False)],
         'Steering': menu_click(START, L3),
-        'Cursor Gyro': menu_click(SELECT, R3),
+        'Gyro Cursor': menu_click(SELECT, R3),
         'Gamepad': menu_click(START, R3),
-        'Menu Keys': [(0, SELECT, True), (40, START, True), (320, START, False), (30, SELECT, False), (300, '', False)],
+        'Menu': [(0, SELECT, True), (40, START, True), (320, START, False), (30, SELECT, False), (300, '', False)],
     }
     for mode, enter in modes.items():
         for name, buttons in held.items():
@@ -140,7 +140,7 @@ def outcome(before, events, settle=SETTLE, full=True):
     if typed:
         return ' + '.join(typed)
     opened = [title.split(': ')[-1] for title in sim.stack if title not in before.stack]
-    opened = [title for title in opened if title.startswith('Modifier ') or title in ('Fn Layer', 'Menu Keys')]
+    opened = [title for title in opened if title.startswith('Modifier ') or title in ('Fn Layer', 'Menu')]
     if opened and any(down and tuple(control.split('/')) in sim.held for _, control, down in events):
         return opened[-1]
     for control in sorted(sim.held):

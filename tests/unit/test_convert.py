@@ -88,7 +88,7 @@ class ChordTests(unittest.TestCase):
         self.assertTrue(kept)
         self.assertEqual(settings["chord_button"], "24")
         self.assertTrue(listed and listed[0].startswith("R178 (e)"))
-        settings, kept, listed = self.chord(mask(touch_l, any_of), where="gyro LST: Temporary Gyro / gyro")
+        settings, kept, listed = self.chord(mask(touch_l, any_of), where="gyro LST: Held Gyro / gyro")
         self.assertEqual((settings, kept), (mask(touch_l, any_of), True))                             # a gyro mask
         self.assertTrue(listed and listed[0].startswith("R178 (c)"))
 

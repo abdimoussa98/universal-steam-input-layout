@@ -73,7 +73,7 @@ class HoldGyroTests(unittest.TestCase):
             shifted = [gid for gid, state in layout.presets["Gyro"]["group_source_bindings"].items()
                        if state == "gyro active modeshift"]
             self.assertEqual([layout.groups[gid]["mode"] for gid in shifted], ["disabled"])
-            for touch, other in hold_gyro.TOUCHES.items():      # both, or a right thumb finds a Temp Cursor's gyro off
+            for touch, other in hold_gyro.TOUCHES.items():      # both, or a right thumb finds a Held Gyro Cursor's gyro off
                 self.assertEqual(layout.active("Gyro")["switch"]["inputs"][touch]["activators"], {"chord": {
                     "bindings": {"binding": f"mode_shift gyro {shifted[0]}, , "},
                     "settings": {"chord_button": other, "edge_binding_invert": "1", "interruptable": "0"}}})

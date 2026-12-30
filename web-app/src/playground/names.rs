@@ -130,7 +130,7 @@ pub(super) fn output(id: &str) -> (String, &'static str) {
         return (analog.into(), "axis");
     }
     let kind = match id {
-        "Fn Layer" | "Menu Keys" => "layer",
+        "Fn Layer" | "Menu" => "layer",
         _ if id.starts_with("Modifier ") => "layer",
         _ if id.starts_with("mouse_wheel") => "wheel",
         _ if id.starts_with("mouse_button") => "mouse",
@@ -161,7 +161,7 @@ pub(super) fn cap(id: &str, text: &str) -> String {
         "stick 1" => "R stick",
         "trigger 1" => "LT",
         "trigger 2" => "RT",
-        "mode Cursor Gyro" => "Cursor",
+        "mode Gyro Cursor" => "Cursor",
         _ => text,
     }
     .into()
@@ -179,11 +179,14 @@ pub(super) fn family(title: &str) -> &'static str {
         "Modifier 2" => "mod2",
         "Fn Layer" => "fn",
         "Gyro" => "gyro",
-        "Temporary Gyro" => "thumb",
-        "Cursor Gyro" => "cursor",
-        "Temp Cursor Gyro" => "temp",
+        "Held Gyro" => "thumb",
+        "Gyro Cursor" => "cursor",
+        "Held Gyro Cursor" => "temp",
         "Circular Scroll" => "circle",
-        "Menu Keys" => "menu",
+        "Arrow Keys" => "arrow",
+        "Mouse Buttons" => "mouse",
+        "Middle Click" => "middle",
+        "Menu" => "menu",
         "Gamepad" => "gamepad",
         _ if title.starts_with("Steering") => "steering",
         _ if owner.starts_with("Menu") => "fn",
@@ -204,12 +207,17 @@ pub(super) fn named(goal: &str) -> Option<&'static str> {
         "mod1" => "Modifier 1",
         "mod2" => "Modifier 2",
         "fn" => "Fn Layer",
-        "temp" => "Temp Cursor Gyro",
+        "temp" => "Held Gyro Cursor",
+        "thumb" => "Held Gyro",
+        "circle" => "Circular Scroll",
+        "arrow" => "Arrow Keys",
+        "mouse" => "Mouse Buttons",
+        "middle" => "Middle Click",
         "gyro" => "Gyro",
         "steering" => "Steering",
-        "cursor" => "Cursor Gyro",
+        "cursor" => "Gyro Cursor",
         "gamepad" => "Gamepad",
-        "menu" => "Menu Keys",
+        "menu" => "Menu",
         _ => return None,
     })
 }
@@ -265,11 +273,11 @@ mod tests {
             ("Steering | LS Up: Modifier 1", "mod1"),
             ("Steering | L1: S Key", "steering"),
             ("L1: Double Tap Cover", "mod0"),
-            ("R2: Temp Cursor Gyro", "temp"),
+            ("R2: Held Gyro Cursor", "temp"),
             ("LST: Double Tap", "thumb"),
             ("Menu Left!Right: Enter", "fn"),
             ("RTP: Tap Cover", "circle"),
-            ("LTP: Arrow Keys", "other"),
+            ("LTP: Arrow Keys", "arrow"),
         ] {
             assert_eq!(family(title), kind, "{title}");
         }

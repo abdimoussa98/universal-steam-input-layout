@@ -37,7 +37,7 @@ in `steam_layout/convert.py` (R183 and R185 change), never an edit of `dse/`.
   `L1!R1: Modifier 2`, `R1!L1: Modifier 2`, and their four `Gyro | …` copies.
   In the alternative layout the same eight with L2 and R2.
 - **Hold chord:** the mod layer's 200 ms chord on its own bumper (trigger in the
-  alternative) that adds the Temp Cursor Gyro layer (Modifier 0 and 1) or
+  alternative) that adds the Held Gyro Cursor layer (Modifier 0 and 1) or
   `L1&R1: Tap Cover` (Modifier 2). Letting go before it fires is a tap.
 - **Gyro off:** a layer's gyro group in mode `disabled`. While that layer is on
   top for the gyro, the gyro doesn't aim.
@@ -84,7 +84,7 @@ Decided: the mod layer states no sensitivity (see [Decisions](#decisions)).
 The hold chord's `delay_start` goes from 200 to 300 in the eight mod layers of
 each variant. The tap paths don't change: a tap still opens the Tap Cover and
 the 150 ms Double Tap window. A hold just needs 100 ms longer before the
-cursor gyro or the Modifier 2 Tap Cover comes in.
+gyro cursor or the Modifier 2 Tap Cover comes in.
 
 Not changed:
 
@@ -115,7 +115,7 @@ settings.
 | DSE 1.2, `Gyro` and its four modifiers | none (R185) | — | — |
 | Old layouts, Base | `20480` | Start, Select | not stated (Steam's default) |
 | Old layouts, `Gyro` | `20480`, and `gyro_button` 4 | Start, Select | not stated |
-| Old layouts, the modifiers and Temporary Gyro layers | `0` | none | — |
+| Old layouts, the modifiers and Held Gyro layers | `0` | none | — |
 
 The change copies the old mask: Base's becomes `20480`, and its Any/All key
 comes off so Steam's default applies, as in the old layouts. R185 changes to say
@@ -247,7 +247,7 @@ Settled on 2026-12-21:
   - conversion tests for the Edge's mask and its arrow keys (C1 then holds
     `dse/` to the new rules).
 - **Scenarios** in `tests/scenarios/ibex/test_scenarios_ibex_1_3.py`: a bumper
-  held 250 ms and let go is a tap; held 350 ms it brings in the cursor gyro;
+  held 250 ms and let go is a tap; held 350 ms it brings in the gyro cursor;
   Select held 150 ms in `Gyro` mode still aims and at 250 ms (Fn) doesn't.
   For the Edge: a click at the ring gives its arrow, a click in the centre
   gives nothing, letting go gives back the swipes, and no `CTP:` click layer

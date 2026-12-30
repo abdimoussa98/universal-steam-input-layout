@@ -195,7 +195,7 @@ This uses the same pattern as the two-bumper tap covers and Turning Ramp Up 0.
 
 1. **Placement:** directly after Menu Left: Entry Point.
 2. **Both buttons held:** keep today's logic.
-3. **Stick touch release** (lifting a thumb off a stick): clear the same RST / LST layers as today (Temporary Gyro, Tap Cover, Entry Point) and add the side's own Fn layer. Keep today's binding order: the add stays at the bottom of the array. Stick deflection / edge is separate and follows the tables above.
+3. **Stick touch release** (lifting a thumb off a stick): clear the same RST / LST layers as today (Held Gyro, Tap Cover, Entry Point) and add the side's own Fn layer. Keep today's binding order: the add stays at the bottom of the array. Stick deflection / edge is separate and follows the tables above.
 4. **Stuck-layer cleanup for the other menu button:** yes.
 5. **Start-delay bug:** folded in as a 350 ms repeating removal of each side's own Fn layer.
 6. **Enter / Backspace release order:** move the keys into `Menu Right: Enter` and `Menu Left: Backspace`, placed after Menu Right: Tab.
@@ -253,5 +253,5 @@ This follows the same pipeline as the previous two plans.
 
 ## Related todos (not in this plan)
 
-- **Menu refactor:** the Menu stateful set, and Temp cursor gyro.
+- **Menu refactor:** the Menu stateful set, and Held Gyro Cursor.
 - **Move gamepad layer** → Menu Right + RS click / Menu Left + LS click (the Transition Sets).

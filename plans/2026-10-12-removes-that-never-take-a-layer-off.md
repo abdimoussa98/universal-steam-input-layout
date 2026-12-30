@@ -54,7 +54,7 @@ were left alone on the author's word ("leave it") and are not in this plan.
 - **Modifier family:** the 19 layers a bumper owns outside `Steering` (the
   triggers' soft pull in the alternative): the two modifiers, the two
   Modifier 2 layers, their four `Gyro` twins, the covers, the Double Tap
-  windows, the two scroll layers and the two `Temp Cursor Gyro` layers.
+  windows, the two scroll layers and the two `Held Gyro Cursor` layers.
 
 ## What goes
 
@@ -80,7 +80,7 @@ Every candidate: the set the trial layouts were built and tested without.
    and the right pad's layers, where a cover or second-press layer binds the
    same input.
 3. **In the family.** All in cleanup functions, which run only after a
-   missed release: a modifier naming its `Temp Cursor Gyro` on 17 inputs
+   missed release: a modifier naming its `Held Gyro Cursor` on 17 inputs
    (the cursor binds each as a cancel), and a modifier, Modifier 2 or scroll
    layer naming its cover on the two stick touches (the cover binds both).
    No Release, reset, hold or entry bind of the family is a candidate.
@@ -96,7 +96,7 @@ Every candidate: the set the trial layouts were built and tested without.
 - **77 fixed by a rule** whatever the stack holds: the timer resets (R120),
   a layer's own hold target in its Release, the stick touch trio (R123).
 - **The 16 at the four Stateful Entry Points** (`LST: Tap Cover`, `LST:
-  Temporary Gyro` and the right stick's two). The chains say they can't be
+  Held Gyro` and the right stick's two). The chains say they can't be
   there; the walks met them.
 
 ## Rules and tools
@@ -106,7 +106,7 @@ Every candidate: the set the trial layouts were built and tested without.
   words when it was made: "clean everything below you that is possible".
 - **R163's check becomes a walk test.** In seeded walks, each time one of
   the fourteen clears fires, nothing is left on the stack but what the
-  clear is meant to keep (`Gyro`, or `Menu Keys`). Today the tests state
+  clear is meant to keep (`Gyro`, or `Menu`). Today the tests state
   the whole list; a short list needs a test that would catch a layer added
   later and not named.
 - **One register entry (R132)** keeps the 16. Cut short, a clear is no
@@ -165,10 +165,10 @@ The author, 2026-10-12: "1. trim 2. are you asking me if i want to trim, if
 so yes i want to trim".
 
 1. **The clears: trim.** Hold Start and click the left stick to enter
-   `Cursor Gyro`: that Release named 89 layers, and in 17,906 firings 26
+   `Gyro Cursor`: that Release named 89 layers, and in 17,906 firings 26
    were ever on the stack. It names 27. The 950 go.
 2. **The modifier family: trim.** Hold L1 past 200 ms, open the Steam menu,
-   let go there: the modifier and `L1: Temp Cursor Gyro` are left on. Press
+   let go there: the modifier and `L1: Held Gyro Cursor` are left on. Press
    A: the cursor layer binds A as a cancel, answers it, and removes itself.
    The modifier's own cleanup on A is exposed after that and removes the
    modifier, on the same press or on the next (A9). It also named the cursor
@@ -180,7 +180,7 @@ so yes i want to trim".
 
 The logs are the same, so there is nothing new to feel. Four checks:
 
-1. Enter and leave `Cursor Gyro`, `Steering`, `Gamepad` and `Menu Keys`
+1. Enter and leave `Gyro Cursor`, `Steering`, `Gamepad` and `Menu`
    from each side, with a thumb on a pad and with a bumper tapped just
    before: nothing is left on.
 2. Rock L1 and R1 in Base and in `Gyro`: no scroll.

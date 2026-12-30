@@ -51,7 +51,7 @@ python3 -m tools.convert_runtime_ids to-titles path/to/layout.json --output path
 
 Token format:
 - Action sets: `{{Base}}`
-- Layers: `{{Base::RST: Temporary Gyro}}`, where the `Parent::` prefix tells apart layers with the same name in different sets
+- Layers: `{{Base::RST: Held Gyro}}`, where the `Parent::` prefix tells apart layers with the same name in different sets
 
 ## Reading the file
 

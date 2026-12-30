@@ -185,7 +185,7 @@ clicked. **Note for the author:** say if it should go too.
 
 The Tap Cover's 150 ms delayed add has no delay fix again. If that delay gets
 stuck, the Tap Cover doesn't come and a second touch can open the Double Tap
-window or Temporary Gyro where it shouldn't (A12). That was the state until
+window or Held Gyro where it shouldn't (A12). That was the state until
 90.24.
 
 On the simulator a right-pad touch no longer postpones a hold: the 210 to
@@ -243,7 +243,7 @@ become 200 ms.
    it back to centre and push up again, several times. Roll to the side and
    back.
 4. **The Tap Cover.** Tap each stick quickly a few times, then rest a thumb on
-   it: no Temporary Gyro and no stray scroll.
+   it: no Held Gyro and no stray scroll.
 
 ## Still open after this plan
 
@@ -252,4 +252,4 @@ become 200 ms.
   touch, and after the right stick is pushed and let go.
 - A right-thumb lift during the fallback hold moves the exit from 1.5 s to
   3.05 s.
-- Whether `Menu Keys` beeps and pulses on entry since 90.29.
+- Whether `Menu` beeps and pulses on entry since 90.29.

@@ -17,9 +17,9 @@ class MissedReleases(ScenarioCase):
             for bumper, modifier in (('L1', 'L1: Modifier 0'), ('R1', 'R1: Modifier 1')):
                 for pad in self.each(start=home):
                     pad.hold(bumper).wait(300).miss(bumper).wait(300)
-                    self.assertTrue(pad.has(('Gyro | ' if gyro else '') + modifier, f'{bumper}: Temp Cursor Gyro'))
+                    self.assertTrue(pad.has(('Gyro | ' if gyro else '') + modifier, f'{bumper}: Held Gyro Cursor'))
                     pad.tap('A').wait(200)
-                    self.assertTrue(pad.lacks(f'{bumper}: Temp Cursor Gyro'))
+                    self.assertTrue(pad.lacks(f'{bumper}: Held Gyro Cursor'))
                     pad.tap('A').wait(200)
                     self.assertEqual((pad.stack, pad.down()), (pad.layers(*home), []))
 
@@ -57,7 +57,7 @@ class Modes(ScenarioCase):
     def test_entering_and_leaving_a_mode_over_pad_and_stick_layers_leaves_nothing_on(self):
         # The clears name 26 or 27 layers where they named 89. A thumb on each pad is on the stack when the
         # first click lands, and a thumb on the other stick as well when the second one does: its Tap Cover and
-        # Temporary Gyro are the removes the register keeps at the Stateful Entry Points (R132).
+        # Held Gyro are the removes the register keeps at the Stateful Entry Points (R132).
         for gyro in (False, True):
             home = ('Base', 'Gyro') if gyro else ('Base',)
             for menu, stick in itertools.product(('Start', 'Select'), ('LS', 'RS')):

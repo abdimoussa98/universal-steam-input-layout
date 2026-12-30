@@ -1,4 +1,4 @@
-# Plan: a clearer cursor gyro, one timer ring, gestures you can step through, and a faster page
+# Plan: a clearer gyro cursor, one timer ring, gestures you can step through, and a faster page
 
 **Status, 2026-12-24:** built, on the author's go ("yes start building, leave the
 layouts as they are"), in the [order](#order) below. Left: a try with
@@ -17,7 +17,7 @@ Built differently from what is written below:
 The author's nine points after using the page with an Ibex and an 8BitDo 2C, each
 replayed on the page to find its cause. Layouts of that day: Ibex 1.6, Neptune 90.82, DSE 1.7.
 
-![One timer ring in two parts, the cursor gyro's next step, the scrolling pad, and a gesture with controls](2026-12-24-gyro-timers-and-speed.svg)
+![One timer ring in two parts, the gyro cursor's next step, the scrolling pad, and a gesture with controls](2026-12-24-gyro-timers-and-speed.svg)
 
 ## 1. The page gets slow when a stick moves
 
@@ -60,7 +60,7 @@ wasn't plugged in while this was written, so its mode is still to be read from t
 - **Any other** controller with an unknown order: the page says that it is there and can't be
   played. Beside **Connect a controller**, a short "Not picked up?" with what to try.
 
-## 3. Cursor gyro: more motion, and its threshold in view
+## 3. Gyro Cursor: more motion, and its threshold in view
 
 **Cause.** The gesture tilts 2° up and half a degree sideways. The threshold (5) is
 only a thin bar that fills in the Motion card.
@@ -73,7 +73,7 @@ only a thin bar that fills in the Motion card.
   smooth gyro there is no ring, and the trail is a line.
 - It works the same for a real controller, a drag and a gesture.
 
-## 4. A colour for every layer, and Temp cursor gyro on top
+## 4. A colour for every layer, and Held Gyro Cursor on top
 
 **Cause.** The page colours it as part of the bumper that brought it, so it is blue or
 orange like Mod 0 and Mod 1, and the top bar has no entry for it.
@@ -82,7 +82,7 @@ orange like Mod 0 and Mod 1, and the top bar has no entry for it.
 
 | Layer | Now looks like | Its own |
 |---|---|---|
-| Temp cursor gyro | Mod 0 or Mod 1 | Lime |
+| Held Gyro Cursor | Mod 0 or Mod 1 | Lime |
 | Double-tap gyro | Gyro | Magenta |
 | Circular scroll | Base | Gold |
 
@@ -90,7 +90,7 @@ A layer that exists twice stays one colour: the left and right double-tap gyro, 
 Base, Gyro and Steering. The colours of all other layers stay as they are. The exact shades are picked on
 screenshots.
 
-**Change.** Temp cursor gyro has its colour in the stack, the drawing and the Motion card.
+**Change.** Held Gyro Cursor has its colour in the stack, the drawing and the Motion card.
 Its own entry under **Held layers**: "Double tap a stick, hold L1"; on the
 Edge, which feels no stick touch, "Tap L1 + R1, hold L1". While it is on top, that entry is
 lit and Mod 0 keeps only an outline. The Motion card names the layer that has the gyro.

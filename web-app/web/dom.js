@@ -87,7 +87,7 @@ export function width(text, size, weight) {
   return pens.get(key) * size;
 }
 // The drawings are made for letters this wide. A machine whose font is wider gets them narrower before it gets them smaller.
-const [sample, designed] = ['Middle Gamepad hold Menu Keys Enter', 17.3];
+const [sample, designed] = ['Middle Gamepad hold Menu Ctrl Enter', 17.3];
 /** Size a line of SVG text to the room it has. */
 export function fit(node, text, size, weight, room) {
   const natural = width(text, 1, weight) || 1, narrowest = Math.min(1, Math.max(0.8, designed / width(sample, 1, weight)));

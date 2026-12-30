@@ -11,11 +11,11 @@ class EdgeTimersShape(unittest.TestCase):
             yield layout, (lambda title, v=variant: map_title(title, RENAME) if v == 'alternative' else title)
 
     def test_no_steering_layer_states_an_outer_ring_radius_on_the_left_stick(self):
-        # The default, as in the Temp Cursor Gyro layers (author, 2026-10-10).
+        # The default, as in the Held Gyro Cursor layers (author, 2026-10-10).
         for layout, _ in self.each():
             steering = [t for t in layout.presets if t.startswith('Steering')]
             self.assertEqual(len(steering), 14)
-            for title in steering + [t for t in layout.presets if t.endswith('Temp Cursor Gyro')]:
+            for title in steering + [t for t in layout.presets if t.endswith('Held Gyro Cursor')]:
                 self.assertNotIn('edge_binding_radius', layout.active(title)['joystick'].get('settings', {}), title)
 
 

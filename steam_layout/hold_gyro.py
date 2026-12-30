@@ -6,7 +6,7 @@ any of its buttons or for all of them, so it can't say that by itself. Two parts
 1. Its enable mask is any bumper or trigger.
 2. While neither stick is touched its gyro is off. Each stick's touch has a chord on the other stick's touch, with
    Invert Activation: it runs while its own stick is let go and the other one is too, and mode-shifts the gyro to a
-   disabled group. Both sticks have one, or a right thumb that lands during a Temp Cursor layer finds the gyro off.
+   disabled group. Both sticks have one, or a right thumb that lands during a Held Gyro Cursor layer finds the gyro off.
 
 A gyro mode shift overrides the layers above it (A93), and this one only ever turns the gyro off, where no thumb is down
 to aim with.

@@ -3,7 +3,7 @@
 		"version": "3",
 		"revision": "12896",
 		"title": "Universal Layout :: Always Gyro :: Default :: 90.86",
-		"description": "WASD movement, gyro aiming, right-stick turn assist, and circular trackpad scrolling. L2/R2: mouse buttons; L1/R1: modifiers. Includes Fn controls, Steering, Cursor Gyro, and Gamepad modes. Always gyro: a thumb on a stick turns the gyro on.",
+		"description": "WASD movement, gyro aiming, right-stick turn assist, and circular trackpad scrolling. L2/R2: mouse buttons; L1/R1: modifiers. Includes Fn controls, Steering, Gyro Cursor, and Gamepad modes. Always gyro: a thumb on a stick turns the gyro on.",
 		"creator": "76561198079670632",
 		"progenitor": "",
 		"url": "workshop://3660206238",
@@ -45,13 +45,13 @@
 				"parent_set_name": "Preset_1000001"
 			},
 			"Preset_1000011": {
-				"title": "Cursor Gyro",
+				"title": "Gyro Cursor",
 				"legacy_set": "1",
 				"set_layer": "1",
 				"parent_set_name": "Preset_1000001"
 			},
 			"Preset_1000012": {
-				"title": "Menu Keys",
+				"title": "Menu",
 				"legacy_set": "1",
 				"set_layer": "1",
 				"parent_set_name": "Preset_1000001"
@@ -105,13 +105,13 @@
 				"parent_set_name": "Preset_1000001"
 			},
 			"Preset_1000061": {
-				"title": "L1: Temp Cursor Gyro",
+				"title": "L1: Held Gyro Cursor",
 				"legacy_set": "1",
 				"set_layer": "1",
 				"parent_set_name": "Preset_1000001"
 			},
 			"Preset_1000064": {
-				"title": "R1: Temp Cursor Gyro",
+				"title": "R1: Held Gyro Cursor",
 				"legacy_set": "1",
 				"set_layer": "1",
 				"parent_set_name": "Preset_1000001"
@@ -195,13 +195,13 @@
 				"parent_set_name": "Preset_1000001"
 			},
 			"Preset_1000098": {
-				"title": "LST: Temporary Gyro",
+				"title": "LST: Held Gyro",
 				"legacy_set": "1",
 				"set_layer": "1",
 				"parent_set_name": "Preset_1000001"
 			},
 			"Preset_1000099": {
-				"title": "RST: Temporary Gyro",
+				"title": "RST: Held Gyro",
 				"legacy_set": "1",
 				"set_layer": "1",
 				"parent_set_name": "Preset_1000001"

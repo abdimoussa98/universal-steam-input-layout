@@ -88,12 +88,12 @@ class NeptuneGyroTests(unittest.TestCase):
             expected.update({title: ("gyro_to_mouse", gyro_activation)
                              for title in layout["presets"] if title == "Gyro" or title.startswith("Gyro | ")})
             for prefix, mask in (("LST", "70368744177664"), ("RST", "140737488355328")):
-                expected[prefix + ": Temporary Gyro"] = (
+                expected[prefix + ": Held Gyro"] = (
                     "gyro_to_mouse", {"layer": "1", "gyro_ratchet_button_mask": mask})
             for button, *_ in owners(variant):
-                expected[button + ": Temp Cursor Gyro"] = ("gyro_to_mouse", {"layer": "1", **CURSOR_PROFILE})
+                expected[button + ": Held Gyro Cursor"] = ("gyro_to_mouse", {"layer": "1", **CURSOR_PROFILE})
             # The stateful layer (90.21) states the same response and no gate: Gyro is always under it.
-            expected["Cursor Gyro"] = ("gyro_to_mouse", {**CURSOR_PROFILE, "layer": "1"})
+            expected["Gyro Cursor"] = ("gyro_to_mouse", {**CURSOR_PROFILE, "layer": "1"})
 
             actual = {title: sources["gyro"] for title in layout["presets"]
                       if "gyro" in (sources := active_sources(layout, title))}

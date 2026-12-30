@@ -43,7 +43,7 @@ fn reports_play_the_layout_and_the_drawn_controller_only_shows() {
     }
     play.tick(900.);
     assert_eq!(play.session.engine.output.text, "f");
-    assert_eq!(play.view(0, 0)["mode"], "Cursor Gyro");
+    assert_eq!(play.view(0, 0)["mode"], "Gyro Cursor");
     play.lost();
     assert_eq!(
         play.view(0, 0)["mode"],
@@ -120,7 +120,7 @@ fn the_page_can_look_layers_up_turn_the_controller_and_play_again() {
     }
     assert_eq!(play.session.engine.now, 1592, "half speed");
     let gyro = |play: &Playground| play.view(0, 0)["gyro"]["state"].clone();
-    assert_eq!(play.view(0, 0)["mode"], "Cursor Gyro");
+    assert_eq!(play.view(0, 0)["mode"], "Gyro Cursor");
     assert_eq!(
         gyro(&play),
         "touch",

@@ -58,8 +58,8 @@ Not given stand-ins: `L1: Modifier 0`, `R1: Modifier 1` and their Gyro
 versions. Their stick-edge chords add the L1/R1 Tap Cover only with LB or RB
 held and the other stick deflected, which needs both thumbs on the sticks, so
 it cannot happen during a pad click. Giving them stand-ins widened 36 cleanup
-lists, hid `Temp Cursor Gyro`'s exit and gave 100 Flow "varies" (prototype,
-2026-10-14). Cancellations (`Cursor Gyro`, `Temp Cursor Gyro`, `Menu Keys`),
+lists, hid `Held Gyro Cursor`'s exit and gave 100 Flow "varies" (prototype,
+2026-10-14). Cancellations (`Gyro Cursor`, `Held Gyro Cursor`, `Menu`),
 the menu stick guards' Releases and every lower cleanup may wait.
 
 **3. Menu Entry Points.** `Menu Left: Entry Point`, `Menu Right: Entry Point`

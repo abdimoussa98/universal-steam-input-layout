@@ -16,14 +16,14 @@ class MenuComboKeys(ScenarioCase):
     @scenario("90.9 K2", rules=("R138",))
     def test_with_fn_up_the_other_menu_button_types_its_key_on_every_press(self):
         """Changed in 90.25 and again in 90.28: every press goes through the chorded chain, so a tap types the
-        key from its window and a hold enters `Menu Keys` (90.28 M1 and M2). Inside `Steering` and `Cursor
+        key from its window and a hold enters `Menu` (90.28 M1 and M2). Inside `Steering` and `Cursor
         Gyro` a press still types it at once and a hold repeats it (90.28 M6)."""
         for first, second, key in (("Start", "Select", "BACKSPACE"), ("Select", "Start", "RETURN")):
             for pad in self.each():
                 pad.hold(first).wait(250).mark().tap(second).wait(300).tap(second).wait(300)
                 self.assertEqual(pad.typed(), [key, key])
                 pad.hold(second).wait(800)
-                self.assertEqual((pad.down(), pad.stack), ([], pad.layers("Base", "Menu Keys")))
+                self.assertEqual((pad.down(), pad.stack), ([], pad.layers("Base", "Menu")))
 
     @scenario("90.9 K3", rules=("R138",), rests=("A11",))
     def test_the_accepted_stray_key_when_the_first_menu_button_is_lifted_first(self):

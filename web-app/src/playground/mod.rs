@@ -14,7 +14,7 @@ mod view;
 mod walk;
 
 use crate::demo::{Catalog, Engine, Input, Layout, Phase, Session};
-use gestures::{HOLDS, MODES, Plan};
+use gestures::{MODES, Plan};
 use hands::{Hands, LATCH, Move, PAD, Thumb};
 use hardware::{GYRO, Real};
 use labels::Labels;
@@ -346,7 +346,10 @@ impl Playground {
     }
     fn offer(&self) -> Vec<Chip> {
         let engine = &self.session.engine;
-        let goals = ["base"].into_iter().chain(HOLDS).chain(MODES);
+        let goals = ["base"]
+            .into_iter()
+            .chain(gestures::holds(&engine.layout))
+            .chain(MODES);
         let chip = |goal| Chip {
             goal,
             how: gestures::how(&engine.layout, engine.mode(), goal),

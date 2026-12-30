@@ -11,8 +11,11 @@ sends keys or mouse events to other applications.
   under that, what touching does; the brighter one is in use. A pad says on its edge what touching or swiping
   does, and on the cross inside what clicking does. A small outlined tag is the control's own name, such as
   L4 or A. A held button shows what it sends now, and a line round it runs down with its timer. **Size** makes it larger.
-- **The bar above** has every layer, held and stateful, with the gesture that brings
-  each. A click performs it and stays there. A layer that is up has its colour.
+- **Stateful Layers** shows the current mode, including Base and Menu. Hold Select and Start together to enter Menu.
+- **Held Layers** highlights every active hold. Click a layer to perform its gesture and keep it held. Click again to release.
+  Steam Controller and Steam Deck also show Held Gyro (tap a stick and rest on it), Circular Scroll (tap the right pad
+  and touch its top), Arrow Keys (press the left pad edge), Mouse Buttons (press the right pad edge), and Middle Click
+  (press either pad center). The two center clicks share one button. DualSense Edge arrows use a mode shift.
 - **The bar over the controller** shows a press as it runs: how long until a tap
   becomes a hold, the window for a second tap, and what each way on would do.
 - **Left**: the layers on now, top first, each with what it is about to do by itself;
@@ -50,7 +53,7 @@ and leans, and is never felt as a touch. *Touch* only feels a thumb there. Bumpe
   timers together. Pause, Step and Replay go through it moment by moment.
 - **The brighter words** on a stick are what your hand does there, or, with no hand on it, what it reaches first: the clicks.
 - **Watch a gesture** plays a layer from start to end and lets go, with every way out in red.
-  *Temp Cursor Gyro* does one tilt twice: freely, and then in steps.
+  *Held Gyro Cursor* does one tilt twice: freely, and then in steps.
 - **Gyro**: the drawing always turns when it is dragged. The motion card reads that only while a layer has the gyro on.
 
 ## Controller input
@@ -92,7 +95,7 @@ gyro ramps do just inside the right stick's edge. Here that takes a frame a turn
 
 Sticks, pads, gliding and gyro are a **model**: the layout file doesn't say how
 Steam turns a movement into pixels, or how large a gyro step is. Directions follow
-the hardware's axes; distances are estimates. The threshold of Cursor Gyro gathers motion as in
+the hardware's axes; distances are estimates. The threshold of Gyro Cursor gathers motion as in
 [Valve's input-source documentation](https://partner.steamgames.com/doc/features/steam_controller/input_source_modes).
 
 ## Build and validate

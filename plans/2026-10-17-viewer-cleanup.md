@@ -26,7 +26,7 @@ The broader keyboard/accessibility work remains a separate follow-up.
   visible together without scrolling.
 - Output/lifecycle changes do not move controller or gyro mouse targets.
 - Narrow trackpad detail captions wrap and cards stack without clipping.
-- Idle gyro has no misleading filled meter; active cursor gyro shows buildup
+- Idle gyro has no misleading filled meter; active gyro cursor shows buildup
   and output pulses. Normal and slowed gestures produce unchanged outputs.
 - Native, WASM and packaged browser checks pass before completion.
 

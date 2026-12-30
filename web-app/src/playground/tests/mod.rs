@@ -9,12 +9,24 @@ mod labels;
 mod rail;
 mod recipes;
 mod story;
+mod surfaces;
 mod told;
 mod waits;
 mod walking;
 
 use crate::demo::Layout;
 use std::sync::Arc;
+
+fn goals(table: &hands::Table) -> impl Iterator<Item = &'static str> + use<> {
+    table
+        .play
+        .chips
+        .iter()
+        .map(|chip| chip.goal)
+        .filter(|goal| *goal != "base")
+        .collect::<Vec<_>>()
+        .into_iter()
+}
 
 /// The same check on every layout, each on a thread of its own: playing every scene takes a while.
 /// A browser has no threads, so a test that uses this is a native one, without `wasm_bindgen_test`.

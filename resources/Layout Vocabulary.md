@@ -86,14 +86,14 @@ format/parser documentation may retain historical APIs.
 | **Button overlay** | Changes one button's action or lifecycle, relies on the underlying interaction for broader behavior/recovery, and is not intended as a standalone mode. | `Menu Left: Double Tap Cover` changes Select's release while `Menu Left: Escape` is underneath. |
 | **Overlay** | Short form for a button overlay, or the broader category for an equally limited interaction involving linked buttons. | `L1&R1: Tap Cover` covers the two linked modifier releases; it is an overlay, but not strictly a one-button overlay. |
 | **Owning layer** | A layer that applies an overlay and is responsible for recovering it when that interaction becomes invalid. A shared overlay can have multiple owners. | `L1: Modifier 0` and its Gyro variant both apply `L1: Tap Cover`. |
-| **Interaction stack** | The active layers belonging to one interaction, regardless of their position relative to unrelated active layers. | `Menu Left: Escape` + its Double Tap Cover; or L1's modifier + Tap Cover + Temp Cursor Gyro. |
-| **Guarded recovery** | An owner-held chord suppresses an interruptible, repeating Regular Press removal on the same input. It clears invalid state when no protecting owner is held. | L1's RS-edge fallback removes `L1: Modifier 0`, its Tap Cover and its Temp Cursor Gyro. |
+| **Interaction stack** | The active layers belonging to one interaction, regardless of their position relative to unrelated active layers. | `Menu Left: Escape` + its Double Tap Cover; or L1's modifier + Tap Cover + Held Gyro Cursor. |
+| **Guarded recovery** | An owner-held chord suppresses an interruptible, repeating Regular Press removal on the same input. It clears invalid state when no protecting owner is held. | L1's RS-edge fallback removes `L1: Modifier 0`, its Tap Cover and its Held Gyro Cursor. |
 | **Lifecycle exit** | A normal release, timer expiry, or deliberate transition with its own removal scope and conditions. | A Double Tap window removes itself on timeout. This is not a guarded recovery binding. |
 | **Cleanup function** | The backup exit for a stuck layer: a guarded recovery. It fires when a likely next input is pressed and no owner is held (R133). | `L1: Modifier 0`'s right-stick touch removes LB's layers when LB isn't held. |
 | **Guard** | The buttons whose chords suppress a cleanup function. Holding any of them stops it (R127). | LB for `L1: Modifier 0`; LB and RB for `L1!R1: Modifier 2`. |
 | **Exit** | A Release that removes the layer it is bound in. | LB's Release in `L1: Modifier 0`. |
 | **Keeper** | What keeps a layer alive: usually the button whose Release removes it, otherwise a thumb on a stick, a timer, or a mode. The Cleanup audit computes it. | LB keeps `L1: Modifier 0`; a thumb on the left stick keeps `LST: Entry Point`; its 150 ms timer keeps `L1: Double Tap`; `Steering` is a mode. |
-| **Cover (an input)** | An upper layer covers an input when it binds it, so a lower layer's binding on that input can't fire. Cover-type layers (Tap Covers, Double Tap Covers, Temp Cursor Gyro) are built to do this on one button. | `L1: Tap Cover` covers LB over `L1: Modifier 0`: its Release fires, not the modifier's. |
+| **Cover (an input)** | An upper layer covers an input when it binds it, so a lower layer's binding on that input can't fire. Cover-type layers (Tap Covers, Double Tap Covers, Held Gyro Cursor) are built to do this on one button. | `L1: Tap Cover` covers LB over `L1: Modifier 0`: its Release fires, not the modifier's. |
 | **Pair** | For the hidden-exit rule (R136): one lower layer plus one layer that can sit on top of it and covers one of its exits. | `Tab` under `L1: Double Tap`: lifting the thumb off the left pad inside the window misses `Tab`'s Release. |
 | **Extra press** | For the hidden-exit rule (R136): a press along a layer's chain that adds a layer but is not one of the chain's own steps. The audits call it an arrival. The hidden-exit check allows five; the other audits allow one. | Select, then the left stick, is the chain to `Menu Buttons: Tap Cover`. A pad click in between is an extra press. |
 | **Temporary guard** | A short-lived layer protecting an initial movement until its direction or edge is released. A deliberate handoff removes it before adding another layer (R137). | `Steering \| LS: Entry Guard` returns in 90.43, protecting the first push even after centered entry. Historical: `Steering \| LS: Fallback Hold` through 90.32. |
@@ -118,7 +118,7 @@ and instead removes the L1 modifier family and itself. Its local exit can have
 several removal subcommands; “one button” describes the affected control, not
 the number of commands. Alternative uses L2 for the same modifier role.
 
-**`L1: Temp Cursor Gyro`:** is a response overlay, not strictly a one-button
+**`L1: Held Gyro Cursor`:** is a response overlay, not strictly a one-button
 overlay: it supplies cursor response/haptic properties and owns cancellation
 across several inputs. Those inputs repeatedly remove only cursor, exposing the
 modifier's output and repeating normal-cover addition. The normal Tap Cover

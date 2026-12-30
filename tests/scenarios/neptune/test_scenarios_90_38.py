@@ -11,7 +11,7 @@ class SteeringRtp(ScenarioCase):
     def test_each_stateful_owner_enters_and_releases_both_menu_fn_layers(self):
         # Entry Guard now hands off to the menu instead of surviving it;
         # 90.43 E6/E8 cover that temporary guard separately.
-        for owner in ('Steering', 'Cursor Gyro'):
+        for owner in ('Steering', 'Gyro Cursor'):
             for button, side in (('Select', 'Left'), ('Start', 'Right')):
                 for pad in self.each(start=('Base', owner)):
                     pad.hold(button).wait(199)
@@ -26,7 +26,7 @@ class SteeringRtp(ScenarioCase):
 
     @scenario('90.38 M2', rules=('R114',), rests=('A16', 'A25', 'A36'))
     def test_stateful_menu_reenters_after_a_pad_window_and_recovers_a_missed_release(self):
-        for owner in ('Steering', 'Cursor Gyro'):
+        for owner in ('Steering', 'Gyro Cursor'):
             for button, side in (('Select', 'Left'), ('Start', 'Right')):
                 for pad in self.each(start=('Base', owner)):
                     pad.touch('RP').wait(30).lift('RP').hold(button).wait(600)

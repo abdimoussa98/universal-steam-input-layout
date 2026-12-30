@@ -51,7 +51,7 @@ class DoubleTapWindowTests(unittest.TestCase):
                     executed = stored[::-1]
                     self.assertEqual(executed[0], title)
                     self.assertEqual(set(executed[1:]),
-                                     {f"{prefix}: {n}" for n in ("Entry Point", "Tap Cover", "Temporary Gyro")})
+                                     {f"{prefix}: {n}" for n in ("Entry Point", "Tap Cover", "Held Gyro")})
 
     def test_left_pad_swipes_send_keys_without_the_layer_api(self):
         for variant, layout, title in self.windows():

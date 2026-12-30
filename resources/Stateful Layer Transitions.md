@@ -4,7 +4,7 @@
 plan reviews the same day (decisions 37 to 46 in the brainstorm record).
 **Built in 90.10** for both layouts
 ([build record](../findings/2026-10-01-stateful-transitions/README.md)).
-`Cursor Gyro` was added in 90.21
+`Gyro Cursor` was added in 90.21
 ([build record](../findings/2026-10-03-cursor-gyro/README.md)) and `Gamepad`
 in 90.22 ([build record](../findings/2026-10-03-gamepad/README.md)), so all
 four gestures are taken.
@@ -36,7 +36,7 @@ out of scope.
 | Gesture | Destination | Built |
 |---|---|---|
 | Menu Right + LS click | Steering | Yes |
-| Menu Left + RS click | `Cursor Gyro`, with `Gyro` underneath | Yes, 90.21 |
+| Menu Left + RS click | `Gyro Cursor`, with `Gyro` underneath | Yes, 90.21 |
 | Menu Right + RS click | `Gamepad` | Yes, 90.22 |
 | Menu Left + LS click | `Gamepad` | Yes, 90.22 |
 
@@ -90,8 +90,8 @@ below are the Fn layer's since Ibex 1.1, the Entry Point's until 1.0.
 |---|---|---|---|
 | `Menu Left: Entry Point` | Base, `Gyro` | Transition 0 | Transition 1 |
 | `Menu Right: Entry Point` | Base, `Gyro` | Transition 1 | Transition 0 |
-| `Stateful \| Menu Left: Entry Point` | `Steering` with no driver held, `Cursor Gyro` | Transition 2 | Transition 2 |
-| `Stateful \| Menu Right: Entry Point` | `Steering` with no driver held, `Cursor Gyro` | Transition 2 | Transition 2 |
+| `Stateful \| Menu Left: Entry Point` | `Steering` with no driver held, `Gyro Cursor` | Transition 2 | Transition 2 |
+| `Stateful \| Menu Right: Entry Point` | `Steering` with no driver held, `Gyro Cursor` | Transition 2 | Transition 2 |
 
 - **The sticks keep Base's modes** (Ibex 1.1). The left stick is a D-pad. The
   right stick is a mouse group with its edge at 21000, so the camera moves
@@ -117,14 +117,14 @@ below are the Fn layer's since Ibex 1.1, the Entry Point's until 1.0.
   the Fn layer's bind for the other menu button adds the chorded chain's
   Entry Point on every press: a tap types Enter or Backspace from the chain's
   window, Tap, then hold keeps the second press active, and a 200 ms Hold enters
-  `Menu Keys`. The `Stateful |` Entry Points add their own copies,
+  `Menu`. The `Stateful |` Entry Points add their own copies,
   `Stateful | Menu Left: Fn Layer` and `Stateful | Menu Right: Fn Layer`,
   which type the key at once, as this paragraph describes
   ([record](../findings/2026-10-04-menu-chain-and-window-pads/README.md)).
 - **Fn delay:** 200 ms with a 250 ms repeating reset (tentative; 300 and 350
   until 90.9). The reset keeps firing on the held button and restarts the Fn
   timer, so Fn always arrives on a continued hold.
-- **Stateful layers share one pair** (author, 2026-10-03). `Cursor Gyro`
+- **Stateful layers share one pair** (author, 2026-10-03). `Gyro Cursor`
   reuses Steering's two Entry Points, renamed `Stateful | …` in 90.21. They
   differ from Base's in the click targets and in typing W and S on stick up
   and down.
@@ -181,7 +181,7 @@ menu Tap Cover where the Entry Point would bring in Fn.
 | Layer | Select (Menu Left) release | Start (Menu Right) release | Built |
 |---|---|---|---|
 | `Transition Set 0`, same-side gestures | `Gamepad` | `Gamepad` | 90.22 |
-| `Transition Set 1`, cross gestures | `Gyro`, then `Cursor Gyro` | Steering | 90.10; Select since 90.21 |
+| `Transition Set 1`, cross gestures | `Gyro`, then `Gyro Cursor` | Steering | 90.10; Select since 90.21 |
 | `Transition Set 2`, clear | Clear, keeping `Gyro` | Clear, keeping `Gyro` | 90.10 |
 
 - The titles follow these numbers since 90.22. From 90.10 to 90.21 the clear
@@ -212,9 +212,9 @@ menu Tap Cover where the Entry Point would bring in Fn.
   Steering's commit also added its Entry Guard. That guard returns in 90.43:
   remove the transition, add Steering with its beep, then add Entry Guard
   silently. The intervening fallback-entry behavior ended in 90.42.
-  `Cursor Gyro`'s commit adds `Gyro` first; if `Gyro` is already on, that add
+  `Gyro Cursor`'s commit adds `Gyro` first; if `Gyro` is already on, that add
   does nothing. Since 90.44 the dual-driver gesture may subsequently remove
-  `Gyro` while retaining `Cursor Gyro`, which inherits Base's activation
+  `Gyro` while retaining `Gyro Cursor`, which inherits Base's activation
   selectors until Gyro is toggled back on.
 - **Every transition beeps and gives a Low haptic pulse on its menu
   release** (author, 2026-10-02), whether it enters a stateful layer or
@@ -278,7 +278,7 @@ for the proposed split and its unresolved timing problem.
 ## 90.47 Stick-touch gestures in Steering
 
 After Entry Guard disarms, `Steering` inherits Base's LST/RST touch entries.
-The ordinary Entry Point, Tap Cover, Double Tap and Temporary Gyro families
+The ordinary Entry Point, Tap Cover, Double Tap and Held Gyro families
 work over Steering. Entry Guard keeps its touch overrides, so resting or
 lifting a thumb cannot consume its first-movement protection.
 
@@ -290,7 +290,7 @@ blocks and right-stick edge blocks remain for the window's 200 ms lifetime.
 When the window ends, the exposed lower binding resumes. A still-held full
 up/down in armed Steering can then run its existing repeating clear.
 
-The normal and Gyro Modifier 0/1 owners also apply Temp Cursor Gyro silently.
+The normal and Gyro Modifier 0/1 owners also apply Held Gyro Cursor silently.
 Their 200 ms delay and already-silent touch-release completion are unchanged.
 No layers were added; see the
 [90.47 record](../findings/2026-10-10-quiet-cursor-and-steering-touch/README.md).
@@ -350,14 +350,14 @@ existing release-order behavior remain. A still-held driver can reacquire
 W/S. Steering's separate full-deflection up/down clear can still fire if the
 cleanup exposes it under a held full push; centered releases preserve Steering.
 
-Cursor Gyro survives six dual-driver release bindings across four layers:
+Gyro Cursor survives six dual-driver release bindings across four layers:
 both driver Releases in each Gyro Modifier 2 layer, and the existing clear
 Release in each Steering Modifier 2 layer. Gyro Modifier 2 still toggles
 Gyro with its one beep and retains its existing Steering removal. The newly
-retained `Base + Cursor Gyro` stack inherits Base's gyro activation selectors
-and keeps Cursor Gyro's response settings. Toggling Gyro on again restores
-its activation override without reapplying Cursor Gyro. The deliberate
-both-stick and menu-plus-click exits still remove Cursor Gyro.
+retained `Base + Gyro Cursor` stack inherits Base's gyro activation selectors
+and keeps Gyro Cursor's response settings. Toggling Gyro on again restores
+its activation override without reapplying Gyro Cursor. The deliberate
+both-stick and menu-plus-click exits still remove Gyro Cursor.
 
 Since 90.57 the Steering Modifier 2 Release is no clear
 ([record](../findings/2026-10-12-driver-handover-and-fewer-removes/README.md)).
@@ -365,7 +365,7 @@ The second driver's Release removes its Modifier 2 layer and nothing else:
 `Steering`, `Gyro` and the first driver's layer stay, and the 200 ms timer,
 its cover and its bump are gone. The first driver's Release hands over: it
 adds the other driver's layer, then removes the Modifier 2 layer and its own
-(R174). The same holds in `Cursor Gyro`: no Modifier 2 Release removes it,
+(R174). The same holds in `Gyro Cursor`: no Modifier 2 Release removes it,
 and inside it the quick tap only toggles `Gyro`. Four release clears are
 left, the two drivers in each Gyro Modifier 2 layer, and they stop naming
 `Steering`, its Entry Guard and the plain modifiers, none of which can be on
@@ -376,7 +376,7 @@ fires ([record](../findings/2026-10-12-removes-that-never-take-a-layer-off/READM
 Nothing was added and nothing plays differently on the simulator. Three
 places read differently from the sections below:
 
-- **The fourteen clears** that enter a transition, `Gamepad` or `Menu Keys`
+- **The fourteen clears** that enter a transition, `Gamepad` or `Menu`
   named every layer but one, 89 removes. They name 5 to 27 (R163).
 - **`Steering`'s exit on up and down** removed the whole family, the two
   windows first (90.42). It removes `Steering` alone: each of the thirteen
@@ -460,15 +460,15 @@ fallback when that local edge answers. Gyro modifiers can cover that edge.
 
 | Exception | What it does |
 |---|---|
-| Modifier 2 quick tap | Both modifiers together, the second let go (bumpers in default, triggers in alternative). It toggles `Gyro` with one beep and removes no other stateful layer (R159): from Base it adds `Gyro`; in `Gyro`, and in `Cursor Gyro` with `Gyro` on, it removes `Gyro`. In `Steering` it is no clear since 90.57: the second driver's Release removes only its Modifier 2 layer, and `Steering`, `Gyro` and the first driver's layer stay. It was the universal return to Base until 90.43. No transition |
+| Modifier 2 quick tap | Both modifiers together, the second let go (bumpers in default, triggers in alternative). It toggles `Gyro` with one beep and removes no other stateful layer (R159): from Base it adds `Gyro`; in `Gyro`, and in `Gyro Cursor` with `Gyro` on, it removes `Gyro`. In `Steering` it is no clear since 90.57: the second driver's Release removes only its Modifier 2 layer, and `Steering`, `Gyro` and the first driver's layer stay. It was the universal return to Base until 90.43. No transition |
 | Steering's fallback guard (90.33) | Not an exit. With no driver held, stick up or down adds `Steering \| LS: Fallback Guard` with a strong pulse: at once since 90.34, after 100 ms in 90.33. Since 90.34 Steering base reads the left stick four ways, so a diagonal counts as one direction, and leaves both stick edges open, so turn assist runs there and in the guard and is off only while a driver is held ([record](../findings/2026-10-05-steering-four-way-and-open-edges/README.md)). Since 90.35 the two swap places: the bind that adds the guard removes `Steering`, and each bind that removes the guard adds `Steering` first, because the guard's eight-way stick did not take effect over the four-way one on the Deck. The guard carries `Steering`'s Start, Select and right pad itself ([record](../findings/2026-10-06-steering-fallback-swap/README.md)). It types W and S and stays when the stick is let go. In it, each of the modifier pair adds its Gyro modifier while the left stick is out, and removes the guard, with a pulse, when the stick is at centre; the button then drives. Start and Select are Steering's own, so the menu-plus-click clear works from there. The author's design of 2026-10-04 and 2026-10-05, after the July layout ([record](../findings/2026-10-05-steering-fallback-guard/README.md)). From 90.11 to 90.32 the fallback was an exit: holding W or S for a time and letting go left Steering ([90.31 record](../findings/2026-10-04-fallback-window/README.md), [90.11 record](../findings/2026-10-02-steering-fallback-hold/README.md)) |
-| `Cursor Gyro`'s both-sticks exit | Pushing both sticks out removes `Cursor Gyro` and nothing else: one past its ring, about 70 to 75 % of the way, while the other is off centre (R186); any active `Gyro` stays. No transition. It is only in `Cursor Gyro`: a layer on top that binds the stick edges (a held modifier, a held menu button, a window) answers instead, and the exit follows when that layer goes if the sticks are still out (author, 2026-10-03) |
-| `Cursor Gyro`'s entry | Its commit also adds `Gyro`. Since 90.44 a later dual-driver gesture may remove Gyro while retaining Cursor Gyro. Its menu-plus-click clear and both-stick exit preserve whatever Gyro state is currently active; they do not re-add it |
+| `Gyro Cursor`'s both-sticks exit | Pushing both sticks out removes `Gyro Cursor` and nothing else: one past its ring, about 70 to 75 % of the way, while the other is off centre (R186); any active `Gyro` stays. No transition. It is only in `Gyro Cursor`: a layer on top that binds the stick edges (a held modifier, a held menu button, a window) answers instead, and the exit follows when that layer goes if the sticks are still out (author, 2026-10-03) |
+| `Gyro Cursor`'s entry | Its commit also adds `Gyro`. Since 90.44 a later dual-driver gesture may remove Gyro while retaining Gyro Cursor. Its menu-plus-click clear and both-stick exit preserve whatever Gyro state is currently active; they do not re-add it |
 | `Gamepad` and the Modifier 2 clear | The Modifier 2 quick tap does not leave `Gamepad`: the bumpers and triggers are gamepad buttons there (author, 2026-10-03). The one way out is a menu button held plus a stick click |
 | `Gamepad`'s exit | It has no Entry Points. Each stick click has a chord on Start or Select being held that runs the Entry Points' clear list and adds `Transition Set 2`. So the clear is entered at the click's **press**. The menu button's Release in the transition ends it as usual. If the menu button is let go before the click, Base is live under a held click and may type one Q or E (A11) |
 | `Gamepad`'s Start and Select | They use Steam's own Double Press and Long Press, the one exception to R108 (author, 2026-10-03): a Tap sends the button after the Double Press time, Tap, then hold keeps it active, and an initial Hold sends nothing. It is safe only because `Gamepad` is closed: it binds every input, so no layer can be added over it (R168). Rests on A43 to A45 |
 | `Gyro` | Entered and left by the uncovered Modifier 2 release. It doesn't remap the controls that toggle it. The menu-plus-click clear leaves it on |
-| `Menu Keys`, the menu stateful layer (90.25) | Doesn't use this structure. Both menu buttons held for 200 ms enter it, from Base or `Gyro`, through a chorded Entry Point that the Fn layer adds on every press of the second button (90.28), with the chord on the first since Ibex 1.8 (R188); both sticks out, or a stick out plus a face button or D-pad direction, leave it. Only its menu-plus-click exit goes through the clear transition, by a chord on the stick clicks as in `Gamepad` ([record](../findings/2026-10-04-pad-bumps-and-menu-keys/README.md)) |
+| `Menu`, the menu stateful layer (90.25) | Doesn't use this structure. Both menu buttons held for 200 ms enter it, from Base or `Gyro`, through a chorded Entry Point that the Fn layer adds on every press of the second button (90.28), with the chord on the first since Ibex 1.8 (R188); both sticks out, or a stick out plus a face button or D-pad direction, leave it. Only its menu-plus-click exit goes through the clear transition, by a chord on the stick clicks as in `Gamepad` ([record](../findings/2026-10-04-pad-bumps-and-menu-keys/README.md)) |
 
 ## Adding a stateful layer
 
@@ -654,7 +654,7 @@ section are still open: they are assumptions A26 and A8 in
 [test_gamepad.py](../tests/releases/neptune/test_gamepad.py) asserts, on the 90.22 build, all
 four gestures, the three transitions and their feedback, `Gamepad`'s map,
 its native menu activators, its exit chord, and that it is closed (R168).
-[test_cursor_gyro.py](../tests/releases/neptune/test_cursor_gyro.py) asserts `Cursor Gyro`'s
+[test_cursor_gyro.py](../tests/releases/neptune/test_cursor_gyro.py) asserts `Gyro Cursor`'s
 binds, its entry, its three exits and the renamed Entry Points on the 90.21
 build. [test_stateful_transitions.py](../tests/releases/neptune/test_stateful_transitions.py) asserts
 for both layouts: each Entry Point's click-release targets, each transition's

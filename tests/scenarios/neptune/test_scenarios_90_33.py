@@ -254,7 +254,7 @@ class TheGuardsCleanup(ScenarioCase):
             pad.push("LS", "up").wait(300).hold("L1").wait(100).miss("L1").lift("LS").wait(300)
             self.assertTrue(pad.has("Gyro | L1: Modifier 0"))                           # left on, no button held
             pad.touch("LS").wait(300).lift("LS").wait(300).touch("LS").wait(300)
-            self.assertTrue(pad.lacks("Gyro | L1: Modifier 0", "L1: Temp Cursor Gyro", "L1: Tap Cover"))
+            self.assertTrue(pad.lacks("Gyro | L1: Modifier 0", "L1: Held Gyro Cursor", "L1: Tap Cover"))
             pad.hold("R1").wait(100)
             self.assertIn("W", pad.down())
             self.assertTrue(pad.has("Steering | R1: W Key"))

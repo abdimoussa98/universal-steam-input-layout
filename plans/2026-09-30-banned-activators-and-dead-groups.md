@@ -78,12 +78,12 @@ All four are in plain-inactive slots, so none of them run:
 
 | Owner layer | Slot | Group | Double Press (300 ms) |
 |---|---|---|---|
-| `Gyro` | `joystick inactive` | 12985 | add `LST: Temporary Gyro` |
-| `Gyro Off Ramp Up` | `joystick inactive` | 13027 | add `LST: Temporary Gyro` |
-| `LST: Temporary Gyro` | `right_joystick inactive` | 732 | add `RST: Temporary Gyro` |
-| `RST: Temporary Gyro` | `joystick inactive` | 731 | add `LST: Temporary Gyro` |
+| `Gyro` | `joystick inactive` | 12985 | add `LST: Held Gyro` |
+| `Gyro Off Ramp Up` | `joystick inactive` | 13027 | add `LST: Held Gyro` |
+| `LST: Held Gyro` | `right_joystick inactive` | 732 | add `RST: Held Gyro` |
+| `RST: Held Gyro` | `joystick inactive` | 731 | add `LST: Held Gyro` |
 
-These are leftovers from the old double-touch temporary-gyro design, which the
+These are leftovers from the old double-touch Held Gyro design, which the
 layer-based LST/RST Double Tap windows replaced. **Delete them; no
 replacement is needed.** Step 2 removes them as part of the dead-group prune.
 
@@ -177,7 +177,7 @@ to `neptune/*` is lost the next time steering is reinstalled. So:
 | D2 RTP scroll | Click the right pad; tap up/down; hold up/down for 1 s; release the direction but keep clicking; release the click | Tap gives one tick; hold gives one tick, then repeats from 150 ms at the old cadence; nothing continues after the direction or click is released |
 | D3 RTP edges | Forward/back and edge middle click while scrolling | Unchanged |
 | D4 mode shifts | Exercise the Base dpad/face mode shifts and the Menu Left/Right Fn stick mode shifts | Unchanged |
-| D5 temporary gyro | Double-touch each stick in Gyro, Gyro Off Ramp Up and the LST/RST temporary gyro layers | Same as 90.5. The deleted inactive Double Press groups never ran, so nothing changes |
+| D5 held gyro | Double-touch each stick in Gyro, Gyro Off Ramp Up and the LST/RST held gyro layers | Same as 90.5. The deleted inactive Double Press groups never ran, so nothing changes |
 
 If D1 fails, the load depends on something that was pruned. Restore from
 `versions/neptune/90.5/` and bisect the prune by category: first the templates

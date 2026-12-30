@@ -32,7 +32,7 @@ These are the [90.31 lifecycle](../findings/2026-10-04-fallback-window/README.md
 | [90.36](../findings/2026-10-06-cleanup-entry-order/README.md) | Cleanup inputs stored as Regular Press, guard, Release | Include throughout both candidates, including the retained Entry Guard and Hold. Discover the inputs from this candidate; the reported 121 reordered inputs belonged to 90.35 and is not a target count. |
 | [90.37](../findings/2026-10-06-menu-base-chords/README.md) | Base Start/Select become repeating, uninterruptible self-chords | Include, retaining the separate left/right Entry Point targets. |
 | 90.37 | Gyro comparison against July | No gyro correction to import: active gyro masks and response settings already matched in that comparison. Preserve the candidate's response settings. |
-| [90.38](../findings/2026-10-08-steering-rtp-and-menu-chords/README.md) | Same menu self-chords in Steering, Fallback Guard, Cursor Gyro | Include in Steering and Cursor Gyro. Fallback Guard does not exist in 90.32; its changes must not be mapped onto the original Hold or Window. |
+| [90.38](../findings/2026-10-08-steering-rtp-and-menu-chords/README.md) | Same menu self-chords in Steering, Fallback Guard, Gyro Cursor | Include in Steering and Gyro Cursor. Fallback Guard does not exist in 90.32; its changes must not be mapped onto the original Hold or Window. |
 | 90.38 | Opposite-menu-button entry chords repeat in six menu owners | Include all six, retaining the first-button condition and targets. |
 | 90.38 | RTP gestures available in ordinary Steering contexts; inherited Base touch entry is silent | Include, adapted to the retained Entry Guard/Hold and their Window. Keep timed-window isolation. |
 | 90.38 | Six delayed applies and twelve stick-touch completions add their target before clearing ordinary RTP helpers | Include on the matching six owners. Preserve their conditions and delays; preserve self-first removal of any active Always On window. |
@@ -60,7 +60,7 @@ Assert that this step changes only activator type order. Check the four menu Ent
 
 ### 3. Bring forward menu entry fixes
 
-Convert Start/Select in **Base, Steering, and Cursor Gyro** to repeating, uninterruptible self-chords. Select uses mask `4096`; Start uses `16384`. Base keeps its ordinary Entry Point targets; Steering and Cursor Gyro keep their Stateful targets. This is six entries per variant.
+Convert Start/Select in **Base, Steering, and Gyro Cursor** to repeating, uninterruptible self-chords. Select uses mask `4096`; Start uses `16384`. Base keeps its ordinary Entry Point targets; Steering and Gyro Cursor keep their Stateful targets. This is six entries per variant.
 
 In the two ordinary menu Entry Points, two ordinary Fn layers, and two Stateful menu Entry Points, enable repeating, uninterruptible entry on the opposite menu button's existing first-button chord. Keep its selector and target. Stateful Fn Enter/Backspace outputs remain key outputs.
 

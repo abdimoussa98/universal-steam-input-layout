@@ -74,7 +74,7 @@ class ConversionTests(unittest.TestCase):
                                  act("mouse_button MIDDLE, , "))
                 gyros = {t: layout.active(t)["gyro"] for t in layout.presets
                          if layout.active(t).get("gyro", {}).get("mode") == "gyro_to_mouse"}
-                self.assertEqual(len(gyros), 9)                       # the two Temporary Gyro layers are gone
+                self.assertEqual(len(gyros), 9)                       # the two Held Gyro layers are gone
                 masked = {t for t, g in gyros.items() if "gyro_ratchet_button_mask" in g["settings"]}
                 self.assertEqual(masked, {"Base", "Gyro"})
                 self.assertEqual(gyros["Gyro"]["settings"]["gyro_ratchet_button_mask"], "0")       # no button needed

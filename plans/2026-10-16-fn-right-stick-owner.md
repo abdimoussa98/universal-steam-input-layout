@@ -152,7 +152,7 @@ only adders that can run while those layers are up: the guards and the Tap
 Cover bind both menu buttons and both stick touches, but no stick click, so the
 click comes through from the Entry Point. The other four adders get no removes
 that could never take a layer off, a standing goal. So Fn always sits on what
-was under the Entry Point: Base, `Gyro`, `Steering` or `Cursor Gyro`, with any
+was under the Entry Point: Base, `Gyro`, `Steering` or `Gyro Cursor`, with any
 stick or pad layer on them. In every one of those stacks (1,108 a variant) the
 right stick is in mouse mode, so Fn's right-stick D-pad is the owner, July's
 shape.
@@ -245,7 +245,7 @@ stay so. Their click guard is part 3's.
   mode.
 - Scenarios go in `tests/scenarios/ibex/test_scenarios_ibex_1_1.py` (R165–R167):
   - each direction of each Fn layer types its key with a Low bump, over Base,
-    `Gyro`, `Steering` and `Cursor Gyro`, with the thumb landing after the hold
+    `Gyro`, `Steering` and `Gyro Cursor`, with the thumb landing after the hold
     and with it resting on the stick before the hold;
   - for each of the six adders, Fn lands with no Entry Point, guard or Tap Cover
     under it;

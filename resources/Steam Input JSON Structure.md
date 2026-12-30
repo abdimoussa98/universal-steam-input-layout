@@ -405,7 +405,7 @@ requires L1) and **L1 in `*R1!L1: Modifier 2`** (chord requires R1), but not the
 unstarred variants. It was absent from the earlier Neptune export; the September
 port added it to all four Neptune Mod 2 layers, regular and gyro. The single-modifier
 cursor follow-up adds the same pattern to all four regular/Gyro parents per layout:
-their primary input applies its own Temp Cursor Gyro after 300 ms and removes only
+their primary input applies its own Held Gyro Cursor after 300 ms and removes only
 that cursor target every 350 ms (200 and 250 since 90.26). Both cursor and normal overlays replace the complete
 primary input to retire the apply/reset pair. The reset must never remove the normal
 cover and reopen cursor eligibility. See the [follow-up and inheritance checks](../findings/2026-09-29-temp-cursor-gyro/IMPLEMENTATION.md#delayed-apply-reset-follow-up).
@@ -414,7 +414,7 @@ ordering of the delayed add and the next removal on the Deck.
 
 **Since 90.26** (author, 2026-10-04) no hold delay is over 200 ms, and every reset still repeats
 at its delay plus 50 ms (R121): 200/250 for the modifiers, the Fn layers, the stick guards, the
-Steering modifiers and `Menu Keys`; 150/200 for the second-press covers and the Tap Covers of
+Steering modifiers and `Menu`; 150/200 for the second-press covers and the Tap Covers of
 the stick and pad Entry Points. The ramp-up layers keep 250/300. The 5 ms outer ring bind of
 the two Click Entry Points has its reset on the pad's touch, every 55 ms. The audit of every
 delayed add, and what a shorter or longer margin costs, are in
@@ -478,14 +478,14 @@ window isolation and self-first exits still apply.
 **Author-confirmed cleanup rule, 2026-09-30:** every layer must **explicitly**
 bind the appropriate stick-touch **release** cleanup. Only cover-type layers,
 which are only ever added on top of another layer (the Tap Covers, the Double
-Tap Covers, Temp Cursor Gyro and `Gyro Off Ramp Up`), may
+Tap Covers, Held Gyro Cursor and `Gyro Off Ramp Up`), may
 inherit it. A trace
 showing that inheritance would work is not enough for any other layer. The
 accepted exceptions (`Gyro Off Ramp Up` as cover-type, `Gyro` as the base
 stateful layer, and the LST/RST helpers on the opposite stick) are listed in
 the [Layer Definition of Done](Layer%20Definition%20of%20Done.md#5-stick-touch-release).
 LS thumb release removes `LST: Entry Point`, `LST: Tap Cover` and
-`LST: Temporary Gyro`; RS thumb release removes the corresponding `RST` trio.
+`LST: Held Gyro`; RS thumb release removes the corresponding `RST` trio.
 This is capacitive touch release, not stick click or cardinal-direction release.
 Keep the scope side-local; do not remove persistent `Gyro`, the other stick's
 helpers, or a valid driving owner as part of this ordinary release cleanup.
@@ -516,19 +516,19 @@ state. This is an early-completion path, not an input intended to cancel the
 delayed transition. It does not wait for the rest of the hold delay.
 
 For example, in default `L1: Modifier 0`, the primary hold currently applies
-`L1: Temp Cursor Gyro` after 200 ms. Its RS touch release contains this stored array:
+`L1: Held Gyro Cursor` after 200 ms. Its RS touch release contains this stored array:
 
 ```json
 "binding": [
-    "controller_action remove_layer {{Base::RST: Temporary Gyro}} 0 0, , ",
+    "controller_action remove_layer {{Base::RST: Held Gyro}} 0 0, , ",
     "controller_action remove_layer {{Base::RST: Tap Cover}} 0 0, , ",
     "controller_action remove_layer {{Base::RST: Entry Point}} 0 0, , ",
-    "controller_action add_layer {{Base::L1: Temp Cursor Gyro}} 0 0, , "
+    "controller_action add_layer {{Base::L1: Held Gyro Cursor}} 0 0, , "
 ]
 ```
 
 Execution is **apply L1 cursor overlay → remove RST Entry → remove RST cover → remove RST
-Temporary Gyro**. The LS release uses the corresponding LST family. The
+Held Gyro**. The LS release uses the corresponding LST family. The
 alternative layout uses its L2/R2 modifier owners. The add is last in storage
 because it must run first; do not sort these into the usual remove-before-add
 order. All four subcommands share one Release Press entry.
@@ -558,7 +558,7 @@ When changing one of these delayed transitions:
   layer change while a timed Always On layer remains active. Its self-first
   exit/add-last entry rules take precedence.
 
-The [Temp Cursor Gyro implementation](../findings/2026-09-29-temp-cursor-gyro/IMPLEMENTATION.md) uses this
+The [Held Gyro Cursor implementation](../findings/2026-09-29-temp-cursor-gyro/IMPLEMENTATION.md) uses this
 pattern explicitly: the primary delay and both touch releases apply the
 cursor overlay; normal Tap Covers replace touch inputs with guarded
 recovery and LST/RST removal only. Start/Select, the opposite modifier, and the
@@ -911,9 +911,9 @@ the [July reference](../findings/2026-07-11-layer-order-swap/MOST_RECENT_LAYOUT.
 and distinguish these intentional exceptions:
 
 - **Activation layers:** persistent Gyro, the Gyro modifier variants, and LST/RST
-  Temporary Gyro specify only `layer: "1"` and the activation selector/Any-All
+  Held Gyro specify only `layer: "1"` and the activation selector/Any-All
   fields they change. They inherit sensitivity, calibration, and response.
-- **Response overlays:** Temp Cursor Gyro specifies only its four response/haptic
+- **Response overlays:** Held Gyro Cursor specifies only its four response/haptic
   overrides. Cancellation removes that cursor layer, exposing the response below.
   Normal modifier Tap Covers and regular Mod 0/1 parents have no active gyro
   source; neither duplicates response settings. The cover prevents cursor re-entry
@@ -950,7 +950,7 @@ repeating. This is 48 split inputs per layout. The opposite-modifier transition
 keeps its own repeating Mod 2 path; the owner primary still uses its three
 entries for release, 200 ms cursor apply, and the independent 250 ms reset.
 
-Temp Cursor Gyro replaces those twelve inputs and the opposite modifier with
+Held Gyro Cursor replaces those twelve inputs and the opposite modifier with
 uninterruptible, repeating Regular Press removals of **only itself**. These
 local cancellation entries contain no key output, cover addition, or Mod 2
 selection. Removing cursor exposes the actual regular/Gyro parent, which
@@ -1138,7 +1138,7 @@ Most of these backup exits follow one pattern, on one input:
 
 | Input | Chord with LB (normal use) | Regular Press (LB not held, so stuck) |
 |---|---|---|
-| RS edge | empty binding; stronger LB + LS-deflected chord repeatedly adds normal cover | remove `L1: Modifier 0`, `L1: Tap Cover` and `L1: Temp Cursor Gyro` (Hold to Repeat) |
+| RS edge | empty binding; stronger LB + LS-deflected chord repeatedly adds normal cover | remove `L1: Modifier 0`, `L1: Tap Cover` and `L1: Held Gyro Cursor` (Hold to Repeat) |
 | RS touch | empty binding | the same removal (Hold to Repeat) |
 | RS click | separate uninterruptible chords for middle mouse and repeating `L1: Tap Cover` addition | the same removal (Hold to Repeat) |
 
@@ -1212,7 +1212,7 @@ For example, the existing default L1 modifier's RS-edge input has this shape
         "bindings": {
           "binding": [
             "controller_action remove_layer {{Base::L1: Modifier 0}} 0 0, , ",
-            "controller_action remove_layer {{Base::L1: Temp Cursor Gyro}} 0 0, , ",
+            "controller_action remove_layer {{Base::L1: Held Gyro Cursor}} 0 0, , ",
             "controller_action remove_layer {{Base::L1: Tap Cover}} 0 0, , "
           ]
         },
@@ -1249,7 +1249,7 @@ new Steam runtime test.
 
 **Other lifecycle removals have different shapes:**
 
-- **Stick touch release:** many layers clear `RST` / `LST: Temporary Gyro`, `Tap Cover`
+- **Stick touch release:** many layers clear `RST` / `LST: Held Gyro`, `Tap Cover`
   and `Entry Point` when a thumb leaves a stick.
 - **Cursor cancellation:** face/D-pad/menu/click/opposite-modifier inputs use an
   uninterruptible repeating removal of cursor alone. Their purpose is to expose
@@ -1411,9 +1411,9 @@ on the stack with its host (R132).
 
 | Scope | Concrete example | State intentionally left alone |
 |---|---|---|
-| Self only | A Double Tap window removes itself on timeout; a Temp Cursor Gyro cancellation removes only the cursor | The underlying stack and unrelated interactions |
+| Self only | A Double Tap window removes itself on timeout; a Held Gyro Cursor cancellation removes only the cursor | The underlying stack and unrelated interactions |
 | Local pair | Menu Left: Double Tap Cover release removes itself and Menu Left: Escape; the right-side pair is Double Tap Cover + Tab | Other families; no global cleanup |
-| Single-modifier family | Either L1 overlay's release removes itself and the regular and Gyro L1 modifier (it can sit on either); the modifier's cleanup function removes the modifier and L1: Tap Cover. Until 90.57 it also named L1: Temp Cursor Gyro, which binds those inputs as cancels and so answers them itself (R132); on a stick touch it names only the modifier since 90.58, because the cover binds both touches | R1's family and persistent Gyro |
+| Single-modifier family | Either L1 overlay's release removes itself and the regular and Gyro L1 modifier (it can sit on either); the modifier's cleanup function removes the modifier and L1: Tap Cover. Until 90.57 it also named L1: Held Gyro Cursor, which binds those inputs as cancels and so answers them itself (R132); on a stick touch it names only the modifier since 90.58, because the cover binds both touches | R1's family and persistent Gyro |
 | Current Mod 2 branch | Either L1!R1 regular/Gyro cleanup function removes six layers: that Mod 2, the two single modifiers of its mode, and the three covers. On a stick touch it leaves out L1&R1: Tap Cover since 90.58: that cover binds both touches | The opposite-order R1!L1 pair and persistent Gyro |
 | Released side | L1&R1: Tap Cover on L1 release removes eight layers | R1's single-modifier family, which may still be held, and persistent Gyro |
 | Whole modifier family plus mode change | Uncovered Mod 2 release removes six layers and deliberately enables or disables persistent Gyro | Unrelated interaction families |
@@ -1452,7 +1452,7 @@ preserve guarded recovery but remove only LST/RST helpers on thumb release;
 this blocks the lower cursor-add release after cancellation. It has no gyro
 source and keeps the owner's ordinary outputs and repeating cover chords.
 
-`L1: Temp Cursor Gyro` instead inherits both touch inputs, including cursor
+`L1: Held Gyro Cursor` instead inherits both touch inputs, including cursor
 completion before helper cleanup. Its cancellation inputs repeatedly remove
 only itself, exposing the parent's output, repeating cover/Mod 2 transition,
 or family recovery. Its two guarded edge exits also remove only cursor; stick
@@ -1492,7 +1492,7 @@ bindings. The overlay's limited responsibility does not exempt the owning
 layer from cleaning it up.
 
 For example, the L1 modifier's recovery removes the modifier,
-`L1: Tap Cover` and `L1: Temp Cursor Gyro`. The scroll layer similarly recovers itself
+`L1: Tap Cover` and `L1: Held Gyro Cursor`. The scroll layer similarly recovers itself
 and its `Double Tap Cover`. Apply the same ownership review wherever a layer
 adds a cover or helper following this overlay design.
 
@@ -1549,9 +1549,9 @@ list is a behavior change, not harmless normalization.
 - L1's regular/Gyro single modifier and L1: Tap Cover — three layers.
 - The combined L1&R1: Tap Cover itself — one layer.
 
-That is eight removals (nine until 90.11, with L1: Temp Cursor Gyro, which can't be
+That is eight removals (nine until 90.11, with L1: Held Gyro Cursor, which can't be
 on the stack with the combined cover). It leaves R1's regular/Gyro single modifier, R1: Tap
-Cover, and R1: Temp Cursor Gyro untouched so the still-held R1 interaction can continue. R1 release is
+Cover, and R1: Held Gyro Cursor untouched so the still-held R1 interaction can continue. R1 release is
 the mirror. This does not apply every survivor; it simply avoids removing them.
 Persistent Gyro is also preserved.
 
@@ -1581,7 +1581,7 @@ bumper puts a layer with a clean release above its modifier first:
 |---|---|---|
 | Tap the bumper and let go | Nothing | The modifier's: opens the window. A second tap inside 150 ms scrolls |
 | Press any button with the bumper held | Its Tap Cover | Clean exit, no window |
-| Hold the bumper 200 ms | Temp Cursor Gyro | Clean exit, no window |
+| Hold the bumper 200 ms | Held Gyro Cursor | Clean exit, no window |
 | Press the other bumper too | Both covers, then Mod 2 | See the walkthrough |
 
 The walkthrough uses the default layout; alternative is the same on the L2/R2
@@ -1879,7 +1879,7 @@ controller_action add_layer 88 0 1, ,
                             ↑↑ ↑ ↑
                             ││ │ └─ Beep
                             ││ └─── No name
-                            └┴───── Runtime ID 88 = Menu Keys
+                            └┴───── Runtime ID 88 = Menu
 ```
 
 **Hold a layer while pressed (silent):**

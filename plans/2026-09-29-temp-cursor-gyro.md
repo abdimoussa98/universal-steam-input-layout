@@ -1,10 +1,10 @@
-# Temp Cursor Gyro through modifier holds — original design
+# Held Gyro Cursor through modifier holds — original design
 
 Implemented in both Neptune JSON layouts on 2026-09-29, from baseline `c820d22`.
 Version remains 90.2. The actual converters were used before editing and after
 validation. See the [implementation record](../findings/2026-09-29-temp-cursor-gyro/IMPLEMENTATION.md)
 and [pending Deck checks](../archived/manual-testing.md).
-Stateful Cursor Gyro is outside this change.
+Stateful Gyro Cursor is outside this change.
 
 **Historical design, superseded by the implemented
 [cursor self-removal follow-up](2026-09-29-cursor-self-removal.md).** The record
@@ -19,17 +19,17 @@ behavior; the restoration and cursor-touch instructions below no longer apply.
 
 - Apply to Mod 0/1 and their Gyro variants in both layouts: L1/R1 in default,
   L2/R2 in alternative. There are four owning modifier layers per layout.
-- The owner's delayed hold applies a new Temp Cursor Gyro overlay instead of
+- The owner's delayed hold applies a new Held Gyro Cursor overlay instead of
   the existing normal Tap Cover. Both stick-touch releases also apply that
   cursor overlay before clearing their respective LST/RST layers: they complete
   the pending apply early so those removals cannot postpone it.
 - Face buttons, D-pad directions, stick clicks, Start/Select, and the opposite
   modifier still apply the normal Tap Cover. That cover replaces both touch
   inputs with guarded recovery and stick-release cleanup, with no cursor add.
-- Temp Cursor Gyro uses the response and haptic properties from the July
+- Held Gyro Cursor uses the response and haptic properties from the July
   reference's **Gated Gyro** layer. Natural sensitivity stays inherited at its
   current value of `300`; neither cursor overlays nor normal covers override it.
-  Normal Tap Covers explicitly restore every changed property. Temp Cursor Gyro
+  Normal Tap Covers explicitly restore every changed property. Held Gyro Cursor
   does not toggle persistent Gyro.
 - Keep the existing `300 ms` delay. The
   both-stick condition should qualify at roughly **25% deflection on each stick**.
@@ -80,10 +80,10 @@ Both layouts currently define normal gyro sensitivity as `300` in Base. Other
 active gyro groups inherit it. The initial implementation left the four primary
 delayed applies at two entries and deferred their reset/retry logic. The author's
 follow-up identified that omission: each now has a third entry, a 350 ms repeating
-removal of only its pending Temp Cursor Gyro overlay, with Interruptable Off.
+removal of only its pending Held Gyro Cursor overlay, with Interruptable Off.
 See the [reset follow-up](../findings/2026-09-29-temp-cursor-gyro/IMPLEMENTATION.md#delayed-apply-reset-follow-up).
 
-## Cursor gyro property profile
+## Gyro Cursor property profile
 
 Source: [July reference](../findings/2026-07-11-layer-order-swap/MOST_RECENT_LAYOUT.post-fix.json),
 `Gated Gyro` / `Preset_1000058`, active gyro group **370**. Its mode is
@@ -105,7 +105,7 @@ Do not clone the reference layer's trigger/switch bindings or its entry/exit log
 Gated Gyro does not explicitly set natural sensitivity. Leave it inherited in
 both cursor overlays and normal covers, preserving the current value of `300`.
 
-| Property | Temp Cursor Gyro | Normal Tap Cover restoration |
+| Property | Held Gyro Cursor | Normal Tap Cover restoration |
 |---|---|---|
 | `gyro_natural_sensitivity` | Inherited unchanged (`300` from current Base) | Inherited unchanged; no override needed |
 | `gyro_precision_speed` | `750` | `300` (current Base) |
@@ -158,8 +158,8 @@ Use two new overlays per layout, each shared by regular/Gyro owners:
 
 | Role | Default title | Alternative title |
 |---|---|---|
-| Left modifier hold | L1: Temp Cursor Gyro | L2: Temp Cursor Gyro |
-| Right modifier hold | R1: Temp Cursor Gyro | R2: Temp Cursor Gyro |
+| Left modifier hold | L1: Held Gyro Cursor | L2: Held Gyro Cursor |
+| Right modifier hold | R1: Held Gyro Cursor | R2: Held Gyro Cursor |
 
 Separate owners avoid one modifier release clearing a still-valid opposite
 hold. A single shared global layer would need additional ownership rules.
@@ -171,10 +171,10 @@ Give the new layer no Always On action and no independent delayed timer.
 | Event | Intended result |
 |---|---|
 | Initial primary press | Enter the existing modifier; begin the hold delay |
-| Hold reaches 300 ms without a normal cover | Apply that owner's Temp Cursor Gyro; suppress the primary tap-release action |
+| Hold reaches 300 ms without a normal cover | Apply that owner's Held Gyro Cursor; suppress the primary tap-release action |
 | Delayed apply is interrupted before either overlay takes over | The parent's 350 ms repeating removal resets only the pending cursor target so its delayed apply can retry |
-| Stick-touch release before the delay, with the modifier held and no normal cover | Apply Temp Cursor Gyro immediately, then clear that stick's LST/RST family |
-| Stick-touch release after a normal cover | Clear that stick's family; keep the normal cover and all normal gyro properties; never add cursor gyro |
+| Stick-touch release before the delay, with the modifier held and no normal cover | Apply Held Gyro Cursor immediately, then clear that stick's LST/RST family |
+| Stick-touch release after a normal cover | Clear that stick's family; keep the normal cover and all normal gyro properties; never add gyro cursor |
 | A normal-cover input occurs before the delay | Apply the normal cover; prevent later cursor entry for this hold |
 | A normal-cover input occurs after cursor entry | Apply the normal cover above it; restore all normal gyro properties for the rest of this hold |
 | One stick is deflected alone | Preserve the current hold and cursor state |
@@ -190,7 +190,7 @@ cursor entry. The 25% edge region also intentionally advances stale recovery.
 ## Making the normal cover win
 
 The requested design is to give the two existing normal Tap Covers explicit
-normal-property overrides for every field changed by Temp Cursor Gyro: precision
+normal-property overrides for every field changed by Held Gyro Cursor: precision
 speed `300`, haptic intensity `0`, haptic bump `5`, and movement threshold `0`.
 Natural sensitivity stays inherited in both overlay types. Both forms replace
 the complete primary input, including its pending delayed chord and 350 ms reset,
@@ -206,7 +206,7 @@ uses the existing three-entry structure, without inheriting a cursor add:
 |---|---|
 | Owner-held chord | Empty guard, protecting a valid modifier hold |
 | Regular Press | Interruptible, repeating recovery of this owner's regular/Gyro pair and both normal/cursor overlays |
-| Touch release | Remove only the corresponding LST or RST Entry Point, Tap Cover, and Temporary Gyro; add no layer |
+| Touch release | Remove only the corresponding LST or RST Entry Point, Tap Cover, and Held Gyro; add no layer |
 
 Preserve the existing touch guard's interruption settings; the interruptible
 guard change below is specific to the new edge design. Keep the other stick's
@@ -375,13 +375,13 @@ Test both sides, both layouts, and regular/Gyro owners:
   response/haptics without producing an unwanted tap on release. Check activation
   against the selected gate behavior for both regular and Gyro variants.
 - Verify precision speed, haptic intensity, haptic bump, and movement threshold
-  while cursor gyro is active, then check that the normal cover restores every
+  while gyro cursor is active, then check that the normal cover restores every
   one. Natural sensitivity must stay at the inherited value throughout cursor
   entry, override, and cleanup. No residual cursor property may survive override
   or family cleanup.
 - Either stick-touch release completes cursor entry early if no override has
   latched, then clears only that stick's family. After either overlay is applied,
-  repeated touch/release does not re-add cursor gyro or restart the hold delay.
+  repeated touch/release does not re-add gyro cursor or restart the hold delay.
 - Every normal-cover input wins before and after the delay, including Start/Select
   and the opposite modifier. Its original key/mouse output survives. Subsequent
   thumb lifts only clean up LST/RST and cannot restore cursor properties.

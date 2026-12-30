@@ -1,7 +1,7 @@
 """90.64: the layer list in a new order. From 90.63, with no bind, setting or group changed.
 
 The author, 2026-10-12: "keep the initial order ramp up 0, ramp up 1. then the stateful base layers: gyro,
-steering, cursor gyro, menu, gamepad. then the other layer still separate by the parent statful layers, so all
+steering, gyro cursor, menu, gamepad. then the other layer still separate by the parent statful layers, so all
 the base then gyro, so on so forth. Within that group ... determine the order yourself".
 """
 

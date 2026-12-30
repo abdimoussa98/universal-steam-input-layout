@@ -18,11 +18,11 @@ What differs from the plan as written, with the reasons in the
   the press simulator an inverted ring on Base counts as on with no thumb, so
   the bump planned there would never come at a touch. Twelve new layers, not
   eleven: 78 to 90.
-- **`Menu Keys` has no Entry Points.** Start and Select are blocked there, and
+- **`Menu` has no Entry Points.** Start and Select are blocked there, and
   the menu-plus-click exit is a chord on the stick clicks, as in `Gamepad`.
   With Entry Points a Double Tap window could land on the layer, and would
   have to clear the face buttons and the D-pad on every stack (R140).
-- **The stick touches do nothing in `Menu Keys`**, for the same reason.
+- **The stick touches do nothing in `Menu`**, for the same reason.
 - **The chorded Entry Point removes itself on its Release**, as every Entry
   Point does. So the tap, the hold and the double tap are for the first press
   of a hold; later presses type the key at once, from the Fn layer.
@@ -57,14 +57,14 @@ removal that stands beside a delayed add (R120).
 |---|---|---|
 | 1. Pad touch bumps | A low bump when the thumb lands where a click would be the centre click | 2: `RTP: Touch Entry Point`, `LTP: Entry Point` |
 | 2. Middle-click mouse | The cursor keeps moving while middle mouse is held | 0 |
-| 3. Menu stateful layer | Hold both menu buttons 150 ms: arrow keys on the D-pad, Enter / Escape / Backspace / Tab on A / B / X / Y. A chorded tap still types Enter or Backspace | 9: `Menu Keys` and two chains of four |
+| 3. Menu stateful layer | Hold both menu buttons 150 ms: arrow keys on the D-pad, Enter / Escape / Backspace / Tab on A / B / X / Y. A chorded tap still types Enter or Backspace | 9: `Menu` and two chains of four |
 | 4. Five extra presses | The Cleanup audit takes half the time and memory | 0 (tooling) |
 | 5. Tap Cover resets | A stick or pad Tap Cover that failed to land comes up 200 ms later, not never | 0 |
 
 Eleven new layers, 78 to 89 per layout. No part depends on another.
 
 The titles follow the ones in the layout. `RTP: Touch Entry Point` stands
-beside `RTP: Click Entry Point`. `Menu Keys` says what the inputs become, as
+beside `RTP: Click Entry Point`. `Menu` says what the inputs become, as
 `Gamepad` does. `Menu Left!Right` is Select held first, then Start, the way
 `L1!R1: Modifier 2` is L1 first, then R1.
 
@@ -155,14 +155,14 @@ is held.
 **Note:** only the pad's mode changes. The click's three entries stay: middle
 mouse, the self-hold and the inverted removal. So does the touch Release.
 
-## 3. The menu stateful layer, `Menu Keys`
+## 3. The menu stateful layer, `Menu`
 
 It replaces the parked
 [menu stateful layer](../todos.md#menu-stateful-layer) to-do.
 
 | Gesture | Result |
 |---|---|
-| Hold Select and Start for 150 ms, from Base or `Gyro` | `Menu Keys` comes on with a beep and a strong pulse, and `Gyro` goes. No Enter or Backspace is typed |
+| Hold Select and Start for 150 ms, from Base or `Gyro` | `Menu` comes on with a beep and a strong pulse, and `Gyro` goes. No Enter or Backspace is typed |
 | Hold Select, tap Start | Enter |
 | Hold Select, double tap Start and hold | Enter held down |
 | Hold Start, tap Select / double tap and hold | Backspace, the same way |
@@ -170,7 +170,7 @@ It replaces the parked
 | One stick deflected plus a face button or a D-pad direction | Out |
 | A menu button plus a stick click | Out, as in the other stateful layers (R158) |
 
-Inside `Menu Keys`:
+Inside `Menu`:
 
 | Input | Does |
 |---|---|
@@ -182,7 +182,7 @@ Inside `Menu Keys`:
 
 **Note:** the stick edges carry the both-sticks exit, so Base's own edge binds
 don't answer in the layer. The ramp-up doesn't start from it, as in
-`Cursor Gyro`, where the author accepted that.
+`Gyro Cursor`, where the author accepted that.
 
 ### The layers
 
@@ -199,13 +199,13 @@ use (R119's example), on the second menu button. Each side gets four layers:
 The Backspace chain is the mirror, copied from the `Menu Left` layers:
 `Menu Right!Left: Entry Point`, `Menu Right!Left: Double Tap`,
 `Menu Right!Left: Backspace` and `Menu Right!Left: Double Tap Cover`. With
-`Menu Keys` that is nine layers.
+`Menu` that is nine layers.
 
 ### The flow, with Select held first
 
 1. Start adds `Menu Left: Fn Layer` with `Menu Left!Right: Entry Point` on top
    of it.
-2. Start held for 150 ms: `Menu Keys` comes on, with the beep and the pulse.
+2. Start held for 150 ms: `Menu` comes on, with the beep and the pulse.
    `Menu Left!Right: Entry Point`, the Fn layer, `Menu Left: Entry Point` and
    `Gyro` go.
 3. Start released before 150 ms: the window opens and types Enter.
@@ -220,14 +220,14 @@ The Backspace chain is the mirror, copied from the `Menu Left` layers:
 - **The plain Entry Points add the new Entry Point, not the Fn layer.** The Fn
   layers are shared: the plain Entry Points and the `Stateful |` ones both add
   them. If the Fn layer added it, the hold would also work inside `Steering`
-  and `Cursor Gyro`. So it goes into each of the four bindings of a plain
+  and `Gyro Cursor`. So it goes into each of the four bindings of a plain
   Entry Point that add the Fn layer: the same binding, no extra entry. It
   stays for as long as the Fn layer does.
 - **One Entry Point for each side.** A Release can't ask for a chord button
   (none of the layout's 227 Releases has one), so one layer can't tell which
   menu button came second. With Select held and Start tapped, letting go of
   Select first would type Backspace.
-- **The pattern is not in `Menu Keys`.** After the hold the tap's Release
+- **The pattern is not in `Menu`.** After the hold the tap's Release
   would still be live there, and the next tap of Start would open the window
   and type Enter. Keeping it out also keeps R162: the stateful layer has no
   Release and no delayed binding on Start or Select.
@@ -235,7 +235,7 @@ The Backspace chain is the mirror, copied from the `Menu Left` layers:
   are three entries, all that Start may have (R109), and the Fn layer's Start
   already carries its cleanup function.
 - **The covers stay** (author). Without them a third quick press held down
-  would enter `Menu Keys`; with them it holds Enter, as Escape and Tab do
+  would enter `Menu`; with them it holds Enter, as Escape and Tab do
   today.
 
 ### Reused, with no new layer
@@ -243,10 +243,10 @@ The Backspace chain is the mirror, copied from the `Menu Left` layers:
 - The tap's key is typed by the window's Always On action, as Tab and Escape
   are today. No Release has to send a key.
 - The menu-plus-stick-click exit goes through `Stateful | Menu Left: Entry Point`
-  and `Stateful | Menu Right: Entry Point`, which `Steering` and `Cursor Gyro`
-  share. `Menu Keys` adds them with a repeating press, as those two do. The
+  and `Stateful | Menu Right: Entry Point`, which `Steering` and `Gyro Cursor`
+  share. `Menu` adds them with a repeating press, as those two do. The
   clear behind them gets the new layers in its list.
-- Both sticks deflected is `Cursor Gyro`'s exit: a repeating chord on each
+- Both sticks deflected is `Gyro Cursor`'s exit: a repeating chord on each
   stick's edge with the other stick out.
 - The arrow keys as `LTP: Arrow Keys` binds them.
 - The beep and the strong pulse as the transitions give them (R161): the beep
@@ -297,7 +297,7 @@ that removes only that Tap Cover, with Hold to Repeat every 200 ms and
 What it fixes: a delayed add that was interrupted can fail on the next touch
 (A12). The cover then never lands, the Release after a long rest opens the
 Double Tap window, and a quick lift and re-touch counts as a double tap.
-On a stick that turns Temporary Gyro on unasked. No such failure is recorded.
+On a stick that turns Held Gyro on unasked. No such failure is recorded.
 
 Checked on copies of 90.24 with the reset on all three, in both layouts: the
 build audit is clean. Nothing removes a Tap Cover without its Entry Point (69
@@ -332,7 +332,7 @@ Deck checks are how this part is verified.
 | R120, a reset beside every delayed add | The exception for the right pad's touch is **withdrawn** (part 5). The new Entry Points' hold and the new key layers' cover each get a reset |
 | R157, stateful layers enter through a transition | Already a recorded exception for the menu stateful layer (author, 2026-10-01) |
 | R158, a menu button plus a stick click clears | Followed, through the shared `Stateful` Entry Points |
-| R159, the Modifier 2 clear removes every stateful layer | **New exception** for `Menu Keys`, as `Gamepad` has: the modifiers can't be reached from it |
+| R159, the Modifier 2 clear removes every stateful layer | **New exception** for `Menu`, as `Gamepad` has: the modifiers can't be reached from it |
 | R161, the beep and the strong pulse | Given on the 150 ms hold. The rule is written for a transition's menu Release; this entry has no transition |
 | R162, no Release or delayed binding on Start or Select at entry | Followed: the pattern lives in the new Entry Points |
 | R119, the whole double-tap recipe | Followed for both chorded chains, covers included |
@@ -372,8 +372,8 @@ Answered by the author on 2026-10-03 and 2026-10-04:
 | `Gyro` at entry | Entering removes it |
 | Feedback at entry | The beep and the strong pulse, as the other stateful layers have |
 | The face buttons' keys | A Enter, B Escape, X Backspace, Y Tab (2026-10-04; the swipe compass was offered and not taken) |
-| The other inputs in `Menu Keys` | They do what Base does |
-| Menu button plus stick click | Also clears `Menu Keys` |
+| The other inputs in `Menu` | They do what Base does |
+| Menu button plus stick click | Also clears `Menu` |
 | How many menu layers | Left to me: one stateful layer and four for each side |
 | The covers | Kept |
 | The titles | Left to me, on the pattern of the existing ones |
@@ -396,7 +396,7 @@ With the audits, not the author:
   inherit from the Entry Point and the Fn layer; each is cleared or replaced
   (R140).
 - **What else the hold removes.** Other layers can be on the stack when
-  `Menu Keys` lands, the stick-touch helpers for one. The Cleanup audit says
+  `Menu` lands, the stick-touch helpers for one. The Cleanup audit says
   what has to go with the entry.
 - **`RTP: Touch Entry Point`'s haptics.** The Click Entry Point's pad turns its
   haptics off (`haptic_intensity_override` 0). Whether that would also silence
@@ -444,15 +444,15 @@ the snapshot (R165), then the change report (R164) and the unverified list
 3. Scenarios: each swipe from a touch; a click from a touch; a touch and lift
    with nothing else, then the cleanup; the windows' left pad unchanged.
 
-**`Menu Keys`**
+**`Menu`**
 
 1. Exceptions register: R159.
 2. Copy the two windows, two key layers and two covers with
    `duplicate_layer`; change the keys, the titles and the targets. Add the two
-   new Entry Points and `Menu Keys`.
+   new Entry Points and `Menu`.
 3. The plain Entry Points: the four Fn adds on each also add the new Entry
    Point.
-4. `Menu Keys`: the arrow keys, the face buttons' keys, the modifier buttons
+4. `Menu`: the arrow keys, the face buttons' keys, the modifier buttons
    closed, the `Stateful` Entry Points on Start and Select.
 5. The exits: both stick edges, the stick-plus-button chords, and the clear's
    list.
@@ -460,7 +460,7 @@ the snapshot (R165), then the change report (R164) and the unverified list
    the tap, the double tap and hold, and a third quick press, on both sides;
    the window running out with the first button held; the first button
    released first; each exit; a pad click and a stick push inside the layer
-   do what they do on Base; the hold inside `Steering` and `Cursor Gyro` does
+   do what they do on Base; the hold inside `Steering` and `Gyro Cursor` does
    nothing new.
 
 **Five extra presses:** the default, its test, the wording.
@@ -474,7 +474,7 @@ the snapshot (R165), then the change report (R164) and the unverified list
 - `resources/Steam Behaviour Assumptions.md`: the new rows; A28's status.
 - `resources/Steam Input JSON Structure.md`: the paragraph on the pad's reset
   exception.
-- `resources/Stateful Layer Transitions.md`: `Menu Keys` in the exceptions
+- `resources/Stateful Layer Transitions.md`: `Menu` in the exceptions
   table.
 - `docs/building.md`: the chain table and the layer count. `docs/tools.md`:
   the extra presses.

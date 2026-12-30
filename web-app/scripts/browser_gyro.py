@@ -27,13 +27,13 @@ def colours(browser):
     """No two layers share a colour, neither on their dots nor on the button that holds them, and none looks like another."""
     choose(browser, 'ibex', 'default')
     bar = browser.js('return [...document.querySelectorAll("#chips button")].map(node => node.dataset.goal)')
-    tones = [*bar, 'thumb', 'circle']
+    tones = bar
     seen = browser.js(COLOURS, tones)
     assert all(dot == held for dot, held in seen.values()), ('a button that holds a layer has its colour', seen)
     far = {(one, other): 100 * sum((a - b) ** 2 for a, b in zip(seen[one][0], seen[other][0])) ** .5
            for i, one in enumerate(tones) for other in tones[:i]}
     near = min(far, key=far.get)
-    assert len(tones) == 13 and far[near] > 7, ('two layers look alike', near, far[near])
+    assert len(tones) == 16 and far[near] > 7, ('two layers look alike', near, far[near])
     new = min(value for pair, value in far.items() if {'temp', 'thumb', 'circle'} & set(pair))
     assert new > 11, ('these are well apart from all', new)
     print(f'PASS: {len(tones)} layers have {len(tones)} colours, the nearest two {far[near]:.1f} apart: {" and ".join(near)}', flush=True)
@@ -68,23 +68,23 @@ def stacking(browser):
             fresh(browser)
             card('Gyro · off', on=False, tone=None, words='Double tap a stick to aim', aims=[None, None])
             twice(first)
-            card(f'Temp Gyro · {one}', on=True, tone='thumb', aims=['thumb', None] if one == 'left' else [None, 'thumb'])
+            card(f'Held Gyro · {one}', on=True, tone='thumb', aims=['thumb', None] if one == 'left' else [None, 'thumb'])
             twice(second)
-            card('Temp Gyro · left + right', on=True, tone='thumb', aims=['thumb', 'thumb'], up=[] if controller == 'x' else browser.js(CARD)['up'])
+            card('Held Gyro · left + right', on=True, tone='thumb', aims=['thumb', 'thumb'], up=[] if controller == 'x' else browser.js(CARD)['up'])
             browser.click(first)
-            card(f'Temp Gyro · {other}', on=True, aims=['thumb', None] if other == 'left' else [None, 'thumb'])
+            card(f'Held Gyro · {other}', on=True, aims=['thumb', None] if other == 'left' else [None, 'thumb'])
             browser.click(second)
             card('Gyro · off', on=False, aims=[None, None])
         fresh(browser)
         browser.click('layer:mod0')
-        card('Temp Cursor Gyro · off', on=False, tone='temp', words='To aim: double tap a stick, hold L1')
+        card('Held Gyro Cursor · off', on=False, tone='temp', words='To aim: double tap a stick, hold L1')
         fresh(browser)
         browser.click('layer:temp')
-        card('Temp Cursor Gyro · right', on=True, tone='temp', words='At the edge the mouse steps', up=['temp'], under=['mod0'], aims=[None, 'temp'])
+        card('Held Gyro Cursor · right', on=True, tone='temp', words='At the edge the mouse steps', up=['base', 'mod0', 'thumb', 'temp'], under=['mod0', 'thumb'], aims=[None, 'temp'])
     choose(browser, 'dse', 'default')
     mode(browser, 'click')
     browser.click('layer:temp')
-    browser.wait(lambda: browser.js(CARD)['badge'] == 'Temp Cursor Gyro · on', 'the Edge has no thumb to name')
+    browser.wait(lambda: browser.js(CARD)['badge'] == 'Held Gyro Cursor · on', 'the Edge has no thumb to name')
     choose(browser, 'ibex', 'default')
     fresh(browser)
     print('PASS: both thumbs have the gyro on in either order, and what has it on is named and coloured the same everywhere', flush=True)
@@ -112,7 +112,7 @@ def edge(browser):
     choose(browser, 'ibex', 'default')
     fresh(browser)
     browser.click('layer:temp')
-    browser.wait(lambda: browser.text('#gyro-state') == 'Temp Cursor Gyro · right', 'the gyro goes in steps')
+    browser.wait(lambda: browser.text('#gyro-state') == 'Held Gyro Cursor · right', 'the gyro goes in steps')
     seen = browser.run(EDGE, 120)
     steps = 0
     for was, now in zip(seen, seen[1:]):
@@ -155,14 +155,14 @@ STEPS = '''
 
 
 def stepping(browser):
-    """The same tilt twice: it carries the pointer along, drawn as a line, and under the cursor gyro only from one step to the
+    """The same tilt twice: it carries the pointer along, drawn as a line, and under the gyro cursor only from one step to the
     next, a row of dots. The drawing goes with both, wide enough to be seen."""
     choose(browser, 'ibex', 'default')
     names = browser.js('return [...document.querySelectorAll("[data-scene]")].map(node => node.textContent)')
-    seen = browser.run(STEPS, names.index('Temp Cursor Gyro'))
+    seen = browser.run(STEPS, names.index('Held Gyro Cursor'))
     free, gated = seen[LINES['free']], seen[LINES['steps']]
-    assert free['badge'] == 'Temp Gyro · right' and not free['gated'] and len(free['places']) > 40, ('it goes along', len(free['places']), free['badge'])
-    assert gated['badge'] == 'Temp Cursor Gyro · right' and gated['gated'], (gated['badge'], gated['gated'])
+    assert free['badge'] == 'Held Gyro · right' and not free['gated'] and len(free['places']) > 40, ('it goes along', len(free['places']), free['badge'])
+    assert gated['badge'] == 'Held Gyro Cursor · right' and gated['gated'], (gated['badge'], gated['gated'])
     assert free['line'] > 30 and gated['line'] == 1, ('a line, and then dots', free['line'], gated['line'])
     steps = len(gated['places']) - 1
     assert 20 <= steps <= len(free['places']) * .8 and gated['count'] >= steps, ('it goes in steps, and each is counted', steps, gated['count'], len(free['places']))
@@ -175,4 +175,4 @@ def stepping(browser):
     wide = max(x for x, _ in free['places']) - min(x for x, _ in free['places'])
     assert wide > 40, ('the tilt is plain to see', wide)
     assert all(one[what] > 40 for one in (free, gated) for what in ('turns', 'leans')) and free['slides'] and gated['slides'], ('the drawing, the card and the mouse move', free, gated)
-    print(f'PASS: under Temp Cursor Gyro the pointer takes {steps} steps where the same tilt had moved it {len(free["places"])} times', flush=True)
+    print(f'PASS: under Held Gyro Cursor the pointer takes {steps} steps where the same tilt had moved it {len(free["places"])} times', flush=True)

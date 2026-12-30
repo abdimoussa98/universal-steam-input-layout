@@ -190,7 +190,7 @@ class Pad:
 
     def __init__(self, variant, start=None, data=None, **options):
         self.variant, self.options = variant, options
-        self.layout = Layout(data or layout_data(variant))
+        self.layout = Layout.from_release(data) if data is not None else Layout(layout_data(variant))
         controller = controllers.for_type(self.layout.cm.get("controller_type"))
         self.swaps = dict(pair for one, other in (controller.swaps if controller else ())
                           for pair in ((one, other), (other, one)))

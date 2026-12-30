@@ -21,7 +21,7 @@ rest of the plan, this counts:
   reads both from the layouts. The conversion goes by controller, the same in both variants:
   Player Space on the Steam Controller and the Edge, Yaw + Roll on the Deck.
 - **Horizontal and vertical** are the page's words, and RWS is spelled out.
-- **Cursor Gyro's precision zone isn't on the page**: no line in the graph and no words. Only
+- **Gyro Cursor's precision zone isn't on the page**: no line in the graph and no words. Only
   where other RWS or dots change how fast its pointer is does the page say so.
 
 Built a little differently from what is written below:
@@ -30,7 +30,7 @@ Built a little differently from what is written below:
   follows from the rest: `…_rws-3.50_dots-2479_zone-1.3.vdf`.
 - **A stick value by hand** follows the gyro from there on, so that a new game still
   changes it. The box decides what it follows, as for the others.
-- **The demo's scene** *Temporary cursor gyro* tilts further up and down than before:
+- **The demo's scene** *Held Gyro Cursor* tilts further up and down than before:
   its small circle was drawn for the wrong vertical.
 
 The author, 2026-12-24, asked for: the right RWS and dots in the layout, a page that
@@ -117,7 +117,7 @@ Stick  [x] Keep it relative to the gyro
 ### The precision zone line
 
 Hand speed along the bottom, RWS up the side. It climbs, then goes flat at the zone,
-and is redrawn as the sliders move. Cursor Gyro is a second, fainter line: its height
+and is redrawn as the sliders move. Gyro Cursor is a second, fainter line: its height
 follows the RWS, and its zone is always 7.5 °/s.
 
 | Hand, °/s | 0.5 | 1 | 1.5 | 2 | 2.5 | 3 and up |
@@ -193,10 +193,10 @@ Each step is pushed by itself:
 
 ## Decided by the author, 2026-12-24
 
-**The cursor gyro follows the base sensitivity, and its own settings never change.** The
+**The gyro cursor follows the base sensitivity, and its own settings never change.** The
 author wasn't fully sure, so it is easy to turn around: nothing else depends on it.
 
-- **Follows:** RWS and dots. The three cursor gyro layers take both from Base already, so
+- **Follows:** RWS and dots. The three gyro cursor layers take both from Base already, so
   the download leaves those layers alone. CS2 at 3.0 has 2.2 times the dots, so there the
   pointer is 2.2 times as fast for the same tilt. The page says so in one line.
 - **Never changes:** its precision speed of 7.5 °/s, and its **Movement Threshold** of 5,

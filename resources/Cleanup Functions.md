@@ -27,7 +27,7 @@ separates an **owner release**, the normal way out of an interaction, from a
 
 | Term | Definition (draft) | Example |
 |---|---|---|
-| **Interaction family** | An interaction's owner layers plus its dependents. It's the unit a cleanup's scope is written in | The L1 family: `L1: Modifier 0`, `Gyro \| L1: Modifier 0`, `L1: Tap Cover`, `L1: Temp Cursor Gyro` |
+| **Interaction family** | An interaction's owner layers plus its dependents. It's the unit a cleanup's scope is written in | The L1 family: `L1: Modifier 0`, `Gyro \| L1: Modifier 0`, `L1: Tap Cover`, `L1: Held Gyro Cursor` |
 | **Owner** | A layer that exists because a button or touch is held, and applies the family's other layers ([vocabulary](Layout%20Vocabulary.md#terms)) | `L1: Modifier 0` and its Gyro variant |
 | **Dependent** | A layer that only the family's own bindings add: covers, overlays, cursor, helpers | `L1: Tap Cover` |
 | **Host** | The layer whose input carries the binding | Guarded recovery on `L1: Modifier 0`'s RS edge |
@@ -159,7 +159,7 @@ The Cleanup audit (`audit_cleanups.py`) checks them since 90.12.
 
    | Layer | Added by | Computed rule says |
    |---|---|---|
-   | `L1: Temp Cursor Gyro` | `L1: Modifier 0` and its Gyro variant only | L1 family ✓ |
+   | `L1: Held Gyro Cursor` | `L1: Modifier 0` and its Gyro variant only | L1 family ✓ |
    | `L1: Tap Cover` | L1 Mod 0 **and R1 Mod 1** (step 5 of rocking), plus Steering's R1!L1 Mod 2 | not only L1, so the rule fails |
    | `L1&R1: Tap Cover` | all four Mod 2 layers | the Mod 2 family, shared by both sides |
 
@@ -176,7 +176,7 @@ The Cleanup audit (`audit_cleanups.py`) checks them since 90.12.
 
    | Could be active | Remove? (my guess) |
    |---|---|
-   | `L1: Tap Cover`, `L1: Temp Cursor Gyro` | yes: L1's own dependents |
+   | `L1: Tap Cover`, `L1: Held Gyro Cursor` | yes: L1's own dependents |
    | `R1: Modifier 1`, `R1: Tap Cover` (R1 still held) | no: a live interaction |
    | `Gyro` | no: persistent mode |
    | `RST: Entry Point` (thumb on the right stick) | no: only the stick-touch release removes stick helpers |

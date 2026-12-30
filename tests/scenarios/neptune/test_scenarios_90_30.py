@@ -21,7 +21,7 @@ WINDOW = "RTP: Double Tap"
 # button, what a 400 ms hold puts on, the key a tap types afterwards
 MENU = (("Select", ("Menu Left: Entry Point", "Menu Left: Fn Layer"), "ESCAPE"),
         ("Start", ("Menu Right: Entry Point", "Menu Right: Fn Layer"), "TAB"))
-MODIFIERS = (("L1", ("L1: Modifier 0", "L1: Temp Cursor Gyro")), ("R1", ("R1: Modifier 1", "R1: Temp Cursor Gyro")))
+MODIFIERS = (("L1", ("L1: Modifier 0", "L1: Held Gyro Cursor")), ("R1", ("R1: Modifier 1", "R1: Held Gyro Cursor")))
 STARTS = (("Base",), ("Base", "Gyro"))
 
 
@@ -103,8 +103,8 @@ class PadWindow(ScenarioCase):
     # On the 90.71 build: since 90.72 the menu layers bind the right pad's touch, so its tap chain (RTP: Entry Point,
     # the Double Tap window, Circular Scroll) no longer opens during a menu hold (90.72 E8).
     @scenario("90.30 W6", rules=("R157",), rests=("A7",), frozen="90.71")
-    def test_in_cursor_gyro_the_stateful_menu_layers_go_too(self):
-        start = ("Base", "Gyro", "Cursor Gyro")
+    def test_in_gyro_cursor_the_stateful_menu_layers_go_too(self):
+        start = ("Base", "Gyro", "Gyro Cursor")
         for button in ("Select", "Start"):
             for pad in self.each(start=start):
                 pad.hold(button).wait(400)
@@ -117,7 +117,7 @@ class PadWindow(ScenarioCase):
 class NoCoverResets(ScenarioCase):
     @scenario("90.30 T1", rests=("A13", "A16"))
     def test_a_pad_touch_no_longer_postpones_a_hold(self):
-        holds = (("L1", "L1: Temp Cursor Gyro", 300), ("Select", "Menu Left: Fn Layer", 200))   # 300 ms since Ibex 1.3
+        holds = (("L1", "L1: Held Gyro Cursor", 300), ("Select", "Menu Left: Fn Layer", 200))   # 300 ms since Ibex 1.3
         for button, lands, ms in holds:
             for first in ("hold", "touch"):
                 for gap in (10, 60, 120, 190):

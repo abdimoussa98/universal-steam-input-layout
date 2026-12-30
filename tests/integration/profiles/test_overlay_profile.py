@@ -151,7 +151,7 @@ class OverlayProfileTests(unittest.TestCase):
         for control, modifier, scroll in [('l1', 'Mod 0', 'Scroll down'), ('r1', 'Mod 1', 'Scroll up')]:
             recipe = next(r for r in self.profile['dashboard']['recipes'] if r['mode']=='base' and r['control']==control)
             self.assertEqual(recipe['modifier_label'], modifier)
-            self.assertEqual(recipe['hold_label'], 'Cursor gyro')
+            self.assertEqual(recipe['hold_label'], 'Held Gyro Cursor')
             for phase, expected in [('reference', modifier+' :: '+scroll), ('pressed', modifier),
                                     ('hold', modifier), ('consumed', modifier), ('second', scroll), ('cover', scroll)]:
                 page = next(p for p in pages if p['mode']=='base' and p['context']=='none'

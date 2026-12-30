@@ -19,7 +19,7 @@ controllers.** Until it is on, Steam plays no layout on a generic controller.
 It is the [DualSense Edge's layout](../dse/README.md) with two differences:
 
 - **No touchpad.** Escape and Tab are on Select and Start, Enter and Backspace on
-  the two together, and the arrow keys in Menu Keys.
+  the two together, and the arrow keys in Menu.
 - **No mute button.** The middle click is R3 with L1 held (default) or L2 held
   (alternative).
 

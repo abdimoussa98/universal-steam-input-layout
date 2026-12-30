@@ -45,8 +45,8 @@ From ibex 1.9: hold gyro and the new names below. Not yet checked on the Deck.
 A second way to turn the gyro on, and new names
 ([record](findings/2026-12-28-hold-gyro-and-names/README.md)):
 
-- **Hold gyro is new:** in Gyro mode and Cursor Gyro the gyro aims while a thumb
-  is on a stick and any bumper or trigger is held. The double-tap temporary gyro
+- **Hold gyro is new:** in Gyro mode and Gyro Cursor the gyro aims while a thumb
+  is on a stick and any bumper or trigger is held. The double-tap held gyro
   works as before, with no button held. There is a default and an alternative.
 - **Always gyro is what you had:** nothing in it changed but its name and
   description.
@@ -72,13 +72,13 @@ From ibex 1.8: the three fixes below. Not yet checked on the Deck.
 Three fixes for faults found by playing the layout on a real Steam with a
 virtual controller ([record](findings/2026-12-27-right-stick-ring-and-steering-order/README.md)):
 
-- **Both sticks out now end the mode whichever goes last:** in Cursor Gyro,
-  Menu Keys and the cursor gyro of a held modifier, nothing happened when the
+- **Both sticks out now end the mode whichever goes last:** in Gyro Cursor,
+  Menu and the gyro cursor of a held modifier, nothing happened when the
   right stick went last. Its ring now has the left one's radius there. The
   right stick everywhere else is as it was.
 - **In Steering, a second bumper right after a flick no longer leaves the wrong
   one of W and S held.** L2 and R2 in the alternative.
-- **Menu Keys opens without side effects.** A stick pushed as it opens no longer
+- **Menu opens without side effects.** A stick pushed as it opens no longer
   leaves a key down, and with Start or Select held, quick taps of the other all
   arrive where every second one could be lost. It opens as before, with both held
   for 200 ms.

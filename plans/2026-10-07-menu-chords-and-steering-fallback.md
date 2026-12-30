@@ -18,7 +18,7 @@ preflight checks. Analysis used temporary title-form copies.
 | Base, already fixed | `Menu Left: Entry Point` | `Menu Right: Entry Point` |
 | `Steering` | `Stateful | Menu Left: Entry Point` | `Stateful | Menu Right: Entry Point` |
 | `Steering | LS: Fallback Guard` | Same Stateful target | Same Stateful target |
-| `Cursor Gyro` | Same Stateful target | Same Stateful target |
+| `Gyro Cursor` | Same Stateful target | Same Stateful target |
 
 Convert those six remaining entries per variant into self-chords, retaining
 their existing targets. Select (`button_menu`) selects mask `4096`; Start
@@ -199,8 +199,8 @@ Implementation findings (see scenarios 90.38 S2/S3 in the build record):
 ## 5. Inheritance and verification
 
 Before installation, record effective input providers for Base/Gyro,
-Steering, fallback, Cursor Gyro, their menu Entry Points/Fn layers, driver
-layers, Gyro modifiers, Temp Cursor Gyro, Tap Covers and Double Tap windows.
+Steering, fallback, Gyro Cursor, their menu Entry Points/Fn layers, driver
+layers, Gyro modifiers, Held Gyro Cursor, Tap Covers and Double Tap windows.
 Include both possible orders of Steering and fallback if the additive edge
 return makes those reachable. Recheck the existing R139 right-pad inheritance
 exceptions: they were reviewed against the previous empty touch entry.

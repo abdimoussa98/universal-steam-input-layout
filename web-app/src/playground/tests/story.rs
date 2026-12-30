@@ -64,7 +64,7 @@ fn each_scene_is_told_in_a_few_rows_on_every_layout() {
         let edge = !layout.controls().contains("joystick/touch");
         let pad = if edge { "Touchpad" } else { "Left pad" };
         for recipe in Recipe::all(layout) {
-            let own = edge && recipe.name == "Temp Cursor Gyro";
+            let own = edge && recipe.name == "Held Gyro Cursor";
             let name = format!("{}{}", recipe.name, if own { ", Edge" } else { "" });
             let (_, rows) = TOLD.iter().find(|(n, _)| *n == name).unwrap();
             let named = |row: &&str| {

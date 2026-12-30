@@ -25,7 +25,7 @@ SWIPES = {"CTP: Escape": ("left", "dpad_west", "ESCAPE"), "CTP: Enter": ("right"
           "CTP: Tab": ("up", "dpad_north", "TAB"), "CTP: Backspace": ("down", "dpad_south", "BACKSPACE")}
 ARROWS = {"left": "LEFT_ARROW", "right": "RIGHT_ARROW", "up": "UP_ARROW", "down": "DOWN_ARROW"}
 HALVES = ("left_click", "right_click")          # the pad-half switches, by Steam's names since DSE 1.5
-HOMES = (None, ("Base", "Gyro"), ("Base", "Steering"), ("Base", "Cursor Gyro"))   # E2's start stacks
+HOMES = (None, ("Base", "Gyro"), ("Base", "Steering"), ("Base", "Gyro Cursor"))   # E2's start stacks
 
 
 def swipe(pad, part):
@@ -82,7 +82,7 @@ class WholePad(ScenarioCase):
         the ring before the click lets go: the shift ends with the click, and a direction still held then is
         Base's swipe again, which the simulator fires (the old click layers stayed until the thumb lifted; an
         Edge check in findings/2026-12-21-layout-fixes/). The shift is Base's, so it answers only where no layer
-        above has a group of its own for the pad: in `Gyro`, `Steering` and `Cursor Gyro` as in Base, where the
+        above has a group of its own for the pad: in `Gyro`, `Steering` and `Gyro Cursor` as in Base, where the
         click layers of 1.0 to 1.2 gave the arrows too."""
         for start in HOMES:
             home = start or ("Base",)

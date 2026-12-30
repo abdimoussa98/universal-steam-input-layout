@@ -68,11 +68,11 @@ locally verified. These are stated limits, not evidence of hardware parity.
 | Area | Current implementation | Missing behavior |
 |---|---|---|
 | Layout source | Bundled `Ibex 1.0 · default` display profile; current tagged layouts are Ibex 1.2, Neptune 90.78, DSE 1.2 | Execute the selected released layout; keep demo identity and download identity aligned |
-| State | Manual Base/Gyro, Steering and Menu pages; four gesture-owner lanes | Actual layer operations, persistent transitions, distinct Base/Gyro/Cursor Gyro/Gamepad behavior, concurrent gestures |
+| State | Manual Base/Gyro, Steering and Menu pages; four gesture-owner lanes | Actual layer operations, persistent transitions, distinct Base/Gyro/Gyro Cursor/Gamepad behavior, concurrent gestures |
 | Right trackpad | Exports double-touch timings and scroll labels; paints touch/click references | Touch/release window, second-touch position, circular motion, actual wheel output, cleanup |
 | Left trackpad | Swipe labels and click-region previews | Swipe recognition and key lifecycles, click entry/overlap arbitration, held outputs |
 | Virtual input | Sixteen buttons; triggers are effectively fully pressed or released; pad clicks are UI feedback | Independent pad touch/click, stick dragging/touch, analog trigger travel, grips/back buttons, controller-specific inputs, simulated gyro |
-| Gyro visualization | No gyro samples/orientation in the shared input frame and no motion visualization | Rotating rectangular block, actual activation gates, Cursor Gyro movement threshold and motion feedback |
+| Gyro visualization | No gyro samples/orientation in the shared input frame and no motion visualization | Rotating rectangular block, actual activation gates, Gyro Cursor movement threshold and motion feedback |
 | Outputs | Binding labels and predicted gesture phases | Key down/up, pointer movement, mouse buttons, wheel steps, gamepad outputs and feedback visible in a playground |
 | Controller variants | Exporter supports the reviewed default Ibex family; hardware connection does not select a matching layout | Both variants of all three controllers, their distinct geometry and capabilities |
 | Tests | Some pad reference/geometry tests; existing Python layer scenarios | Browser gestures asserting emitted actions and cleanup, plus runtime parity against layout scenarios |
@@ -184,9 +184,9 @@ spurious output on rejected entry paths, cleanup, and operation at 1× and 10×.
 | Triggers | Soft/full pull, thresholds and hysteresis, independent travel, default and alternative modifier roles |
 | Trackpads | Left swipes, right pointer and circular scroll, center/outer clicks, overlap winner, delayed/repeating clicks, touch/click independence, mode-dependent blocks |
 | Sticks | Continuous position, directional/deadzone/edge behavior, touch and touch-release gestures, movement/aiming, steering rocking and ramp transitions |
-| Stateful routes | Base, Gyro, Steering, Cursor Gyro, Menu Keys and Gamepad reached through their actual gestures, plus exits and reset |
+| Stateful routes | Base, Gyro, Steering, Gyro Cursor, Menu and Gamepad reached through their actual gestures, plus exits and reset |
 | Timed/modifier routes | Single tap, hold, tap-then-hold, combined modifiers, both menu press orders, Fn, cancellation, recovery, concurrent inputs and timers |
-| Gyro and feedback | Rotating rectangular block, enable/disable/ratchet conditions, response settings and ramps; Cursor Gyro threshold and motion feedback; virtual motion control and optional sound, with hardware capability stated |
+| Gyro and feedback | Rotating rectangular block, enable/disable/ratchet conditions, response settings and ramps; Gyro Cursor threshold and motion feedback; virtual motion control and optional sound, with hardware capability stated |
 | Controller differences | Neptune touch/pressure behavior; DSE whole-pad swipes/clicks, mute, remapped grips, absence of stick touch and different gyro gating |
 | Native activator exceptions | Existing Gamepad Long/Double Press behavior; do not rewrite the layout's allowed exceptions into the common timed-layer pattern |
 
@@ -210,7 +210,7 @@ spurious output on rejected entry paths, cleanup, and operation at 1× and 10×.
 and observable result. No unsupported behavior is hidden behind a plausible label.
 All six controller/variant selections run with their own inputs and mappings.
 
-### 3a. Gyro visualization and Cursor Gyro feedback
+### 3a. Gyro visualization and Gyro Cursor feedback
 
 The requested gyro representation is a **3D rectangular block (cuboid)** with
 distinguishable faces so pitch, yaw and roll are readable. This is part of the
@@ -219,12 +219,12 @@ browser demo's required functionality, not a later decorative addition.
 - Rotate the block from the selected input source's motion, including when the
   layout gates gyro output off. Separately show **Off**, **Ready** (enabled,
   without emitted movement), and **Moving**, using text/icon as well as color.
-  Show Cursor Gyro as the effective response mode when its settings apply.
+  Show Gyro Cursor as the effective response mode when its settings apply.
   Details explain an inactive gate, such as a required touch or disabled source.
 - Derive activation from the effective gyro source, inherited settings, Any/All
   selectors, ratchet conditions and active disabled overrides. A layer named
-  `Gyro` or `Cursor Gyro` being present is not sufficient evidence that output
-  is enabled. Cover persistent and temporary Cursor Gyro and their exits.
+  `Gyro` or `Gyro Cursor` being present is not sufficient evidence that output
+  is enabled. Cover persistent and Held Gyro Cursor and their exits.
 - Let a user drag the block to simulate pitch/yaw, with a roll control and a
   recenter action. Generate timestamped motion samples for the same engine as
   physical motion. View recentering must not itself emit pointer movement or
@@ -240,7 +240,7 @@ browser demo's required functionality, not a later decorative addition.
   minimum movement threshold accumulates, discards or steps small movements,
   and how it rearms, before implementing that behavior or assigning physical units.
 - Compile response and feedback settings from the selected layout and resolved
-  stack. Current Ibex 1.2 Cursor Gyro and both temporary cursor sources explicitly
+  stack. Current Ibex 1.2 Gyro Cursor and both Held Gyro Cursor sources explicitly
   set `mouse_move_threshold: 5`, `flickstick_haptic_bump_per_angle: 1`,
   `haptic_intensity: 0`, and `gyro_precision_speed: 750`; sensitivity and activation
   properties are inherited. Do not treat the raw `5` as five degrees or pixels,
@@ -257,7 +257,7 @@ browser demo's required functionality, not a later decorative addition.
   together; pause stops them and replay reproduces them. Do not replay queued
   sound in a burst after focus returns or mutate threshold values to slow time.
 
-**Gate:** mouse-only users can enter Cursor Gyro through its real gesture, rotate
+**Gate:** mouse-only users can enter Gyro Cursor through its real gesture, rotate
 the block, observe below-threshold behavior, cross/rearm the movement gate and
 see/hear the corresponding feedback. Repeat at 1× and 10× and compare logical
 output/feedback traces. Test yaw/pitch/roll, reversal, jitter, stationary input,

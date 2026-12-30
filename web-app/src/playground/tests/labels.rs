@@ -144,7 +144,7 @@ fn labels_say_what_the_simulator_did() {
 /// The gyro a held modifier brings covers the layer, and every label stays where it was.
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[test]
-fn labels_stay_through_the_cursor_gyro_a_held_modifier_brings() {
+fn labels_stay_through_the_gyro_cursor_a_held_modifier_brings() {
     for layout in Layout::catalog().unwrap() {
         for owner in crate::playground::gestures::modifiers(&layout) {
             let mut engine = Engine::new(layout.clone());
@@ -152,7 +152,7 @@ fn labels_stay_through_the_cursor_gyro_a_held_modifier_brings() {
             let before = Labels::of(&engine);
             engine.advance_to(400);
             let titles = engine.stack_titles().join(" > ");
-            assert!(titles.contains("Temp Cursor Gyro"), "{titles}");
+            assert!(titles.contains("Held Gyro Cursor"), "{titles}");
             let after = Labels::of(&engine);
             for (control, label) in &before.buttons {
                 let same = |l: &crate::playground::labels::Button| (l.tap.clone(), l.hold.clone());

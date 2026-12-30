@@ -21,7 +21,7 @@
     "suffixes": [
       ": Tap Cover",
       ": Double Tap Cover",
-      ": Temp Cursor Gyro"
+      ": Held Gyro Cursor"
     ],
     "titles": [
       "Gyro Off Ramp Up"
@@ -233,8 +233,8 @@
           "RST: Entry Point",
           "LST: Tap Cover",
           "RST: Tap Cover",
-          "LST: Temporary Gyro",
-          "RST: Temporary Gyro"
+          "LST: Held Gyro",
+          "RST: Held Gyro"
         ],
         "inputs": {
           "default": [
@@ -426,11 +426,11 @@
     {
       "rule": "R157",
       "scope": {
-        "note": "Steering's historical hold exit, its full-deflection up/down exit since 90.42, Cursor Gyro's both-sticks exit and Gyro's Modifier 2 toggle bypass transitions. Cursor Gyro's entry also adds Gyro underneath; since 90.44 the dual-driver gesture can remove Gyro while retaining Cursor Gyro. Menu Keys is entered by holding both menu buttons and left by its own three exits; only its menu-plus-click exit goes through the clear transition."
+        "note": "Steering's historical hold exit, its full-deflection up/down exit since 90.42, Gyro Cursor's both-sticks exit and Gyro's Modifier 2 toggle bypass transitions. Gyro Cursor's entry also adds Gyro underneath; since 90.44 the dual-driver gesture can remove Gyro while retaining Gyro Cursor. Menu is entered by holding both menu buttons and left by its own three exits; only its menu-plus-click exit goes through the clear transition."
       },
       "status": "allow",
-      "why": "Extra exits are allowed; the menu-plus-click clear remains. Since 90.44 Steering Modifier 2 preserves Steering and all six Gyro/Steering Modifier 2 release clears preserve Cursor Gyro, at the author's request.",
-      "decided": "Author, 2026-10-01; Cursor Gyro 2026-10-03; Menu Keys 2026-10-04; stateful preservation 2026-10-10",
+      "why": "Extra exits are allowed; the menu-plus-click clear remains. Since 90.44 Steering Modifier 2 preserves Steering and all six Gyro/Steering Modifier 2 release clears preserve Gyro Cursor, at the author's request.",
+      "decided": "Author, 2026-10-01; Gyro Cursor 2026-10-03; Menu 2026-10-04; stateful preservation 2026-10-10",
       "todo": null
     },
     {
@@ -446,10 +446,10 @@
     {
       "rule": "R159",
       "scope": {
-        "note": "Since 90.44 the Steering Modifier 2 Release kept Steering, and every Modifier 2 release clear kept Cursor Gyro. Since 90.57 the Steering Modifier 2 Release is no clear: the second driver's Release removes only its Modifier 2 layer, and Gyro and the first driver's layer stay. The same holds in Cursor Gyro: no Modifier 2 Release removes it, and inside it the quick tap only toggles Gyro. Four release clears are left, the two drivers in each Gyro Modifier 2 layer; they remove Gyro, their own layer, the three covers and the two Gyro modifiers."
+        "note": "Since 90.44 the Steering Modifier 2 Release kept Steering, and every Modifier 2 release clear kept Gyro Cursor. Since 90.57 the Steering Modifier 2 Release is no clear: the second driver's Release removes only its Modifier 2 layer, and Gyro and the first driver's layer stay. The same holds in Gyro Cursor: no Modifier 2 Release removes it, and inside it the quick tap only toggles Gyro. Four release clears are left, the two drivers in each Gyro Modifier 2 layer; they remove Gyro, their own layer, the three covers and the two Gyro modifiers."
       },
       "status": "allow",
-      "why": "The author requested removing Steering stateful clears from both Steering Modifier 2 layers and stopping Cursor Gyro stateful clears on the dual-bumper/trigger gesture. Dedicated Steering full-up/down, Cursor Gyro both-stick and menu-plus-click exits remain; the broader release-order redesign stays deferred. 90.57 (author, 2026-10-12: \"I don't want to be cleared out of steering in mod 2\"; and on the Modifier 2 clear being gone for Steering, \"that is also true for the cursor gyro stateful layer so we need that note as well\"): the release-order redesign is built, and the Gyro Modifier 2 Releases stop naming Steering and its guard, which can't be on the stack when they fire.",
+      "why": "The author requested removing Steering stateful clears from both Steering Modifier 2 layers and stopping Gyro Cursor stateful clears on the dual-bumper/trigger gesture. Dedicated Steering full-up/down, Gyro Cursor both-stick and menu-plus-click exits remain; the broader release-order redesign stays deferred. 90.57 (author, 2026-10-12: \"I don't want to be cleared out of steering in mod 2\"; and on the Modifier 2 clear being gone for Steering, \"that is also true for the gyro cursor stateful layer so we need that note as well\"): the release-order redesign is built, and the Gyro Modifier 2 Releases stop naming Steering and its guard, which can't be on the stack when they fire.",
       "decided": "Author requested and authorized implementation, 2026-10-10; the two-driver build, 2026-10-12",
       "todo": null
     },
@@ -466,7 +466,7 @@
     {
       "rule": "R159",
       "scope": {
-        "note": "Menu Keys isn't left by the Modifier 2 quick tap. It closes the modifier buttons, so no modifier layer can be reached from it. It is left by both sticks out, by a stick out plus a face button or a D-pad direction, and by a menu button held plus a stick click."
+        "note": "Menu isn't left by the Modifier 2 quick tap. It closes the modifier buttons, so no modifier layer can be reached from it. It is left by both sticks out, by a stick out plus a face button or a D-pad direction, and by a menu button held plus a stick click."
       },
       "status": "allow",
       "why": "The author, describing the layer: from it 'you're not able to even go into the mods'; it only puts the arrow keys on the D-pad and Enter, Escape, Backspace and Tab on the face buttons.",
@@ -492,13 +492,13 @@
         ],
         "removes": [
           "LST: Tap Cover",
-          "LST: Temporary Gyro",
+          "LST: Held Gyro",
           "RST: Tap Cover",
-          "RST: Temporary Gyro"
+          "RST: Held Gyro"
         ]
       },
       "status": "allow",
-      "why": "These removes are needed, and the audit's chains cannot see it. A stick's Tap Cover and Temporary Gyro come on by a delayed add, which the chains do not follow, so the Cleanup audit calls them never there with a Stateful Entry Point. On the simulator they were on the stack when the Entry Point's stick click Release fired (findings/2026-10-12-remove-list-audit: 48,000 random walks a layout). Up to 90.57 that Release named every layer, and a whole-stack clear is exempt from the never-there check, so nothing had to say this. Since 90.58 the fourteen clears name only what can be on the stack (R163), the check applies to them, and the cleanup_lists fix would take these sixteen removes out. The entry goes stale when the chains follow a delayed add; on a layout up to 90.57 it is unused.",
+      "why": "These removes are needed, and the audit's chains cannot see it. A stick's Tap Cover and Held Gyro come on by a delayed add, which the chains do not follow, so the Cleanup audit calls them never there with a Stateful Entry Point. On the simulator they were on the stack when the Entry Point's stick click Release fired (findings/2026-10-12-remove-list-audit: 48,000 random walks a layout). Up to 90.57 that Release named every layer, and a whole-stack clear is exempt from the never-there check, so nothing had to say this. Since 90.58 the fourteen clears name only what can be on the stack (R163), the check applies to them, and the cleanup_lists fix would take these sixteen removes out. The entry goes stale when the chains follow a delayed add; on a layout up to 90.57 it is unused.",
       "decided": "Author, 2026-10-12: \"trim\", then \"start building\" (plans/2026-10-12-removes-that-never-take-a-layer-off.md); the entry itself is Claude's, from the audit",
       "todo": null
     },
@@ -553,10 +553,10 @@
     {
       "rule": "R158",
       "scope": {
-        "note": "Menu Keys has no Entry Points. It blocks Start and Select, and a chord on each stick click, on Start or Select being held, runs the Entry Points' clear list and adds the clear transition, as in Gamepad. It fires at the click's press, not its Release."
+        "note": "Menu has no Entry Points. It blocks Start and Select, and a chord on each stick click, on Start or Select being held, runs the Entry Points' clear list and adds the clear transition, as in Gamepad. It fires at the click's press, not its Release."
       },
       "status": "allow",
-      "why": "An Entry Point's tap opens a Double Tap window. A window that can land on Menu Keys would have to clear the face buttons and the D-pad on every stack, Base included, because Menu Keys has a layer command on them: its stick-plus-button exit (R140). Without Entry Points no window lands there. The plan had the shared Stateful Entry Points; the author asked for the exit, a menu button plus a stick click, not for how it is built. If the menu button is let go before the stick click, Base is live under a held click and may type one Q or E (A11).",
+      "why": "An Entry Point's tap opens a Double Tap window. A window that can land on Menu would have to clear the face buttons and the D-pad on every stack, Base included, because Menu has a layer command on them: its stick-plus-button exit (R140). Without Entry Points no window lands there. The plan had the shared Stateful Entry Points; the author asked for the exit, a menu button plus a stick click, not for how it is built. If the menu button is let go before the stick click, Base is live under a held click and may type one Q or E (A11).",
       "decided": "Claude, while building 90.25 on 2026-10-04; reported to the author with the build, to confirm",
       "todo": null
     },
@@ -1764,9 +1764,9 @@
         ],
         "removes": [
           "LST: Tap Cover",
-          "LST: Temporary Gyro",
+          "LST: Held Gyro",
           "RST: Tap Cover",
-          "RST: Temporary Gyro",
+          "RST: Held Gyro",
           "LTP: Arrow Keys",
           "LTP: Middle Click",
           "RTP: Mouse Buttons",
@@ -1777,7 +1777,7 @@
         "where": "Menu Left!Right: Enter"
       },
       "status": "allow",
-      "why": "Ibex 1.1: the stick clicks' Releases, the transitions, moved from the Stateful Entry Points to their Fn layers, command for command, because each Fn adder now removes its Entry Point (plans/2026-10-16-fn-right-stick-owner.md, part 3). The two entries above keep these ten removes in the Entry Points' Releases, and their reasons hold here: a stick's Tap Cover and Temporary Gyro come on by a delayed add, which the chains do not follow, and a pad click layer or Circular Scroll that is on before Start or Select stays underneath, where nothing in the chains shows it. Fn lands on what was under its Entry Point, so the same layers are under it. Without this the cleanup_lists fix takes all ten out of both Releases of both layers. On a layout before Ibex 1.1 the Stateful Fn layers have no click Release and the entry is unused.",
+      "why": "Ibex 1.1: the stick clicks' Releases, the transitions, moved from the Stateful Entry Points to their Fn layers, command for command, because each Fn adder now removes its Entry Point (plans/2026-10-16-fn-right-stick-owner.md, part 3). The two entries above keep these ten removes in the Entry Points' Releases, and their reasons hold here: a stick's Tap Cover and Held Gyro come on by a delayed add, which the chains do not follow, and a pad click layer or Circular Scroll that is on before Start or Select stays underneath, where nothing in the chains shows it. Fn lands on what was under its Entry Point, so the same layers are under it. Without this the cleanup_lists fix takes all ten out of both Releases of both layers. On a layout before Ibex 1.1 the Stateful Fn layers have no click Release and the entry is unused.",
       "decided": "Claude, 2026-10-16, building the author's design (plans/2026-10-16-fn-right-stick-owner.md); follows the two entries for the Stateful Entry Points",
       "todo": null
     },
@@ -1799,8 +1799,8 @@
           "RST: Tap Cover",
           "LST: Double Tap",
           "RST: Double Tap",
-          "LST: Temporary Gyro",
-          "RST: Temporary Gyro",
+          "LST: Held Gyro",
+          "RST: Held Gyro",
           "RTP: Entry Point",
           "RTP: Double Tap",
           "RTP: Circular Scroll",

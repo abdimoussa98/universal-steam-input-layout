@@ -1,9 +1,9 @@
-"""Scenarios for 90.21: the stateful Cursor Gyro layer.
+"""Scenarios for 90.21: the stateful Gyro Cursor layer.
 
 The record is findings/2026-10-03-cursor-gyro/README.md. Select plus the right-stick click enters
 it, on top of Gyro. It is left by any menu button plus any stick click and by pushing both
-sticks out. Since 90.44 the Modifier 2 quick tap retains Cursor Gyro. The stick exit is only
-in Cursor Gyro: a layer on top that
+sticks out. Since 90.44 the Modifier 2 quick tap retains Gyro Cursor. The stick exit is only
+in Gyro Cursor: a layer on top that
 binds the stick edges answers instead.
 """
 import unittest
@@ -12,7 +12,7 @@ from tests.scenario import ScenarioCase, scenario
 
 GESTURES = (("Start", "LS"), ("Select", "RS"), ("Start", "RS"), ("Select", "LS"))
 FEEDBACK = ["haptic", "beep"]              # the low pulse on the menu Release (since 90.41), then the beep
-CURSOR = "Cursor Gyro"
+CURSOR = "Gyro Cursor"
 HOME = ("Base", "Gyro", CURSOR)
 ENTRY_POINT = {"Select": "Stateful | Menu Left: Entry Point", "Start": "Stateful | Menu Right: Entry Point"}
 RAMP = ("Gyro Off Ramp Up", "Turning Ramp Up 0", "Turning Ramp Up 1")
@@ -31,7 +31,7 @@ def both_out(pad):
     return out(out(pad, "LS"), "RS").wait(100)
 
 
-class CursorGyro(ScenarioCase):
+class GyroCursor(ScenarioCase):
     @scenario("90.21 C1", rules=("R157", "R161", "R163"))
     def test_select_plus_the_right_stick_click_enters_it_on_top_of_gyro(self):
         for start in (None, ("Base", "Gyro")):
@@ -120,7 +120,7 @@ class CursorGyro(ScenarioCase):
         for side in ("L1", "R1"):
             for pad in self.each():
                 enter(pad).hold(side).wait(350)
-                self.assertEqual(pad.top, f"{side}: Temp Cursor Gyro")
+                self.assertEqual(pad.top, f"{side}: Held Gyro Cursor")
                 pad.let_go(side).wait(300)
                 self.assertEqual(pad.stack, pad.layers(*HOME))
 

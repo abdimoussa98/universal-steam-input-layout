@@ -56,7 +56,7 @@ menu Tap Cover, the two transition layers, Steering's menu behaviour and its
 S hold exit, Steering's left-stick recipe, the new audit check, tests and
 docs. Both layouts.
 
-**Out:** Gamepad, stateful Cursor Gyro and the Menu stateful layer. Until the
+**Out:** Gamepad, stateful Gyro Cursor and the Menu stateful layer. Until the
 first two exist their gestures clear. Transition 0 comes with Gamepad.
 
 ## Where the work goes
@@ -250,7 +250,7 @@ lists.
 | Input | Transition 1 | Transition 2 |
 |---|---|---|
 | Start release | Remove Transition 1, add `Steering`, add the Entry Guard last | Remove Transition 2 |
-| Select release | Remove Transition 1 (Cursor Gyro later) | Remove Transition 2 |
+| Select release | Remove Transition 1 (Gyro Cursor later) | Remove Transition 2 |
 | Bumpers, both trigger stages | Empty | Empty |
 | Stick clicks, edges | Empty | Empty |
 | Stick touch | Release clears that side's trio | Same |
@@ -380,10 +380,10 @@ mirror it.
     (`edge_binding_invert: 1`; author, 2026-10-01). A group that doesn't
     state it passes. By that rule the seven Steering layers above are the
     only violators in either layout today.
-  - Not covered: `L1: Temp Cursor Gyro` and `R1: Temp Cursor Gyro` remove a
+  - Not covered: `L1: Held Gyro Cursor` and `R1: Held Gyro Cursor` remove a
     layer on a left-stick edge, don't state the setting, and sit over Base's
     inverted edge. Whether they pick it up from Base needs a Deck check
-    ([todo](../todos.md#cursor-gyro)).
+    ([todo](../todos.md#gyro-cursor)).
   - The two Fn layers' right sticks have the same shape (a recovery on the
     edge, no setting stated). Nothing below them is inverted, so they are
     safe either way; the new builder states `edge_binding_invert` 0 there.
@@ -576,7 +576,7 @@ Second review, after the plan was checked against the layouts:
 12. **The Entry Point staying under a guard adds two assumptions** (5 and
     6), each with a Deck check.
 13. **The inverted-edge check counts a layer only when its own stick group
-    says inverted.** Temp Cursor Gyro is left alone, with a Deck check to
+    says inverted.** Held Gyro Cursor is left alone, with a Deck check to
     settle whether it picks up Base's inverted edge.
 14. **A bump of the other menu button under the menu Tap Cover is
     accepted,** like the bump under a guard. One Tap Cover stays.

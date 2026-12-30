@@ -43,7 +43,7 @@ def command(raw, layout, layers, groups):
 
 
 def compile_layout(raw, *, controller, variant, version, tag, gyro='always'):
-    layout = Layout(json.loads(raw))
+    layout = Layout.from_release(json.loads(raw))
     cm = layout.cm
     keys = [int(k.split('_')[1]) for k in cm['action_layers']]
     if keys != sorted(keys) or [p['name'] for p in cm['preset']] != layout.order:

@@ -1,7 +1,7 @@
-# Plan: the stateful Cursor Gyro layer and the Gamepad layer
+# Plan: the stateful Gyro Cursor layer and the Gamepad layer
 
 **Status, 2026-10-03:** built the same day, in two releases. **90.21** is
-`Cursor Gyro` ([record](../findings/2026-10-03-cursor-gyro/README.md)) and
+`Gyro Cursor` ([record](../findings/2026-10-03-cursor-gyro/README.md)) and
 **90.22** is `Gamepad` ([record](../findings/2026-10-03-gamepad/README.md)).
 Both are installed in `neptune/` with their snapshots; neither has run on the
 Deck. The author answered every decision before the build ([list](#decisions)).
@@ -11,7 +11,7 @@ What differs from the plan as written:
 - **The grips.** The plan said "L4, R4, L5, R5 are B, Y, L3, A". That was my
   misreading of which grip is which. The build uses the archived map as it
   is: L4 is L3, L5 is B, R4 is A, R5 is Y.
-- **Cursor Gyro under a held modifier.** `Cursor Gyro` stays while the
+- **Gyro Cursor under a held modifier.** `Gyro Cursor` stays while the
   modifier is held, as planned. When the modifier is let go with both sticks
   still out, the exit's repeating chords are exposed and it ends then
   (scenario 90.21 C5).
@@ -34,15 +34,15 @@ left on purpose, like `Steering`.
 
 ## Summary
 
-Three new layers, 75 to 78 per layout: `Cursor Gyro`, `Gamepad`, and the third
+Three new layers, 75 to 78 per layout: `Gyro Cursor`, `Gamepad`, and the third
 transition layer. No helper layers for either.
 
-| | Cursor Gyro | Gamepad |
+| | Gyro Cursor | Gamepad |
 |---|---|---|
 | **In** | Select + right-stick click. Turns `Gyro` on as well | Start + right-stick click, or Select + left-stick click (the two same-side gestures) |
 | **Out 1** | Any menu button + any stick click. Ends in `Gyro` | Any menu button held + any stick click. Keeps `Gyro` if it was on |
 | **Out 2** | Modifier 2 quick tap (both bumpers; both triggers in the alternative). Ends in Base | None. The bumpers and triggers are gamepad buttons there (author, 2026-10-03) |
-| **Out 3** | Both sticks pushed out about a quarter, as Temp Cursor Gyro ends. Ends in `Gyro` | None |
+| **Out 3** | Both sticks pushed out about a quarter, as Held Gyro Cursor ends. Ends in `Gyro` | None |
 
 Every way in is the existing gesture: hold the menu button, click the stick,
 let go of the click, then let go of the menu button. The beep and the strong
@@ -51,49 +51,49 @@ pulse come on that last release. All four gestures are then taken:
 | Gesture | Destination |
 |---|---|
 | Start + LS click | `Steering` (built) |
-| Select + RS click | `Cursor Gyro` |
+| Select + RS click | `Gyro Cursor` |
 | Start + RS click | `Gamepad` |
 | Select + LS click | `Gamepad` |
 
-## Cursor Gyro
+## Gyro Cursor
 
 **A thin layer that always sits on `Gyro`** (author, 2026-10-03). Entering it
-adds `Gyro` first and `Cursor Gyro` second. It binds only the gyro response
+adds `Gyro` first and `Gyro Cursor` second. It binds only the gyro response
 and its exits; the gate and the modifiers come from `Gyro`, and everything
 else from Base.
 
-| Source | What `Cursor Gyro` binds |
+| Source | What `Gyro Cursor` binds |
 |---|---|
-| Gyro | `gyro_to_mouse` with the four settings of `L1: Temp Cursor Gyro` (group 13058): precision speed 750, haptic intensity 0, haptic bump 1, movement threshold 5. It states no gate, like the temp layers: `Gyro` underneath supplies it, so the pointer moves while a thumb touches or pushes either stick. Sensitivity 300 and the rest stay inherited from Base |
+| Gyro | `gyro_to_mouse` with the four settings of `L1: Held Gyro Cursor` (group 13058): precision speed 750, haptic intensity 0, haptic bump 1, movement threshold 5. It states no gate, like the temp layers: `Gyro` underneath supplies it, so the pointer moves while a thumb touches or pushes either stick. Sensitivity 300 and the rest stay inherited from Base |
 | Start, Select | A repeating press that adds a clear Entry Point, as `Steering` does. No Release, no delay (R162) |
-| Left-stick edge | Radius 4915, not inverted. One chord, on the right stick being out, repeating and uninterruptible: removes `Cursor Gyro`, with the beep flag |
+| Left-stick edge | Radius 4915, not inverted. One chord, on the right stick being out, repeating and uninterruptible: removes `Gyro Cursor`, with the beep flag |
 | Right-stick edge | Radius 7209. The same chord on the left stick being out |
 | Bumpers, triggers | Nothing. `Gyro`'s binds add the `Gyro \| …` modifiers |
 
 **Entry.** `Transition Set 1`'s Select Release, which only clears today,
-becomes one array: remove the transition, add `Gyro`, add `Cursor Gyro` with
+becomes one array: remove the transition, add `Gyro`, add `Gyro Cursor` with
 the beep flag. One beep. If `Gyro` is already on, its add does nothing (A3:
 re-adding a layer doesn't move it).
 
 **The Modifier 2 clear (R159).** Because `Gyro` is always underneath, the
 modifiers are always the `Gyro | …` family, whose uncovered Modifier 2 release
 already clears everything to Base. That release, in both
-`Gyro | … Modifier 2` layers, also removes `Cursor Gyro` (author, 2026-10-03).
+`Gyro | … Modifier 2` layers, also removes `Gyro Cursor` (author, 2026-10-03).
 
-**The menu-plus-click exit (R158).** `Cursor Gyro` reuses Steering's two Entry
+**The menu-plus-click exit (R158).** `Gyro Cursor` reuses Steering's two Entry
 Points (author, 2026-10-03), renamed `Stateful | Menu Left: Entry Point` and
 `Stateful | Menu Right: Entry Point`. Its own Start and Select presses add
 them. Their clicks both lead to the clear transition. They differ from Base's
 only in the click targets and in typing W and S on stick up and down, which
-Base does too. `Cursor Gyro` goes into the clear list of all four Entry
+Base does too. `Gyro Cursor` goes into the clear list of all four Entry
 Points; the cleanup audit decides the rest.
 
-**The both-sticks exit is only in `Cursor Gyro`** (author, 2026-10-03). The
+**The both-sticks exit is only in `Gyro Cursor`** (author, 2026-10-03). The
 primary exits are the menu button plus stick click and the Modifier 2 quick
 tap. A layer on top that binds the stick edges answers instead, and is not
 changed for it:
 
-- A held modifier: both sticks add its Tap Cover, as today. `Cursor Gyro`
+- A held modifier: both sticks add its Tap Cover, as today. `Gyro Cursor`
   stays.
 - A held menu button: the stick guards, as today.
 - A Double Tap window: both edges are empty for its 150 ms. The chord repeats,
@@ -105,16 +105,16 @@ changed for it:
 
 - Entering from Base turns `Gyro` on, and two of the three exits leave it on.
   The menu-plus-click clear keeps `Gyro` by rule, and the both-sticks exit
-  removes only `Cursor Gyro`. The Modifier 2 quick tap is the way back to
+  removes only `Gyro Cursor`. The Modifier 2 quick tap is the way back to
   Base.
-- No ramp-up while `Cursor Gyro` is on (accepted by the author, 2026-10-03).
+- No ramp-up while `Gyro Cursor` is on (accepted by the author, 2026-10-03).
   The both-sticks exit takes the right-stick edge, which in Base adds
   `Gyro Off Ramp Up`. The stick still moves the pointer.
 - Entering with both sticks already pushed out leaves again at once: the two
   edge chords repeat.
 - The pointer stops while a menu button is held (the Entry Points disable
   gyro), as the camera does today.
-- Holding a modifier 300 ms still adds the Temp Cursor Gyro layer on top. Same
+- Holding a modifier 300 ms still adds the Held Gyro Cursor layer on top. Same
   settings, so nothing changes in feel.
 
 ## Gamepad
@@ -184,9 +184,9 @@ layer takes `Transition Set 0`. No position or runtime ID moves.
 |---|---|
 | R108, no Long or Double Press | **New exception**, scoped to Start and Select in `Gamepad` (author, 2026-10-03: nothing is layered over Gamepad). The Budget audit and `test_layout_hygiene` read it from the exceptions register; everywhere else they still fail |
 | R158, own Entry Points for the clear | **New exception** for `Gamepad`: a chord on the click enters the clear transition directly |
-| R159, Modifier 2 clears every stateful layer | The open "todo" entry becomes an **allow** for `Gamepad`. `Cursor Gyro` follows the rule, through the `Gyro \| … Modifier 2` releases |
+| R159, Modifier 2 clears every stateful layer | The open "todo" entry becomes an **allow** for `Gamepad`. `Gyro Cursor` follows the rule, through the `Gyro \| … Modifier 2` releases |
 | R162, no delayed bind on Start or Select at entry | **New exception** for `Gamepad`'s Long Press. The commit is the menu button's own Release, so the button is up when the layer lands |
-| R157, exits without a transition | `Cursor Gyro`'s both-sticks exit joins the existing entry (author, 2026-10-01) |
+| R157, exits without a transition | `Gyro Cursor`'s both-sticks exit joins the existing entry (author, 2026-10-01) |
 | New rule, next free ID after R167 | `Gamepad` binds every input that carries a layer command in Base or `Gyro`, and its only layer command is the exit chord. This is what makes the R108 exception safe. Checked by a new static test |
 
 ## Assumptions to add
@@ -200,8 +200,8 @@ each with a Deck procedure. All unverified; `Gamepad` relies on the first two.
 | A44 | Long Press and Double Press behave in a layer that nothing is added over (the limit of A20) | The same fallback |
 | A45 | A chord reads Start or Select as held while that button carries Long and Double Press activators | Entry Points for `Gamepad`, the layers this plan avoids |
 
-`Cursor Gyro` adds no assumption. Its entry rests on A3, which is verified,
-and its edge chords are the Temp Cursor Gyro pattern (it states
+`Gyro Cursor` adds no assumption. Its entry rests on A3, which is verified,
+and its edge chords are the Held Gyro Cursor pattern (it states
 `edge_binding_invert` 0, so it doesn't rely on A38).
 
 ## Decisions
@@ -210,15 +210,15 @@ Answered by the author on 2026-10-03:
 
 | Question | Decision |
 |---|---|
-| Cursor Gyro's gate | Entering `Cursor Gyro` also applies `Gyro`: `Gyro` first, `Cursor Gyro` on top. The `Gyro \| … Modifier 2` layers also remove `Cursor Gyro` |
-| No ramp-up in Cursor Gyro | Accepted. The exit is on both stick edges, as in Temp Cursor Gyro |
-| Entry Points for Cursor Gyro | Reuse Steering's pair, added by `Cursor Gyro`'s own menu presses |
+| Gyro Cursor's gate | Entering `Gyro Cursor` also applies `Gyro`: `Gyro` first, `Gyro Cursor` on top. The `Gyro \| … Modifier 2` layers also remove `Gyro Cursor` |
+| No ramp-up in Gyro Cursor | Accepted. The exit is on both stick edges, as in Held Gyro Cursor |
+| Entry Points for Gyro Cursor | Reuse Steering's pair, added by `Gyro Cursor`'s own menu presses |
 | Gamepad's Start and Select | Tap sends the button, double press and hold holds it, hold arms the exit. 200 ms for both times |
-| Releases | Two: 90.21 is Cursor Gyro, 90.22 is Gamepad |
+| Releases | Two: 90.21 is Gyro Cursor, 90.22 is Gamepad |
 | Transition titles | No preference; the rename stands: the clear becomes `Transition Set 2`, the Gamepad transition is `Transition Set 0` |
 | Grip buttons and pad clicks in Gamepad | The archived map. As built: L4 is L3, L5 is B, R4 is A, R5 is Y; the pad clicks are Select and Start |
 | The Entry Points' new titles | `Stateful \| Menu Left: Entry Point` and `Stateful \| Menu Right: Entry Point` |
-| Cursor Gyro's third exit | Both sticks out, in `Cursor Gyro` only. Nothing on top carries it. Wider versions (a stick plus a button; carrying it in the windows or the modifiers) were discussed and dropped as too complicated |
+| Gyro Cursor's third exit | Both sticks out, in `Gyro Cursor` only. Nothing on top carries it. Wider versions (a stick plus a button; carrying it in the windows or the modifiers) were discussed and dropped as too complicated |
 
 ## Build steps
 
@@ -228,18 +228,18 @@ the snapshot (R165), then the change report (R164).
 
 **Before either:** commit 90.20.
 
-**90.21, Cursor Gyro** (`findings/<date>-cursor-gyro/`)
+**90.21, Gyro Cursor** (`findings/<date>-cursor-gyro/`)
 
-1. Add `Cursor Gyro` at the end of the layer list: the gyro response, the two
+1. Add `Gyro Cursor` at the end of the layer list: the gyro response, the two
    edge chords and the two menu presses.
-2. `Transition Set 1`: the Select Release adds `Gyro`, then `Cursor Gyro`.
+2. `Transition Set 1`: the Select Release adds `Gyro`, then `Gyro Cursor`.
 3. Add it to the Entry Points' clear list and the two `Gyro | … Modifier 2`
    releases. Rename Steering's Entry Points to `Stateful | …`.
 4. Run `audit_build`. Read the new layer's "varies", "needs review" and
    "exit to review" entries and fix or accept each
-   (`python3 -m tools.audit_layer … "Cursor Gyro"`).
+   (`python3 -m tools.audit_layer … "Gyro Cursor"`).
 5. `tests/test_stateful_transitions.py`: the Select Release adds `Gyro` below
-   `Cursor Gyro`, the three exits, no gate of its own, and the four response
+   `Gyro Cursor`, the three exits, no gate of its own, and the four response
    settings.
 6. `tests/test_scenarios_90_21.py`: enter from Base and from `Gyro`, with
    `Gyro` underneath both times; the menu-plus-click and both-sticks exits end
@@ -277,5 +277,5 @@ unverified list (R167), the README for the build, the snapshot under
 - `resources/Steam Behaviour Assumptions.md`: A43 to A45; A20's note.
 - `resources/Steam Input JSON Structure.md`: the allowed-activators section
   names the one exception.
-- `todos.md`: the Gamepad, Cursor gyro and Global stateful behavior items.
+- `todos.md`: the Gamepad, Gyro Cursor and Global stateful behavior items.
 - `docs/building.md`: the chain table and the layer count.

@@ -25,8 +25,8 @@ from tests.scenario import DIRECTIONS, SOURCES, ScenarioCase, scenario
 MENU = {"Menu Left": "Select", "Menu Right": "Start"}
 OTHER = {"Select": "Start", "Start": "Select"}
 COMBO = {"Menu Left": "Menu Left!Right: Entry Point", "Menu Right": "Menu Right!Left: Entry Point"}
-MODES = {"Base": None, "Gyro": ("Base", "Gyro"), "Steering": "steering", "Cursor Gyro": ("Base", "Gyro", "Cursor Gyro")}
-STATEFUL = ("Steering", "Cursor Gyro")
+MODES = {"Base": None, "Gyro": ("Base", "Gyro"), "Steering": "steering", "Gyro Cursor": ("Base", "Gyro", "Gyro Cursor")}
+STATEFUL = ("Steering", "Gyro Cursor")
 GUARDS = {"LS": "Menu Buttons: Left Stick Guard", "RS": "Menu Buttons: Right Stick Guard"}
 TAP_COVER = "Menu Buttons: Tap Cover"
 ENTRIES = ("Menu Left: Entry Point", "Menu Right: Entry Point", "Stateful | Menu Left: Entry Point",
@@ -37,7 +37,7 @@ KEYS = {"LS": {"up": "BACKSLASH", "down": "FORWARD_SLASH", "right": "RIGHT_BRACK
 MERGED_KEYS = {"A": "F3", "B": "F2", "X": "F4", "Y": "F1", "Up": "F5", "Down": "F7", "Right": "F6", "Left": "F8",
                "LT full": "F12", "RT full": "F11", "LB": "F10", "RB": "F9", "L5": "RIGHT_CONTROL", "R5": "RIGHT_ALT",
                "L4": "RIGHT_SHIFT", "R4": "LEFT_WINDOWS"}
-TRANSITIONS = {("Menu Left", "LS"): ("Base", "Gamepad"), ("Menu Left", "RS"): ("Base", "Gyro", "Cursor Gyro"),
+TRANSITIONS = {("Menu Left", "LS"): ("Base", "Gamepad"), ("Menu Left", "RS"): ("Base", "Gyro", "Gyro Cursor"),
                ("Menu Right", "LS"): ("Base", "Steering"), ("Menu Right", "RS"): ("Base", "Gamepad")}
 CLICKS = "71303168"                       # bits 22 and 26: either stick's click
 

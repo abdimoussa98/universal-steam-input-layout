@@ -16,14 +16,14 @@ EXITS = {(e['controller'], e['variant']): e['layers']      # hold gyro ends ever
 # The groups on the page and the layer, by its name in the layout, that each gesture is about.
 GROUPS = {
     'Layers you hold': {'Mod 0': 'Modifier 0', 'Mod 1': 'Modifier 1', 'Mod 2': 'Modifier 2', 'Fn': 'Fn Layer',
-                        'Temp Gyro': 'Temporary Gyro', 'Temp Cursor Gyro': 'Temp Cursor Gyro'},
-    'Stateful layers': {mode: mode for mode in ('Gyro', 'Cursor Gyro', 'Steering', 'Gamepad', 'Menu Keys')},
+                        'Held Gyro': 'Held Gyro', 'Held Gyro Cursor': 'Held Gyro Cursor'},
+    'Stateful layers': {mode: mode for mode in ('Gyro', 'Gyro Cursor', 'Steering', 'Gamepad', 'Menu')},
     'Taps and swipes': dict.fromkeys(('Tap a modifier', 'Swipe for keys')),
 }
 # Those are about a layer too, but one that is over with the gesture: the page may sort them either way.
 LAYERS = {**GROUPS['Layers you hold'], **GROUPS['Stateful layers'], 'Tap, then hold': 'Scroll Down', 'Circle to scroll': 'Circular Scroll'}
 MODES = set(GROUPS['Stateful layers'])
-LACKS = {'dse': {'Temp Gyro'}, 'generic': {'Temp Gyro', 'Swipe for keys'}}
+LACKS = {'dse': {'Held Gyro'}, 'generic': {'Held Gyro', 'Swipe for keys'}}
 LAYOUTS = tuple(which for which in (('ibex', 'default'), ('neptune', 'default'), ('dse', 'alternative'), ('generic', 'default')) if which in EXITS)
 RED = 'rgb(255, 77, 94)'
 
@@ -173,7 +173,7 @@ PRESS = '''
 def walked(browser):
     """A gesture can be stopped, played on, gone through line by line and back, and taken to any line by its number."""
     choose(browser, 'ibex', 'default')
-    index = next(index for index, name in scenes(browser) if name == 'Temp Cursor Gyro')
+    index = next(index for index, name in scenes(browser) if name == 'Held Gyro Cursor')
     acts = browser.js('return [...document.querySelectorAll("[data-scene]")][arguments[0]].title.split(" › ")', index)
 
     def press(target, at, ms=0, **rest):
@@ -240,7 +240,7 @@ def roomy(sizes, touch=False):
             browser.size(width, height, touch)
             choose(browser, controller, 'default')
             known = {name: index for index, name in scenes(browser)}
-            for name in ('Temp Cursor Gyro', 'Menu Keys'):
+            for name in ('Held Gyro Cursor', 'Menu'):
                 case = f'{width}×{height} {controller} {name}'
                 idle, *tops = browser.run(ALONG, known[name], 'use')
                 # Where a page begins is for the page at rest. A gesture is brought into view.

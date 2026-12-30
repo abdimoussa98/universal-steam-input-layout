@@ -3,7 +3,7 @@
 	"version"				"3"
 	"revision"				"12896"
 	"title"					"Universal Layout :: Hold Gyro :: Default :: 1.10"
-	"description"			"WASD movement, gyro aiming, right-stick turn assist, and touchpad swipes for Escape, Enter, Tab and Backspace. L2/R2: mouse buttons; L1/R1: modifiers; mute: middle mouse. Includes Fn controls, Steering, Cursor Gyro, and Gamepad modes. Hold gyro: any bumper or trigger held turns the gyro on."
+	"description"			"WASD movement, gyro aiming, right-stick turn assist, and touchpad swipes for Escape, Enter, Tab and Backspace. L2/R2: mouse buttons; L1/R1: modifiers; mute: middle mouse. Includes Fn controls, Steering, Gyro Cursor, and Gamepad modes. Hold gyro: any bumper or trigger held turns the gyro on."
 	"creator"				"76561198079670632"
 	"progenitor"			""
 	"url"					""
@@ -53,14 +53,14 @@
 		}
 		"Preset_1000011"
 		{
-			"title"					"Cursor Gyro"
+			"title"					"Gyro Cursor"
 			"legacy_set"			"1"
 			"set_layer"				"1"
 			"parent_set_name"		"Preset_1000001"
 		}
 		"Preset_1000012"
 		{
-			"title"					"Menu Keys"
+			"title"					"Menu"
 			"legacy_set"			"1"
 			"set_layer"				"1"
 			"parent_set_name"		"Preset_1000001"
@@ -123,14 +123,14 @@
 		}
 		"Preset_1000061"
 		{
-			"title"					"L1: Temp Cursor Gyro"
+			"title"					"L1: Held Gyro Cursor"
 			"legacy_set"			"1"
 			"set_layer"				"1"
 			"parent_set_name"		"Preset_1000001"
 		}
 		"Preset_1000064"
 		{
-			"title"					"R1: Temp Cursor Gyro"
+			"title"					"R1: Held Gyro Cursor"
 			"legacy_set"			"1"
 			"set_layer"				"1"
 			"parent_set_name"		"Preset_1000001"

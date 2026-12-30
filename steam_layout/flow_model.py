@@ -14,7 +14,7 @@ whether the backward chains (chains.py) follow it:
     expiry        a window's delayed Always On self-removal
     removal       a press that only removes (not repeating)
     cancel        a repeating, non-interruptible removal with no guard chord
-                  (for example a face button cancelling Temp Cursor Gyro)
+                  (for example a face button cancelling Held Gyro Cursor)
 
 These roles are not followed, and are listed with their reason:
 

@@ -177,7 +177,7 @@ def layouts():
         gyro = entry.get('gyro', 'always')
         path = f'versions/{name}/{version}/{controllers.get(name).stem(variant, gyro, version)}_{version}.json'
         raw = subprocess.run(['git', 'show', f"{entry['tag']}:{path}"], cwd=ROOT, check=True, capture_output=True).stdout
-        yield name, variant, gyro, Layout(json.loads(raw))
+        yield name, variant, gyro, Layout.from_release(json.loads(raw))
 
 
 def generate(sessions, seed, length):

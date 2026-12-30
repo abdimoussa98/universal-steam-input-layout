@@ -157,7 +157,7 @@ class QuietSteeringDrivers(ScenarioCase):
                         self.assertEqual(pad.stack, pad.layers('Base'))
 
 
-class RetainedCursorGyro(ScenarioCase):
+class RetainedGyroCursor(ScenarioCase):
     @scenario('90.44 C1', rules=('R159', 'R161'), rests=('A7', 'A49'), either=('A9', 'A32'))
     def test_short_gestures_toggle_gyro_off_and_on_while_retaining_cursor_in_every_order(self):
         for first, second in ORDERS:

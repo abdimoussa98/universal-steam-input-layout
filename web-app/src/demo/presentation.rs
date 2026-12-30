@@ -64,7 +64,6 @@ pub(crate) fn friendly(value: &str) -> String {
         "DELETE" => "Delete",
         "INSERT" => "Insert",
         "Fn Layer" => "Fn",
-        "Temporary Gyro" => "Temp Gyro",
         "UP_ARROW" => "↑",
         "DOWN_ARROW" => "↓",
         "LEFT_ARROW" => "←",
@@ -96,10 +95,10 @@ pub(crate) enum Role {
 impl Role {
     pub fn of(title: &str) -> Self {
         match own_name(title) {
-            "Base" | "Fn Layer" | "Menu Keys" | "Gyro" | "Cursor Gyro" | "Steering" | "Gamepad" => {
+            "Base" | "Fn Layer" | "Menu" | "Gyro" | "Gyro Cursor" | "Steering" | "Gamepad" => {
                 Self::Place
             }
-            "Temp Cursor Gyro" | "Temporary Gyro" | "Circular Scroll" => Self::Feature,
+            "Held Gyro Cursor" | "Held Gyro" | "Circular Scroll" => Self::Feature,
             name if name.starts_with("Modifier ") => Self::Place,
             name if name.starts_with("Transition Set") => Self::Switch,
             _ => Self::Helper,

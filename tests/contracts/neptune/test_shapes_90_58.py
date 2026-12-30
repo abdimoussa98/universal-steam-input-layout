@@ -2,6 +2,7 @@
 
 Fixture responsibility: contracts/neptune. See docs/testing.md and tests/test-map.csv.
 """
+from steam_layout.model import current_title
 from tests.support.fixtures.scenarios_90_58 import *
 
 MOVED_CLEARS = {'Menu Left: Entry Point': 'Menu Left: Fn Layer', 'Menu Right: Entry Point': 'Menu Right: Fn Layer',
@@ -17,11 +18,11 @@ class Clears(unittest.TestCase):
     def test_a_clear_names_every_layer_that_is_on_the_stack_when_it_fires(self):
         # R163, since 90.58: a clear names every layer that can be on the stack there. A whole list could not go
         # stale when a layer was added; a short one can, and this is the guard. The fourteen clears are the binds
-        # that had 89 removes in 90.57; each kept one layer, `Gyro` or `Menu Keys`.
+        # that had 89 removes in 90.57; each kept one layer, `Gyro` or `Menu`.
         walk = audit_script('walk')
         for variant in VARIANTS:
             old, layout = Layout(frozen_layout_data(variant, '90.57')), Layout(layout_data(variant))
-            keeps = {(title, (source, name), kind, index): set(old.presets) - set(found) - {'Base'}
+            keeps = {(current_title(title), (source, name), kind, index): {current_title(t) for t in set(old.presets) - set(found) - {'Base'}}
                      for title, source, name, kind, index, found in removes(old) if len(found) == 89}
             self.assertEqual(len(keeps), 14)
             self.assertTrue(all(len(keep) == 1 for keep in keeps.values()))
@@ -29,7 +30,7 @@ class Clears(unittest.TestCase):
             # layers' (the hand-over, plans/2026-10-16-fn-right-stick-owner.md): the same clears, in the Fn layer.
             keeps = {(MOVED_CLEARS.get(title, title) if control[1] == 'click' else title, control, kind, index): keep
                      for (title, control, kind, index), keep in keeps.items()}
-            # Since Ibex 1.8 (Neptune 90.84) the two that open `Menu Keys` are the first menu button's first entry (R188).
+            # Since Ibex 1.8 (Neptune 90.84) the two that open `Menu` are the first menu button's first entry (R188).
             keeps = {((title, OPENED_BY_THE_FIRST[title, control], kind, 0) if (title, control) in OPENED_BY_THE_FIRST
                       else (title, control, kind, index)): keep
                      for (title, control, kind, index), keep in keeps.items()}

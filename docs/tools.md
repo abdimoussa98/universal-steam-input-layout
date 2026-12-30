@@ -324,7 +324,7 @@ python3 -m tools.convert_runtime_ids to-titles layout.json --output readable_lay
 
 **Title Format:**
 - Action sets: `{{Base}}`, `{{Gyro}}`
-- Action layers: `{{Base::L2}}`, `{{Base::RST: Temporary Gyro}}`
+- Action layers: `{{Base::L2}}`, `{{Base::RST: Held Gyro}}`
 
 The `Parent::Title` format for layers ensures unique identification when multiple sets have layers with the same name.
 

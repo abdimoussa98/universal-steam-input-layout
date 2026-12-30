@@ -134,7 +134,7 @@ def picture(browser):
     rws = own(browser)['rws'] / 100
     assert words(browser, 'rws-note') == f'{rws:.2f} horizontal, {rws / 2:.2f} vertical.', words(browser, 'rws-note')
     page = browser.text('#sensitivity')
-    assert not re.search('cursor gyro', browser.js('return document.querySelector("#sensitivity").innerText'), re.I), 'nothing of Cursor Gyro while its pointer is as the layout has it'
+    assert not re.search('gyro cursor', browser.js('return document.querySelector("#sensitivity").innerText'), re.I), 'nothing of Gyro Cursor while its pointer is as the layout has it'
     assert 'Real World Sensitivity' in page and not [word for word in ('ideways', 'p and down') if word in page], 'it says what RWS is, and has one pair of words for the two ways'
     assert f'the game {rws * 10:g}°' in browser.text('#sens-across figcaption') and f'the game {rws * 5:g}°' in browser.text('#sens-up figcaption')
     give(browser, 'rws', 30)

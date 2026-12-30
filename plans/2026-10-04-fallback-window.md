@@ -250,7 +250,7 @@ stay.
 |---|---|---|
 | The four single modifiers (`L1: Modifier 0`, `R1: Modifier 1` and their `Gyro \|` pair) | A cleanup bind; and both sticks out with the bumper held ends the cursor response | The cursor ends with both sticks at the rim, not a quarter out |
 | The menu Entry Points, their `Stateful \|` pair, the two stick guards, the menu Tap Cover | A stick that is out holds the Fn layer off, through a guard | Only a stick at the rim holds Fn off. A thumb leaning on a stick no longer does |
-| `Cursor Gyro`, `Menu Keys` | Both sticks out leaves the layer | Both sticks at the rim |
+| `Gyro Cursor`, `Menu` | Both sticks out leaves the layer | Both sticks at the rim |
 | The menu second-press layers and their covers, the three transitions | A cleanup bind | It fires at the rim |
 
 The second row is the trouble the author had on the Deck with the menu

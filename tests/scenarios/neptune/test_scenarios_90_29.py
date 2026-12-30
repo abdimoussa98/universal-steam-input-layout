@@ -2,7 +2,7 @@
 
 The record is findings/2026-10-04-quiet-resets-and-beeps/README.md.
 
-- Until 90.28 every transition, the stateful exits and the `Menu Keys` entry set the first flag,
+- Until 90.28 every transition, the stateful exits and the `Menu` entry set the first flag,
   which shows the layer's name, and were silent on the Deck (the author, 2026-10-04). They now set
   the second (A49). The scenarios of 90.10, 90.21, 90.22 and 90.25 check the transitions' feedback
   on the working layout; these two cover what they leave out.
@@ -16,7 +16,7 @@ import unittest
 
 from tests.scenario import ScenarioCase, scenario
 
-MENU_KEYS = "Menu Keys"
+MENU_LAYER = "Menu"
 # first held, pressed, the first button's Fn layer, the chain's Entry Point
 CHAINS = (("Select", "Start", "Menu Left: Fn Layer", "Menu Left!Right: Entry Point"),
           ("Start", "Select", "Menu Right: Fn Layer", "Menu Right!Left: Entry Point"))
@@ -42,19 +42,19 @@ class Beeps(ScenarioCase):
                 self.assertEqual(pad.seen("beep"), [])  # no beep during a held Fn entry
 
     @scenario("90.29 Q2", rules=("R161",), rests=("A49", "A6", "A16", "A36"))
-    def test_menu_keys_beeps_and_pulses_coming_on_and_beeps_going_off(self):
+    def test_menu_beeps_and_pulses_coming_on_and_beeps_going_off(self):
         for first, second, _, entry in CHAINS:
             for pad in self.each():
                 pad.hold(first).wait(400).mark().hold(second).wait(199)
                 self.assertEqual((pad.top, pad.seen("haptic", "beep")), (entry, []))
                 pad.wait(2)
-                self.assertEqual(pad.stack, pad.layers("Base", MENU_KEYS))
+                self.assertEqual(pad.stack, pad.layers("Base", MENU_LAYER))
                 self.assertEqual([what for what, _ in pad.seen("haptic", "beep")], ["haptic", "beep"])
-                self.assertEqual((pulses(pad), pad.seen("beep")), ([("1", entry)], [("beep", MENU_KEYS)]))
+                self.assertEqual((pulses(pad), pad.seen("beep")), ([("1", entry)], [("beep", MENU_LAYER)]))
                 pad.let_go(second).let_go(first).wait(300)
                 pad.mark().push("LS", "up").push("RS")                       # both sticks out: the exit
-                self.assertTrue(pad.lacks(MENU_KEYS))
-                self.assertEqual(pad.seen("beep"), [("beep", MENU_KEYS)])
+                self.assertTrue(pad.lacks(MENU_LAYER))
+                self.assertEqual(pad.seen("beep"), [("beep", MENU_LAYER)])
 
 
 if __name__ == "__main__":

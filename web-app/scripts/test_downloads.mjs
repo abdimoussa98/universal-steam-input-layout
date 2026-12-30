@@ -65,6 +65,19 @@ test('failed writes abort and report only completed files', async () => {
 
 const repository = 'abdimoussa98/universal-steam-input-layout';
 const blobSha = createHash('sha1').update(`blob ${bytes.byteLength}\0`).update(new Uint8Array(bytes)).digest('hex');
+test('verified downloads use current layer names and retain the original line endings', async () => {
+  const raw = '\uFEFF"title"\t"Menu Keys"\r\n"description" "Menu Keys"\r\n' +
+    '"title" "L1: Temp Cursor Gyro"\r\n"title" "RST: Temporary Gyro"\r\n"title" "Cursor Gyro"';
+  const size = Buffer.byteLength(raw);
+  const git_sha1 = createHash('sha1').update(`blob ${size}\0${raw}`).digest('hex');
+  const old = {...entry, release: 'neptune-v90.75', bytes: size, git_sha1};
+  const [file] = await loadFiles([old], null, async () => new Response(raw));
+  const expected = Buffer.from('\uFEFF"title"\t"Menu"\r\n"description" "Menu Keys"\r\n' +
+    '"title" "L1: Held Gyro Cursor"\r\n"title" "RST: Held Gyro"\r\n"title" "Gyro Cursor"');
+  assert.deepEqual(Buffer.from(file.bytes), expected);
+  assert.equal(file.entry.sha256, createHash('sha256').update(expected).digest('hex'));
+  assert.equal(file.entry.bytes, expected.length);
+});
 const LAST={ibex:'1.8',neptune:'90.84',dse:'1.9'};
 /** What a release has: `old` ones have always gyro alone, under the names of then. */
 const released=(id,v,old)=>['default','alternative'].flatMap(variant=>old ? [`${id==='neptune'?'':id+'_'}single-set-${variant}_hold-gyro_${v}.vdf`]

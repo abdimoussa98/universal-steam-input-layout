@@ -12,8 +12,8 @@ from tests.scenario import ScenarioCase, scenario
 
 COVER, PAD = "Menu Buttons: Tap Cover", "RTP: Entry Point"
 GUARD = {"LS": "Menu Buttons: Left Stick Guard", "RS": "Menu Buttons: Right Stick Guard"}
-TRIO = {"LS": ("LST: Entry Point", "LST: Tap Cover", "LST: Temporary Gyro"),
-        "RS": ("RST: Entry Point", "RST: Tap Cover", "RST: Temporary Gyro")}
+TRIO = {"LS": ("LST: Entry Point", "LST: Tap Cover", "LST: Held Gyro"),
+        "RS": ("RST: Entry Point", "RST: Tap Cover", "RST: Held Gyro")}
 MENU = ("Menu Left: Entry Point", "Menu Right: Entry Point", *GUARD.values(), COVER)
 
 

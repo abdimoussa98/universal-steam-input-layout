@@ -24,7 +24,7 @@ class LayoutDownloadsTests(unittest.TestCase):
                 for gyro, variant in controller.layouts(last):
                     path = root / 'versions' / controller.name / last / f'{controller.stem(variant, gyro, last)}_{last}.vdf'
                     path.parent.mkdir(parents=True, exist_ok=True)
-                    path.write_bytes(f'{controller.name} {variant} release'.encode())
+                    path.write_bytes(f'{controller.name} {variant} release\n"title"\t"Menu Keys"'.encode())
             git('add', 'versions'); git('commit', '-m', 'release')
             for controller in older:
                 git('tag', f'{controller.name}-v{controller.last_single_set}')
@@ -35,6 +35,7 @@ class LayoutDownloadsTests(unittest.TestCase):
             self.assertEqual({e['gyro'] for e in entries}, {'always'})
             for entry in entries:
                 data = (bundle / 'layouts' / entry['filename']).read_bytes()
+                self.assertTrue(data.endswith(b'"title"\t"Menu"'))
                 self.assertEqual(hashlib.sha256(data).hexdigest(), entry['sha256'])
             controller = controllers.IBEX
             for gyro, variant in controller.layouts('1.10'):

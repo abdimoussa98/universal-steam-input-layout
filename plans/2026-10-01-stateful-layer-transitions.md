@@ -126,7 +126,7 @@ Two things follow:
     change to the stack seems to re-evaluate everything.
 26. **Gesture map and its encoding (author, round twelve).**
     - Menu Right + RS click and Menu Left + LS click lead to Gamepad.
-    - Menu Left + RS click leads to stateful Cursor Gyro.
+    - Menu Left + RS click leads to stateful Gyro Cursor.
     - Menu Right + LS click leads to Steering.
     - The Entry Points hold these binds, and the click adds the transition
       on its **Release**. By the time the transition is up the stick click
@@ -135,7 +135,7 @@ Two things follow:
       menu button it is picks the destination.
     - Three transition layers: 0 for the same-side gestures, 1 for the
       cross gestures, 2 for the clear. See §6.
-27. **Unbuilt destinations clear.** Until Gamepad and Cursor Gyro exist,
+27. **Unbuilt destinations clear.** Until Gamepad and Gyro Cursor exist,
     their gestures clear to Base, keeping `Gyro`.
 28. **Two transition layers now, a third with Gamepad.**
 29. **The structure is documented and checked.** It lives in
@@ -145,8 +145,8 @@ Two things follow:
     with each stateful layer until all four gestures are taken.
 30. **The Menu stateful layer is an exception.** It won't go through the
     transitions; it stays in the todos.
-31. **Stateful Cursor Gyro has three exits.** The menu-plus-click clear, the
-    Modifier 2 clear, and its own clear built the way Temp Cursor Gyro
+31. **Stateful Gyro Cursor has three exits.** The menu-plus-click clear, the
+    Modifier 2 clear, and its own clear built the way Held Gyro Cursor
     clears (both sticks deflected). The third skips the transition and is an
     exception like Steering's hold exit. In general a stateful layer may add
     an exit of its own but always keeps the first two.
@@ -288,7 +288,7 @@ are up at the commit, in a fixed order, with no counting.
 | Layer | Select (Menu Left) release | Start (Menu Right) release |
 |---|---|---|
 | Transition 0, same side | Gamepad | Gamepad |
-| Transition 1, cross | Stateful Cursor Gyro | Steering |
+| Transition 1, cross | Stateful Gyro Cursor | Steering |
 | Transition 2, clear | Clear, keeping `Gyro` | Clear, keeping `Gyro` |
 
 Why this is better than the earlier proposals:
@@ -318,7 +318,7 @@ Consequences:
   the Entry Point like any other. With the earlier press chord it didn't.
 - **Binding Release on the click replaces the whole input**, so Base's Q and
   E don't fire while a menu button is held.
-- **Unbuilt destinations.** Until Gamepad and Cursor Gyro exist, their
+- **Unbuilt destinations.** Until Gamepad and Gyro Cursor exist, their
   commits clear to Base, keeping `Gyro` (proposed default).
 
 Withdrawn: the two stacked covers that counted releases, the per-destination

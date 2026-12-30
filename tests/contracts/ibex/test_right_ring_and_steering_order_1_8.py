@@ -1,5 +1,5 @@
 """Ibex 1.8 (Neptune 90.84, DSE 1.9): the right stick's ring in the both-sticks exits, the Steering chords' order, and
-the opener of `Menu Keys`.
+the opener of `Menu`.
 
 The record is findings/2026-12-27-right-stick-ring-and-steering-order/README.md. A real Steam showed the faults and
 none shows on the simulator: it doesn't know how far a stick goes (A86), and it plays the stored orders alike. So these
@@ -14,7 +14,7 @@ from steam_layout import controllers
 from steam_layout.model import Layout, map_title
 from tests.scenario import RENAME
 
-BOTH_STICKS = {"Cursor Gyro", "Menu Keys", "L1: Temp Cursor Gyro", "R1: Temp Cursor Gyro"}
+BOTH_STICKS = {"Gyro Cursor", "Menu", "L1: Held Gyro Cursor", "R1: Held Gyro Cursor"}
 DEFLECTED = {"joystick": 1 << 31, "right_joystick": 1 << 30}        # the bit of the other stick's deflect
 SECOND_DRIVER = {"Steering | R1: W Key": ("left_bumper", "left_trigger", ["Steering | L1: S Key", "Steering | R1!L1: Modifier 2"]),
                  "Steering | L1: S Key": ("right_bumper", "right_trigger", ["Steering | R1: W Key", "Steering | L1!R1: Modifier 2"])}
@@ -72,7 +72,7 @@ class RightRingAndSteeringOrder(unittest.TestCase):
                     self.assertEqual(ops[:2], [("add_layer", name(add)) for add in adds])       # as they run: the last first (A4)
                     self.assertEqual({op for op, _ in ops[2:]}, {"remove_layer"})
 
-    def test_the_first_menu_button_opens_menu_keys(self):                                                  # R188
+    def test_the_first_menu_button_opens_menu(self):                                                  # R188
         for controller, variant, layout, name in layouts():
             for title, first, second, number, fn in OPENERS:
                 inputs = layout.active(title)["switch"]["inputs"]
@@ -82,7 +82,7 @@ class RightRingAndSteeringOrder(unittest.TestCase):
                 with self.subTest(controller=controller, variant=variant, layer=title):
                     self.assertEqual(list(held), ["chord", "release"])       # the Release first and it doesn't open (A52)
                     self.assertEqual(chord["settings"], {"chord_button": number, "delay_start": "200", "haptic_intensity": "1"})
-                    self.assertEqual(ops[-3:], [("remove_layer", title), ("add_layer", "Menu Keys"), ("remove_layer", fn)])
+                    self.assertEqual(ops[-3:], [("remove_layer", title), ("add_layer", "Menu"), ("remove_layer", fn)])
                     self.assertEqual(held["release"], layout.active(fn)["switch"]["inputs"][first]["activators"]["release"])
                     self.assertNotIn("chord", inputs[second]["activators"])
 

@@ -34,7 +34,7 @@ name is right (run in memory, no file changed).
 
 | Test | Still true on 90.56 | Fix |
 |---|---|---|
-| `test_menu_entry_conditions_repeat_and_do_not_repeat_key_output` | Start and Select are one repeating chord in `Base`, `Steering` and `Cursor Gyro`; the chained entries repeat; the Fn key does not | Take the guard out of the owner list. The Entry Guard binds Start and Select as a silent Start Press by design, and `test_steering_entry_feedback` checks that |
+| `test_menu_entry_conditions_repeat_and_do_not_repeat_key_output` | Start and Select are one repeating chord in `Base`, `Steering` and `Gyro Cursor`; the chained entries repeat; the Fn key does not | Take the guard out of the owner list. The Entry Guard binds Start and Select as a silent Start Press by design, and `test_steering_entry_feedback` checks that |
 | `test_steering_inherits_pad_and_direction_soft_presses_clear_its_family` | `Steering` has no right pad group; up and down are the Soft Press at 29031 that removes the family, the Entry Guard included, `Steering` last, never `Gyro` | Name the Entry Guard in the removal list. Check "no right pad group" on `Steering` only: the Entry Guard blocks the pads by design |
 | `test_inverted_edge_exception_rejects_changed_action_selector_repeat_or_owner` | The Budget audit allows exactly one inverted chord, the Entry Guard's, and rejects all four altered copies (selector, repeat, target, owner) | Point it at the Entry Guard |
 

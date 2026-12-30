@@ -32,35 +32,35 @@ stateDiagram-v2
     direction LR
     state "Base" as Base
     state "Steering" as Steering
-    state "Cursor Gyro" as CursorGyro
+    state "Gyro Cursor" as GyroCursor
     state "Gamepad" as Gamepad
-    state "Menu Keys" as MenuKeys
+    state "Menu" as MenuKeys
     state "Transition Set 2" as T2
 
     [*] --> Base
     Base --> Steering : Start + LS click
-    Base --> CursorGyro : Select + RS click
+    Base --> GyroCursor : Select + RS click
     Base --> Gamepad : Start + RS or Select + LS click
     Base --> MenuKeys : Select + Start held
     Steering --> T2 : clear
-    CursorGyro --> T2 : clear
+    GyroCursor --> T2 : clear
     Gamepad --> T2 : clear
     MenuKeys --> T2 : clear
     T2 --> Base : menu release
     Steering --> Base : LS up or down
-    CursorGyro --> Base : both sticks out
+    GyroCursor --> Base : both sticks out
     MenuKeys --> Base : sticks out
 ```
 
 - The four menu-plus-click gestures go through the flow in diagrams 2 and 3.
   The clear is any menu button plus any stick click (diagram 4).
 - **The other exits:** in `Steering`, the left stick up or down near full
-  with no driver held; in `Cursor Gyro`, both sticks out (R186); in
-  `Menu Keys`, both sticks out, or a stick out plus a face button or D-pad
-  direction. `Menu Keys` needs Select and Start held together for 200 ms.
+  with no driver held; in `Gyro Cursor`, both sticks out (R186); in
+  `Menu`, both sticks out, or a stick out plus a face button or D-pad
+  direction. `Menu` needs Select and Start held together for 200 ms.
 - Stateful layers never add each other (R157). The clear lands on Base first.
 - The other exits remove the stateful layer alone, with no transition.
-- Entering `Cursor Gyro` adds `Gyro`, and entering `Menu Keys` removes it. The
+- Entering `Gyro Cursor` adds `Gyro`, and entering `Menu` removes it. The
   clear and the other exits leave `Gyro` as it is.
 
 ## 2. A menu button, from Base
@@ -103,7 +103,7 @@ stateDiagram-v2
   ([record](../findings/2026-10-17-entry-point-stays-under-fn/README.md)).
   The click press removes both guards and the Tap Cover.
 - The other menu button's press also adds the chain that leads to
-  `Menu Keys` (diagram 6).
+  `Menu` (diagram 6).
 
 ## 3. Which transition leads where
 
@@ -117,7 +117,7 @@ stateDiagram-v2
     state "Transition Set 0" as T0
     state "Transition Set 1" as T1
     state "Gamepad" as Gamepad
-    state "Gyro, then Cursor Gyro" as CursorGyro
+    state "Gyro, then Gyro Cursor" as GyroCursor
     state "Steering, then its Entry Guard" as Steering
     state "Base" as Base
 
@@ -126,7 +126,7 @@ stateDiagram-v2
     FnStart --> T0 : RS click release
     FnStart --> T1 : LS click release
     T0 --> Gamepad : Select or Start release
-    T1 --> CursorGyro : Select release
+    T1 --> GyroCursor : Select release
     T1 --> Steering : Start release
     T0 --> Base : recovery, no menu held
     T1 --> Base : recovery, no menu held
@@ -149,11 +149,11 @@ Inside a stateful layer, every one of the four gestures clears instead.
 
 ```mermaid
 stateDiagram-v2
-    state "Steering or Cursor Gyro" as Stateful
+    state "Steering or Gyro Cursor" as Stateful
     state "Stateful | Menu Left / Right: Entry Point" as SEP
     state "Stateful | Menu Left / Right: Fn Layer" as SFn
     state "Gamepad" as Gamepad
-    state "Menu Keys" as MenuKeys
+    state "Menu" as MenuKeys
     state "Transition Set 2" as T2
     state "Base (Gyro kept)" as Base
 
@@ -167,16 +167,16 @@ stateDiagram-v2
     T2 --> Base : menu release
 ```
 
-- **`Steering` and `Cursor Gyro`** share the two `Stateful |` Entry Points.
+- **`Steering` and `Gyro Cursor`** share the two `Stateful |` Entry Points.
   The stick guards and the Tap Cover work under them as in diagram 2. Either
   click leads to `Transition Set 2`, and its release removes the stateful
   layer with the menu layers.
-- **`Gamepad` and `Menu Keys`** have no Entry Points. A chord on the stick
+- **`Gamepad` and `Menu`** have no Entry Points. A chord on the stick
   click, with Start or Select held, runs the clear at the click's press.
 - In `Steering`, the menu buttons only start this flow with no driver held.
   With a driver held they are Tab and Escape.
 - The other menu press in a `Stateful |` Fn layer types its key at once. It
-  doesn't lead to `Menu Keys`.
+  doesn't lead to `Menu`.
 
 ## 5. Steering
 
@@ -207,7 +207,7 @@ stateDiagram-v2
 - The driver layers' Modifier 0 to 2, covers and Double Tap windows are left
   out. Since 90.57 no Modifier 2 release in `Steering` removes it.
 
-## 6. Menu Keys
+## 6. Menu
 
 Entered from a plain Fn layer, by holding the other menu button too. Shown
 with Select first; Start first is the mirror, through
@@ -217,7 +217,7 @@ with Select first; Start first is the mirror, through
 stateDiagram-v2
     state "Menu Left: Fn Layer (Select held)" as Fn
     state "Menu Left!Right: Entry Point" as Chain
-    state "Menu Keys" as MenuKeys
+    state "Menu" as MenuKeys
     state "Base" as Base
     state "Transition Set 2" as T2
 
@@ -230,7 +230,7 @@ stateDiagram-v2
 ```
 
 - The 200 ms hold removes `Gyro` and every menu layer, then adds
-  `Menu Keys`.
+  `Menu`.
 - Only the Fn layers of Base's Entry Points add the chain. The `Stateful |`
   Fn layers type the key instead.
 
@@ -248,13 +248,13 @@ stateDiagram-v2
     [*] --> Off
     Off --> On : Modifier 2 quick tap
     On --> Off : Modifier 2 quick tap
-    Off --> On : entering Cursor Gyro
-    On --> Off : entering Menu Keys
+    Off --> On : entering Gyro Cursor
+    On --> Off : entering Menu
 ```
 
 - **The Modifier 2 quick tap** is both bumpers pressed and the second one let
-  go, with one beep. It works in Base, `Gyro` and `Cursor Gyro`. In
-  `Cursor Gyro` it toggles `Gyro` and leaves `Cursor Gyro` on (R159).
+  go, with one beep. It works in Base, `Gyro` and `Gyro Cursor`. In
+  `Gyro Cursor` it toggles `Gyro` and leaves `Gyro Cursor` on (R159).
 - **No toggle in `Steering` or `Gamepad`.** In `Steering` the bumpers are the
   drivers, and since 90.57 their Modifier 2 release doesn't touch `Gyro`. In
   `Gamepad` the bumpers are gamepad buttons.

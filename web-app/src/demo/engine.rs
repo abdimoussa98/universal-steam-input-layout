@@ -155,12 +155,7 @@ impl Engine {
         self.stack_titles()
             .into_iter()
             .rev()
-            .find(|t| {
-                matches!(
-                    *t,
-                    "Gyro" | "Steering" | "Cursor Gyro" | "Menu Keys" | "Gamepad"
-                )
-            })
+            .find(|t| matches!(*t, "Gyro" | "Steering" | "Gyro Cursor" | "Menu" | "Gamepad"))
             .unwrap_or("Base")
     }
     pub fn advance_to(&mut self, end: u64) {

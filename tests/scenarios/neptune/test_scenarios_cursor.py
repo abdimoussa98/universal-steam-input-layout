@@ -1,4 +1,4 @@
-"""Scenarios for the Deck checks of the Temp Cursor Gyro (the checklist's "Temp cursor gyro" section).
+"""Scenarios for the Deck checks of the Held Gyro Cursor (the checklist's "Held Gyro Cursor" section).
 
 The cursor is the overlay a single modifier adds after 200 ms (300 ms until 90.25). Its settings and the shape of its
 bindings are checked by tests/contracts/neptune/test_neptune_cursor.py; these scenarios check what happens over time.
@@ -12,11 +12,11 @@ STARTS = (None, ("Base", "Gyro"))
 
 
 def names(side):
-    return f"{side}: Temp Cursor Gyro", f"{side}: Tap Cover"
+    return f"{side}: Held Gyro Cursor", f"{side}: Tap Cover"
 
 
-class TempCursorGyro(ScenarioCase):
-    @scenario("Temp cursor gyro TC1", rules=("R120",))
+class HeldGyroCursor(ScenarioCase):
+    @scenario("Held Gyro Cursor TC1", rules=("R120",))
     def test_the_cursor_lands_at_200_ms_and_the_release_sends_nothing(self):
         for start in STARTS:
             for side, _, _ in SIDES:
@@ -30,7 +30,7 @@ class TempCursorGyro(ScenarioCase):
                     pad.let_go(side).wait(300)
                     self.assertEqual((pad.stack, pad.typed()), (home, []))   # no tap or scroll
 
-    @scenario("Temp cursor gyro TC3", rules=("R117", "R123"))
+    @scenario("Held Gyro Cursor TC3", rules=("R117", "R123"))
     def test_a_thumb_lift_before_200_ms_enters_the_cursor_at_once(self):
         for side, _, _ in SIDES:
             cursor, _ = names(side)
@@ -42,7 +42,7 @@ class TempCursorGyro(ScenarioCase):
                     pad.touch("LS").lift("LS").touch("RS").lift("RS")        # more lifts leave the cursor on
                     self.assertEqual(pad.top, cursor)
 
-    @scenario("Temp cursor gyro TC4", rules=("R122", "R135"), rests=("A11", "A35"), either=("A9",))
+    @scenario("Held Gyro Cursor TC4", rules=("R122", "R135"), rests=("A11", "A35"), either=("A9",))
     def test_a_cancel_input_puts_the_tap_cover_on_for_the_rest_of_the_hold(self):
         for side, other, _ in SIDES:
             cursor, cover = names(side)
@@ -59,7 +59,7 @@ class TempCursorGyro(ScenarioCase):
                 self.assertTrue(pad.lacks(cursor))                           # and Modifier 2 comes on the parent's repeat
                 self.assertIn("Modifier 2", pad.top)
 
-    @scenario("Temp cursor gyro TC6", rules=("R122",), either=("A32",))
+    @scenario("Held Gyro Cursor TC6", rules=("R122",), either=("A32",))
     def test_a_cancel_input_and_a_thumb_lift_together_at_200_ms(self):
         for side, _, _ in SIDES:
             cursor, cover = names(side)
@@ -74,7 +74,7 @@ class TempCursorGyro(ScenarioCase):
                     self.assertEqual(pad.top, cover)                         # the cover wins either way
                     self.assertTrue(pad.lacks(cursor))
 
-    @scenario("Temp cursor gyro TC8", rests=("A38",))
+    @scenario("Held Gyro Cursor TC8", rests=("A38",))
     def test_one_stick_keeps_the_cursor_and_both_remove_it(self):
         """How far the sticks have to travel is a tuning note; a stick here is in or out."""
         for side, _, _ in SIDES:
@@ -89,7 +89,7 @@ class TempCursorGyro(ScenarioCase):
                 pad.push("LS", "up").push("RS").hold(side).wait(400)         # both out before the modifier
                 self.assertEqual(pad.top, cover)
 
-    @scenario("Temp cursor gyro TC9", rules=("R128", "R133"), rests=("A17", "A25", "A38"))
+    @scenario("Held Gyro Cursor TC9", rules=("R128", "R133"), rests=("A17", "A25", "A38"))
     def test_a_lost_modifier_clears_with_its_overlays(self):
         """The checklist expected the recovery to run while the sticks stay out. A chord latches (A17): the
         guard that was active when the stick went out stays active, so the cleanup function runs on the next
@@ -105,7 +105,7 @@ class TempCursorGyro(ScenarioCase):
                 pad.touch("RS").hold(side).wait(350).miss(side).lift("RS").touch("RS")   # a thumb on before, lifted after
                 self.assertTrue(pad.lacks(modifier, cursor, cover))          # no orphan cursor
 
-    @scenario("Temp cursor gyro TC10", rests=("A3",))
+    @scenario("Held Gyro Cursor TC10", rests=("A3",))
     def test_modifier_2_from_the_cursor_and_back(self):
         for start in STARTS:
             for side, other, modifier in SIDES:
@@ -119,14 +119,14 @@ class TempCursorGyro(ScenarioCase):
                     pad.let_go(side).wait(300)
                     self.assertEqual(pad.stack, home)                        # Gyro as it was
 
-    @scenario("Temp cursor gyro TC11", rules=("R113",), rests=("A6",), variants=("alternative",))
+    @scenario("Held Gyro Cursor TC11", rules=("R113",), rests=("A6",), variants=("alternative",))
     def test_the_alternatives_modifier_2_entry_over_a_trigger_that_is_already_pulled(self):
         for first, second in (("L1", "R1"), ("R1", "L1")):
             for pad in self.each(variants=("alternative",)):
                 pad.hold(first).hold(second).wait(60)
                 self.assertIn("Modifier 2", pad.top)                         # without pulling again
 
-    @scenario("Temp cursor gyro TC12", rules=("R120",))
+    @scenario("Held Gyro Cursor TC12", rules=("R120",))
     def test_a_fresh_hold_is_eligible_again_and_a_short_tap_still_double_taps(self):
         for side, _, _ in SIDES:
             cursor, _ = names(side)
@@ -136,7 +136,7 @@ class TempCursorGyro(ScenarioCase):
                 pad.let_go(side).wait(300).tap(side).wait(30).hold(side)
                 self.assertIn(pad.top, ("L1: Scroll Down", "R1: Scroll Up"))
 
-    @scenario("Temp cursor gyro TC14", rules=("R122",))
+    @scenario("Held Gyro Cursor TC14", rules=("R122",))
     def test_nothing_flickers_while_the_cursor_or_the_cover_is_held(self):
         for side, _, _ in SIDES:
             for setup in (lambda p: p.wait(350), lambda p: p.wait(100).hold("A"),

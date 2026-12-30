@@ -8,7 +8,7 @@ documents the changes, full/targeted validation results and native checks.
 Add an inverted left-stick edge chord that silently removes Entry Guard,
 and make the requested Steering releases and W/S driver bindings explicitly
 silent. Also remove the Steering stateful-layer removal from both Steering
-Modifier 2 release clears and preserve Cursor Gyro through the dual-bumper
+Modifier 2 release clears and preserve Gyro Cursor through the dual-bumper
 or dual-trigger gesture, as requested on 2026-10-10. Reuse Entry Guard's
 existing slot and retain **88 action layers**. Preserve the right-stick
 sensitivity values requested from the July reference; both live variants
@@ -91,7 +91,7 @@ release-clear array in each of these layers:
 
 That is two Steering command removals per variant. The modifier, driver,
 cover, Entry Guard and other existing cleanup removals retain their current
-order and targets, apart from the additional Cursor Gyro exclusion below.
+order and targets, apart from the additional Gyro Cursor exclusion below.
 Keep the existing Gyro removal, activator conditions, delays, held-use
 protection and the other driver's release behavior.
 
@@ -109,9 +109,9 @@ full deflection, that separate binding may legitimately clear Steering.
 Test this separately from a centered release so the result is not mistaken
 for a remaining Modifier 2 stateful-clear command.
 
-## Preserve Cursor Gyro through the dual driver gesture
+## Preserve Gyro Cursor through the dual driver gesture
 
-Remove `remove_layer {{Base::Cursor Gyro}} 0 0` from every Modifier 2
+Remove `remove_layer {{Base::Gyro Cursor}} 0 0` from every Modifier 2
 release binding used by the dual-bumper/trigger gesture that currently
 contains it. In each variant this is six command removals:
 
@@ -119,23 +119,23 @@ contains it. In each variant this is six command removals:
 |---|---|
 | Both `Gyro \| …: Modifier 2` layers | Both driver Releases in each layer, four entries total |
 | Both `Steering \| …: Modifier 2` layers | Their existing release clears, two entries total; these also lose the Steering removal above |
-| Ordinary Base Modifier 2 layers | No Cursor Gyro removal exists; retain their current behavior |
+| Ordinary Base Modifier 2 layers | No Gyro Cursor removal exists; retain their current behavior |
 
 The gesture's mode change happens on Release in these bindings, even though
 it is initiated by pressing both drivers. Cover both press orders and both
 release orders. Preserve the other cleanup commands, held-use protection,
 timings, and each remaining command's flags. Match the exact stateful title
-`Cursor Gyro`; ordinary `L1/R1: Temp Cursor Gyro` overlays and their L2/R2
+`Gyro Cursor`; ordinary `L1/R1: Held Gyro Cursor` overlays and their L2/R2
 equivalents keep their existing cleanup.
 
-The ordinary Gyro toggle still changes `Gyro`. Cursor Gyro retains its
+The ordinary Gyro toggle still changes `Gyro`. Gyro Cursor retains its
 response settings and its place on the stack. Because it normally enters
 with Gyro underneath and inherits activation selectors, test the newly
-retained `Base + Cursor Gyro` stack after toggling Gyro off, then toggle Gyro
+retained `Base + Gyro Cursor` stack after toggling Gyro off, then toggle Gyro
 back on and verify activation/response inheritance. Do not silently re-add
-Gyro or reapply Cursor Gyro to compensate for the removed command.
+Gyro or reapply Gyro Cursor to compensate for the removed command.
 
-Cursor Gyro's deliberate exit using both stick edges, and its menu/stateful
+Gyro Cursor's deliberate exit using both stick edges, and its menu/stateful
 transition clears, remain available. Its removed commands are silent, so
 this addition does not change the Gyro toggle's single beep or add feedback.
 
@@ -217,9 +217,9 @@ Both live layouts passed all preflight checks, including unique titles.
 3. Audit the inherited edge below the guard and all routes above it. Include
    driver/menu handoffs, both-held entry, Gyro on/off, stale stacks, and
    protected windows. Preserve the 90.43 W/S and Modifier 0/1 recovery fixes.
-   Remove the two Steering commands and six Cursor Gyro commands per variant
+   Remove the two Steering commands and six Gyro Cursor commands per variant
    from the specified Modifier 2 releases, retaining the other cleanup
-   targets and activator settings. Review Cursor Gyro with Gyro both present
+   targets and activator settings. Review Gyro Cursor with Gyro both present
    and absent, including inherited driver and gyro settings.
    Require the normal fix pipeline to leave the intended bindings unchanged.
 4. Add scenarios for centered first-push protection, held up/down entry,
@@ -235,11 +235,11 @@ Both live layouts passed all preflight checks, including unique titles.
    reacquisition and emit no clear beep. Check quick/held use and missed
    releases. With up/down held, trace the separately inherited Steering
    clear. Assert each modified Steering release array equals its 90.43 array
-   minus exactly the Steering and Cursor Gyro removals; each modified Gyro
-   release loses only Cursor Gyro. Update the old B2 beep/exit expectation
-   while retaining Gyro toggle coverage. From Cursor Gyro, test both driver
+   minus exactly the Steering and Gyro Cursor removals; each modified Gyro
+   release loses only Gyro Cursor. Update the old B2 beep/exit expectation
+   while retaining Gyro toggle coverage. From Gyro Cursor, test both driver
    press/release orders, short taps, held/covered use and missed releases;
-   require Cursor Gyro to survive the dual-driver gesture, the intended
+   require Gyro Cursor to survive the dual-driver gesture, the intended
    Gyro toggle to work, and both-stick/menu exits to remain functional.
    Compare the four Base/Ramp Up active right-stick settings objects with
    the July reference; they already match and must stay unchanged.

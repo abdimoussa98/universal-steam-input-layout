@@ -21,7 +21,7 @@ The author, from memory, 2026-10-06: "If you enter a layer with a delay that
 adds another layer and you interrupt it (only tested with a cover layer
 interruption that adds the layer that was in the intended delay) the next time
 you enter that layer the delay does not fire. This was tested with l1 mod 0
-before the cursor temp gyro layer was added, so the release would always fire
+before the cursor held gyro layer was added, so the release would always fire
 after re-entering after the interrupt."
 
 In that layout, which is the July reference's shape:

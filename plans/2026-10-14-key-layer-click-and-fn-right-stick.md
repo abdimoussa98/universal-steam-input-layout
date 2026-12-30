@@ -155,7 +155,7 @@ Checked further on 90.72, and none of it explains the fault:
   (`findings/2026-07-11-layer-order-swap/MOST_RECENT_LAYOUT.post-fix.json`) has
   the same keys and the same two settings.
 - **The simulator** types the key from every mode with an Fn layer: Base, Gyro,
-  `Steering` and Cursor Gyro. `Menu Keys` and `Gamepad` have none.
+  `Steering` and Gyro Cursor. `Menu` and `Gamepad` have none.
 - **3,000 random walks** with Select or Start held: the only layers that take the
   right stick from an Fn layer are the two menu double-tap windows. They come
   from tapping the other menu button, by design.
@@ -188,5 +188,5 @@ haptic, in each Fn layer, both variants), the audits, export and the snapshot.
 
 1. Hold Select for half a second, push the right stick each way: the new keys,
    each with a Low bump. The same with Start.
-2. The same in `Steering` and in Cursor Gyro (the `Stateful` Fn layers).
+2. The same in `Steering` and in Gyro Cursor (the `Stateful` Fn layers).
 3. The same with the thumb already resting on the right stick before the hold.

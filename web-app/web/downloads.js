@@ -136,6 +136,20 @@ export async function loadFiles(entries, base, fetcher = fetch) {
     }
     if (bytes.byteLength !== entry.bytes || !matches)
       throw new Error(`Download verification failed for ${entry.filename}. Reload the viewer and try again.`);
+    // Verify the tagged file before updating the old layer title. Preserve the BOM and line endings.
+    if (entry.release) {
+      const source = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(bytes);
+      const updated = source
+        .replace(/("title"[ \t]+)"Menu Keys"/g, '$1"Menu"')
+        .replaceAll('Temp Cursor Gyro', 'Held Gyro Cursor')
+        .replaceAll('Cursor Gyro', 'Gyro Cursor')
+        .replaceAll('Temporary Gyro', 'Held Gyro')
+        .replaceAll('Temp Gyro', 'Held Gyro');
+      if (updated !== source) {
+        const data = new TextEncoder().encode(updated).buffer;
+        return {entry: {...entry, bytes: data.byteLength, sha256: await hash(data)}, bytes: data};
+      }
+    }
     return {entry: {...entry, sha256}, bytes};
   }));
 }

@@ -3,11 +3,11 @@
 The record is findings/2026-10-04-menu-chain-and-window-pads/README.md.
 
 - With one menu button held, every press of the other one goes through the chain: a tap types Enter
-  or Backspace, a double tap and hold holds it, and a 200 ms hold enters `Menu Keys`. In 90.25 to
+  or Backspace, a double tap and hold holds it, and a 200 ms hold enters `Menu`. In 90.25 to
   90.27 only the first press of a hold did (found by the author on the Deck). The Fn layer adds the
   chain's Entry Point on each press, so that layer lands on a button that is already down: its
   Release and its delay still fire there (A7, A6), and its chord is read as it lands (A36).
-- Inside `Steering` and `Cursor Gyro` the second button types its key at once, as before: they have
+- Inside `Steering` and `Gyro Cursor` the second button types its key at once, as before: they have
   Fn layers of their own.
 - In a Double Tap window the right pad's touch is a Release, as the stick touches are: lifting the
   thumb ends the window and clears the pad's own layers. The clicks stay blocked.
@@ -16,7 +16,7 @@ import unittest
 
 from tests.scenario import DIRECTIONS, SOURCES, ScenarioCase, scenario
 
-MENU_KEYS = "Menu Keys"
+MENU_LAYER = "Menu"
 # first held, pressed, key, the first button's Entry Point and Fn layer, the chain's Entry Point, window, second-press layer, cover
 CHAINS = (
     ("Select", "Start", "RETURN", "Menu Left: Entry Point", "Menu Left: Fn Layer", "Menu Left!Right: Entry Point",
@@ -25,7 +25,7 @@ CHAINS = (
      "Menu Right!Left: Double Tap", "Menu Right!Left: Backspace", "Menu Right!Left: Double Tap Cover"),
 )
 STARTS = (("Base",), ("Base", "Gyro"))
-STATEFUL = (("Base", "Steering"), ("Base", "Gyro", "Cursor Gyro"))
+STATEFUL = (("Base", "Steering"), ("Base", "Gyro", "Gyro Cursor"))
 
 
 class EveryPress(ScenarioCase):
@@ -44,7 +44,7 @@ class EveryPress(ScenarioCase):
                     self.assertEqual((pad.typed(), pad.top), ([key], fn))
 
     @scenario("90.28 M2", rules=("R157",), rests=("A6", "A7", "A16", "A36"))
-    def test_a_hold_enters_menu_keys_on_a_later_press_too(self):
+    def test_a_hold_enters_menu_on_a_later_press_too(self):
         for start in STARTS:
             for first, second, key, _, _, entry, _, _, _ in CHAINS:
                 for pad in self.each(start=start):
@@ -52,8 +52,8 @@ class EveryPress(ScenarioCase):
                     pad.mark().hold(second).wait(199)
                     self.assertEqual(pad.top, entry)
                     pad.wait(1)
-                    self.assertEqual(pad.stack, pad.layers("Base", MENU_KEYS))
-                    self.assertEqual((pad.typed(), pad.seen("beep")), ([], [("beep", MENU_KEYS)]))
+                    self.assertEqual(pad.stack, pad.layers("Base", MENU_LAYER))
+                    self.assertEqual((pad.typed(), pad.seen("beep")), ([], [("beep", MENU_LAYER)]))
 
     @scenario("90.28 M3", rules=("R120",), rests=("A7", "A10", "A36"))
     def test_a_double_tap_and_hold_holds_the_key_on_a_later_press_too(self):
@@ -77,7 +77,7 @@ class EveryPress(ScenarioCase):
                 pad.hold(first).wait(60).mark().hold(second)
                 self.assertEqual((pad.names()[-3:], pad.typed()), ((plain, fn, entry), []))
                 pad.wait(200)
-                self.assertEqual((pad.stack, pad.typed()), (pad.layers("Base", MENU_KEYS), []))
+                self.assertEqual((pad.stack, pad.typed()), (pad.layers("Base", MENU_LAYER), []))
             for pad in self.each():
                 pad.hold(first).wait(60).mark().tap(second, 60).wait(300)
                 self.assertEqual(pad.typed(), [key])                        # once, from the window
@@ -91,10 +91,10 @@ class EveryPress(ScenarioCase):
                 pad.mark().tap(second, 60).wait(300)
                 self.assertEqual(pad.typed(), [key])
                 pad.hold(second).wait(200)
-                self.assertEqual(pad.stack, pad.layers("Base", MENU_KEYS))
+                self.assertEqual(pad.stack, pad.layers("Base", MENU_LAYER))
 
     @scenario("90.28 M6", rules=("R157",), rests=("A10",))
-    def test_in_steering_and_cursor_gyro_the_second_button_types_at_once(self):
+    def test_in_steering_and_gyro_cursor_the_second_button_types_at_once(self):
         for start in STATEFUL:
             for first, second, key, _, _, _, _, _, _ in CHAINS:
                 for pad in self.each(start=start):
@@ -104,7 +104,7 @@ class EveryPress(ScenarioCase):
                     pad.mark().hold(second)
                     self.assertEqual(pad.down(), [key])                      # at the press, and held
                     pad.wait(600)
-                    self.assertEqual((pad.down(), pad.lacks(MENU_KEYS)), ([key], True))
+                    self.assertEqual((pad.down(), pad.lacks(MENU_LAYER)), ([key], True))
                     pad.let_go(second).let_go(first).wait(400)
                     self.assertEqual(pad.stack, home)
 

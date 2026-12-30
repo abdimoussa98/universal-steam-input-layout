@@ -65,8 +65,8 @@ class RockingTests(unittest.TestCase):
             with self.subTest(label):
                 steps = self.play(layout, n, [(*L, entry, "press L"), (*L, "chord", "hold L 300 ms"),
                                               (*L, "release", "let go of L")])
-                self.assertEqual(steps[1]["stack"][len(n.base):], (n.mod(n.l), f"{n.l}: Temp Cursor Gyro"))
-                self.assertEqual(steps[2]["layer"], f"{n.l}: Temp Cursor Gyro")
+                self.assertEqual(steps[1]["stack"][len(n.base):], (n.mod(n.l), f"{n.l}: Held Gyro Cursor"))
+                self.assertEqual(steps[2]["layer"], f"{n.l}: Held Gyro Cursor")
                 self.assertEqual(steps[2]["stack"], n.base)
 
     # --- the Modifier 2 entry ----------------------------------------------------------------

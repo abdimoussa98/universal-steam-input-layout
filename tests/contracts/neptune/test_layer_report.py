@@ -15,9 +15,9 @@ class NeptuneReportTests(unittest.TestCase):
         # Since 90.46 a bumper pressed in `Gyro Off Ramp Up` removes the ramps, so no ramp layer is under a
         # bumper modifier. Until 90.45 this test named that ramp layer as one that is.
         self.assertEqual([title for title in result["below"]["layers"] if "Ramp Up" in title], [])
-        self.assertIn("L1: Temp Cursor Gyro", result["above"])
+        self.assertIn("L1: Held Gyro Cursor", result["above"])
         release_exit = next(e for e in result["exits"] if e["input"] == "switch/left_bumper" and e["role"] == "release")
-        self.assertIn("L1: Temp Cursor Gyro", release_exit["present_and_removed"])
+        self.assertIn("L1: Held Gyro Cursor", release_exit["present_and_removed"])
         # Since 90.12 no list names a layer that can never be on the stack with it (cleanup rule 6);
         # the release used to remove the Gyro twin. The tiny layouts above cover the report itself.
         self.assertEqual(release_exit["removed_never_present"], [])

@@ -41,7 +41,7 @@ class CleanupLists(ScenarioCase):
 
     @scenario("90.12 C3", rules=("R128",))
     def test_one_edge_push_clears_a_stuck_cursor_and_its_modifier(self):
-        for side, cursor in (("L1", "L1: Temp Cursor Gyro"), ("R1", "R1: Temp Cursor Gyro")):
+        for side, cursor in (("L1", "L1: Held Gyro Cursor"), ("R1", "R1: Held Gyro Cursor")):
             for stick, direction in (("RS", None), ("LS", "up")):
                 for pad in self.each():
                     pad.hold(side).wait(300)

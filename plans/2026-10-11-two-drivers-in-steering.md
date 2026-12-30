@@ -12,7 +12,7 @@ take in three answers from the
 [owner release audit](../findings/2026-10-11-owner-release-audit/README.md)
 (part 3); for the author's two answers here and the reminder to reduce
 unnecessary removals (part 6); and to leave the stick windows as they are,
-on the author's word (part 2). Then the author asked for the `Cursor Gyro`
+on the author's word (part 2). Then the author asked for the `Gyro Cursor`
 note and what the new rules do (part 4), and whether the necessary layers
 are still cleaned up (part 6), accepted both rules, left the right pad's
 window as it is and took eight more removes into part 6. The evidence is in
@@ -63,7 +63,7 @@ And on this plan's two questions (2026-10-12):
   the second driver.
 - **Quick tap (90.56):** the second driver let go before the cover is on. The
   Modifier 2 layer's own Release answers, and removes 88 of the 90 layers:
-  everything except `Steering` and `Cursor Gyro` (R159). After part 3 there
+  everything except `Steering` and `Gyro Cursor` (R159). After part 3 there
   is no cover here and no quick tap.
 
 ## What 90.56 does
@@ -293,17 +293,17 @@ Today's wording asks whether the layer can be on the stack with the host.
 ### The register and the notes
 
 - **R159 stops covering the Steering Modifier 2 layers:** their Release is
-  not a clear any more. **The same holds in `Cursor Gyro`, since 90.44:** no
+  not a clear any more. **The same holds in `Gyro Cursor`, since 90.44:** no
   Modifier 2 Release removes it, and inside it the Release only toggles
   `Gyro` (the Gyro Modifier 2 layers answer there; scenario 90.44 C1). So
   after this build the Modifier 2 Release removes no stateful layer but
-  `Gyro`, its own toggle: `Steering`, `Cursor Gyro`, `Gamepad` and
-  `Menu Keys` all stay (the Gyro Modifier 2 Releases stop naming `Steering`
+  `Gyro`, its own toggle: `Steering`, `Gyro Cursor`, `Gamepad` and
+  `Menu` all stay (the Gyro Modifier 2 Releases stop naming `Steering`
   as well: part 6). R159's row and its register entry say so for both
   layers, and so do the notes under §11 of the Definition of Done, the
   Modifier 2 row of `resources/Stateful Layer Transitions.md` and the to-do
   "L1 + R1 clears all stateful layers". That to-do still said the two Gyro
-  Modifier 2 releases remove `Cursor Gyro` (its 90.21 line); corrected on
+  Modifier 2 releases remove `Gyro Cursor` (its 90.21 line); corrected on
   2026-10-12. The "six release clears" of the row become four: the two
   bumpers in each Gyro Modifier 2 layer. Gyro's Modifier 2 keeps its toggle.
 - The two R132 register entries of 90.43 that keep the Gyro Modifier 2
@@ -471,8 +471,8 @@ layouts up to that release only.
 **Left as they are:** the six stick layers in those lists, which bind no
 driver and do get removed; and the fourteen binds with the longest list in
 the layout, 89 removes each: the eight stick click Releases that enter a
-transition, the four stick click chords of `Gamepad` and `Menu Keys`, and
-the two menu chords that enter `Menu Keys`. Those still leave a mode (R163)
+transition, the four stick click chords of `Gamepad` and `Menu`, and
+the two menu chords that enter `Menu`. Those still leave a mode (R163)
 and are not part of this plan. They are the next largest block: 1,246 of
 the 4,013. (This part first counted only the eight Releases, 712.)
 

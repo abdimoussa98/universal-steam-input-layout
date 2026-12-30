@@ -50,12 +50,12 @@
 		"new_id": 10
 	},
 	"Preset_1000010": {
-		"title": "RST: Temporary Gyro",
+		"title": "RST: Held Gyro",
 		"old_id": 9,
 		"new_id": 11
 	},
 	"Preset_1000011": {
-		"title": "LST: Temporary Gyro",
+		"title": "LST: Held Gyro",
 		"old_id": 10,
 		"new_id": 12
 	},
@@ -290,12 +290,12 @@
 		"new_id": 58
 	},
 	"Preset_1000019": {
-		"title": "RST: Temporary Gyro",
+		"title": "RST: Held Gyro",
 		"old_id": 17,
 		"new_id": 59
 	},
 	"Preset_1000020": {
-		"title": "LST: Temporary Gyro",
+		"title": "LST: Held Gyro",
 		"old_id": 18,
 		"new_id": 60
 	},
@@ -520,12 +520,12 @@
 		"new_id": 104
 	},
 	"Preset_1000026": {
-		"title": "RST: Temporary Gyro",
+		"title": "RST: Held Gyro",
 		"old_id": 23,
 		"new_id": 105
 	},
 	"Preset_1000027": {
-		"title": "LST: Temporary Gyro",
+		"title": "LST: Held Gyro",
 		"old_id": 24,
 		"new_id": 106
 	},

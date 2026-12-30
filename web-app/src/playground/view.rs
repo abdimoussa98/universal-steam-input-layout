@@ -108,6 +108,7 @@ impl Playground {
         let chip = |chip: &super::Chip| {
             let name = names::named(chip.goal).map_or("Base".into(), |n| names::output(n).0);
             json!({"goal": chip.goal, "kind": gestures::kind(chip.goal), "name": name, "how": chip.how, "possible": chip.possible,
+                "bindings": gestures::kind(chip.goal) == "stateful" || gestures::BINDS.contains(&chip.goal),
                 "at": gestures::shown(engine, chip.goal)})
         };
         self.chips.iter().map(chip).collect()

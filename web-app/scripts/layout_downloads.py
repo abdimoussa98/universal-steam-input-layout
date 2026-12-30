@@ -1,12 +1,14 @@
 """Package each controller's latest tagged VDFs as loose, versioned files."""
 import hashlib
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
+from steam_layout.model import current_title
 from tools.release import released
 
 
@@ -24,6 +26,9 @@ def package_layouts(bundle, repo=REPO):
                                   check=True, capture_output=True).stdout
             if not data:
                 raise ValueError(f'Empty release layout: {path}')
+            # Only change display text. Preserve IDs, commands and original line endings.
+            data = re.sub(rb'("title"[ \t]+")([^"]*)"', lambda m: m[1] + current_title(m[2].decode()).encode() + b'"', data)
+            data = data.replace(b'Cursor Gyro', b'Gyro Cursor')
             (destination / filename).write_bytes(data)
             entries.append(dict(controller=controller.label, gyro=gyro, variant=variant, version=version,
                                 filename=filename, bytes=len(data), sha256=hashlib.sha256(data).hexdigest()))

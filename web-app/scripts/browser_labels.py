@@ -21,8 +21,8 @@ KEYS = {
     'mouse_button LEFT': 'Left click', 'mouse_button RIGHT': 'Right click', 'mouse_button MIDDLE': 'Middle',
     'mouse_button BACK': 'Back', 'mouse_button FORWARD': 'Fwd', 'mouse_wheel SCROLL_UP': 'Scroll ↑',
     'mouse_wheel SCROLL_DOWN': 'Scroll ↓', 'pointer': 'Mouse', 'scroll': 'Scroll',
-    'Modifier 0': 'Mod 0', 'Modifier 1': 'Mod 1', 'Modifier 2': 'Mod 2', 'Fn Layer': 'Fn', 'Menu Keys': 'Menu Keys',
-    'mode Base': 'Base', 'mode Gyro': 'Gyro', 'mode Cursor Gyro': 'Cursor', 'mode Steering': 'Steering', 'mode Gamepad': 'Gamepad',
+    'Modifier 0': 'Mod 0', 'Modifier 1': 'Mod 1', 'Modifier 2': 'Mod 2', 'Fn Layer': 'Fn', 'Menu': 'Menu',
+    'mode Base': 'Base', 'mode Gyro': 'Gyro', 'mode Gyro Cursor': 'Cursor', 'mode Steering': 'Steering', 'mode Gamepad': 'Gamepad',
     'stick 0': 'L stick', 'stick 1': 'R stick', 'trigger 1': 'LT', 'trigger 2': 'RT',
     'xinput_button A': 'A', 'xinput_button B': 'B', 'xinput_button X': 'X', 'xinput_button Y': 'Y',
     'xinput_button SHOULDER_LEFT': 'LB', 'xinput_button SHOULDER_RIGHT': 'RB', 'xinput_button JOYSTICK_LEFT': 'L3',
@@ -56,7 +56,7 @@ def expected(controller, state):
         lines = [name(does['tap'])] if 'tap' in does else []
         lines += [f"hold {name(does['hold'])}"] if 'hold' in does else ['full pull'] if does.get('full') else []
         # The Edge's small menu buttons have no room for all of the longest one.
-        words[f'control:{control}'] = ['Menu Keys' if controller == 'dse' and line == 'hold Menu Keys' else line for line in lines]
+        words[f'control:{control}'] = ['Menu' if controller == 'dse' and line == 'hold Menu' else line for line in lines]
     for source, does in state['sticks'].items():
         words[f'stick:{source}'] = {'up': name(does['whole'])} if 'whole' in does else {way: name(v) for way, v in does.items()}
     for source, does in state['pads'].items():
@@ -261,7 +261,7 @@ PRESS = '''
   } finally { demoClock.end(); }
   return sent;
 '''
-PRESSED = ('Base', 'Base + mod0', 'Base + mod2', 'Base + fn', 'Gamepad', 'Menu Keys')
+PRESSED = ('Base', 'Base + mod0', 'Base + mod2', 'Base + fn', 'Gamepad', 'Menu')
 
 
 def outputs(state, words, held):

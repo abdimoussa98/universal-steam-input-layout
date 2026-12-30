@@ -4,9 +4,9 @@ use super::*;
 pub(super) fn compact_binding(label: &str) -> String {
     label
         .replace(" / Function layer", " :: Fn")
-        .replace(" / Cursor gyro", " :: Gyro")
+        .replace(" / Held Gyro Cursor", " :: Gyro")
         .replace("Function layer", "Fn")
-        .replace("Cursor gyro", "Gyro")
+        .replace("Held Gyro Cursor", "Gyro")
         .replace("Mouse left", "Left click")
         .replace("Mouse right", "Right click")
         .replace("Mouse middle", "Middle click")

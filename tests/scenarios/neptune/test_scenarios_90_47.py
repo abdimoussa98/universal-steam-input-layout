@@ -1,4 +1,4 @@
-"""90.47: quiet Temp Cursor adds and safe stick-touch inheritance in Steering."""
+"""90.47: quiet Held Gyro Cursor adds and safe stick-touch inheritance in Steering."""
 import unittest
 
 from tests.scenario import ScenarioCase, scenario, old_inverted_chord
@@ -24,7 +24,7 @@ class QuietTempCursorAdds(ScenarioCase):
             for side, owner in (('L1', 'L1: Modifier 0'), ('R1', 'R1: Modifier 1')):
                 for pad in self.each(start=home(gyro)):
                     parent = ('Gyro | ' if gyro else '') + owner
-                    cursor = f'{side}: Temp Cursor Gyro'
+                    cursor = f'{side}: Held Gyro Cursor'
                     pad.hold(side).wait(299)                                 # 200 ms until Ibex 1.3
                     self.assertTrue(pad.has(parent) and pad.lacks(cursor))
                     pad.wait(1)
@@ -47,12 +47,12 @@ class SteeringStickTouches(ScenarioCase):
                         # before starting a new touch gesture.
                         pad.enter_steering().lift('LS').wait(300).mark()
                         touch_helper(pad, stick, kind)
-                        target = f'{prefix}: ' + ('Tap Cover' if kind == 'cover' else 'Temporary Gyro')
+                        target = f'{prefix}: ' + ('Tap Cover' if kind == 'cover' else 'Held Gyro')
                         self.assertTrue(pad.has('Steering', f'{prefix}: Entry Point', target))
                         self.assertTrue(pad.lacks(GUARD, *WINDOWS))
                         self.assertEqual(pad.seen('beep'), [])
                         # Stick double-tap feedback remains; this release only
-                        # quiets the bumper/trigger Temp Cursor application.
+                        # quiets the bumper/trigger Held Gyro Cursor application.
                         self.assertEqual(len(pad.seen('haptic')), int(kind == 'temporary'))
                         pad.lift(stick).wait(400)
                         self.assertEqual(pad.stack, pad.layers(*home(gyro), 'Steering'))
@@ -91,7 +91,7 @@ class StickTouchWindows(ScenarioCase):
                     for pad in self.each(start=(*start, window)):
                         # Exercise the direction throughout the window. A
                         # second touch on its own stick is a separate early
-                        # exit into Temporary Gyro, covered by T1.
+                        # exit into Held Gyro, covered by T1.
                         pad.hold('LS ' + part, 'LS edge').wait(199)
                         self.assertEqual(pad.stack, pad.layers(*start, window))
                         self.assertEqual(pad.down(), [key])
