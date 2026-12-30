@@ -23,8 +23,33 @@ def fresh(browser):
     browser.run('await demoPage.frames(1)')  # The drawing shows it too.
 
 
+def layout_header(browser):
+    """The picker stays on screen without moving the layers, even beside the landscape controller."""
+    for width, height in ((320, 460), (390, 844), (667, 331), (820, 1100), (1440, 900)):
+        browser.size(width, height, touch=width < 1000)
+        press = browser.tap if browser.touch else browser.click
+        browser.js('scrollTo(0, 0)')
+        top = browser.js('return document.querySelector("#chips").getBoundingClientRect().top')
+        press('#layout-choice')
+        browser.wait(lambda: browser.js('return document.querySelector("#layouts:popover-open") !== null'), 'picker opens')
+        issues = browser.js("""const problems = [], box = selector => document.querySelector(selector).getBoundingClientRect();
+          const menu = box('#layouts'), choice = box('#layout-choice');
+          if (menu.left < 0 || menu.right > innerWidth || menu.top < 0 || menu.bottom > innerHeight) problems.push('offscreen');
+          if (CSS.supports('width:anchor-size(width)') && innerHeight > 520 &&
+              (Math.abs(menu.left - choice.left) > 1 || Math.abs(menu.width - choice.width) > 1 || menu.top < choice.bottom))
+            problems.push('detached from selector');
+          if (Math.abs(box('#chips').top - arguments[0]) > 1) problems.push('layers moved');
+          for (const el of document.querySelectorAll('.toolbar, .pages, .actions, .field, .top button'))
+            if (el.scrollWidth > el.clientWidth + 1) problems.push(el.id || el.className);
+          return problems""", top)
+        assert not issues, (width, height, issues)
+        browser.js('document.querySelector("#layouts").hidePopover()')
+    print('PASS: the layout picker fits from phone to desktop without moving the layers', flush=True)
+
+
 def layouts(browser):
     """Every layout by the page's switches, each with its own controller, version and binds."""
+    layout_header(browser)
     for layout in TRUTH:
         controller, variant = layout['controller'], layout['variant']
         browser.click('#layout-choice')

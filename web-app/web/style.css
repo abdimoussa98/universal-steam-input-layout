@@ -36,7 +36,6 @@ button:disabled { opacity:.42; cursor:default }
   button:hover:not(:disabled),#downloads :is(button,a):hover { background:#242936 }
   #chips button:hover:not(:disabled,[aria-pressed=true]) { background:#1d212b }
   button.main:hover:not(:disabled) { background:#fff }
-  .pages a:hover:not([aria-current]) { background:#242936 }
   .key:hover path { fill:#282e3b }
   .control:not([data-idle]):hover > .face,.control:not([data-idle]):hover > .face[stroke-dasharray] { fill:#303745 }
   .stick:not([data-idle]):hover > .quarter:not([data-on]) { fill:#232a35 }
@@ -49,17 +48,12 @@ button:disabled { opacity:.42; cursor:default }
 button[aria-pressed=true] { background:#e9ecf2; border-color:#e9ecf2; color:#0e1014 }
 button.main { background:#e9ecf2; border-color:#e9ecf2; color:#0e1014; font-weight:600 }
 :focus-visible { outline:2px solid #8fc1ff; outline-offset:2px }
-.gap { flex:1 }
-.top { display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:8px 18px; border-bottom:1px solid var(--line) }
 .pick { display:flex; background:#14171d; border:1px solid var(--line); border-radius:9px; padding:2px }
 .pick button { border-color:transparent; background:none; border-radius:7px; padding:5px 13px; color:#c2c9d6 }
 .pick button[aria-pressed=true] { background:#2b313e; border-color:#3a4150; color:#fff }
-.pages { margin-right:6px }
-.pages a { display:grid; place-items:center; padding:5px 13px; border:1px solid transparent; border-radius:7px; color:#c2c9d6; font-weight:550; text-decoration:none; white-space:nowrap }
-.pages [aria-current] { background:#2b313e; border-color:#3a4150; color:#fff }
 #pointer button { display:flex; align-items:center; gap:6px; padding:4px 12px 4px 9px }
 #pointer svg { width:15px; height:15px; flex:none; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; opacity:.85 }
-.strip { padding:10px 18px 0 }
+.strip { padding:8px 18px 0 }
 #chips { display:grid; gap:8px }
 #chips .kind { display:flex; align-items:center; min-width:0; gap:2px; padding:3px; background:#151920; border:1px solid #2a303c; border-radius:11px }
 #chips em { padding:0 8px; font:inherit; font-size:10px; font-weight:680; letter-spacing:1px; text-transform:uppercase; white-space:nowrap; color:var(--muted) }
@@ -92,16 +86,10 @@ button.main { background:#e9ecf2; border-color:#e9ecf2; color:#0e1014; font-weig
   #chips button { min-width:36px; min-height:40px }
 }
 @media (max-width:620px) and (max-height:740px) and (orientation:portrait) {
-  header.top { padding-block:4px; font-size:12px }
-  header.top .pages a.tab { padding-inline:4px }
-  header.top > button { padding-inline:6px }
   .strip { padding-top:4px }
   #chips .kind { padding:2px 3px; row-gap:1px }
   #chips em { padding-block:2px; line-height:12px }
   #chips button { min-height:36px; padding-block:1px; gap:2px }
-}
-@media (max-width:350px) and (orientation:portrait) {
-  header.top .pages a.tab,header.top > :is(#connection,#download) { font-size:11px; padding-inline:3px }
 }
 @media (max-width:370px) {
   .strip { padding-inline:4px }
@@ -524,7 +512,6 @@ p + .set { margin-top:10px }
 /* Fingers: bigger buttons, and one to keep a control held. */
 @media (pointer:coarse) {
   button,select { min-height:40px }
-  .pages a { min-height:36px }
   select { font-size:16px }
   .pick button { min-height:36px }
   .walk button,.steps button { width:36px; height:36px; min-height:36px }
@@ -539,16 +526,8 @@ p + .set { margin-top:10px }
   html { scroll-padding:8px 0 }
   .body { width:calc(100%*var(--size)) }
   main { overflow-x:clip }
-  .top,.strip,main,.sens-parts { padding-left:var(--left); padding-right:var(--right) }
-  .top { gap:8px; padding-top:max(8px,env(safe-area-inset-top)); padding-bottom:8px }
-  /* No higher than a title, so that the controller stays in view, and larger than that to press. */
-  .pages { flex:1; margin:0; padding:0; border:0; background:none }
-  .pages a.tab { position:relative; flex:none; min-height:24px; padding:0 9px }
-  .pages a.tab::after { content:''; position:absolute; inset:-8px 0 }
-  .top > * { order:3 }
+  .strip,main,.sens-parts { padding-left:var(--left); padding-right:var(--right) }
   #sensitivity .quiet { order:2; width:100% }
-  .top > .gap { display:none }
-  .top > button { flex:1 0 auto }
   .pick :is(button,a) { flex:1; padding:3px 6px; white-space:normal; line-height:1.15 }
   main { grid-template:auto / minmax(0,1fr); gap:10px; padding-top:10px }
   .side { display:contents }
@@ -589,8 +568,6 @@ p + .set { margin-top:10px }
 @media (max-width:350px) {
   .rail { min-height:92px }
   .moment h2 { font-size:13.5px; line-height:17px }
-  .top { gap:6px; font-size:12px }
-  .top > button { padding:5px 8px }
 }
 /* Upright, the drawing goes from one edge of the screen to the other. */
 @media (max-width:640px) and (orientation:portrait) {
@@ -609,8 +586,6 @@ p + .set { margin-top:10px }
   body:has(.play[hidden]) { padding-left:0 }
   body,.play { height:auto }
   main { padding-bottom:112px }
-  .top { font-size:12px }
-  .top > button { flex:1 }
   .pick { flex-wrap:wrap }
   html { scroll-padding:8px 0 64px }
   #pointer { flex-wrap:nowrap }
@@ -673,54 +648,115 @@ p + .set { margin-top:10px }
 body { display:flex; flex-direction:column }
 body:not(.ready) > .top { visibility:hidden }
 body > .play { flex:1 0 auto; height:auto }
-.top { flex:none }
-.pages { display:flex; gap:3px }
-.pages a[aria-current] { background:none; border-color:transparent; box-shadow:inset 0 -2px #83d3c0; border-radius:0 }
-.top > #layout-choice {
- display:grid; grid-template-columns:auto auto auto 16px; gap:18px;
- align-items:center; background:transparent; border:1px solid transparent;
- border-radius:8px; padding:4px 12px; text-align:left; line-height:1.2;
+/* Page navigation, layout summary and actions share the width left beside the controller. */
+.top,#guide { --surface:#151920; --edge:#2a303c; --selected:#2c3441; --selected-edge:#3d4859 }
+.top {
+  flex:none; container-type:inline-size;
+  margin:max(12px,env(safe-area-inset-top)) var(--right,18px) 0 var(--left,18px);
 }
-@media (hover:hover) { .top > #layout-choice:hover { background:#171c23; border-color:#33414b } }
-.top > #layout-choice:is(:focus-visible,:has(+ :popover-open)){
- background:#171c23;border-color:#33414b
+.toolbar {
+  display:grid; align-items:center; gap:8px;
+  grid-template-columns:1fr minmax(360px,420px) 1fr;
+  grid-template-areas:"pages layout actions";
 }
-#layout-choice .field {display:grid;gap:3px;justify-items:start}
-#layout-choice .field+.field {border-left:1px solid #303640;padding-left:18px}
-#layout-choice small{color:#9daabb;font-size:10px;letter-spacing:1px;text-transform:uppercase;font-weight:600}
-#layout-choice strong {font-size:14px;font-weight:600;color:#f1f4f7}
-#layout-choice svg{width:16px;height:16px;color:#85d5c2}
-#layout-choice:has(+ :popover-open) svg{transform:rotate(180deg)}
-@media(max-width:940px){
- .top > #layout-choice{flex:0 1 auto;gap:10px;padding:4px 6px}
- #layout-choice .field+.field{padding-left:10px}
- #layout-choice strong{font-size:13px}
+.pages,.actions { display:flex; align-items:center }
+.pages { grid-area:pages; justify-self:start; gap:2px; padding:3px }
+.actions { grid-area:actions; justify-self:end; gap:6px }
+.pages,.actions button,#layout-choice { border:1px solid var(--edge); border-radius:11px; background:var(--surface) }
+.pages a,.actions button { display:grid; place-items:center; font-size:13px; line-height:1.2; font-weight:600; white-space:nowrap }
+.pages a { min-height:36px; padding:0 15px; border-radius:8px; color:#c2cad5; text-decoration:none }
+.pages a[aria-current] { color:#f1f4f7; background:var(--selected); box-shadow:inset 0 0 0 1px var(--selected-edge) }
+.actions button { min-height:44px; padding:0 18px; color:#e0e6ee }
+#download { background:#203a37; border-color:#32544e; color:#a5ecda }
+#input-status:not(:empty) { display:block; margin-top:6px; overflow-wrap:anywhere }
+#layout-choice {
+  grid-area:layout; display:grid; grid-template-columns:1.68fr 1fr 1.09fr 16px; align-items:center;
+  gap:6px; min-width:0; padding:7px 13px; text-align:left; anchor-name:--layout;
 }
-@media(max-width:800px){
- header.top{display:flex;gap:6px}
- header.top .pages{flex:1 1 auto;order:0}
- header.top #connection,header.top #download{flex:0 0 auto;order:0}
- .top > #layout-choice{flex:1 1 100%;order:2;grid-template-columns:1.6fr 1fr 1fr 16px;padding:6px 8px;gap:6px}
- #layout-choice .field+.field{padding-left:9px}
- #layout-choice small{font-size:9px}
+#layout-choice .field { display:grid; gap:3px; justify-items:start }
+#layout-choice .field+.field { border-left:1px solid #323b48; padding-left:14px }
+#layout-choice small,#layouts b { color:var(--muted); font-size:10px; line-height:1.2; font-weight:680; letter-spacing:1.05px; text-transform:uppercase }
+#layout-choice strong { font-size:13px; font-weight:620; line-height:16px; color:#edf0f6 }
+#layout-choice svg { width:16px; color:#aebac9 }
+#layout-choice:has(+ :popover-open) { border-color:#647886 }
+#layout-choice:has(+ :popover-open) svg { transform:rotate(180deg) }
+@media (hover:hover) {
+  .pages a:not([aria-current]):hover,#layout-choice:hover,.actions button:hover:not(:disabled) { background:#242936; color:white }
+  #download:hover:not(:disabled) { background:#2a4b46; color:#bbffee }
 }
-@media(max-width:370px){
- .top > #layout-choice{gap:4px;padding:5px 2px}
- #layout-choice strong{font-size:12px}
- #layout-choice .field+.field{padding-left:6px}
+@container (max-width:970px) {
+  .toolbar { grid-template-columns:1fr 345px 1fr }
+  .pages a,.actions button { padding-inline:10px }
+  #layout-choice .field+.field { padding-left:9px }
 }
-#layouts { margin:0; inset:56px auto auto min(20vw,240px); width:min(360px,96vw); max-height:80dvh; background:#181c24; color:var(--text); border:1px solid #404858; border-radius:14px; padding:14px; box-shadow:0 16px 44px #0008 }
-#layouts b { display:block; color:var(--muted); margin:14px 0 5px }
-#layouts .pick { gap:3px }
-#layouts button { flex:1 }
+@container (max-width:784px) {
+  .toolbar { display:flex; flex-wrap:wrap; justify-content:space-between }
+  .pages a { min-height:33px; padding-inline:clamp(8px,2.8vw,16px) }
+  .actions button { min-height:41px; padding-inline:clamp(9px,2.8vw,16px) }
+  #layout-choice { order:1; flex:1 0 100%; padding:9px 10px; grid-template-columns:1.65fr 1fr 1.09fr 16px }
+  #layout-choice small,#layouts b { font-size:9.5px }
+}
+@container (max-width:361px) {
+  .pages a,.actions button { padding-inline:7px; font-size:12px }
+  #layout-choice { gap:4px }
+  #layout-choice strong { font-size:12px }
+  #layout-choice .field+.field { padding-left:6px }
+}
+@container (max-width:327px) {
+  .pages a,.actions button { padding-inline:5px; font-size:11.5px }
+  #layout-choice { grid-template-columns:1.6fr .9fr 1.15fr 14px; padding-inline:7px }
+  #layout-choice strong { font-size:11px }
+  #layout-choice small { font-size:9px }
+  #layout-choice .field+.field { padding-left:5px }
+}
+@container (max-width:290px) {
+  .toolbar { display:grid; grid-template-columns:1fr; grid-template-areas:"pages" "layout" "actions" }
+  .pages,.actions { justify-self:stretch }
+  .pages a,.actions button { flex:1 }
+  #layout-choice { order:0; grid-template-columns:1fr 1fr 14px; row-gap:7px }
+  #layout-choice .field:first-child { grid-column:1/3 }
+  #layout-choice .field:nth-child(2) { border:0; padding:0 }
+  #layout-choice svg { grid-column:3; grid-row:1/3 }
+}
+
+/* Keep the native popover centred where CSS anchors are unavailable or space is tight. */
+#layouts {
+  width:min(390px,96vw); max-height:94dvh; padding:12px; color:var(--text); background:var(--surface);
+  border:1px solid #364151; border-radius:11px; box-shadow:0 14px 36px #0009; overscroll-behavior:contain;
+}
+.top:has(#layouts:popover-open) ~ :is(.play,#guide) { opacity:.54 }
+@supports (width:anchor-size(width)) {
+  @media (min-height:521px), (min-width:320px) and (orientation:portrait) {
+    #layouts {
+      position-anchor:--layout; margin:0; inset:max(6px,calc(anchor(bottom) + 6px)) auto auto anchor(left);
+      width:anchor-size(width); max-height:calc(100dvh - 135px);
+    }
+  }
+}
+#layouts b { display:block; margin:0 0 6px 3px }
+#layouts .pick { gap:3px; padding:3px; background:#0f1218; border-color:#292f3b }
+#layouts .pick + b { margin-top:14px }
+#layouts button { min-height:37px; flex:1; padding:0 10px; font-size:13px; font-weight:560; border-radius:6px; line-height:1.2; color:#cdd4df }
+#layouts button[aria-pressed=true] { background:var(--selected); color:white; border-color:var(--selected-edge) }
 #controllers { flex-direction:column }
-#controllers button { display:flex; justify-content:space-between }
+#controllers button { display:flex; justify-content:space-between; align-items:center }
+#controllers .quiet { font-size:11px; line-height:15px; color:#949fb3; font-weight:480; letter-spacing:.12px }
+#controllers [aria-pressed=true] .quiet { color:#becada }
+@media (min-width:821px) and (min-height:521px) and (pointer:fine) {
+  #layouts button { min-height:34px }
+}
+@media (max-width:820px) {
+  .top { margin-top:max(9px,env(safe-area-inset-top)) }
+}
+@media (max-width:350px) {
+  #layouts button { font-size:12px; padding-inline:6px }
+}
 #guide { display:grid; grid-template-columns:190px minmax(0,1fr); gap:24px; padding:24px; width:100%; max-width:1600px; margin:0 auto }
 #guide nav { display:flex; flex-direction:column; position:sticky; top:20px; align-self:start; gap:4px }
 #guide a { color:#91dfcd; text-underline-offset:4px }
 #guide nav a { color:#bcc4d2; text-decoration:none; padding:9px 12px; border-radius:7px; white-space:nowrap }
-#guide nav a[aria-current] { color:#a7f3de; background:#203633 }
-#guide article { max-width:820px; background:#151920; border:1px solid var(--line); border-radius:14px; padding:clamp(18px,3vw,44px); outline:none; font-size:15px; line-height:1.65 }
+#guide nav a[aria-current] { color:white; background:var(--selected); box-shadow:inset 0 0 0 1px var(--selected-edge) }
+#guide article { max-width:820px; background:var(--surface); border:1px solid var(--edge); border-radius:11px; padding:clamp(18px,3vw,44px); outline:none; font-size:15px; line-height:1.65 }
 #guide article p { color:#c1c9d6; margin:14px 0 }
 #guide article h2,.sens-intro h2 { font-size:24px; letter-spacing:-.5px }
 #guide article h3 { margin:24px 0 0; font-size:17px }
@@ -738,11 +774,8 @@ body > .play { flex:1 0 auto; height:auto }
 @media(max-width:980px) {
   #guide { grid-template-columns:minmax(0,1fr); gap:10px; padding:10px }
   #guide nav { position:static; flex-direction:row; overflow:auto }
-  #layouts { left:2vw }
 }
 @media(max-width:740px) {
-  .top > .gap,.top > #input-status:empty { display:none }
-  .top > #input-status { grid-column:1/-1 }
   .example { grid-template-columns:1fr }
   .time { flex-wrap:wrap }
 }
@@ -764,12 +797,11 @@ body > .play { flex:1 0 auto; height:auto }
 @media (max-width:740px) {
   .time button { flex:1 0 auto; padding-inline:4px }
   #guide nav { scrollbar-width:thin }
-  .top > #connection[hidden] + #download { grid-column:1/-1 }
 }
 
 @media (max-width:980px) {
   #guide { padding-inline:0 }
-  #guide > :is(article,nav),.sens-intro { margin-inline:10px }
+  #guide > :is(article,nav),.sens-intro { margin-inline:var(--left,10px) var(--right,10px) }
   #guide nav { max-width:calc(100vw - 20px) }
 }
 
@@ -799,8 +831,8 @@ body > .play { flex:1 0 auto; height:auto }
 .file-actions { display:flex; flex-wrap:wrap; align-items:center; gap:12px; justify-content:space-between }
 #downloads #download-change { background:none; border:none; padding:5px 0; color:#97e1cc; text-decoration:underline; text-underline-offset:4px }
 @media(max-width:800px) {
-  #guide nav { display:grid; grid-template-columns:1fr 1fr; position:static; overflow:visible }
-  #guide nav a { padding:7px; font-size:12px; white-space:normal }
+  #guide nav { display:grid; grid-template-columns:1fr 1fr; gap:3px; position:static; overflow:visible }
+  #guide nav a { padding:7px; font-size:12px; font-weight:570; border-radius:8px; white-space:normal }
   #guide article .compare { padding:10px }
   .stateRow { flex-direction:column; align-items:stretch }
   .stateRow>div:first-child span { display:inline; margin-left:10px }
