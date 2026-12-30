@@ -5,7 +5,7 @@ import {paintExample, paintBeyond, paintEvents, paintLabels, paintState} from '.
 import {installHands} from './hands.js';
 import {Panels} from './panels.js';
 import {Lookup} from './lookup.js';
-import {Scenes} from './scenes.js';
+import {Scenes, WaysOut} from './scenes.js';
 import {Outputs} from './outputs.js';
 import {Motion} from './motion.js';
 import {Pointer} from './pointer.js';
@@ -29,13 +29,8 @@ export class Page {
     this.frame = this.frame.bind(this);
     this.seen = {labels: -1, event: 0, epoch: -1};
     this.panels = new Panels(find);
-    this.scenes = new Scenes(find, (name, ...values) => {
-      cancelSound();
-      if (name === 'play') this.stage.look();
-      // Where it goes to, everything that led there is told anew.
-      if (name === 'back' || name === 'go_to') this.seen.event = 0;
-      this.act(name, ...values);
-    });
+    this.scenes = new Scenes(find, app, json => this.read(json));
+    this.exits = new WaysOut(find);
     this.lookup = new Lookup(find, app);
     this.outputs = new Outputs(find, subject => this.lookup.show(subject));
     this.strip = new Strip(find, goal => this.act('goto', goal));
@@ -99,7 +94,8 @@ export class Page {
     put(find('gyro-buttons'), layout.variant === 'default' ? 'L1 and R1' : 'L2 and R2');
     this.files.load(layout.aim);
     this.sensitivity.load(layout.aim, this.catalog.layouts.map(({controller, gyro, variant, aim}) => [titles[controller] ?? controller, `${gyros[gyro]}, ${variant}`, aim.style]));
-    this.scenes.load(scenes);
+    this.exits.clear();
+    this.scenes.load(scenes, this.catalog.selection, layout.controller, this.base);
     if (this.away && location.hash === '#wasd') this.replays();
   }
   /** What the layout says, in the names that are printed on this controller. */
@@ -114,7 +110,7 @@ export class Page {
     if (up?.name !== name || up.form !== form) this.redraw(name, {form, words: 1});
     // How large it came out says how large its words have to be. That is for a new window, controller or size: a line more
     // of text over the drawing makes it a little smaller, and is no reason to let go of what is held.
-    const words = this.stage.words(this.controller);
+    const words = Stage.words(this.controller);
     if (words !== this.controller.words) this.redraw(name, {form, words});
   }
   redraw(name, how) {
@@ -244,6 +240,8 @@ export class Page {
       for (const section of find('guide').children) if (section.tagName !== 'NAV') section.hidden = section !== part;
       scrollTo({top: 0, behavior: 'instant'});
       cancelAnimationFrame(this.exampleFrame);
+      this.exits.clear();
+      this.scenes.show(topic?.hash === '#gestures');
       if (topic?.hash === '#wasd') this.replays();
       if (topic) {
         guide.href = topic.hash;
@@ -275,7 +273,7 @@ export class Page {
     this.coming = 0;
     let view = this.next();
     // A controller that is connected or used brings its own screen.
-    if (view.selection !== this.catalog.selection) {
+    if (!this.scenes.demo && view.selection !== this.catalog.selection) {
       this.load();
       view = this.next();
     }
@@ -306,12 +304,13 @@ export class Page {
   next() { return this.read(this.app.frame(performance.now(), this.seen.labels, this.seen.event)); }
   show(view) {
     this.player.update(view);
-    if (view.labels) paintLabels(this.controller, view.labels, this.base, this.seen.labels < 0, view.scale);
+    if (view.labels) paintLabels(this.controller, view.labels, this.base, this.seen.labels < 0 || this.mode !== view.mode, view.scale);
+    this.mode = view.mode;
     paintState(this.controller, view, this.pointer.mode);
     paintBeyond(this.controller, view.beyond);
     paintEvents(this.controller, view.events);
     this.panels.update(view, this.controller, this.player.line || this.pointer.hint);
-    this.scenes.update(view, this.controller);
+    this.exits.update(view, this.controller);
     this.outputs.update(view);
     this.tilt.update(this.controller, view);
     this.motion.update(view, this.pointer.mode, this.layout.feels.some(source => source.endsWith('joystick')));
@@ -330,6 +329,7 @@ export class Page {
     mark(this.stage.node, 'data-live', view.live);
   }
   stop() {
+    this.scenes.show(false);
     clearTimeout(this.sleeping);
     cancelAnimationFrame(this.coming);
     this.coming = 1;

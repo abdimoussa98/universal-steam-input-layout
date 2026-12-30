@@ -200,7 +200,7 @@ def swaps(browser):
     says(browser, 'While Steam runs, any controller can look like one of these.', 'and the page says who may be behind it')
     for width in (1181, 1280, 1366, 1440):
         browser.size(width, 900)
-        rows = browser.js('return [...document.querySelectorAll("header.top > *")].filter(node => node.checkVisibility() && node.offsetWidth).map(node => { const {y, height} = node.getBoundingClientRect(); return Math.round(y + height / 2); })')
+        rows = browser.js('return [...document.querySelectorAll("header.top .toolbar > *")].filter(node => node.checkVisibility() && node.offsetWidth).map(node => { const {y, height} = node.getBoundingClientRect(); return Math.round(y + height / 2); })')
         assert max(rows) - min(rows) < 4, (width, 'the bar over the page stays one line high', rows)
     pull(browser)
     says(browser, 'right-click keeps it held', 'nobody plays, and the line says what the pointer does')
@@ -259,7 +259,7 @@ def cable(browser):
     choose(browser, 'ibex', 'default')
     for width in (1181, 1280, 1440):
         browser.size(width, 900)
-        rows = browser.js('return [...document.querySelectorAll("header.top > *")].filter(node => node.checkVisibility() && node.offsetWidth).map(node => { const {y, height} = node.getBoundingClientRect(); return Math.round(y + height / 2); })')
+        rows = browser.js('return [...document.querySelectorAll("header.top .toolbar > *")].filter(node => node.checkVisibility() && node.offsetWidth).map(node => { const {y, height} = node.getBoundingClientRect(); return Math.round(y + height / 2); })')
         assert max(rows) - min(rows) < 4 and browser.js('return document.documentElement.scrollWidth <= innerWidth'), (width, 'one line over the page', rows)
     browser.click('#connection')
     browser.wait(lambda: browser.js('return demoPage.find("#help").matches(":popover-open")'), 'the help opens')
@@ -312,36 +312,37 @@ def cable(browser):
     print(f'PASS: an 8BitDo Ultimate 2C on a cable plays in both of its modes, over USB and in its own order: {len(CABLE)} buttons', flush=True)
 
 
-TOLD = """const words = node => [...node.querySelectorAll('*')].filter(one => one.checkVisibility({visibilityProperty: true}))
-    .flatMap(one => [...one.childNodes].filter(text => text.nodeType === 3 && text.data.trim()).map(text => {
-      const range = document.createRange(); range.selectNodeContents(text); return [text.data.trim(), range.getBoundingClientRect()]; }));
-  const [beside, scene] = demoPage.find('#rail .told').children, wrong = new Set(), button = document.querySelectorAll('#scenes [data-scene]')[args[0]];
-  button.click();
-  await demoPage.frames(2);
-  // What it was stays up once it is over, and nothing is held then: that is when the other line has something to say.
-  for (let over = 0, end = performance.now() + 9000; over < 5 && performance.now() < end; over += button.getAttribute('aria-pressed') !== 'true', await demoPage.frames(2))
-    for (const [one, a] of words(beside)) for (const [other, b] of words(scene))
-      if (Math.min(a.right, b.right) - Math.max(a.x, b.x) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.y, b.y) > 1) wrong.add(`"${one}" is on "${other}"`);
-  return [...wrong];"""
-
-
 def told(browser):
-    """What a gesture says as it plays has its place to itself, also where the page says there which controller plays."""
+    """A connected controller still owns the live session while a demonstration is paused."""
     for size, phone in (((1440, 900), False), ((390, 664), True)):
-        # Another kind of window is a new page, and that waits for a press.
         browser.size(*size, touch=phone)
         choose(browser, 'ibex', 'default')
         plug(browser, XBOX)
         does(browser, BUTTON)
         does(browser)
         says(browser, 'Xbox controller plays', 'the line of the one that plays')
-        browser.js('const speed = demoPage.find("#speed"); speed.value = speed.max; speed.dispatchEvent(new Event("input", {bubbles: true}))')
-        for index in (0, 4, 9):
-            wrong = browser.run(TOLD, index)
-            assert not wrong, (size, index, wrong)
+        browser.js("location.hash='gestures'")
+        browser.wait(lambda: browser.js("return !!document.querySelector('#demo-stage .controller')"), 'demo visible')
+        browser.js("document.querySelector('#scene-play').click()")
+        before = browser.text('#scene')
+        does(browser, BUTTON)
+        does(browser)
+        plug(browser, EDGE, 1)
+        # Allow the live session to sample the new pad at rest while Guide is open.
+        browser.run('await new Promise(done => setTimeout(done, 600))')
+        does(browser, BUTTON, 1)
+        browser.wait(lambda: engine(browser, 'layout').startswith('dse ') and held(browser), 'an Edge takes over the live layout')
+        does(browser, None, 1)
+        assert browser.text('#scene') == before
+        browser.js("location.hash=''")
+        browser.wait(lambda: browser.js("return !document.querySelector('.play').hidden"), 'live controls visible')
+        says(browser, 'DualSense Edge plays', 'the last player is still active after the demo')
+        pull(browser, 1)
+        does(browser, BUTTON)
+        says(browser, 'Xbox controller plays', 'still plays after the demo')
+        does(browser)
         pull(browser)
     browser.size(1440, 900)
-    print('PASS: a gesture and the line of the controller that plays are never on top of each other', flush=True)
 
 
 def reader(browser):

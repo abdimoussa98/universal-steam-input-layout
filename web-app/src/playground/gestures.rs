@@ -12,7 +12,7 @@ pub(super) const BINDS: [&str; 4] = ["mod0", "mod1", "mod2", "fn"];
 /// The layer that a modifier lays over itself. It has the gyro in steps, where something else has the gyro on.
 pub(super) const TEMP: &str = "temp";
 const SURFACES: [&str; 5] = ["thumb", "circle", "arrow", "mouse", "middle"];
-const HOLDS: [&str; 10] = [
+pub(super) const HOLDS: [&str; 10] = [
     "mod0", "mod1", "mod2", "fn", "thumb", TEMP, "circle", "arrow", "mouse", "middle",
 ];
 
@@ -112,22 +112,12 @@ impl Plan {
     fn release(&mut self, keep: &[&str]) -> &mut Self {
         let leaving = self.hands.leaving(LATCH);
         for change in leaving {
-            let kept = matches!(&change, Move::LetGo(c, _) if keep.contains(&c.as_str()));
+            let kept = matches!(&change, Move::LetGo(c, _) | Move::Lift(c, _) if keep.contains(&c.as_str()));
             if !kept {
                 self.act(change).wait(30);
             }
         }
         self
-    }
-    fn leave_mode(&mut self, sides: [&str; 2]) {
-        // Leaving Gyro Cursor leaves the Gyro it stands on, so there can be two to leave.
-        for _ in 0..2 {
-            match self.engine.mode() {
-                "Base" => return,
-                "Gyro" => self.both(sides, 50),
-                _ => self.menu_click(SELECT, R3),
-            }
-        }
     }
     /// Where the moves lead, once their timers have run out.
     pub fn settled(mut self, ms: u64) -> Engine {
@@ -218,24 +208,59 @@ fn moves(engine: &Engine, hands: &Hands, goal: &str, lit: bool) -> Option<Plan> 
         _ => {}
     }
     let mut plan = Plan::new(engine, hands);
-    plan.clear(&[]);
-    if toggled && HOLDS.contains(&goal) {
-        return Some(plan);
+    if toggled && HOLDS.contains(&goal) || goal == "base" && engine.mode() == "Base" {
+        let layer = if goal == "base" {
+            HOLDS.into_iter().find(|g| shown(engine, g) == "top")?
+        } else {
+            goal
+        };
+        plan.release_layer(layer, sides);
+        return (!plan.steps.is_empty() && plan.holding(goal) != toggled).then_some(plan);
     }
-    if !plan.steps.is_empty() {
-        plan.wait(400);
+    if goal != "base" && !MODES.contains(&goal) {
+        return None;
     }
-    plan.leave_mode(sides);
-    let goal = if toggled { "base" } else { goal };
-    match goal {
-        "gyro" => plan.both(sides, 50),
-        "cursor" => plan.menu_click(SELECT, R3),
-        "steering" => plan.menu_click(START, L3),
-        "gamepad" => plan.menu_click(START, R3),
-        "menu" => plan.both([SELECT, START], 320),
-        _ => {}
+    // A chip may perform one chord. Never leave a mode first to make another chord work.
+    if goal == "base" || toggled || shown(engine, goal) == "under" {
+        match engine.mode() {
+            "Gyro" => plan.both(sides, 50),
+            "Base" => return None,
+            _ => plan.menu_click(SELECT, R3),
+        }
+    } else {
+        match goal {
+            "gyro" => plan.both(sides, 50),
+            "cursor" => plan.menu_click(SELECT, R3),
+            "steering" => plan.menu_click(START, L3),
+            "gamepad" => plan.menu_click(START, R3),
+            _ => plan.both([SELECT, START], 320),
+        }
     }
-    plan.holding(goal).then_some(plan)
+    (plan.holding(goal) != toggled).then_some(plan)
+}
+impl Plan {
+    fn release_layer(&mut self, goal: &str, [left, right]: [&str; 2]) {
+        let related = |control: &str| match goal {
+            "mod0" => control == left,
+            "mod1" => control == right,
+            "mod2" => [left, right].contains(&control),
+            "fn" => [START, SELECT].contains(&control),
+            TEMP => [left, right].contains(&control) || STICKS.contains(&control),
+            "thumb" => STICKS.contains(&control),
+            "arrow" => control == "left_trackpad",
+            "mouse" | "circle" => control == "right_trackpad",
+            "middle" => control.ends_with("trackpad"),
+            _ => false,
+        };
+        let keep: Vec<_> = self
+            .hands
+            .latched()
+            .chain(self.hands.parked())
+            .filter(|c| !related(c))
+            .cloned()
+            .collect();
+        self.clear(&keep.iter().map(String::as_str).collect::<Vec<_>>());
+    }
 }
 /// Keep the second touch or the pad click down until the latch is released.
 fn surface_plan(engine: &Engine, hands: &Hands, goal: &str) -> Option<Plan> {
@@ -248,9 +273,8 @@ fn surface_plan(engine: &Engine, hands: &Hands, goal: &str) -> Option<Plan> {
         _ => return None,
     };
     let mut plan = Plan::new(engine, hands);
-    plan.clear(&[]);
-    if !plan.steps.is_empty() {
-        plan.wait(400);
+    if hands.parked().any(|s| s == source) {
+        return None;
     }
     if !press {
         plan.act(Move::Thumb(source.into(), LATCH.into(), Thumb::default()))
@@ -276,51 +300,29 @@ fn hold_plans(engine: &Engine, hands: &Hands, goal: &str, sides: [&str; 2]) -> O
         _ => (&[SELECT], 0.),
     };
     let steering = engine.mode() == "Steering" && lean != 0.;
-    let attempt = |keep: &[&str]| {
-        let mut plan = Plan::new(engine, hands);
-        plan.clear(keep);
-        if keep.is_empty() && !plan.steps.is_empty() {
-            plan.wait(400);
+    let mut plan = Plan::new(engine, hands);
+    for button in buttons {
+        if !plan.hands.latched().any(|c| c == button) {
+            plan.hold(button, LATCH).wait(400);
         }
-        for button in buttons {
-            if !plan.hands.latched().any(|c| c == button) {
-                plan.hold(button, LATCH).wait(400);
-            }
-        }
-        if steering {
-            let thumb = Thumb {
-                position: [0., lean],
-                press: false,
-            };
-            plan.act(Move::Thumb("joystick".into(), LATCH.into(), thumb))
-                .wait(400);
-        }
-        plan.holding(goal).then_some(plan)
-    };
-    attempt(buttons).or_else(|| {
-        hands.latched().find(|c| buttons.contains(&c.as_str()))?;
-        attempt(&[])
-    })
+    }
+    if steering {
+        let thumb = Thumb {
+            position: [0., lean],
+            press: false,
+        };
+        plan.act(Move::Thumb("joystick".into(), LATCH.into(), thumb))
+            .wait(400);
+    }
+    plan.holding(goal).then_some(plan)
 }
 /// A modifier over a gyro that is on. That takes nothing where the mode has it on, or a thumb on a stick, at once or after a
 /// tap, or the mode Gyro where a stick feels no thumb.
 fn aim_plans(engine: &Engine, hands: &Hands, sides: [&str; 2]) -> Option<Plan> {
-    // All attempts share the same releases and exit gesture.
-    let mut start = Plan::new(engine, hands);
-    start.clear(&[]);
-    if !start.steps.is_empty() {
-        start.wait(400);
-    }
-    if engine.mode() != "Gyro" {
-        start.leave_mode(sides);
-    }
-    let attempt = |touches: usize, gyro: bool| {
-        let mut plan = Plan::new(&start.engine, &start.hands);
-        plan.began = start.began;
-        plan.steps.clone_from(&start.steps);
-        if gyro {
-            plan.leave_mode(sides);
-            plan.both(sides, 50);
+    let attempt = |touches: usize| {
+        let mut plan = Plan::new(engine, hands);
+        if touches > 0 && hands.parked().any(|s| s == STICKS[1]) {
+            return None;
         }
         for touch in 1..=touches {
             if touch > 1 {
@@ -337,8 +339,7 @@ fn aim_plans(engine: &Engine, hands: &Hands, sides: [&str; 2]) -> Option<Plan> {
         plan.wait(300).hold(sides[0], LATCH).wait(400);
         plan.holding(TEMP).then_some(plan)
     };
-    let mut ways = [(0, false), (1, false), (2, false), (0, true)].into_iter();
-    ways.find_map(|(touches, gyro)| attempt(touches, gyro))
+    (0..=2).find_map(attempt)
 }
 /// A quick stroke across a pad, from its middle to an edge.
 pub(super) fn flick(engine: &Engine, hands: &Hands, source: &str, way: [f64; 2]) -> Plan {
@@ -377,7 +378,7 @@ pub(super) fn how(layout: &Layout, mode: &str, goal: &str) -> String {
             (false, "Gyro") => format!("Hold {l}"),
             (false, _) => format!("Tap {l} + {r}, hold {l}"),
         },
-        "base" => "Let go of all".into(),
+        "base" => "Return to Base".into(),
         "thumb" => "Tap a stick, then touch and hold it".into(),
         "circle" => "Tap the right pad, then touch and hold its top".into(),
         "arrow" => "Press and hold the left pad near its edge".into(),

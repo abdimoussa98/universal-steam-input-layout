@@ -523,8 +523,8 @@ def brightness(browser):
         browser.wait(lambda: browser.js(BRIGHTER)['joystick'] == does, f'what there is on {goal}: {browser.js(BRIGHTER)}')
     fresh(browser)
     mode(browser, 'click')
-    scene = browser.js('return [...document.querySelectorAll("#scenes button")].findIndex(node => node.textContent === "Swipe for keys")')
-    browser.click(f'[data-scene="{scene}"]')
+    scene = browser.js('return [...document.querySelectorAll("#scenes option")].findIndex(node => node.textContent === "Swipe for keys")')
+    browser.js('keybindApp.play(arguments[0])', scene)
     browser.wait(lambda: browser.js('return Boolean(document.querySelector(".lit[data-swiped]"))'), 'a swipe that plays lights its key')
     assert browser.js(BRIGHTER) == rest, 'and is a touch'
     for layout in DEFAULTS:
@@ -680,10 +680,11 @@ def layers(browser):
     for goal, label in {'menu': 'Menu', 'cursor': 'Gyro Cursor', 'thumb': 'Held Gyro', 'temp': 'Held Gyro Cursor'}.items():
         assert browser.text(f'layer:{goal}') == label
     goals = sum(bar.values(), [])
-    for goal in goals[1:] + goals[:1]:
-        browser.click('layer:base')
-        browser.wait(lambda: browser.js('return !demoPage.find("layer:" + arguments[0]).disabled', goal), f'{goal} can be reached')
-        browser.click(f'layer:{goal}')
+    for goal in goals:
+        fresh(browser)
+        if goal != 'base':
+            browser.wait(lambda: browser.js('return !demoPage.find("layer:" + arguments[0]).disabled', goal), f'{goal} can be reached')
+            browser.click(f'layer:{goal}')
         browser.wait(lambda: browser.js('return demoPage.find("layer:" + arguments[0]).getAttribute("aria-pressed")', goal) == 'true', f'{goal} is on')
         browser.run('await demoPage.frames(2); for (const motion of document.getAnimations()) motion.finish()')
         # A layer that is up is filled with the colour of its dot at any other time, and no other has a fill.
@@ -700,10 +701,10 @@ def layers(browser):
         assert engine(browser, 'error') is None
     fresh(browser)
     browser.js(RISING)
-    for index, title in enumerate(browser.js('return [...document.querySelectorAll("[data-scene]")].map(node => node.textContent)')):
-        browser.click(f'[data-scene="{index}"]')
-        browser.wait(lambda: browser.js('return demoPage.find(arguments[0]).getAttribute("aria-pressed")', f'[data-scene="{index}"]') == 'true', f'{title} plays')
-        browser.wait(lambda: browser.js('return !document.querySelector("[data-scene][aria-pressed=true]")'), f'{title} ends')
+    # Drive the live renderer with the same input traces independently of Guide playback.
+    for index, title in enumerate(browser.js('return [...document.querySelectorAll("#scenes option")].map(node => node.textContent)')):
+        browser.js('keybindApp.play(arguments[0])', index)
+        browser.wait(lambda: browser.js('return !JSON.parse(keybindApp.frame(performance.now(),0,0)).replaying'), f'{title} ends')
         state = browser.snapshot()
         assert state['error'] is None and state['stack'] == ['Base'], (title, state['stack'])
     seen, most, wrong = browser.js('return [rising.seen, rising.most, [...rising.wrong]]')

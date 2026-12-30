@@ -80,6 +80,12 @@ impl WebHandle {
         });
         Ok(handle)
     }
+    /// A separate session with no hardware reader or companion connection.
+    pub fn demonstration(&self, layout: usize) -> Demonstration {
+        let mut play = Playground::new();
+        play.choose(layout);
+        Demonstration { play }
+    }
     /// Positions from the Guide, using its own clock starting at zero for each replay.
     pub fn lean_example(&self, elapsed: u32, distance: f64) -> String {
         let mut example = self.example.borrow_mut();
@@ -159,6 +165,9 @@ impl WebHandle {
         self.now().park(source, [x, y], press);
     }
     pub fn goto(&self, layer: &str) {
+        if !self.play.borrow().can_navigate() {
+            return;
+        }
         // This moves controls that a real controller has, so that is put down until its next press.
         self.state.borrow_mut().put_down();
         let mut play = self.play.borrow_mut();
@@ -300,5 +309,38 @@ impl WebHandle {
 impl Drop for WebHandle {
     fn drop(&mut self) {
         self.destroy();
+    }
+}
+
+#[wasm_bindgen]
+pub struct Demonstration {
+    play: Playground,
+}
+#[wasm_bindgen]
+impl Demonstration {
+    pub fn frame(&mut self, now: f64, labels: f64, event: f64) -> String {
+        self.play.tick(now);
+        self.play.view(labels as u64, event as u64).to_string()
+    }
+    pub fn play(&mut self, recipe: usize) {
+        self.play.play(recipe);
+    }
+    pub fn pause(&mut self, paused: bool) {
+        self.play.pause(paused);
+    }
+    pub fn scale(&mut self, scale: u8) {
+        self.play.scale(scale);
+    }
+    pub fn back(&mut self) {
+        self.play.back();
+    }
+    pub fn next(&mut self) {
+        self.play.next();
+    }
+    pub fn go_to(&mut self, line: usize) {
+        self.play.go_to(line);
+    }
+    pub fn wake(&mut self) {
+        self.play.wake();
     }
 }

@@ -2,7 +2,7 @@
 //!
 //! A scene is a script of physical inputs, run by the engine like any other input. So it shows what the layout does and
 //! not what this file says it does, and the tests hold every line that is said against what then happened.
-mod exits;
+pub(super) mod exits;
 mod list;
 mod script;
 pub(super) mod ways;
@@ -128,9 +128,20 @@ pub(super) struct Watched {
     pub exits: Vec<Exit>,
     /// Which of them the scene takes.
     pub taken: Option<usize>,
+    cues: Vec<Value>,
 }
 impl Watched {
     pub fn of(recipe: &Recipe, index: usize, engine: Engine) -> Self {
+        let cues=recipe.beats.iter().zip(recipe.ends()).map(|(beat,end)|{
+            let steps=recipe.steps.iter().filter(|step| (beat.at..=end).contains(&step.at));
+            let controls:BTreeSet<_>=steps.filter_map(|step|moved(&step.input)).collect();
+            let sticks = super::labels::STICKS.iter().all(|s|controls.contains(s));
+            let target=(beat.part==Part::Leave).then(||{
+                let after=recipe.until(engine.fork(),end);
+                super::routes::destination(&after)
+            });
+            json!({"controls":controls, "sticks":sticks, "target":target,"start":beat.at, "end":end})
+        }).collect();
         let exits = exits::told(&recipe.ways_out(engine));
         let by = recipe.leaves_by();
         let taken = exits.iter().position(|exit| {
@@ -141,6 +152,7 @@ impl Watched {
             index,
             exits,
             taken,
+            cues,
         }
     }
 }
@@ -180,7 +192,7 @@ impl Playground {
         let open = entered && recipe.layer.is_some_and(|layer| engine.wears(layer));
         Some(
             json!({"index": watched.index, "name": recipe.name, "playing": playing, "at": at, "begun": engine.now > 0,
-            "beats": recipe.beats, "exits": watched.exits, "taken": watched.taken, "open": open}),
+            "beats": recipe.beats, "cue": watched.cues.get(at), "exits": watched.exits, "taken": watched.taken, "open": open}),
         )
     }
 }

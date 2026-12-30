@@ -96,7 +96,7 @@ export class Panels {
     const [bar, note, ways] = ['.track', '.left-over', '.ways'].map(name => this.rail.querySelector(name));
     mark(this.rail, 'data-phase', rail?.phase ?? 'idle');
     paintTimer(this.rail, controller, rail?.owner);
-    put(this.headline, rail?.headline ?? 'Nothing is held');
+    if (!this.rail.hasAttribute('data-routes')) put(this.headline, rail?.headline ?? 'Nothing is held');
     put(note, !rail ? idle : rail.remaining_ms === null ? '' : `${seconds(rail.remaining_ms)} left`);
     runBar(bar, rail?.progress ?? 0, rail?.marker);
     rows(ways, rail?.ways ?? [], way => way.how, () => h('li', {}, h('b'), h('span')), (node, {how, what}) => {

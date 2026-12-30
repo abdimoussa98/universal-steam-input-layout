@@ -52,8 +52,12 @@ and leans, and is never felt as a touch. *Touch* only feels a thumb there. Bumpe
   still use it. The page starts at an eighth of full speed, which slows the layout and its
   timers together. Pause, Step and Replay go through it moment by moment.
 - **The brighter words** on a stick are what your hand does there, or, with no hand on it, what it reaches first: the clicks.
-- **Watch a gesture** plays a layer from start to end and lets go, with every way out in red.
-  *Held Gyro Cursor* does one tilt twice: freely, and then in steps.
+- **Stateful Layers** stay on. **Held Layers** follow the controls you hold. The bar only offers
+  direct gestures. A hollow mark means a mode needs an exit first. Gray marks indicate unavailable holds.
+- **Ways out** lists each exit and its destination. Hover, focus or hold a row to preview just that
+  gesture in red. Arrows show which way to push the sticks. Releasing the preview leaves your inputs alone.
+- **Guide → Gestures** plays the selected layout on a separate, read-only controller. Choose a gesture,
+  change speed, step through it or replay it. Playground keeps your own input history and replay.
 - **Gyro**: the drawing always turns when it is dragged. The motion card reads that only while a layer has the gyro on.
 
 ## Controller input

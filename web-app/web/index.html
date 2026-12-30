@@ -39,12 +39,13 @@
   <main>
     <section class="side left">
       <section class="card" aria-labelledby="stack-title"><h2 id="stack-title">Layers on now <span>top first</span></h2><ol id="stack"></ol></section>
-      <section class="card" aria-labelledby="scenes-title"><h2 id="scenes-title">Watch a gesture <span>plays, then lets go</span></h2><div id="scenes"></div></section>
       <section class="card fill" aria-labelledby="log-title"><h2 id="log-title">What happened</h2><ol id="log"></ol></section>
     </section>
     <section class="centre">
       <div class="moment">
-        <h2 id="rail-title" aria-live="polite"></h2>
+        <div class="rail-heading"><h2 id="rail-title" aria-live="polite"></h2><span id="held-note"></span>
+          <button type="button" id="show-exits" aria-expanded="true" aria-controls="routes" hidden>Ways out<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 10l5-5 5 5"/></svg></button>
+        </div>
         <div class="time" role="group" aria-label="Time">
           <label class="slide" for="speed">Speed <input type="range" id="speed" min="0" max="6" step="1" value="3"></label>
           <output id="speed-now" for="speed"></output>
@@ -59,9 +60,9 @@
         <div class="track"><i></i><b></b><u></u></div>
         <div class="told">
           <div><p class="left-over"></p> <button type="button" id="put-down" title="Until its next press, the pointer plays all of the controller" hidden>Put it down</button><ul class="ways"></ul></div>
-          <div id="scene" hidden><div class="walk" role="group" aria-label="Go through the gesture"></div><ol class="steps"></ol><div class="room" aria-hidden="true"></div><p class="line" aria-live="polite"><b></b> <span></span></p><div class="exits"><b>Ways out</b><ul></ul></div></div>
         </div>
       </div>
+      <div id="routes" role="group" aria-label="Preview ways out" hidden></div>
       <div id="stage" tabindex="-1"></div>
       <div class="under">
         <div class="reach">
@@ -99,7 +100,20 @@
       <a href="#guide">Which layout?</a><a href="#turning">Gyro and turning</a>
       <a href="#wasd">WASD modifier</a><a href="#modes">Layers and modes</a>
       <a href="#sensitivity">Sensitivity</a><a href="#steam">Controllers and Steam</a>
+      <a href="#gestures">Gestures</a>
     </nav>
+    <section id="gestures" aria-label="Gestures" tabindex="-1" hidden>
+      <label class="demo-picker"><span>Gesture demo</span><select id="scenes" aria-label="Gesture demo"></select><small>Watch only</small>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></label>
+      <div id="scene">
+        <div class="step-info"><b></b><span></span></div><ol class="steps"></ol>
+        <div class="line" aria-live="polite"><b></b><span></span><p></p></div>
+      </div>
+      <div id="demo-stage" inert></div>
+      <div class="walk" role="group" aria-label="Gesture playback">
+        <select id="demo-speed" aria-label="Playback speed"><option value="1">1×</option><option value="2">½×</option><option value="4" selected>¼×</option><option value="8">⅛×</option></select>
+      </div>
+    </section>
     <article id="which" tabindex="-1">
       <h2>Which layout?</h2>
       <p>Start with <strong>Always gyro, Default</strong>. Pick your controller in the bar above, then choose how to aim and fire.</p>
@@ -140,7 +154,7 @@
       <p id="why" role="status"></p>
       <h3>Can you use both?</h3>
       <p>Yes. Hold Mod 0 while Gyro is active. Let go and you’re back in Gyro. The mode underneath stays on.</p>
-      <p class="tip">For live demonstrations, look for <b>Watch a gesture</b> in Playground.</p>
+      <p class="tip">Choose <a href="#gestures">Gestures</a> in the Guide to watch each move.</p>
     </article>
     <article id="steam" tabindex="-1" hidden>
       <h2>Controllers and Steam</h2>

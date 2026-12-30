@@ -7,6 +7,7 @@ mod labels;
 mod names;
 mod rail;
 mod recipes;
+mod routes;
 mod story;
 #[cfg(test)]
 mod tests;
@@ -36,6 +37,8 @@ struct Moment {
     held: BTreeSet<String>,
     /// Which binds run, not their turn: one that comes again every frame changes nothing.
     binds: Vec<(usize, Phase, bool)>,
+    queued: bool,
+    waiting: Option<u64>,
 }
 /// A layer the page can bring up for you, and how you would do it yourself.
 struct Chip {
@@ -50,8 +53,6 @@ pub struct Playground {
     hands: Hands,
     /// Moves still to come, by the layout's clock.
     queue: VecDeque<(u64, Move)>,
-    /// The layer those moves bring up, or nothing where they do something else.
-    bound: String,
     real: Real,
     bias: [i32; 3],
     /// How the controller was turned when the gyro came on. While it is off there is nothing to read.
@@ -66,8 +67,8 @@ pub struct Playground {
     moment: Option<Moment>,
     revision: u64,
     chips: Vec<Chip>,
-    /// The mode they are for, and whether they were made with nothing held, as only those are right for free hands.
-    chips_for: (String, bool),
+    exits: Option<routes::Routes>,
+    route_revision: u64,
     recipes: Vec<Recipe>,
     watched: Option<Watched>,
     /// Where the scene is to stop by itself.
@@ -89,7 +90,6 @@ impl Playground {
             selection: 0,
             hands: Hands::default(),
             queue: VecDeque::new(),
-            bound: String::new(),
             real: Real::default(),
             bias: [0; 3],
             aimed: None,
@@ -100,7 +100,8 @@ impl Playground {
             moment: None,
             revision: 0,
             chips: vec![],
-            chips_for: Default::default(),
+            exits: None,
+            route_revision: 0,
             recipes: Recipe::all(&layout),
             watched: None,
             stop: None,
@@ -123,7 +124,7 @@ impl Playground {
         self.session = Session::new(layout);
         self.session.scale = scale;
         self.labels = Labels::default();
-        self.chips_for = Default::default();
+        self.chips.clear();
         self.reset();
     }
     pub fn reset(&mut self) {
@@ -133,7 +134,6 @@ impl Playground {
     fn clean(&mut self) {
         self.hands = Hands::default();
         self.queue.clear();
-        self.bound.clear();
         self.real.last = None;
         self.tapped = None;
         self.watched = None;
@@ -257,16 +257,20 @@ impl Playground {
             self.thumb(source, LATCH, position, press);
         }
     }
+    /// A hardware session can only be handed back to the page from neutral.
+    pub(crate) fn can_navigate(&self) -> bool {
+        let engine = &self.session.engine;
+        self.queue.is_empty() && (!self.live || (engine.held.is_empty() && engine.stack.len() == 1))
+    }
     /// Bring a layer up, or take it away if it is up, by the gesture a hand would do.
     pub fn goto(&mut self, goal: &str) {
-        if self.bound == goal && !self.queue.is_empty() {
+        if !self.queue.is_empty() || !self.chips.iter().any(|c| c.goal == goal && c.possible) {
             return; // It is on its way.
         }
         let lit = gestures::lit(&self.session.engine, &self.hands, goal);
         if self.start_plan(ALL) {
             let plan = gestures::reach(&self.session.engine, &self.hands, goal, lit);
             self.schedule(plan);
-            self.bound = goal.into();
         }
     }
     /// Press a button for a moment.
@@ -290,7 +294,6 @@ impl Playground {
             self.pause(false);
         }
         self.queue.clear();
-        self.bound.clear();
         gestures::OWN.into_iter().for_each(|hand| self.let_go(hand));
         free
     }
@@ -327,6 +330,8 @@ impl Playground {
             stack: engine.stack.clone(),
             held: engine.held.clone(),
             binds: engine.running(),
+            queued: !self.queue.is_empty(),
+            waiting: engine.next_deadline(),
         };
         if self.moment.as_ref() == Some(&moment) {
             return;
@@ -336,11 +341,15 @@ impl Playground {
         if self.labels != before {
             self.revision += 1;
         }
-        let resting = engine.next_deadline().is_none() && self.queue.is_empty();
-        let (mode, free) = &self.chips_for;
-        if resting && (mode != engine.mode() || !free && engine.held.is_empty()) {
-            self.chips_for = (engine.mode().into(), engine.held.is_empty());
-            self.chips = self.offer();
+        if self.watched.is_none() && !moment.queued {
+            if !self.live || self.chips.is_empty() {
+                self.chips = self.offer();
+            }
+            let exits = routes::current(engine);
+            if self.exits != exits {
+                self.route_revision += 1;
+                self.exits = exits;
+            }
         }
         self.moment = Some(moment);
     }
@@ -365,7 +374,11 @@ impl Playground {
         if goal != "base" && names::named(goal).is_none() {
             return None;
         }
-        let engine = Engine::new(self.session.engine.layout.clone());
+        let mut engine = Engine::new(self.session.engine.layout.clone());
+        // Lookup is independent of the live bar. Some controllers need Gyro first.
+        if goal == gestures::TEMP && !engine.layout.controls().contains(gestures::THUMB) {
+            engine = gestures::reach(&engine, &Hands::default(), "gyro", false)?.settled(600);
+        }
         let plan = gestures::reach(&engine, &Hands::default(), goal, false);
         let settled = plan.map(|plan| plan.settled(600));
         match goal {

@@ -156,14 +156,18 @@ def aiming(browser):
 
 
 def watching(browser):
-    """A gesture asked for further down the page plays where it can be seen."""
+    """Playback belongs to the Guide. A tap on its drawing cannot press a button."""
     browser.size(*UPRIGHT, touch=True)
     choose(browser, 'ibex', 'default')
     fresh(browser)
-    scene = browser.js('return [...document.querySelectorAll("#scenes button")].findIndex(node => node.textContent === "Circle to scroll")')
-    browser.tap(f'[data-scene="{scene}"]')
-    browser.wait(lambda: seen(browser, 'pad:right_trackpad'), 'the right pad comes into view as it is played')
-    print('PASS: a gesture that plays by itself brings the drawing into view', flush=True)
+    browser.js("location.hash='gestures'")
+    browser.wait(lambda: browser.js("return !!document.querySelector('#demo-stage .controller')"), 'Guide demo')
+    browser.js("const p=document.querySelector('#scenes');p.value=[...p.options].find(o=>o.textContent==='Circle to scroll').value;p.dispatchEvent(new Event('change'))")
+    browser.tap('#scene-play')
+    browser.tap('#demo-stage')
+    assert browser.snapshot()['held'] == [] and browser.snapshot()['stack'] == ['Base']
+    browser.js("location.hash=''")
+    browser.wait(lambda: browser.js("return !document.querySelector('.play').hidden"), 'back to Playground')
 
 
 def turning(browser):

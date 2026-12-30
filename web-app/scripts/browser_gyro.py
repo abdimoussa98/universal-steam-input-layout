@@ -83,6 +83,9 @@ def stacking(browser):
         card('Held Gyro Cursor · right', on=True, tone='temp', words='At the edge the mouse steps', up=['base', 'mod0', 'thumb', 'temp'], under=['mod0', 'thumb'], aims=[None, 'temp'])
     choose(browser, 'dse', 'default')
     mode(browser, 'click')
+    assert browser.js('return demoPage.find("layer:temp").disabled')
+    browser.click('layer:gyro')
+    browser.wait(lambda: browser.js('return !demoPage.find("layer:temp").disabled'), 'Gyro enables the Edge cursor')
     browser.click('layer:temp')
     browser.wait(lambda: browser.js(CARD)['badge'] == 'Held Gyro Cursor · on', 'the Edge has no thumb to name')
     choose(browser, 'ibex', 'default')
@@ -134,10 +137,12 @@ STEPS = '''
   demoClock.begin();
   try {
     find('#reset').click(); demoPage.speed(1); await frames(2);
-    find(`[data-scene="${index}"]`).click(); await frames(2);
-    for (let i = 0; i < 700 && find(`[data-scene="${index}"]`).getAttribute('aria-pressed') === 'true'; i++) {
+    keybindApp.play(index); await frames(2);
+    for (let i = 0; i < 700; i++) {
       demoClock.advance(12); await frames(1);
-      const line = find('#scene .line b').textContent, {pointer} = engine().output, one = seen[line] ??= {places: [], filled: [], leads: [], line: 0, turns: 0, leans: 0, slides: 0, words: []};
+      const {scene} = JSON.parse(keybindApp.frame(performance.now(), 0, 0));
+      if (!scene?.playing) break;
+      const line = scene.beats[scene.at].act, {pointer} = engine().output, one = seen[line] ??= {places: [], filled: [], leads: [], line: 0, turns: 0, leans: 0, slides: 0, words: []};
       if (String(one.places.at(-1)) !== String(pointer)) one.places.push(pointer);
       const gated = !ring.hasAttribute('hidden');
       Object.assign(one, {gated, badge: find('#gyro-state').textContent, count: Number(trail.querySelector('b').textContent)});
@@ -158,7 +163,7 @@ def stepping(browser):
     """The same tilt twice: it carries the pointer along, drawn as a line, and under the gyro cursor only from one step to the
     next, a row of dots. The drawing goes with both, wide enough to be seen."""
     choose(browser, 'ibex', 'default')
-    names = browser.js('return [...document.querySelectorAll("[data-scene]")].map(node => node.textContent)')
+    names = browser.js('return [...document.querySelectorAll("#scenes option")].map(node => node.textContent)')
     seen = browser.run(STEPS, names.index('Held Gyro Cursor'))
     free, gated = seen[LINES['free']], seen[LINES['steps']]
     assert free['badge'] == 'Held Gyro · right' and not free['gated'] and len(free['places']) > 40, ('it goes along', len(free['places']), free['badge'])

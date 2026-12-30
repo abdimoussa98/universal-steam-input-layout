@@ -25,6 +25,7 @@ export class Strip {
       put(node.children[1], name);
       mark(node, 'data-under', at === 'under');
       node.title = at === 'under' ? 'On, under another layer' : how;
+      mark(node, 'data-blocked', !possible && at === 'off' && kind);
       node.disabled = !possible;
       press(node, at === 'top' || (kind === 'held' && at === 'under'));
     }

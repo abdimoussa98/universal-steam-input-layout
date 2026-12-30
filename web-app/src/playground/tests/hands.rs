@@ -1,6 +1,6 @@
 //! The page's controls, used the way the page uses them, on every layout.
 use super::goals;
-use crate::demo::{Input, Layout};
+use crate::demo::Input;
 use crate::playground::{Playground, gestures, labels::Does};
 
 const L1: &str = "switch/left_bumper";
@@ -41,7 +41,7 @@ impl Table {
         self.play.goto(goal);
         self.finish()
     }
-    fn active(&self, goal: &str) -> bool {
+    pub(super) fn active(&self, goal: &str) -> bool {
         gestures::active(&self.play.session.engine, goal)
     }
     pub(super) fn typed(&self, since: u64) -> Vec<String> {
@@ -70,6 +70,17 @@ fn sends(does: Option<&Does>) -> Option<String> {
 fn every_chip_brings_its_layer_up_and_takes_it_away() {
     for mut table in Table::every() {
         for goal in goals(&table) {
+            if goal == "temp"
+                && !table
+                    .play
+                    .session
+                    .engine
+                    .layout
+                    .controls()
+                    .contains(gestures::THUMB)
+            {
+                table.goto("gyro");
+            }
             table.goto(goal);
             assert!(table.active(goal), "{goal}: {}", table.place());
             table.goto(goal);
@@ -81,7 +92,7 @@ fn every_chip_brings_its_layer_up_and_takes_it_away() {
                 .controls()
                 .contains(gestures::THUMB);
             // What the Edge's gyro in steps lies over is a mode. That stays, as when a hand lets go of the bumper.
-            let left = if goal == gestures::TEMP && !feels {
+            let left = if goal == "cursor" || goal == gestures::TEMP && !feels {
                 "Gyro"
             } else {
                 "Base"
@@ -96,85 +107,6 @@ fn every_chip_brings_its_layer_up_and_takes_it_away() {
                 table.place()
             );
         }
-    }
-}
-// Too long for a browser, where one test may not hold the page for 20 s. The browser suite goes from layer to layer.
-#[test]
-fn chips_go_straight_from_one_layer_to_any_other() {
-    for mut table in [Table::on(0), Table::on(Layout::first("dse") + 1)] {
-        for from in goals(&table) {
-            for to in goals(&table).filter(|to| *to != from) {
-                table.goto("base").goto(from);
-                let offered = table.play.chips.iter().any(|c| c.goal == to && c.possible);
-                let play = &table.play;
-                if gestures::lit(&play.session.engine, &play.hands, to) {
-                    continue; // The Edge's gyro in steps has the modifier on, and a click there lets go of it.
-                }
-                table.goto(to);
-                assert_eq!(
-                    table.active(to),
-                    offered,
-                    "{from} to {to}: {}",
-                    table.place()
-                );
-                let mode = gestures::MODES.contains(&to);
-                assert!(offered || !mode, "{from} to {to}: {}", table.place());
-            }
-        }
-        table.goto("base");
-        assert_eq!(table.play.session.engine.stack, [0]);
-    }
-}
-#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
-#[test]
-fn a_modifier_left_at_any_moment_brings_no_mode() {
-    for from in ["mod0", "mod1", "mod2"] {
-        for goal in ["base", "fn"] {
-            for after in (0..600).step_by(48) {
-                let mut table = Table::on(0);
-                table.play.goto(from);
-                while !table.active(from) {
-                    table.wait(16);
-                }
-                table.wait(after).play.goto(goal);
-                while !table.play.queue.is_empty() {
-                    table.wait(16);
-                    let mode = table.play.session.engine.mode();
-                    assert_eq!(mode, "Base", "{from} to {goal} after {after}");
-                }
-                table.finish();
-                assert!(table.active(goal), "{from} to {goal}: {}", table.place());
-            }
-        }
-    }
-}
-/// Somebody in a hurry: buttons are clicked while the last one's gesture still goes on. A click on a lit one takes the
-/// layer away, and a second click changes nothing about the first.
-#[test]
-fn a_chip_clicked_early_still_brings_its_layer() {
-    let mut seed = 3_u64;
-    let mut roll = |most: usize| {
-        seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
-        (seed >> 33) as usize % most
-    };
-    for turn in 0..60 {
-        let mut table = Table::on(turn % 6);
-        let (mut clicks, mut on, mut last) = (vec![], true, "base");
-        for click in 0..9 {
-            last = match click % 2 {
-                0 => gestures::MODES[roll(gestures::MODES.len())],
-                _ => "base",
-            };
-            if table.play.queue.is_empty() || table.play.bound != last {
-                on = last == "base" || !table.active(last);
-            }
-            table.play.goto(last);
-            let ms = [16, 60, 150, 400][roll(4)];
-            table.wait(ms);
-            clicks.push(format!("{last} for {ms}"));
-        }
-        table.finish();
-        assert_eq!(table.active(last), on, "{clicks:?}: {}", table.place());
     }
 }
 /// Every layout in each of these layers, reached from Base.
@@ -271,6 +203,17 @@ fn a_stick_off_its_middle_says_what_the_layer_does() {
         let goals = goals(&table);
         for goal in ["base"].into_iter().chain(goals) {
             table.play.reset();
+            if goal == "temp"
+                && !table
+                    .play
+                    .session
+                    .engine
+                    .layout
+                    .controls()
+                    .contains(gestures::THUMB)
+            {
+                table.goto("gyro");
+            }
             let want = table.play.layer_labels(goal).unwrap();
             for (source, position) in [
                 ("joystick", [0.004, -0.006]),

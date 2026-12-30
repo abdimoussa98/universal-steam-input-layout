@@ -49,7 +49,7 @@ impl Playground {
             "replaying": self.session.replaying, "scene": self.scene(), "recorded": self.session.recording.len(),
             "busy": !self.queue.is_empty(), "still": self.still(), "live": self.live, "error": engine.error,
             "selection": self.selection, "beyond": self.beyond(),
-            "revision": self.revision, "labels": changed, "mode": engine.mode(), "chips": self.chips(),
+            "revision": self.revision, "labels": changed, "mode": engine.mode(), "chips": self.chips(), "routes": self.exits, "route_revision":self.route_revision,
             "stack": stack(engine), "timers": timers(engine, self.session.moment()), "rail": self.rail(),
             "held": engine.held, "latched": self.hands.latched().collect::<Vec<_>>(),
             "modifier": {"edge": engine.modifier_ring(), "active": engine.modifier_active(), "preview": engine.modifier_preview()},
@@ -107,7 +107,7 @@ impl Playground {
         let engine = &self.session.engine;
         let chip = |chip: &super::Chip| {
             let name = names::named(chip.goal).map_or("Base".into(), |n| names::output(n).0);
-            json!({"goal": chip.goal, "kind": gestures::kind(chip.goal), "name": name, "how": chip.how, "possible": chip.possible,
+            json!({"goal": chip.goal, "kind": gestures::kind(chip.goal), "name": name, "how": chip.how, "possible": chip.possible && self.can_navigate(),
                 "bindings": gestures::kind(chip.goal) == "stateful" || gestures::BINDS.contains(&chip.goal),
                 "at": gestures::shown(engine, chip.goal)})
         };

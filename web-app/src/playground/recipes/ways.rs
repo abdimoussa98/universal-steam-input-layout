@@ -70,8 +70,8 @@ struct Search<'a> {
 }
 impl Search<'_> {
     /// Whether this ends the layer and leads back, and not on to another mode.
-    fn ends(&self, steps: &Steps, settle: u64) -> bool {
-        let after = self.engine.attempt(steps, settle);
+    fn ends(&self, way: Way) -> bool {
+        let after = way.after(self.engine);
         let before: BTreeSet<_> = self.engine.stack_titles().into_iter().collect();
         let mode = |title: &str| {
             MODES
@@ -91,53 +91,40 @@ impl Search<'_> {
     }
     fn letting_go(&self) -> Vec<Way> {
         let held = self.buttons.iter().copied().filter(|c| self.held(c));
-        let buttons = held.filter(|c| self.ends(&vec![(0, up(c))], SETTLE));
+        let buttons = held.filter(|c| self.ends(Way::LetGo(c)));
         let surfaces = &self.engine.surfaces;
         let touched = |s: &Control| surfaces.get(*s).is_some_and(|s| s.touching);
         let thumbs = STICKS.into_iter().chain(PADS).filter(touched);
-        let thumbs = thumbs.filter(|s| self.ends(&vec![(0, lift(s, [0.; 2]))], SETTLE));
+        let thumbs = thumbs.filter(|s| self.ends(Way::Lift(s)));
         buttons
             .map(Way::LetGo)
             .chain(thumbs.map(Way::Lift))
             .collect()
     }
     fn presses(&self) -> Vec<Control> {
-        let ends = |c: &Control| self.ends(&vec![(0, down(c))], AT_ONCE);
+        let ends = |c: &Control| self.ends(Way::Press(c));
         self.free().filter(ends).collect()
     }
     fn sticks(&self) -> Option<Way> {
         let alone = STICKS.map(|stick| vec![(0, out(stick))]);
-        let ends = |steps: &Steps| self.ends(steps, AT_ONCE);
-        (ends(&alone.concat()) && !alone.iter().any(ends)).then_some(Way::Sticks)
+        let ends = |steps: &Steps| !self.engine.attempt(steps, AT_ONCE).wears(self.layer);
+        (self.ends(Way::Sticks) && !alone.iter().any(ends)).then_some(Way::Sticks)
     }
     fn modifiers(&self) -> Option<Way> {
         let both = modifiers(&self.engine.layout);
-        let [first, second] = both;
-        let steps = vec![
-            (0, down(first)),
-            (40, down(second)),
-            (50, up(second)),
-            (30, up(first)),
-        ];
         let free = self.free().filter(|c| both.contains(c)).count() == 2;
-        (free && self.ends(&steps, SETTLE)).then_some(Way::Modifiers(both))
+        (free && self.ends(Way::Modifiers(both))).then_some(Way::Modifiers(both))
     }
     fn clicks(&self) -> Vec<Way> {
-        let steps = |menu, stick| {
-            let held = [(0, down(menu)), (60, down(stick))];
-            let gone = [(70, up(stick)), (60, up(menu))];
-            [held, gone].concat()
-        };
         self.pairs(&[SELECT, START], &[L3, R3], |menu, stick| {
-            self.ends(&steps(menu, stick), SETTLE)
-                .then_some(Way::Click(menu, stick))
+            let way = Way::Click(menu, stick);
+            self.ends(way).then_some(way)
         })
     }
     fn leans(&self) -> Vec<Way> {
         self.pairs(&STICKS, &BUTTONS, |stick, button| {
-            let steps = vec![(0, out(stick)), (40, down(button))];
-            self.ends(&steps, AT_ONCE)
-                .then_some(Way::Lean(stick, button))
+            let way = Way::Lean(stick, button);
+            self.ends(way).then_some(way)
         })
     }
     /// Each of these with each of those, where both are still to be tried.
@@ -162,4 +149,31 @@ fn up(control: &str) -> Input {
 }
 fn out(stick: &str) -> Input {
     thumb(stick, [OUT, 0.], false)
+}
+
+impl Way {
+    /// The same inputs determine both availability and destination.
+    pub(crate) fn after(self, engine: &Engine) -> Engine {
+        let (steps, wait) = match self {
+            Self::LetGo(c) => (vec![(0, up(c))], SETTLE),
+            Self::Lift(s) => (vec![(0, lift(s, [0.; 2]))], SETTLE),
+            Self::Press(c) => (vec![(0, down(c))], AT_ONCE),
+            Self::Sticks => (STICKS.map(|stick| (0, out(stick))).into(), AT_ONCE),
+            Self::Modifiers([l, r]) => (
+                vec![(0, down(l)), (40, down(r)), (50, up(r)), (30, up(l))],
+                SETTLE,
+            ),
+            Self::Click(menu, stick) => (
+                vec![
+                    (0, down(menu)),
+                    (60, down(stick)),
+                    (70, up(stick)),
+                    (60, up(menu)),
+                ],
+                SETTLE,
+            ),
+            Self::Lean(stick, c) => (vec![(0, out(stick)), (40, down(c))], AT_ONCE),
+        };
+        engine.attempt(&steps, wait)
+    }
 }
