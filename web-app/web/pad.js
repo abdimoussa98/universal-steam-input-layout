@@ -69,7 +69,7 @@ export class Pad {
     });
     this.round = [['scrolls', -10, WHOLE, 700], ['turns', 13, TURN, 550]].map(([name, dy, tall, weight]) => legend(turn, [0, size(dy)], y * 1.2, size(tall), name, weight));
     if (source !== 'center_trackpad') {
-      this.map = new PadMap(this.node, this.half, shape.corner);
+      this.map = new PadMap(this.node, this.half, shape.corner, size(12));
       const hover = event => {
         if (event.pointerType === 'touch' || event.buttons || this.node.closest('[data-live]')) return;
         const p = new DOMPoint(event.clientX,event.clientY).matrixTransform(this.node.getScreenCTM().inverse());

@@ -988,10 +988,6 @@ body > .play { flex:1 0 auto; height:auto }
 .pad-map[data-capture=edge][data-left] .pad-keys path[data-lit] { fill:#26547a }
 .pad-map[data-capture=edge] .pad-keys rect { fill:#151b24 }
 .pad-map .pad-caption text { fill:#e8edf6; stroke:#14171f; stroke-width:4; stroke-linejoin:round; paint-order:stroke }
-/* Preserve the hint's width and increase its height on small phone drawings. */
-@media (max-width:699px) {
-  #stage .pad-caption [data-hint] { font-size:13.1px }
-}
 .pad-map .pad-caption [data-action] text { fill:#80f7d6 }
 .pad-map .pad-caption [data-action] [data-release] { fill:#c2d2de; font-weight:560 }
 .pad-contact circle:first-child { fill:#a7fae6; fill-opacity:.08; stroke:#a7fae6; stroke-width:2.6; filter:drop-shadow(0 0 1.6px #0a101a) }

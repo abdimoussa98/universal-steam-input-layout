@@ -61,11 +61,13 @@ function secondTap(corner) {
 }
 
 export class PadMap {
-  constructor(parent, [w,h] = [100,100], corner = 30) {
+  constructor(parent, [w,h] = [100,100], corner = 30, hintSize = 12) {
     // Inherit the physical pad's origin and rotation. Only its units change.
     this.corner = 100*corner/w;
     this.face = parent.querySelector('.face') ?? parent.querySelector('rect');
     this.scale = w/100;
+    // The controller scales its small print independently of the pad geometry.
+    this.hintSize = Math.min(13.5, hintSize);
     this.full = expandedArm(this.corner);
     this.arms = ways.map((_,i) => s('path', {transform:'rotate('+90*i+')'}));
     this.fold = s('path');
@@ -189,7 +191,7 @@ export class PadMap {
     this.gaps = words.map((word,i) => {
       if (!word) return 0;
       const [x,y] = ways[i], note = word === 'Lift to release';
-      const size = note ? 14 : word.length > 16 ? 12 : 17;
+      const size = note ? 14 : word.length > 16 ? this.hintSize : 17;
       const length = word.length > 16 ? 124 : Math.min(124, width(word,size,600));
       // A swipe keeps its original word at full opacity, even on a quick reversal.
       const previous = old?.querySelector('[data-side="'+i+'"]');
@@ -198,7 +200,7 @@ export class PadMap {
       } else {
         const text = label();
         put(text,word);
-        attr(text, {class:'pad-label felt', 'font-size':size, 'data-release':note, 'data-hint':word.length > 16});
+        attr(text, {class:'pad-label felt', 'font-size':size, 'data-release':note});
         if (length === 124) attr(text,{textLength:length,lengthAdjust:'spacingAndGlyphs'});
         const side = s('g',{'data-side':i,transform:'translate('+x*100+' '+y*100+') rotate('+[0,90,0,-90][i]+')'},text);
         group.append(side);
