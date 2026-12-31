@@ -29,6 +29,8 @@ struct Route {
     sticks: bool,
     vertical: Option<&'static str>,
     manual: bool,
+    /// Equal destinations alone do not imply the same remaining modifiers.
+    stack: Vec<usize>,
     #[serde(skip)]
     action: Action,
 }
@@ -186,6 +188,7 @@ impl Action {
             goal,
             name: label(goal),
             manual,
+            stack: after.stack.clone(),
             vertical,
             sticks: matches!(self, Self::Gesture(Way::Sticks | Way::Lean(..))),
             action: self,
@@ -197,6 +200,11 @@ pub(super) fn current(play: &Playground) -> Option<Routes> {
     let engine = &play.session.engine;
     let goal = top(engine);
     let layer = names::named(goal)?;
+    // A pending timer is not a way out. Avoid attributing a timeout to
+    // every button pressed during the window.
+    if engine.next_deadline().is_some() && !engine.attempt(&[], 500).wears(layer) {
+        return None;
+    }
     let mut ways: Vec<Route> = vec![];
     if goal == "steering" {
         for sign in [-1, 1] {
@@ -212,13 +220,7 @@ pub(super) fn current(play: &Playground) -> Option<Routes> {
     }
     for way in ways::of(engine, layer) {
         if let Some(route) = Action::Gesture(way).route(play, layer) {
-            // Equivalent single buttons need just one concrete example.
-            let same = |other: &Route| {
-                other.goal == route.goal && matches!(other.action, Action::Gesture(Way::Press(_)))
-            };
-            if !matches!(way, Way::Press(_)) || !ways.iter().any(same) {
-                ways.push(route);
-            }
+            ways.push(route);
         }
     }
     ways.sort_by_key(|way| (!way.action.release(), way.vertical.is_none() && !way.sticks));

@@ -122,7 +122,14 @@ impl Search<'_> {
         })
     }
     fn leans(&self) -> Vec<Way> {
+        let alone = STICKS.map(|stick| {
+            let steps = [(0, out(stick)), (110, lift(stick, [0.; 2]))];
+            !self.engine.attempt(&steps, SETTLE).wears(self.layer)
+        });
         self.pairs(&STICKS, &BUTTONS, |stick, button| {
+            if alone[usize::from(stick == STICKS[1])] {
+                return None;
+            }
             let way = Way::Lean(stick, button);
             self.ends(way).then_some(way)
         })

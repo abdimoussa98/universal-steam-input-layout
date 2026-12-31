@@ -125,6 +125,7 @@ fn feels(layout: &Layout) -> Vec<&'static str> {
 fn surfaces(engine: &Engine) -> Value {
     let surface = |(source, s): (&String, &crate::demo::Surface)| {
         let value = json!({"x": s.position[0], "y": s.position[1], "origin": s.origin, "touching": s.touching, "felt": s.touching && !s.numb, "click": s.click,
+            "capture": engine.pad_hold(source).map(|layer| if engine.layout.layers[layer].title.ends_with("Middle Click") { "middle" } else { "edge" }),
             "swiped": s.swiped, "rolling": s.glide.rolling,
             "circling": s.touching && engine.effective(source).0 == "scrollwheel"});
         (source.clone(), value)

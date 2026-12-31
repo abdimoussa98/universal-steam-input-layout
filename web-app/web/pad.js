@@ -1,6 +1,7 @@
 // A trackpad. What touching it does stands on its edge, in the line round it, on the side that a thumb swipes to. What pressing
 // it does stands inside, on a cross like the D-pad's. All of it is turned with the pad.
 import {animate, countdown, legend, mark, nearest, s, width} from './dom.js';
+import {PadMap} from './pad-map.js';
 import {arm, box, padPath, round, ways, xy} from './art.js';
 
 const titles = {left_trackpad: 'Left pad', right_trackpad: 'Right pad', center_trackpad: 'Touchpad'};
@@ -67,6 +68,16 @@ export class Pad {
       return touch;
     });
     this.round = [['scrolls', -10, WHOLE, 700], ['turns', 13, TURN, 550]].map(([name, dy, tall, weight]) => legend(turn, [0, size(dy)], y * 1.2, size(tall), name, weight));
+    if (source !== 'center_trackpad') {
+      this.map = new PadMap(this.node, this.half);
+      const hover = event => {
+        if (event.pointerType === 'touch' || event.buttons || this.node.closest('[data-live]')) return;
+        const p = new DOMPoint(event.clientX,event.clientY).matrixTransform(this.node.getScreenCTM().inverse());
+        this.map.hover([p.x/x,p.y/y]);
+      };
+      this.node.onpointerenter = this.node.onpointermove = hover;
+      this.node.onpointerleave = () => this.map.hover(null);
+    }
     this.press = {node: press, title: this.title, chips: this.keys.map(key => key.node)};
   }
   /** What a thumb does that rests there, or swipes up, right, down and left, or after a tap goes round in a circle, and

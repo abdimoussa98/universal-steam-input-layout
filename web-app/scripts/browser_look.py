@@ -187,9 +187,9 @@ LOOK = '''
   // On a pad and on a stick's cap: words, each clear of the others and inside its edge. What touching a pad does stands on its edge.
   for (const pad of svg.querySelectorAll('[data-pad],.cap')) {
     const edge = pad.querySelector('.face').getBBox();
-    const things = [...pad.querySelectorAll('.way, .tap, .felt')].filter(node => node.getBoundingClientRect().width && node.checkVisibility({opacityProperty: true}));
+    const things = [...pad.querySelectorAll('.way, .tap, .felt, .pad-label')].filter(node => node.getBoundingClientRect().width && node.checkVisibility({opacityProperty: true}));
     const boxes = things.map(node => {
-      const {x, y, width, height} = node.getBBox(), trim = node.matches('text') ? height * .22 : 0, turn = new DOMMatrix(getComputedStyle(node).transform);
+      const {x, y, width, height} = node.getBBox(), trim = node.matches('text') ? height * .22 : 0, turn = pad.getScreenCTM().inverse().multiply(node.getScreenCTM());
       const [one, other] = [[x, y + trim], [x + width, y + height - trim]].map(at => new DOMPoint(...at).matrixTransform(turn));
       return {what: node.textContent || node.parentNode.textContent, rim: node.matches('.surface .felt'), x: Math.min(one.x, other.x), y: Math.min(one.y, other.y), right: Math.max(one.x, other.x), bottom: Math.max(one.y, other.y)};
     });

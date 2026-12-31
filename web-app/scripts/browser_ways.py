@@ -174,10 +174,10 @@ def pointers(browser):
 
 def tables(controller, pointer, kind):
     """What must come of each move, by the first and by the second touch of two."""
-    first = dict(CLICK if pointer == 'click' else TOUCH)
+    first = dict(CLICK if pointer != 'touch' else TOUCH)
     if pointer == 'touch' and controller == 'dse':
         first |= NUMB
-    if pointer == 'click' and kind == 'finger':
+    if pointer != 'touch' and kind == 'finger':
         first |= SCROLLS
     return [(False, first)] + [(True, AGAIN)] * (pointer == 'touch' and controller != 'dse')
 
@@ -215,7 +215,7 @@ def keyboard(browser):
     for controller in shown(browser):
         choose(browser, controller, 'default')
         for pointer in pointers(browser):
-            table = KEYS[pointer]
+            table = KEYS['click' if pointer == 'both' else pointer]
             mode(browser, pointer)
             for place, ways in table.items():
                 if place == 'pad' and controller not in PADS:

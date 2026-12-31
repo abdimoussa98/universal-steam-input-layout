@@ -269,7 +269,12 @@ impl Engine {
     }
     fn surface_directions(&mut self, source: &str, mode: &str, settings: &Settings) {
         let surface = self.surfaces[source].clone();
-        let hits = directions(source, mode, settings, &surface);
+        // Pressure and contact end independently on a self-held click layer.
+        let hits = if !surface.click && self.pad_hold(source).is_some() {
+            [false; 4]
+        } else {
+            directions(source, mode, settings, &surface)
+        };
         // Releases precede newly entered directions; diagonal sticks may hold two.
         for down in [false, true] {
             for (index, name) in DIRECTIONS.iter().enumerate() {

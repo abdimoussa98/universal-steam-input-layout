@@ -19,6 +19,7 @@
   /** Whose a node is, as `find` would be asked for it: `map` is the keys on a pad. */
   const owner = node => {
     const [[kind, name]] = Object.entries(node?.closest(parts)?.dataset ?? {}).filter(([kind]) => kind in selectors).concat([[]]);
+    if (node?.closest(".pad-keys")) return `map:${name}`;
     return kind ? `${kind}:${name}` : null;
   };
   /** The shape a node's words stand on. The keys on a pad stand on the pad. */

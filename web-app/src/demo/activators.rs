@@ -60,7 +60,7 @@ impl Engine {
     pub(crate) fn release_holds(&mut self, holds: BTreeSet<usize>) {
         let mut removed = vec![];
         for target in holds {
-            if target != 0 && self.stack.contains(&target) {
+            if target != 0 && self.stack.contains(&target) && !self.pad_owns(target) {
                 self.stack.retain(|v| *v != target);
                 removed.push(target);
                 self.note("remove", self.layout.layers[target].title.clone());

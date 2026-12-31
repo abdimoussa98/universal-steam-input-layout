@@ -17,7 +17,13 @@ const tone = (now, base, layer) => ids(now) === ids(base) ? 'base' : layer;
 const STAYS = 250;
 function settle(part, was, now, paint, fresh, scale) {
   const less = !fresh && was && now.some((id, i) => id !== was[i]) && now.every((id, i) => !id || id === was[i]);
-  part.next = () => { part.going = clearTimeout(part.going); part.says = now; paint(); };
+  part.next = () => {
+    part.going = clearTimeout(part.going);
+    mark(part.node, 'data-settling', false);
+    part.says = now;
+    paint();
+  };
+  mark(part.node, 'data-settling', less);
   if (less) part.going ??= setTimeout(() => part.next(), STAYS * scale);
   else part.next();
 }
@@ -63,6 +69,7 @@ function paintPad(part, {touch, swipe, circle, centre, ring, inner, outer, touch
   const swipes = swipe.some(Boolean), all = [...ring, centre], one = same(all), cap = does => does?.cap ?? '';
   part.write({touch: cap(touch), swipe: swipe.map(cap), circle, keys: all.map(does => one && does !== centre ? '' : cap(does))});
   // How far out the middle ends and the four ways begin, from 0 to 1. Past that it is all middle.
+  part.pad = {touch, swipe, circle, centre, ring, inner, outer};
   part.reach = one || !ring.some(Boolean) ? 2 : inner || outer;
   part.swipes = swipes;
   mark(part.node, 'data-tone', tone([touch, swipe, circle], [base.touch, base.swipe, base.circle], touch_layer));
@@ -111,6 +118,14 @@ export function paintState(controller, view, mode) {
     const open = part.circle && timer?.kind === 'window';
     mark(part.node, 'data-open', open);
     part.lead(view.surfaces[source] ?? {}, mode, open);
+    if (part.map) {
+      const contact = view.surfaces[source] ?? {};
+      const ready = part.pad.centre && part.reach <= 1 || contact.capture || contact.circling || contact.swiped != null || open;
+      mark(part.node, 'data-mapped', !!ready);
+      if (!ready) part.map.node.remove();
+      else if (!part.map.node.parentNode) part.node.append(part.map.node);
+      if (ready) part.map.paint(part.pad, contact, mode, open);
+    }
   }
 }
 /** What the real controller that plays doesn't have. It stands back, and the pointer can still press it. */

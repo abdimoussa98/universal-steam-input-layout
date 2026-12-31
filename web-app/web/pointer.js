@@ -6,6 +6,7 @@ import {mark, press, touch} from './dom.js';
 const finger = touch.matches;
 // On a phone each is one line, so that the drawing stays where it is.
 const told = {
+  both: () => finger ? 'Choose Press or Glide. Hold Press during a glide to click.' : 'Switch Press to Glide, or Shift-drag to glide. Hold Space during a glide to press.',
   click: (sticks, pads, aiming) => {
     const drag = aiming ? 'Drag a stick, or drag the body to tilt.' : 'Drag a stick.';
     if (!sticks && !pads) return finger ? 'Tap, hold or drag. Nothing here feels a touch.' : `Click presses a control and right-click keeps it held. ${drag} Touch is off for this controller.`;
@@ -25,16 +26,24 @@ export class Pointer {
     this.feels = new Set();
     for (const node of this.buttons) node.addEventListener('click', () => { this.set(node.dataset.pointer); changed(); });
     this.parts = new Map();
-    this.set('click');
+    this.tool = find('tool');
+    this.tool.onclick = () => {
+      this.glide = !this.glide;
+      this.tool.textContent = this.glide ? 'Glide' : 'Press';
+      this.tool.title = this.glide ? 'Glide is selected. Tap for Press or hold during a glide to press.' : 'Press is selected. Switch to Glide.';
+      changed();
+    };
+    this.set('both');
   }
   /** What the visitor chose, as far as this controller can do that: where nothing feels a touch there is only Click. */
   set(chosen) {
     this.chosen = chosen;
     const numb = this.parts.size > 0 && !this.feels.size, mode = numb ? 'click' : chosen;
     this.mode = mode;
+    this.tool.hidden = mode !== 'both';
     for (const node of this.buttons) {
       press(node, node.dataset.pointer === mode);
-      if (node.dataset.pointer === 'touch') node.disabled = numb;
+      if (node.dataset.pointer !== 'click') node.disabled = numb;
     }
     mark(this.stage, 'data-pointer', mode);
     for (const {node} of this.parts.values()) {
@@ -53,14 +62,16 @@ export class Pointer {
   /** Whether a press on this does anything now. The one place that knows: the hands ask it, and what it says no to stands
    *  back on the drawing. What is `kept` held can always be let go. */
   answers({node, control, surface}, kept = node.matches('[data-kept]')) {
-    return this.mode === 'click' || kept || (surface ? this.feels.has(surface) : fingers.test(control));
+    return this.mode !== 'touch' || kept || (surface ? this.feels.has(surface) : fingers.test(control));
   }
   /** Whether a press on this only touches it now. */
-  touches(surface) { return this.mode === 'touch' && this.feels.has(surface); }
+  touches(surface, shift) {
+    return this.feels.has(surface) && (this.mode === 'touch' || this.mode === 'both' && (this.glide || shift));
+  }
   /** Whether a press here rests on a stick that feels it. */
   rests(event) {
     const surface = ownerOf(event.target)?.surface;
-    return /stick$/.test(surface) && this.touches(surface);
+    return this.mode === 'touch' && /stick$/.test(surface) && this.touches(surface);
   }
   /** Whether a press here takes hold of the controller by its body. A finger there scrolls the page instead, unless another
    *  is on the controller, Touch is chosen or this controller has no Touch mode. */

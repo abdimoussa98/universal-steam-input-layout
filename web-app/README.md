@@ -34,7 +34,14 @@ runs your input, not by a table.
 Start it with `python3 web-app/scripts/serve_web.py --open` (see
 [Build and validate](#build-and-validate) for the first build).
 
-**Pointer** under the controller says what a press on a stick or pad does. *Click* presses
+**Both** starts with a compact map. Only the label of the prospective click lights up.
+Choose **Press** for a click or switch it to **Glide** for touch. Shift-drag also glides.
+Hold Space or use a second finger on the tool during a glide to add pressure.
+The center wins the overlap on entry. An edge press stays directional through neutral
+until lift. Guide → Layers and modes illustrates all three cases. The views leave
+connected controller input alone.
+
+*Click* expands the map on hover, presses
 and leans, and is never felt as a touch. *Touch* only feels a thumb there. Bumpers, triggers and back buttons work in both. For face buttons, the D-pad and stick clicks, choose Click. Generic controllers have no Touch mode.
 
 | To | Mouse or finger | Keyboard, on the control in focus |

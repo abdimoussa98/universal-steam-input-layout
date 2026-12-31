@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 
 
 SCRIPTS = ('start.js', 'app.js', 'art.js', 'controller.js', 'dom.js', 'downloads.js', 'hands.js', 'lookup.js',
-           'aim.js', 'motion.js', 'outputs.js', 'pad.js', 'paint.js', 'panels.js', 'player.js', 'pointer.js',
+           'aim.js', 'motion.js', 'outputs.js', 'pad.js', 'pad-map.js', 'paint.js', 'panels.js', 'player.js', 'pointer.js',
            'scenes.js', 'sensitivity-file.js', 'sensitivity-panel.js', 'sensitivity-pictures.js',
            'sensitivity.js', 'sound.js', 'stage.js', 'steam-hid.js', 'strip.js', 'tilt.js',
            'usb-pad.js')

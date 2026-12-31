@@ -40,3 +40,101 @@ fn surface_layers_last_only_while_held() {
         }
     }
 }
+
+#[test]
+fn pad_first_press_owns_the_contact() {
+    for mut t in Table::every() {
+        if !matches!(
+            t.play.session.engine.layout.controller.as_str(),
+            "ibex" | "neptune"
+        ) {
+            continue;
+        }
+        for (source, name) in [
+            ("right_trackpad", "Mouse Buttons"),
+            ("left_trackpad", "Arrow Keys"),
+        ] {
+            t.play.thumb(source, "finger", [0.9, 0.], true);
+            t.wait(112);
+            for x in [0.735, 0., -0.92] {
+                t.play.thumb(source, "finger", [x, 0.], true);
+                t.wait(112);
+                assert!(t.play.session.engine.wears(name), "{x} {}", t.place());
+                assert!(!t.play.session.engine.wears("Middle Click"));
+                if x == 0. {
+                    assert!(t.play.session.engine.output.down.is_empty());
+                }
+                t.play.thumb("joystick", "other", [0.95, 0.], true);
+                t.wait(120);
+                t.play.let_go("other");
+                assert!(t.play.session.engine.wears(name), "{x} {}", t.place());
+                assert_eq!(
+                    t.play.view(0, 0)["routes"]["ways"]
+                        .as_array()
+                        .unwrap()
+                        .len(),
+                    1,
+                    "{}",
+                    t.place()
+                );
+            }
+            t.play.thumb(source, "finger", [0., 0.], false);
+            t.wait(80);
+            assert!(
+                t.play.session.engine.output.down.is_empty(),
+                "{}",
+                t.place()
+            );
+            t.play.thumb(source, "finger", [0., 0.], true);
+            t.wait(80);
+            assert!(t.play.session.engine.wears(name), "{}", t.place());
+            t.play.let_go("finger");
+            t.finish();
+            assert_eq!(t.play.session.engine.stack, [0]);
+        }
+    }
+}
+
+#[test]
+fn center_wins_a_first_press_in_the_overlap() {
+    for mut t in Table::every() {
+        if !matches!(
+            t.play.session.engine.layout.controller.as_str(),
+            "ibex" | "neptune"
+        ) {
+            continue;
+        }
+        for source in ["left_trackpad", "right_trackpad"] {
+            t.play.thumb(source, "finger", [0.735, 0.], true);
+            t.wait(100);
+            let down = t.play.session.engine.output.down.clone();
+            assert!(!down.is_empty());
+            t.play.thumb(source, "finger", [0.95, 0.], true);
+            t.wait(100);
+            assert!(t.play.session.engine.wears("Middle Click"), "{}", t.place());
+            assert_eq!(t.play.session.engine.output.down, down);
+            t.play.let_go("finger");
+            t.finish();
+            assert_eq!(t.play.session.engine.stack, [0]);
+        }
+    }
+}
+
+#[test]
+fn pad_exits_preserve_distinct_buttons() {
+    for mut t in Table::every() {
+        t.goto("gyro").goto("mod0");
+        assert!(
+            t.play.session.engine.wears("Held Gyro Cursor"),
+            "{}",
+            t.place()
+        );
+        let view = t.play.view(0, 0);
+        let ways = view["routes"]["ways"].as_array().unwrap();
+        let single = ways
+            .iter()
+            .filter(|w| w["how"].as_str().unwrap().starts_with("Press ") && w["goal"] == "mod0")
+            .count();
+        assert_eq!(single, 12, "{} {:?}", t.place(), ways);
+    }
+}

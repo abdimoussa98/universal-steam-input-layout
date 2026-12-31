@@ -964,3 +964,49 @@ body > .play { flex:1 0 auto; height:auto }
   .rail-heading { min-height:26px }
   .steps button { height:36px; margin-block:-6px }
 }
+
+/* Compact pad and the two focused views share the same hit surface. */
+.surface:not([data-mapped]) .pad-map { display:none }
+.surface[data-mapped] > :is(.press,.says,.round,.thumb,.lit,.trail) { opacity:0 }
+.surface[data-mapped] > .face { stroke-dasharray:none }
+.surface[data-mapped],.surface[data-mapped] * { cursor:default }
+.pad-map { pointer-events:none; font-weight:600 }
+.pad-keys > :is(path,rect) { fill:#242c36; stroke:#394353; stroke-width:1.35; stroke-linejoin:round }
+.pad-keys > path + path { fill:none }
+.pad-keys text { fill:#c1c9d6; transition:fill 90ms }
+.pad-map[data-touch] .pad-keys text { fill:#858e9e }
+.pad-keys text[data-lit] { fill:#95f3d9; font-weight:800 }
+.pad-map[data-press] .pad-keys text[data-lit] { fill:white }
+.pad-map[data-press][data-capture=middle] rect { fill:#34565a }
+.pad-map[data-press][data-capture=edge] .pad-keys > path:first-child { fill:#2e4754 }
+.pad-map .pad-caption text { fill:#dbe1eb; stroke:#161a22; stroke-width:7; stroke-linejoin:round; paint-order:stroke }
+.pad-map .pad-caption [data-action] text { fill:#a6eedc }
+.pad-contact { fill:none; stroke:#f8fffd; stroke-width:2.7 }
+.pad-contact circle+circle { stroke:none }
+[data-press] .pad-contact circle+circle { fill:white }
+.scroll-path,.swipe-path { fill:none; stroke:#a3edda; stroke-linecap:round; stroke-width:3; stroke-dasharray:.1 8 }
+.pad-map:not([data-scroll]) .scroll-path,.pad-map:not([data-window]) .tap-ends { display:none }
+.tap-ends { fill:#80e5cd40; stroke:#94e6cf; stroke-width:1.4 }
+#tool { min-width:70px; touch-action:none; color:#a7eddb; background:#193331; border-color:#315550 }
+@media (max-width:650px), (max-height:520px) {
+  .reach { gap:4px }
+  .reach #pointer button,.reach #tool,.reach #keep { padding-inline:5px; min-width:0 }
+  .reach #pointer svg { display:none }
+  .reach #pointer button { flex:1 }
+  .reach #tool { min-width:53px }
+  .reach #keep[aria-pressed=true] { font-size:12px; white-space:normal; max-width:84px; line-height:14px }
+}
+
+#routes button[hidden] { display:none }
+#routes button[aria-expanded] b { color:#aee2d7 }
+
+#pad-lesson { margin:24px 0; padding:16px; border:1px solid var(--line); border-radius:14px; background:#131720 }
+#pad-lesson h3:first-child { margin-top:0 }
+#pad-lesson .pick { display:flex; max-width:380px }
+#pad-lesson .pick button { flex:1; padding-inline:5px }
+.pad-example { display:flex; align-items:center; gap:6%; margin:12px 0 }
+.pad-example svg { width:52%; max-width:240px }
+.pad-example small,.pad-example b { display:block }
+.pad-example small { color:#a6b1c3 }
+.pad-example b { margin-bottom:12px; color:#9fead7 }
+#example-play { min-width:90px; background:#224039; color:#aff4de }

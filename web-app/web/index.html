@@ -68,9 +68,11 @@
         <div class="reach">
           <span class="caption" aria-hidden="true">Pointer</span>
           <div class="pick" id="pointer" role="group" aria-label="What the pointer does on the controller">
+            <button type="button" data-pointer="both" title="See touch and click bindings together">Both</button>
             <button type="button" data-pointer="click" title="Press buttons and pads, and lean sticks"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v6M5.2 5 8 7.8 10.8 5M2.5 10.5v1.2q0 2 2 2h7q2 0 2-2v-1.2"/></svg>Click</button>
             <button type="button" data-pointer="touch" title="Rest on sticks and pads and swipe, without pressing them"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.4"/><circle cx="8" cy="8" r="5.9" stroke-dasharray="3.1 3.08"/></svg>Touch</button>
           </div>
+          <button type="button" id="tool" title="Switch between pressing and gliding">Press</button>
           <button type="button" id="keep" aria-pressed="false">Keep held</button>
         </div>
         <div class="size">
@@ -155,6 +157,22 @@
       <p id="why" role="status"></p>
       <h3>Can you use both?</h3>
       <p>Yes. Hold Mod 0 while Gyro is active. Let go and you’re back in Gyro. The mode underneath stays on.</p>
+      <section id="pad-lesson" hidden>
+        <h3>What wins a trackpad click?</h3>
+        <p>Glide on the right to move the mouse. Swipe the left pad for Tab, Enter, Backspace or Escape. The ring follows your thumb. A dot inside means you’re pressing.</p>
+        <div class="pick" role="group" aria-label="Right pad example">
+          <button type="button">Center</button><button type="button">Overlap</button><button type="button">Edge</button>
+        </div>
+        <div class="pad-example">
+          <svg viewBox="-119 -119 238 238" aria-hidden="true"><rect x="-100" y="-100" width="200" height="200" rx="30" fill="#1a2029" stroke="#778295" stroke-width="2"/><g id="example-pad"></g></svg>
+          <div><small>Held layer</small><b id="example-layer"></b><small>Output</small><b id="example-output"></b></div>
+        </div>
+        <div class="pad-actions"><button type="button" id="example-play">Play</button> <button type="button" id="example-reset">Reset</button></div>
+        <p id="pad-explain"></p>
+        <h3>Circular Scroll</h3>
+        <p>Tap twice at the top or twice at the bottom of the right pad. Keep the second touch down and trace the dotted circle. Lift to release.</p>
+        <p>The first short tap opens a 150 ms window. The second touch must land at the top or bottom before the timer runs out. Touching the middle or waiting too long leaves the pad in mouse mode.</p>
+      </section>
       <p class="tip">Choose <a href="#gestures" aria-controls="scenes">Gestures</a>
       <div id="scenes" hidden></div> in the Guide to watch each move.</p>
     </article>
@@ -162,7 +180,7 @@
       <h2>Controllers and Steam</h2>
       <p>Choose Download above to install the layouts. In Steam, open your game’s controller settings and select the matching template for your controller.</p>
       <p>For a generic controller such as an 8BitDo or Flydigi, open Steam Settings, choose Controller and turn on <b>Enable Steam Input for generic controllers</b>.</p>
-      <p>In the playground, Click presses buttons and leans sticks. Touch lets you swipe or rest a thumb on a touch-sensitive surface. Bumpers, triggers and back buttons still work. Switch to Click for the face buttons.</p>
+      <p>Both shows touch and click together. Switch Press to Glide to rest or swipe. You can also Shift-drag and hold Space to press during a glide. Click presses buttons and leans sticks. Touch lets you swipe or rest a thumb on a touch-sensitive surface. Bumpers, triggers and back buttons still work. Switch to Click for the face buttons.</p>
     </article>
     <section id="sensitivity" aria-labelledby="sensitivity-title" tabindex="-1" hidden>
       <div class="sens-intro">

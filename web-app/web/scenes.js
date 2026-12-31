@@ -41,6 +41,47 @@ function destination(node, target) {
   put(node, target ? '→  ' + target.name : '');
 }
 
+// Each leaf keeps the index in the Rust revision. Opening a group never
+// selects its first button, including when the real controller owns it.
+function alternatives(ways) {
+  const groups = new Map(), rows = [];
+  ways.forEach((cue, index) => {
+    const [first] = cue.controls;
+    const family = cue.how.startsWith('Press ') ?
+      first.startsWith('dpad/') ? 'D-pad' : first.startsWith('button_diamond/') ? 'Face buttons' : 'Other buttons'
+      : cue.sticks && cue.how.includes(' + ') ? cue.how.split(' + ')[0] + ' + button' : '';
+    const key = JSON.stringify([family, cue.stack, cue.goal, cue.manual]);
+    if (!family || !groups.has(key)) {
+      const group = {family, items:[]};
+      groups.set(key, group);
+      rows.push(group);
+    }
+    groups.get(key).items.push({cue, index});
+  });
+  return rows.flatMap(({family, items}) => {
+    const buttons = items.map(({cue, index}) => {
+      const result = h('span');
+      destination(result, cue);
+      const action = cue.manual ? h('small', {}, 'Manual') : h('i', {class:'exit-play'}, icon('play'), 'Play');
+      const node = h('button', {type:'button', 'aria-disabled':cue.manual && 'true'}, h('b', {}, cue.how), result, action);
+      return Object.assign(node, {index, cue});
+    });
+    if (buttons.length === 1) return buttons;
+    const result = h('span'), toggle = h('i', {class:'exit-play'}, 'Choose');
+    destination(result, items[0].cue);
+    const head = h('button', {type:'button', 'aria-expanded':'false'}, h('b', {}, family+' ('+buttons.length+')'), result, toggle);
+    buttons.forEach(button => { button.hidden = true; });
+    head.expand = () => {
+      const open = buttons[0].hidden;
+      buttons.forEach(button => { button.hidden = !open; });
+      mark(head, 'aria-expanded', String(open));
+      put(toggle, open ? 'Close' : 'Choose');
+      if (open) head.parentNode.scrollTop = head.offsetTop;
+    };
+    return [head, ...buttons];
+  });
+}
+
 export class WaysOut {
   constructor(find, play) {
     this.play = play;
@@ -51,7 +92,7 @@ export class WaysOut {
       onclick: () => {
         this.clear();
         const end = box.scrollTop + box.clientHeight >= box.scrollHeight - 1;
-        const next = [...box.children].find(b => b.offsetTop >= box.scrollTop + box.clientHeight - 8);
+        const next = [...box.children].find(b => !b.hidden && b.offsetTop >= box.scrollTop + box.clientHeight - 8);
         box.scrollTop = end ? 0 : next?.offsetTop ?? box.scrollHeight;
       }});
     toggle.before(this.more);
@@ -72,7 +113,7 @@ export class WaysOut {
     };
     const hit = e => document.elementFromPoint(e.clientX, e.clientY);
     const row = e => hit(e)?.closest('#routes button');
-    const target = e => hit(e)?.closest('.exit-play');
+    const target = e => hit(e)?.closest('.exit-play,button[aria-expanded]');
     box.onpointerdown = e => {
       this.mouse = e.pointerType === 'mouse';
       if (this.mouse || this.pointer != null) return;
@@ -109,7 +150,12 @@ export class WaysOut {
     document.addEventListener('visibilitychange', () => this.clear());
   }
   execute(button) {
-    if (!button || button.cue.manual || this.pending) return;
+    if (!button || button.cue?.manual || this.pending) return;
+    if (button.expand) {
+      this.clear();
+      button.expand();
+      return this.measure();
+    }
     this.clear();
     this.pending = true;
     this.play(this.revision, button.index);
@@ -118,7 +164,7 @@ export class WaysOut {
     if (this.current === button) return;
     if (this.current) this.current.removeAttribute('data-preview');
     this.current = button;
-    if (button) mark(button, 'data-preview', true);
+    if (button?.cue) mark(button, 'data-preview', true);
     outline(this.controller, button?.cue);
   }
   clear() {
@@ -146,15 +192,7 @@ export class WaysOut {
       put(this.find('rail-title'), rail?.headline ?? 'Nothing is held');
     }
     this.box.scrollTop = 0;
-    this.box.replaceChildren(...(active?.ways ?? []).map((cue, index) => {
-      const result = h('span');
-      destination(result, cue);
-      const action = cue.manual ? h('small', {}, 'Manual') : h('i', {class:'exit-play'}, icon('play'), 'Play');
-      const node = h('button', {type: 'button', 'aria-disabled': cue.manual && 'true'}, h('b', {}, cue.how), result, action);
-      node.index = index;
-      node.cue = cue;
-      return node;
-    }));
+    this.box.replaceChildren(...alternatives(active?.ways ?? []));
     this.measure();
   }
 }

@@ -38,7 +38,7 @@ export function installHands(root, {app, controller, pointer, keeping, wake}) {
     const node = meant || event.target, on = ownerOf(node);
     if (!on || !root.contains(on.node)) return null;
     if (!pointer.answers(on)) return null;
-    if (pointer.touches(on.surface) && !on.node.matches('[data-kept]')) return touched(on.surface);
+    if (pointer.touches(on.surface, event.pointerType && event.shiftKey) && !on.node.matches('[data-kept]')) return touched(on.surface);
     return {...on, part: parts.get(on.source ?? on.id), press: Boolean(on.surface), key: node.closest('[data-way]')?.dataset.way};
   };
   const surface = (hand, on, at) => app.thumb(on.source, hand, new Float64Array(at), on.press);
@@ -55,7 +55,7 @@ export function installHands(root, {app, controller, pointer, keeping, wake}) {
     clearTimeout(on.wait);
     on.wait = 0;
     if (on.control) app.hold(on.control, on.hand);
-    else surface(on.hand, on, on.key ? places[on.key] : on.landed);
+    else surface(on.hand, on, on.key && !on.part.map ? places[on.key] : on.landed);
     wake();
   };
   /** It moves on from a stick's cap: from now on it leans the stick. If it has clicked that by then, it holds it clicked. */
@@ -73,10 +73,11 @@ export function installHands(root, {app, controller, pointer, keeping, wake}) {
     event.target.closest('[tabindex]')?.focus({preventScroll: true, focusVisible: false});
     // A thumb that only touches a stick has it upright, wherever on its cap or ring it came down.
     const landed = on.stick && on.touch ? [0, 0] : on.source && place(controller().node, on.part, event);
-    const other = event.button === 2 || event.ctrlKey || event.shiftKey;
+    const other = event.button === 2 || event.ctrlKey || event.shiftKey && !(on.touch && pointer.mode === 'both');
     // What is kept lets go at the next press of any kind.
     const stays = on.node.matches('[data-kept]') || parked(on) || (on.control || on.stick || on.touch) && (other || keeping());
     if (stays && keep(on, landed)) return void wake();
+    if (on.touch && pointer.mode === 'both') pointer.tool.textContent = 'Press';
     const finger = {...on, hand: `finger ${event.pointerId}`, landed, from: [event.clientX, event.clientY]};
     // A stick leans from its middle too, where the click key is, so that waits a little for which of the two this is.
     if (on.control && on.surface && !other) finger.wait = setTimeout(() => stay(finger), rest);
@@ -86,20 +87,67 @@ export function installHands(root, {app, controller, pointer, keeping, wake}) {
     if (on.control && !on.surface) return;
     on.moved ||= Math.hypot(event.clientX - on.from[0], event.clientY - on.from[1]) >= still;
     // What is pressed stays pressed where it was. What only touches a stick doesn't lean it: that aims, in `tilt.js`.
-    if (!on.moved || on.press && on.pad || on.touch && on.stick) return;
+    if (!on.moved || on.press && on.pad && !on.part.map || on.touch && on.stick && pointer.mode === 'touch') return;
     if (on.control) lean(on);
-    surface(on.hand, on, place(controller().node, on.part, event));
+    on.landed = place(controller().node, on.part, event);
+    surface(on.hand, on, on.landed);
+    if (on.pad && on.extra) surface(on.extra, {...on, press:true}, on.landed);
     wake();
   }, (on, event) => {
+    if (on.extra) app.let_go(on.extra);
+    if (on.touch && pointer.mode === 'both' && ![...down.values()].some(other => other.touch))
+      pointer.tool.textContent = pointer.glide ? 'Glide' : 'Press';
     if (on.wait) {
       clearTimeout(on.wait);
       if (event.type !== 'pointerup') return;
       app.click(on.control);
     } else lift(on, on.hand);
     // A tap is no swipe. Show what one looks like.
-    if (on.pad && on.touch && !on.moved && on.part.swipes) on.part.show(wayOf(...on.landed));
+    if (event.type === 'pointerup' && on.pad && on.touch && !on.part.map && !on.moved && on.part.swipes) on.part.show(wayOf(...on.landed));
     wake();
   });
+  // A second hand keeps contact independent of pressure, just like the
+  // capacitive and click reports from a controller.
+  const pressure = (active, event) => {
+    let handled = false;
+    for (const on of down.values()) {
+      if (!on.touch || (active ? pointer.mode !== 'both' || on.extra : !on.extra)) continue;
+      if (active) {
+        on.extra = 'pressure ' + on.hand;
+        if (on.pad) surface(on.extra, {...on, press:true}, on.landed);
+        else app.hold(on.source + '/click', on.extra);
+      } else {
+        app.let_go(on.extra);
+        on.extra = null;
+      }
+      handled = true;
+    }
+    if (handled) {
+      event.preventDefault();
+      wake();
+    }
+    return handled;
+  };
+  const tool = pointer.tool;
+  tool.onpointerdown = e => {
+    if (!pressure(true, e)) return;
+    tool.setPointerCapture(e.pointerId);
+    tool.textContent = 'Pressed';
+  };
+  tool.onlostpointercapture = e => {
+    pressure(false, e);
+    tool.textContent = [...down.values()].some(on => on.touch) ? 'Press' : pointer.glide ? 'Glide' : 'Press';
+  };
+  tool.addEventListener('click', e => {
+    if ([...down.values()].some(on => on.touch)) e.stopImmediatePropagation();
+  }, true);
+  window.addEventListener('keydown', e => {
+    if (e.code !== 'Space' || ![...down.values()].some(on => on.touch && pointer.mode === 'both')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (!e.repeat) pressure(true, e);
+  }, true);
+  window.addEventListener('keyup', e => { if (e.code === 'Space') pressure(false, e); });
   // A phone would scroll, zoom or select from here before it asks what the drawing makes of a finger.
   root.addEventListener('touchstart', event => { if (target(event) || pointer.grips(event)) event.preventDefault(); }, {passive: false});
   root.addEventListener('contextmenu', event => { if (target(event)) event.preventDefault(); });

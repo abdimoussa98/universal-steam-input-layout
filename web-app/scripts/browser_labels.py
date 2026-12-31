@@ -151,7 +151,11 @@ VISIT = WORDS + '''
     for (const moves of states) {
       demoPage.find('#reset').click(); demoPage.speed(1);
       await demoPage.gesture(moves);
+      await demoPage.frames(2);
       await demoPage.settle(500);
+      // The layout clock cannot advance the 250ms grace period for a disappearing legend.
+      if (document.querySelector('#stage [data-settling]'))
+        await new Promise(resolve => setTimeout(resolve, 260));
       seen.push({words: await words(), engine: demoPage.engine().stack.length,
         held: [...document.querySelectorAll('[data-control][data-held]')].map(node => node.dataset.control)});
     }
@@ -193,9 +197,9 @@ PLANTED = {
         [a.textContent, b.textContent] = [b.textContent, a.textContent];"""),
     'a word on nothing': ('"H"', "const word = document.querySelector('.name').cloneNode(); word.textContent = 'H'; document.querySelector('.controller').append(word);"),
     'a swipe written as a press': ('map:left_trackpad', """const pad = demoPage.find('pad:left_trackpad');
-        pad.querySelector('.press').append([...pad.querySelectorAll('.says > .way')].find(n => n.textContent).cloneNode(true));"""),
-    'a missing swipe': ('pad:left_trackpad', "[...demoPage.find('pad:left_trackpad').querySelectorAll('.says > .way')].find(n => n.textContent).remove();"),
-    'a missing key on a pad': ('map:right_trackpad', "demoPage.find('map:right_trackpad').querySelector('[data-way]').remove();"),
+        pad.querySelector('.pad-keys').append(pad.querySelector('.pad-caption text').cloneNode(true));"""),
+    'a missing swipe': ('pad:left_trackpad', "demoPage.find('pad:left_trackpad').querySelector('.pad-caption text').remove();"),
+    'a missing key on a pad': ('map:right_trackpad', "demoPage.find('pad:right_trackpad').querySelector('.pad-keys text').remove();"),
     'a stick click off its stick': ('control:right_joystick/click', "demoPage.find('control:right_joystick/click').querySelector('.tap').remove();"),
 }
 
@@ -250,10 +254,11 @@ PRESS = '''
         held = await demoPage.swipe(...place.swipe, since);
         await demoPage.mode('click');
       } else {
-        demoPage.point('pointerdown', place);
+        const point = place.edge ? demoPage.at(place.edge[0], ...place.edge[1].map(n => n*.9)) : place;
+        demoPage.point('pointerdown', point);
         await demoPage.settle(60);
         held = since();
-        demoPage.point('pointerup', place);
+        demoPage.point('pointerup', point);
       }
       await demoPage.settle(900);
       sent.push([held, since()]);
@@ -285,6 +290,9 @@ def deed(word):
     way = WAYS.get(place(word['at']))
     if word['owner'].startswith('pad:') and way:
         return {'swipe': [word['owner'], way]}
+    if word['owner'].startswith('map:') and way and word['owner'] != 'map:center_trackpad':
+        # The compact cross is a legend. The real edge starts beyond its labels.
+        return {'edge': [word['owner'].replace('map:', 'pad:'), way]}
     x, y, wide, high = word['box']
     return [x + wide / 2, y + high / 2]
 
