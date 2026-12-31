@@ -124,6 +124,10 @@ button.main { background:#e9ecf2; border-color:#e9ecf2; color:#0e1014; font-weig
 #chips .center-label .dot { width:6px; height:6px; border-radius:50% }
 #chips .center-choices button { font-size:calc(var(--label)*.94); padding:1.18em 0 0; border:0; position:relative }
 #chips .center-choices b { font-size:inherit; white-space:nowrap; letter-spacing:-.018em; z-index:1 }
+/* Wide fallback fonts still need a gap between the two independent touch targets. */
+@media (max-width:480px) {
+  #chips .center-choices b { font-family:Arial,sans-serif }
+}
 #chips .center-slot [data-goal] { flex-direction:column; gap:2px; position:relative; border-radius:7px }
 #chips .center-slot [data-goal] b { font-size:calc(var(--label)*.88) }
 #chips .center-binding { font-size:var(--label); letter-spacing:-.018em; font-weight:700 }
@@ -601,6 +605,7 @@ p + .set { margin-top:10px }
   .controller { max-height:calc(var(--size)*max(235px,100dvh - 480px)) }
 }
 @media (max-width:350px) {
+  .top,.strip { --left:max(6px,env(safe-area-inset-left)); --right:max(6px,env(safe-area-inset-right)) }
   .rail { min-height:92px }
   .moment h2 { font-size:13.5px; line-height:17px }
 }
@@ -893,6 +898,10 @@ body > .play { flex:1 0 auto; height:auto }
 #show-exits svg { width:14px; height:14px; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; fill:none }
 #show-exits[aria-expanded=false] svg { transform:rotate(180deg) }
 .centre { --exit-height:44px; --rail-height:calc(2 * var(--exit-height) + 4px) }
+/* With browser bars open, leave space for a wide font to wrap Held Gyro Cursor. */
+@media (max-width:620px) and (max-height:740px) and (orientation:portrait) {
+  .centre { --exit-height:38px }
+}
 /* On short desktops recover drawing room from the gaps around the two exits. */
 @media (min-width:1241px) and (max-height:840px) and (pointer:fine) {
   main { padding-block:7px }

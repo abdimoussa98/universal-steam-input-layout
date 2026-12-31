@@ -116,6 +116,9 @@ LOOK = '''
     if (node.checkVisibility() && node.scrollWidth > node.clientWidth + 1 && !(wide && tiny)) wrong.push(`"${node.textContent}" is cut off`);
   }
   // Layer names and group headings must fit without overlapping.
+  const pair = [...document.querySelectorAll('.center-choices b')].filter(el => el.checkVisibility());
+  if (pair.length === 2 && pair[1].getBoundingClientRect().left - pair[0].getBoundingClientRect().right < 4)
+    wrong.push('Center Click needs space between the two bindings');
   const layers = document.querySelector('#chips'), inBar = [...layers.querySelectorAll('b, span, em')].filter(node => node.checkVisibility()).map(node => {
     const words = document.createRange(); words.selectNodeContents(node);
     return [node.textContent, (node.matches('span') ? node : words).getBoundingClientRect()];
