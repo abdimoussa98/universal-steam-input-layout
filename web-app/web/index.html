@@ -13,7 +13,7 @@
   <header class="top">
     <h1>Layout playground</h1>
     <div class="toolbar">
-      <nav class="pages" aria-label="Pages"><a class="tab" href="#" aria-current="page">Playground</a><a class="tab" href="#guide">Guide</a></nav>
+      <nav class="pages" aria-label="Pages"><a class="tab" href="#" aria-current="page">Playground</a><a class="tab" href="#gestures">Guide</a></nav>
       <button type="button" id="layout-choice" popovertarget="layouts">
         <span class="field"><small>Controller</small><strong id="controller-name"></strong></span>
         <span class="field"><small>Gyro</small><strong id="gyro-name"></strong></span>
@@ -24,6 +24,7 @@
         <b>Controller</b><div class="pick" id="controllers" role="group" aria-label="Controller"></div>
         <b>Gyro</b><div class="pick" id="gyros" role="group" aria-label="Gyro"></div>
         <b>Buttons</b><div class="pick" id="variants" role="group" aria-label="Variant"></div>
+        <a href="#guide">Which layout?</a>
       </div>
       <div class="actions">
         <button type="button" id="connection" popovertarget="help">Connect</button>
@@ -92,16 +93,18 @@
   </div>
   <section id="guide" hidden>
     <nav aria-label="Guide contents">
-      <a href="#guide">Which layout?</a><a href="#turning">Gyro and turning</a>
-      <a href="#wasd">WASD modifier</a><a href="#modes">Layers and modes</a>
-      <a href="#trackpads">Trackpads</a><a href="#sensitivity">Sensitivity</a>
-      <a href="#steam">Controllers and Steam</a>
-      <a href="#gestures" aria-controls="scenes">Gestures</a>
+      <div class="guide-topics">
+        <a href="#gestures">Gestures</a><a href="#modes">Layers and modes</a>
+        <a href="#trackpads">Trackpads</a><a href="#wasd">WASD modifier</a>
+        <a href="#sensitivity">Sensitivity</a><a href="#controls">Playground controls</a>
+        <a href="#guide">Which layout?</a><a href="#steam">Steam setup</a>
+      </div>
       <div id="scenes" hidden></div>
     </nav>
     <section id="gestures" aria-label="Gestures" tabindex="-1" hidden>
       <div class="gesture-return"><button id="all-gestures" type="button">All gestures</button><span id="gesture-group"></span></div>
-      <div class="demo-heading"><b>Gesture demo</b><span>Watch only</span></div>
+      <div class="demo-heading"><h2 id="scene-title"></h2><span>Watch only</span></div>
+      <div id="scene-choices" role="group" aria-label="Gesture variation" hidden></div>
       <div id="scene">
         <div class="step-info"><b></b><span></span></div><ol class="steps"></ol>
         <div class="line" aria-live="polite"><b></b><span></span><p></p></div>
@@ -110,27 +113,23 @@
       <div class="walk" role="group" aria-label="Gesture playback">
         <select id="demo-speed" aria-label="Playback speed"><option value="1">1×</option><option value="2">½×</option><option value="4" selected>¼×</option><option value="8">⅛×</option></select>
       </div>
+      <p id="scene-note"></p>
     </section>
     <article id="which" tabindex="-1">
       <h2>Which layout?</h2>
-      <p>Start with <strong>Always gyro, Default</strong>. Pick your controller in the bar above, then choose how to aim and fire.</p>
+      <p>Try <strong>Always gyro, Default</strong> first. Choose the controller Steam recognizes, then decide how you want to aim and fire.</p>
       <h3>When should the gyro aim?</h3>
-      <p><b>Always gyro</b> starts aiming when you rest a thumb on either stick. Choose <b>Hold gyro</b> if you want to squeeze a bumper or trigger before your hands move the crosshair.</p>
-      <p>The DualSense Edge and generic controllers can’t sense a thumb on a stick. In Gyro mode, Always stays on and Hold needs only a bumper or trigger.</p>
+      <p>From Base, tap <b id="gyro-buttons"></b> together and release to enter Gyro mode. Repeat to leave it. Resting a thumb in Base alone won’t switch modes.</p>
+      <p id="stick-aim"><b>Always</b> aims while you touch either stick. <b>Hold</b> needs that touch plus a bumper or trigger. For a brief aim from Base, double-touch either stick and stay on the second touch for Held Gyro.</p>
+      <p id="button-aim">This layout doesn’t require stick touch. In Gyro mode, <b>Always</b> aims continuously. <b>Hold</b> aims while you hold a bumper or trigger. Your device must supply gyro input.</p>
       <h3>Which buttons should fire?</h3>
-      <p><b>Default</b> puts the mouse buttons on L2 and R2. <b>Alternative</b> puts them on L1 and R1 for a shorter press. Hold either of the other pair to change what the face buttons do.</p>
-      <a href="#turning">Next · Gyro and turning →</a>
-    </article>
-    <article id="turning" tabindex="-1" hidden>
-      <h2>Gyro and turning</h2>
-      <p>Tap <b id="gyro-buttons"></b> together to enter Gyro mode. Turn with the right stick and aim by moving the controller.</p>
-      <p>Push the stick all the way out to turn faster in two steps. The gyro switches off until you ease back. Hold a mouse button and the turn still speeds up, with the gyro aiming throughout.</p>
-      <p>Hold a modifier instead to keep the turn at its normal speed.</p>
-      <a href="#wasd">Next · WASD modifier →</a>
+      <p><b>Default</b> puts the mouse buttons on L2 and R2 and the modifiers on L1 and R1. <b>Alternative</b> swaps those pairs, putting the mouse buttons on the bumpers for a shorter press.</p>
+      <a href="#steam">Next · Steam setup →</a>
     </article>
     <article id="wasd" tabindex="-1" hidden>
       <h2>WASD modifier</h2>
-      <p>Want a gentle push to walk? In Steam, open the left stick’s <b>WASD Modifier</b> and add your game’s walk key. The slot starts empty.</p>
+      <p><b>The walk-key slot starts empty.</b> In Steam, open the left stick’s WASD Modifier and add your game’s walk key. This example supplies one so you can see what happens.</p>
+      <p>This applies to WASD movement, including Base. Steering and Gamepad use different stick mappings.</p>
       <div class="example">
         <div><div class="travel" aria-hidden="true"></div>
         <label for="lean">Lean forward</label><input type="range" id="lean" min="0" max="100" value="0"></div>
@@ -142,20 +141,28 @@
     </article>
     <article id="modes" tabindex="-1" hidden>
       <h2>Layers and modes</h2>
-      <p>What happens when you let go? A held layer ends as soon as you release its button. A mode stays on until you switch out of it.</p>
+      <p><b>Stateful layers</b> stay active until you switch out. You start in Base. Tap both modifiers together to enter Gyro and let go to stay there.</p>
+      <p><b>Held layers</b> depend on a button or touch. Release a modifier to drop its layer. Lift your thumb to end a touch. A pad can stop sending a click but keep its mapping until lift.</p>
       <div class="compare">
       <div class="phase" role="group" aria-label="Compare layer states"><button aria-pressed="false">While pressed</button><button aria-pressed="true">After release</button></div>
       <div class="stateRow"><div><b>Held layer</b><span>Mod 0</span></div><div class="route"><span>Base</span> → <span>Mod 0</span> → <span>Base</span></div></div>
-      <div class="stateRow"><div><b>Mode</b><span>Gyro</span></div><div class="route"><span>Base</span> → <span>Gyro</span> → <span>Gyro</span></div></div>
+      <div class="stateRow"><div><b>Stateful layer</b><span>Gyro</span></div><div class="route"><span>Base</span> → <span>Gyro</span> → <span>Gyro</span></div></div>
       </div>
       <p id="why" role="status"></p>
       <h3>Can you use both?</h3>
       <p>Yes. Hold Mod 0 while Gyro is active. Let go and you’re back in Gyro. The mode underneath stays on.</p>
+      <h3>Which stick clicks enter Gamepad?</h3>
+      <p id="menu-pairs"></p>
       <p class="tip" id="pad-link">The <b>Center Click</b> held layer sends Caps Lock on the left and Middle Click on the right. Try both in <a href="#trackpads">Trackpads</a>.</p>
       <p class="tip">Choose <a href="#gestures" aria-controls="scenes">Gestures</a> in the Guide to watch each move.</p>
     </article>
     <section id="trackpads" aria-label="Trackpads" tabindex="-1" hidden>
-      <p id="no-pads" hidden>The selected layout doesn’t have separate left and right trackpads. Choose Steam Controller or Steam Deck in the layout menu to try these lessons.</p>
+      <article id="no-pads" hidden>
+        <h2>Trackpads</h2>
+        <p id="single-pad">DualSense Edge uses one pad for directional swipes. <a id="watch-swipe" href="#gestures">Watch Swipe for keys →</a></p>
+        <p id="without-pad">The generic layout doesn’t supply pad clicks, swipes or Circular Scroll.</p>
+        <p>Choose Steam Controller or Steam Deck for separate left and right pads and both Center Click mappings. <a href="#guide">Which layout?</a></p>
+      </article>
       <div id="pad-lesson">
         <div class="lesson-heading">
           <div>
@@ -238,17 +245,29 @@
         </details>
       </div>
     </section>
+    <article id="controls" tabindex="-1" hidden>
+      <h2>Playground controls</h2>
+      <p><b>Click</b> is the default. Press a button, click a stick or drag it to lean. Use <b>Touch</b> to swipe or rest a thumb on a touch-sensitive surface. Bumpers, triggers and back buttons still work. Switch to Click for the face buttons.</p>
+      <p id="available-touch"></p>
+      <p>When a connected controller supplies both touch and clicks, the selector changes to <b>Both</b> automatically. Use Click or Touch for inputs left to the screen. Disconnect to resume your last choice.</p>
+      <h3>Combine inputs</h3>
+      <p>Turn on <b>Keep held</b> to hold one control while you press another. Choose <b>Reset</b> to clear the inputs and return to Base.</p>
+      <p>Use <b>Size</b> to resize the controller. <b>Speed</b> slows the simulation so you can see short gestures. Watch and step through examples in <a href="#gestures">Gestures</a>.</p>
+    </article>
     <article id="steam" tabindex="-1" hidden>
-      <h2>Controllers and Steam</h2>
-      <p>Choose Download above to install the layouts. In Steam, open your game’s controller settings and select the matching template for your controller.</p>
-      <p>For a generic controller such as an 8BitDo or Flydigi, open Steam Settings, choose Controller and turn on <b>Enable Steam Input for generic controllers</b>.</p>
-      <p>The playground starts in Click. Press buttons, click a stick or drag it to lean. Touch lets you swipe or rest a thumb on a touch-sensitive surface. Bumpers, triggers and back buttons still work. Switch to Click for the face buttons.</p>
-      <p>When your controller supplies touch and clicks, the selector changes to <b>Both</b> automatically. If the controller leaves pads or stick touch to the screen, use Click or Touch for those inputs. Disconnect to resume your last choice.</p>
+      <h2>Steam setup</h2>
+      <h3>1. Get your layout</h3>
+      <p>Choose <b>Download</b> above for your platform’s instructions. The one-line installer uses the released defaults. For custom sensitivity, download your edited files.</p>
+      <h3>2. Install the template</h3>
+      <p>For a manual install, copy the desired VDF files into <code>controller_base/templates/</code> inside your Steam folder.</p>
+      <p id="generic-setup">If Steam recognizes your device as generic, go to Settings → Controller and turn on <b>Enable Steam Input for generic controllers</b>.</p>
+      <h3>3. Apply it to a game</h3>
+      <p>Open the game’s controller settings in Steam. Choose the matching template for the detected controller, then apply the layout.</p>
     </article>
     <section id="sensitivity" aria-labelledby="sensitivity-title" tabindex="-1" hidden>
       <div class="sens-intro">
         <div><h2 id="sensitivity-title">Sensitivity</h2>
-          <p>Experiment here and watch the graphs change. Your download settings stay the same until you use these values for a download.</p>
+          <p>Experiment here. Only “Use these settings for download” transfers your changes to Download. Reloading restores the defaults in both places.</p>
         </div>
         <button type="button" id="sens-download" class="main">Use these settings for download</button>
       </div>
@@ -260,6 +279,7 @@
           <label>Dots per 360°<input type="number" id="sens-dots" min="1" max="32000" step="1" inputmode="numeric"></label>
         </div>
         <p id="sens-dots-note"></p>
+        <p>The conversion uses the Aimlabs game profile. For another game, calibrate Dots per 360° until Steam’s Turn Camera 360° action makes one full turn.</p>
         <p>No Aimlabs yet? <a href="https://store.steampowered.com/app/714010/Aimlabs/" target="_blank" rel="noopener">Get it on Steam</a>, it’s free to play.</p>
         <h3><label for="sens-rws-slide">Gyro <span>RWS, Real World Sensitivity</span></label></h3>
         <p>How many degrees the game turns when your hand turns one. At 1 the game turns exactly as far as your hand, and a higher number is faster.</p>
@@ -273,6 +293,7 @@
         <div class="set"><input type="range" id="sens-stick-slide" min="0" max="1000"><input type="number" id="sens-stick" aria-label="Right stick, Steam’s Mouse Sensitivity in %" min="10" max="10000" step="1" inputmode="numeric"></div>
         <label class="tick"><input type="checkbox" id="sens-keep">Tied to the gyro</label>
         <p id="sens-stick-note"></p>
+        <p id="pad-sensitivity">There’s no separate right-pad sensitivity setting here.</p>
         <p id="sens-capped">Steam’s stick goes from 10 to 10,000, so not all of this fits.</p>
         <p>The right trackpad has no sensitivity of its own. It follows the game’s, as a real mouse does.</p>
       </section>
@@ -294,13 +315,23 @@
         <h3 id="sens-curve-title">Right stick curve</h3>
         <div id="sens-curve" class="graph"></div>
         <p id="sens-curve-said" class="said"></p>
+        <section id="turning" aria-labelledby="edge-title" tabindex="-1">
+          <h3 id="edge-title">At the edge</h3>
+          <p>In Gyro mode, push the right stick to full tilt. Compare what happens when you hold a button before reaching the edge.</p>
+          <div id="sens-case" role="group" aria-label="Right stick at full tilt">
+            <button aria-pressed="true">Stick only</button><button aria-pressed="false">Mouse held</button><button aria-pressed="false">Mod held</button>
+          </div>
+          <div id="sens-ramps"><div>Base<b></b></div><div>Ramp 1<b></b></div><div>Ramp 2<b></b></div></div>
+          <div id="sens-turn" role="status"><strong></strong><p></p></div>
+          <p>These are horizontal Steam settings. Ease back to leave the ramps. The outer dead zone sets where the curve reaches full speed, independently of the ramp trigger.</p>
+        </section>
         <h3><label for="sens-inner-slide">Inner dead zone <span>%: nothing up to here</span></label></h3>
         <div class="set"><input type="range" id="sens-inner-slide" min="0" max="1000"><input type="number" id="sens-inner" aria-label="Inner dead zone of the right stick, in percent" min="0" max="80" step="0.1" inputmode="decimal"></div>
         <h3><label for="sens-outer-slide">Outer dead zone <span>%: full speed from here</span></label></h3>
         <div class="set"><input type="range" id="sens-outer-slide" min="0" max="1000"><input type="number" id="sens-outer" aria-label="Outer dead zone of the right stick, in percent" min="20" max="100" step="0.1" inputmode="decimal"></div>
       </section>
-      <section class="card" aria-labelledby="sens-steam">
-        <h2 id="sens-steam">Change it in Steam</h2>
+      <details class="card" aria-labelledby="sens-steam">
+        <summary id="sens-steam">Change it in Steam</summary>
         <p>Built for Aimlabs at <b id="sens-built-sens"></b>, with its game profile on Aimlabs, and for RWS <b id="sens-built"></b> horizontal and <b id="sens-built-up"></b> vertical. Horizontal is double on purpose.</p>
         <ol>
           <li><b>Another sens in Aimlabs</b><p>Change <em>Dots Per 360°</em>, now <b id="sens-at-dots"></b>. Steam’s <em>Turn Camera 360°</em> action shows whether it is right: one press turns exactly once.</p></li>
@@ -311,16 +342,16 @@
           <li><b>Vertical against horizontal</b><p>Change <em>Vertical/Horizontal Output Mixer</em>, <span id="sens-at-mixer"></span> here: vertical is <span id="sens-at-share"></span> of horizontal.</p></li>
           <li><b>From a turn in 3D to the screen</b><p>That is <em>3DOF to 2D Conversion Style</em>. It goes with the controller, and the numbers above don’t change it.</p><ul id="sens-styles"></ul></li>
         </ol>
-      </section>
-      <section class="card tips" aria-labelledby="sens-tips">
-        <h2 id="sens-tips">Tips</h2>
+      </details>
+      <details class="card tips" aria-labelledby="sens-tips">
+        <summary id="sens-tips">Tips</summary>
         <ul>
           <li><b>Precision zone</b><p>At a high RWS a shaking hand moves the aim. The zone weakens only slow movement, so you can aim finely and still turn fast. A lower RWS needs less of it.</p></li>
           <li><b>Gyro and stick</b><p>The stick turns, the gyro aims. Keep this layout’s balance and move both together. Untie the stick and change it alone only if big turns overshoot.</p></li>
           <li><b>Toggle ADS</b><p>Holding a trigger tightens the hand that aims. With toggle, you press once and let go.</p></li>
           <li><b>Tension</b><p>Hold the controller loosely and rest your arms. If the aim shakes, relax your grip before you lower the RWS.</p></li>
         </ul>
-      </section>
+      </details>
     </div>
   </section>
   </section>
@@ -370,7 +401,7 @@
     <div class="layout-list"></div>
     <p>Default uses L2/R2 for aim and fire. Alternative uses L1/R1.</p>
     <p class="download-generic" hidden>A generic controller, such as an 8BitDo or a Flydigi, needs a setting in Steam: under Settings, Controller, turn on “Enable Steam Input for generic controllers”.</p>
-    <p class="download-gyros" hidden>Always gyro aims while a thumb is on a stick. Hold gyro also needs a bumper or trigger held. The Edge and generic controllers can’t feel a thumb: there, always gyro is always on, and hold gyro needs just the bumper or trigger.</p>
+    <p class="download-gyros" hidden>Tap both modifiers together to enter Gyro mode. On Steam Controller and Deck, Always aims while you touch either stick. Hold also needs a bumper or trigger. On Edge and generic layouts, Always needs no stick touch and Hold needs only a bumper or trigger.</p>
     <div class="template-heading"><span>Common template folders</span></div>
     <div class="template-paths"></div>
     <p>Paths depend on where Steam is installed. “~” means your home folder. If Steam’s folder is hidden or not writable in the picker, save elsewhere and move the VDF files there using your file manager.</p>

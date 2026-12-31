@@ -6,7 +6,7 @@ from browser_labels import choose
 from browser_page import fresh
 from browser_look import SIDEWAYS, SIZES, TABLET, UPRIGHT
 
-EXITS = {(e['controller'], e['variant']): e['layers']      # hold gyro ends every layer the same way
+EXITS = {(e['controller'], e['variant']): e      # hold gyro ends every layer the same way
          for e in json.loads((Path(__file__).resolve().parents[1] / 'tests/fixtures/demo-exits.json').read_text())}
 # The groups on the page and the layer, by its name in the layout, that each gesture is about.
 GROUPS = {
@@ -22,11 +22,13 @@ LACKS = {'dse': {'Held Gyro'}, 'generic': {'Held Gyro', 'Swipe for keys'}}
 LAYOUTS = tuple(which for which in (('ibex', 'default'), ('neptune', 'default'), ('dse', 'alternative'), ('generic', 'default')) if which in EXITS)
 RED = 'rgb(255, 77, 94)'
 
-def expected(controller, variant, layer):
+def expected(controller, variant, layer, alternate=False):
     """Every control that has a part in a way out of this layer."""
     modifiers = ('left_trigger/edge', 'right_trigger/edge') if variant == 'alternative' else ('switch/left_bumper', 'switch/right_bumper')
     both, found = {'sticks': ('joystick', 'right_joystick'), 'modifiers': modifiers}, set()
-    for way in EXITS[controller, variant].get(layer, ()):
+    fixture = EXITS[controller, variant]
+    ways = fixture['alternate'] if alternate and layer in fixture['alternate'] else fixture['layers']
+    for way in ways.get(layer, ()):
         kind, *named = way.replace('let go', 'let_go').split()
         found.update(both.get(kind, named))
     if layer == 'Steering':
@@ -55,11 +57,15 @@ def sorted_out(browser):
 
 
 WATCH = '''
-const {frames, find} = demoPage, [index] = args, pick = find('#scenes'), speed = find('#demo-speed');
+const {frames, find} = demoPage, [index, side] = args, pick = find('#scenes'), speed = find('#demo-speed');
 demoClock.begin();
 try {
   speed.value = 1; speed.dispatchEvent(new Event('change'));
   pick.querySelectorAll('[data-scene]')[index].click();
+  const options = find('#scene-choices');
+  if (options.hidden !== !options.childElementCount || options.childElementCount === 1) throw new Error('Invalid selector');
+  if (side) options.children[side].click();
+  if (options.children.length && options.children[side].getAttribute('aria-pressed') !== 'true') throw new Error('Unselected');
   if (find('#scene-play').textContent !== 'Play') throw new Error('Selection started playback');
   find('#scene-play').click();
   let seen = [], last;
@@ -73,6 +79,7 @@ try {
         getComputedStyle(n.querySelector(':scope > .face, :scope > .well')).stroke]);
       const arrows = document.querySelectorAll('#demo-stage .direction:not([display])').length;
       const line = find('#scene .line');
+      if (document.querySelector('#demo-stage [font-size="NaN"]')) throw new Error('Invalid label size');
       seen.push({at, count: marks.length, done:marks.filter(n=>n.hasAttribute('data-done')).length,
         act:line.firstChild.textContent, result:line.lastChild.textContent, target:line.children[1].textContent,
         vertical:document.querySelectorAll("#demo-stage .deflect:not([display])").length, leaving:line.hasAttribute('data-leaving'), outlined, arrows});
@@ -92,8 +99,10 @@ def played(controller, variant):
         fresh(browser)
         show(browser)
         titles = browser.js("return [...document.querySelectorAll('#scenes [data-scene]')].map(o=>o.textContent)")
-        for index, name in enumerate(titles):
-            *playing, over = browser.run(WATCH, index)
+        paired = {'Mod 2', 'Held Gyro', 'Held Gyro Cursor', 'Fn', 'Gamepad', 'Circle to scroll', 'Tap a modifier', 'Tap, then hold'}
+        routes = [(i, name, side) for i, name in enumerate(titles) for side in range(2 if name in paired else 1)]
+        for index, name, side in routes:
+            *playing, over = browser.run(WATCH, index, side)
             assert [v['at'] for v in playing] == list(range(over['count'])), (name, playing)
             assert over['done'] == over['count'] and not over['outlined'] and over['at'] == -1
             assert browser.snapshot()['stack'] == ['Base'] and not browser.snapshot()['held']
@@ -108,12 +117,14 @@ def played(controller, variant):
                 if view['act'] == 'Push both sticks out':
                     assert view['arrows'] == 2, (name, view)
             exits = [v for v in playing if v['leaving']]
-            wanted = expected(controller, variant, LAYERS.get(name))
+            layer = 'Scroll Up' if name == 'Tap, then hold' and side else LAYERS.get(name)
+            alternate = side == 0 if name == 'Held Gyro' else side == 1
+            wanted = expected(controller, variant, layer, alternate)
             if wanted and exits:
                 controls = {c for c, _ in exits[0]['outlined']}
                 assert controls and controls <= wanted, (name, controls, wanted)
         show(browser, False)
-        print(f'PASS: {len(titles)} isolated demonstrations on {controller}', flush=True)
+        print(f'PASS: {len(routes)} isolated demonstrations on {controller}', flush=True)
     return part
 
 
@@ -192,7 +203,7 @@ def walked(browser):
     show(browser)
     browser.tap('#scenes [data-tone=cursor]')
     assert browser.text('#scene-play') == 'Play'
-    assert browser.js("return document.querySelector('#guide nav').hidden")
+    assert browser.js("return demoPage.find('#scenes').hidden && demoPage.find('.guide-topics').checkVisibility()")
     browser.tap('#all-gestures')
     assert browser.js("return !!document.querySelector('#scenes [data-tone=cursor][aria-current]')")
     browser.tap('#scenes [data-tone=cursor]')
@@ -214,8 +225,55 @@ def walked(browser):
     choose(browser, 'dse', 'alternative')
     assert browser.text('#scene-play') == 'Play'
     assert browser.js("return !!document.querySelector('#demo-stage svg.dse') && !document.querySelector('#demo-stage svg.ibex')")
+    browser.tap('#all-gestures')
+    browser.tap('#scenes [data-tone=gamepad]')
+    assert browser.js("return [...document.querySelectorAll('#scene-choices button')].map(b=>b.textContent)") == [
+        'Create + L3', 'Options + R3']
+    browser.js("const speed = demoPage.find('#demo-speed'); speed.value = 8; speed.dispatchEvent(new Event('change'))")
+    browser.tap('#scene-play')
+    browser.tap('#scene-choices button:last-child')
+    assert step().startswith('Step 1') and browser.text('#scene-play') == 'Play'
+    assert browser.js("return demoPage.find('#demo-speed').value") == '8'
+    assert browser.text('#scene .line b') == 'Hold Options, click R3'
+    browser.tap('#scene-next')
+    browser.tap('#scene-next')
+    assert browser.text('#scene .line b') == 'Press Cross'
+    browser.tap('#guide nav a[href="#trackpads"]')
+    browser.wait(lambda: browser.js("return demoPage.find('#watch-swipe').checkVisibility()"), 'Edge instructions')
+    browser.tap('#watch-swipe')
+    browser.wait(lambda: browser.text('#scene-title') == 'Swipe for keys', 'single-pad lesson')
+    assert browser.js("return demoPage.find('#scene-choices').hidden && demoPage.find('#gestures').checkVisibility()")
     show(browser, False)
     print('PASS: step, pause, restart and change controller', flush=True)
+
+
+def same_controller(browser):
+    """Cues may differ. The paused lesson must have the live controller's geometry and typography."""
+    geometry = """const svg = document.querySelector(arguments[0]+' .controller'), all = q=>[...svg.querySelectorAll(q)];
+        return {box:svg.getAttribute('viewBox'), size:[svg.clientWidth,svg.clientHeight],
+          paths:all('path').map(e=>e.getAttribute('d')),
+          labels:all('text').map(e=>[e.textContent,e.getAttribute('x'),e.getAttribute('y'),
+            e.getAttribute('transform'),getComputedStyle(e).fontSize,getComputedStyle(e).fontFamily])}"""
+    for width, height in ((390, 844), (1440, 1030)):
+        browser.size(width, height, touch=width < 800)
+        browser.reload()
+        choose(browser, 'ibex', 'default')
+        if width > 800:
+            browser.js("""const stage = demoPage.find('#stage');
+              stage.style.width='568px'; stage.style.height='510px'; stage.style.flex='none';
+              window.dispatchEvent(new Event('resize'))""")
+        browser.run('await document.fonts.ready; await demoPage.frames(6)')
+        live = browser.js(geometry, '#stage')
+        show(browser)
+        browser.wait(lambda: browser.js("return !!document.querySelector('#demo-stage .controller')"), 'lesson')
+        browser.js("document.querySelector('#scenes [data-tone=gamepad]').click()")
+        browser.run('await demoPage.frames(6)')
+        guide = browser.js(geometry, '#demo-stage')
+        for key in live:
+            assert live[key] and live[key] == guide[key], (width, key, live['size'], guide['size'])
+        show(browser, False)
+        browser.wait(lambda: browser.js("return !location.hash"), 'home')
+    print('PASS: equal-sized Guide and Playground controllers match on desktop and phone', flush=True)
 
 
 def roomy(sizes, touch=False):

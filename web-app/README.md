@@ -97,9 +97,17 @@ and leans, and is never felt as a touch. *Touch* only feels a thumb there. Bumpe
   Click the row or press Enter or Space to play it once in Playground. On touchscreens, tap **Play**
   to run it. Sliding between rows only previews them. Release physical controls yourself.
   In Steering, try the left stick all the way up or down when the arrows show that exit.
-- **Guide → Gestures** opens a separate read-only controller. Expand a group and choose a gesture.
-  On mobile, **All gestures** returns to the list. Only Play starts playback. Stepping, restarting
-  and changing layouts leave the demo paused.
+- **Guide** opens on **Gestures** and remembers the selected topic while you move between pages.
+  The read-only player uses the Playground controller with an independent input session.
+  Choose a lesson and, when offered, either variation. Switching variations clears the demo inputs
+  and returns to step one at the same speed. Only Play starts playback. On phones, **All gestures**
+  returns to the list.
+- **Gamepad** has two entries from Base. Hold Select and click L3, or hold Start and click R3.
+  Release the stick before the menu button. On DualSense Edge these buttons are Create and Options.
+  To leave Gamepad, either menu button works with either stick.
+- **Sensitivity → At the edge** compares right-stick turning with no button, a mouse button or
+  a modifier held. The graph follows your temporary settings. **Which layout?** explains when
+  Gyro starts aiming. **Playground controls** and **Steam setup** cover the viewer and installation.
 - **Reloading** restores the layout's own sensitivity and bindings, resets Size to 100% and
   returns the simulated controller to 1/8×. Use Download to keep a customized file before reloading.
 - **Motion** shows a fading trail for continuous gyro and individual dots for cursor steps.

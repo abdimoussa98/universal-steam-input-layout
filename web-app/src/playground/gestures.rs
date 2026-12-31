@@ -378,7 +378,7 @@ pub(super) fn how(layout: &Layout, mode: &str, goal: &str) -> String {
         },
         "base" => "Return to Base".into(),
         "thumb" => "Tap a stick, then touch and hold it".into(),
-        "circle" => "Tap the right pad, then touch and hold its top".into(),
+        "circle" => "Tap the right pad, then touch and hold the top or bottom".into(),
         "arrow" => "Press and hold the left pad near its edge".into(),
         "mouse" => "Press and hold the right pad near its edge".into(),
         "middle" => "Press and hold the center of either pad".into(),
@@ -391,7 +391,7 @@ pub(super) fn how(layout: &Layout, mode: &str, goal: &str) -> String {
         "gyro" => format!("Tap {l} + {r} together"),
         "cursor" => "Hold Select, click R3".into(),
         "steering" => "Hold Start, click L3".into(),
-        "gamepad" => "Hold Start, click R3".into(),
+        "gamepad" => "Hold Select, click L3 or hold Start, click R3".into(),
         _ => "Hold Select + Start".into(),
     }
 }

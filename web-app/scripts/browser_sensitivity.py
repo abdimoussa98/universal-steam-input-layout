@@ -40,7 +40,11 @@ def together(browser):
     assert browser.js('return document.querySelector("#sens-reset").disabled'), 'nothing to reset'
     said = f"{7200 / aim['dots']:.2f}"
     assert browser.js('return document.querySelector("#sens-sens").value') == said == words(browser, 'built-sens'), said
-    ramps = lambda: browser.js('return [...document.querySelectorAll("#sens-curve .full")].map(node => Number(node.textContent))')
+    def ramps():
+        curve = browser.js('return [...document.querySelectorAll("#sens-curve .full")].map(node => Number(node.textContent))')
+        edge = browser.js('return [...document.querySelectorAll("#sens-ramps b")].map(node => parseFloat(node.textContent))')
+        assert curve == edge, ('At the edge must follow the current curve', curve, edge)
+        return curve
     assert ramps() == aim['stick'], ramps()
     give(browser, 'sens', 1.25)
     turn = 5760 / aim['dots']

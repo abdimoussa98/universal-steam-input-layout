@@ -3,7 +3,7 @@
 from browser_page import A, choose, fresh
 
 
-TOPICS = ('guide', 'turning', 'wasd', 'modes', 'trackpads', 'sensitivity', 'steam', 'gestures')
+TOPICS = ('gestures', 'modes', 'trackpads', 'wasd', 'sensitivity', 'controls', 'guide', 'steam')
 
 
 def current(browser, topic):
@@ -72,8 +72,9 @@ def visit(browser, width, height):
     press = browser.tap if touch else browser.click
     controls(browser, touch)
     press('.pages a:last-child')
-    current(browser, 'guide')
-    for topic in TOPICS[1:]:
+    current(browser, 'gestures')
+    assert browser.js("return [...document.querySelectorAll('#guide nav a')].map(a=>a.hash.slice(1))") == list(TOPICS)
+    for topic in TOPICS[1:] + ('gestures',):
         press(f'#guide nav a[href="#{topic}"]')
         current(browser, topic)
         if topic == 'modes':
@@ -106,6 +107,12 @@ def visit(browser, width, height):
     current(browser, 'guide')
     press('.pages a:first-child')
     browser.wait(lambda: browser.js("return !location.hash && demoPage.find('#stage').checkVisibility()"), 'back to the Playground')
+    press('.pages a:last-child')
+    current(browser, 'guide')
+    press('#guide nav a[href="#gestures"]')
+    current(browser, 'gestures')
+    press('.pages a:first-child')
+    browser.wait(lambda: browser.js("return !location.hash"), 'return from Gestures')
     print(f'PASS: all eight Guide topics, controls and history at {width} × {height}', flush=True)
 
 
@@ -203,6 +210,18 @@ def navigation(browser):
     assert browser.js("""const routes = document.querySelector('#routes');
         return routes.children[1].getBoundingClientRect().bottom <= routes.getBoundingClientRect().bottom""")
     fresh(browser)
+    assert browser.js("return document.querySelector('.pages a:last-child').hash") == '#gestures'
+    browser.click('#layout-choice')
+    browser.click('#layouts a')
+    current(browser, 'guide')
+    browser.js("location.hash = 'turning'")
+    browser.wait(lambda: browser.js("return document.activeElement.id === 'turning'"), 'legacy turning link')
+    assert browser.js("return document.querySelector('#guide nav a[aria-current]').hash") == '#sensitivity'
+    for i, result in enumerate(('Gyro pauses', 'Gyro keeps aiming', 'No speed ramps'), 1):
+        browser.click(f'#sens-case button:nth-child({i})')
+        assert browser.text('#sens-turn strong') == result
+    browser.js("location.hash = ''")
+    browser.wait(lambda: browser.js("return demoPage.find('#stage').checkVisibility()"), 'home')
     reselect(browser)
     overlays(browser)
     landscape(browser)

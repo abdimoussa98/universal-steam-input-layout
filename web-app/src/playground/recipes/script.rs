@@ -145,6 +145,8 @@ impl Script {
         Recipe {
             name,
             kind,
+            choice: None,
+            alternate: false,
             layer,
             end: self.at + 300,
             beats: self.beats,

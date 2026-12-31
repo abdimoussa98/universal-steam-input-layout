@@ -79,8 +79,8 @@ export class Page {
   }
   /** The chosen layout is another one: draw its controller and read its labels afresh. */
   load() {
-    this.catalog = this.read(this.app.catalog());
-    const {scenes} = this.catalog, {layout} = this;
+    this.catalog = JSON.parse(this.app.catalog());
+    const {layout} = this;
     this.seen = {labels: -1, event: 0, epoch: -1};
     this.base = JSON.parse(this.app.layer_labels('base'));
     this.draw();
@@ -98,7 +98,19 @@ export class Page {
     this.files.load(layout.aim);
     this.sensitivity.load(layout.aim, this.catalog.layouts.map(({controller, gyro, variant, aim}) => [titles[controller] ?? controller, `${gyros[gyro]}, ${variant}`, aim.style]));
     this.exits.clear();
-    this.scenes.load(scenes, this.catalog.selection, layout.controller, this.base, layout.feels);
+    const {printed, pads} = this.controller.art;
+    const dual = !this.lesson.node.hidden;
+    find('stick-aim').hidden = find('pad-sensitivity').hidden = !dual;
+    find('button-aim').hidden = dual;
+    find('single-pad').hidden = !pads.center_trackpad;
+    find('without-pad').hidden = Boolean(pads.center_trackpad);
+    find('generic-setup').hidden = layout.controller !== 'generic';
+    put(find('available-touch'), dual ? 'Try both sticks and both trackpads in Touch.' : pads.center_trackpad
+      ? 'Swipe the center pad in Touch. The sticks don’t sense touch.' : 'This layout has no touch surfaces. Use Click for the sticks and buttons.');
+    const {Select: left, Start: right} = printed ?? {Select:'Select', Start:'Start'};
+    put(find('menu-pairs'), 'From Base, use ' + left + ' + L3 or ' + right + ' + R3. Crossing sides changes the result. '
+      + left + ' + R3 brings up Gyro Cursor over Gyro. ' + right + ' + L3 enters Steering.');
+    this.scenes.load(this.catalog.scenes, this.catalog.selection, layout, this.base, dual);
     if (this.away && location.hash === '#wasd') this.replays();
   }
   /** What the layout says, in the names that are printed on this controller. */
@@ -225,7 +237,7 @@ export class Page {
     const [home, guide] = document.querySelectorAll('.pages a');
     if (location.hash.startsWith('#companion=')) home.href = location.hash;
     const links = [...find('guide').querySelectorAll('nav a')];
-    const sectionFor = topic => find(topic === links[0] ? 'which' : topic.hash.slice(1));
+    const sectionFor = topic => find(topic.hash === '#guide' ? 'which' : topic.hash.slice(1));
     const focusTopic = (topic, part) => {
       // A phone shows the gesture picker before the player.
       (part.hidden ? topic : part).focus({preventScroll: true});
@@ -240,7 +252,8 @@ export class Page {
       focusTopic(topic, sectionFor(topic));
     });
     const turn = () => {
-      const topic = links.find(link => link.hash === location.hash);
+      const edge = location.hash === '#turning';
+      const topic = links.find(link => link.hash === (edge ? '#sensitivity' : location.hash));
       this.away = Boolean(topic);
       for (const panel of document.querySelectorAll('[popover]')) panel.hidePopover?.();
       mark(home, 'aria-current', !topic && 'page');
@@ -262,7 +275,8 @@ export class Page {
         guide.href = topic.hash;
         cancelSound();
         this.release();
-        focusTopic(topic, part);
+        focusTopic(topic, edge ? find('turning') : part);
+        if (edge) find('turning').scrollIntoView({block:'center'});
       } else this.draw();
       this.wake();
     };

@@ -24,8 +24,8 @@ function copy(right, topic) {
       : 'Press the right arrow, then slide to the left arrow. Crossing the center sends no Caps Lock.'];
     case 'swipe': return ['Swipe toward a label', 'Move 15% of the pad width to trigger the first direction. Reversing your swipe won’t change the key. Lift to start again.'];
     case 'mouse': return ['Move the mouse', 'Slide your thumb without pressing. The ring follows your thumb while the pad moves the pointer.'];
-    case 'scroll': return ['Start Circular Scroll', 'Tap anywhere and lift. Within 150 ms, touch and hold either end, then trace a circle. The demo slows down the second tap.'];
-    case 'intent': return ['Rest to aim, move to touch', 'Rest for 180 ms to reveal the click map. A slow adjustment keeps it open. A quick movement hides it until a press or lift.'];
+    case 'scroll': return ['Start Circular Scroll', 'Tap anywhere and lift. Within 150 ms, touch and hold the top or bottom, then trace a circle. A second touch in the middle won’t start scrolling.'];
+    case 'intent': return ['Rest to see clicks', 'Rest for 180 ms to preview clicks. Input stays immediate. Movement depends on distance and speed. A press or swipe takes priority.'];
   }
 }
 
@@ -172,7 +172,7 @@ export class PadLesson {
     const [title, description] = copy(this.right, topic);
     put(this.el('title'), title);
     put(this.el('desc'), description);
-    const choices = {scroll: ['Top', 'Bottom', 'Middle'], intent: ['Rest & aim', 'Move quickly'],
+    const choices = {scroll: ['Top', 'Bottom', 'Middle'], intent: ['Rest', 'Move quickly'],
       swipe: this.pad.swipe.map(key => key?.text)}[topic] || [];
     const extra = this.el('extra');
     extra.hidden = !choices.length;

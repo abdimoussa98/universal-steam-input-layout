@@ -16,11 +16,10 @@ use std::collections::BTreeMap;
 
 /// Everything told about one recipe, as `name | how | what came of it`, oldest first. It is read the way the page
 /// reads it: only what changed since the last look.
-fn told(layout: usize, name: &str) -> Vec<String> {
+fn told(layout: usize, index: usize) -> Vec<String> {
     let mut play = Playground::new();
     play.scale(1);
     play.choose(layout);
-    let index = play.recipes.iter().position(|r| r.name == name).unwrap();
     play.play(index);
     let (mut acts, mut seen) = (BTreeMap::new(), 0);
     play.tick(0.);
@@ -63,9 +62,14 @@ fn each_scene_is_told_in_a_few_rows_on_every_layout() {
         let [l, r] = modifiers(layout).map(names::control);
         let edge = !layout.controls().contains("joystick/touch");
         let pad = if edge { "Touchpad" } else { "Left pad" };
-        for recipe in Recipe::all(layout) {
+        for (scene, recipe) in Recipe::all(layout).into_iter().enumerate() {
             let own = edge && recipe.name == "Held Gyro Cursor";
             let name = format!("{}{}", recipe.name, if own { ", Edge" } else { "" });
+            let name = if recipe.alternate && recipe.name != "Circle to scroll" {
+                format!("{name}, other")
+            } else {
+                name
+            };
             let (_, rows) = TOLD.iter().find(|(n, _)| *n == name).unwrap();
             let named = |row: &&str| {
                 let row = row.replace("{l}", &l).replace("{r}", &r);
@@ -78,7 +82,7 @@ fn each_scene_is_told_in_a_few_rows_on_every_layout() {
             if layout.holds_gyro() {
                 fired(&names::control(aim_button(layout)), &mut want);
             }
-            let told = told(index, recipe.name);
+            let told = told(index, scene);
             assert_eq!(told, want, "{} · {name}", layout.label());
         }
     });

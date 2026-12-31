@@ -4,6 +4,7 @@
 //! not what this file says it does, and the tests hold every line that is said against what then happened.
 pub(super) mod exits;
 mod list;
+mod motion;
 mod script;
 pub(super) mod ways;
 
@@ -62,6 +63,9 @@ pub(super) struct Beat {
 pub(super) struct Recipe {
     pub name: &'static str,
     pub kind: Kind,
+    /// A second input sequence shares the lesson name, but keeps its own engine index.
+    pub choice: Option<String>,
+    pub alternate: bool,
     /// The layer it is about, by its own name in the layout.
     pub layer: Option<&'static str>,
     pub beats: Vec<Beat>,
@@ -71,6 +75,10 @@ pub(super) struct Recipe {
 impl Recipe {
     pub fn all(layout: &Layout) -> Vec<Self> {
         list::of(layout)
+    }
+    fn option(mut self, label: impl Into<String>) -> Self {
+        self.choice = Some(label.into());
+        self
     }
     /// When the first line of this part begins.
     pub fn starts(&self, part: Part) -> Option<u64> {
@@ -192,11 +200,22 @@ impl Playground {
             let layer = recipe.layer.filter(|_| recipe.kind != Kind::Motion);
             let tone = layer.and_then(family);
             let acts: Vec<_> = recipe.beats.iter().map(|b| b.act.as_str()).collect();
-            json!({"index": index, "name": recipe.name, "how": acts.join(" › "), "tone": tone})
+            let mut choices: Vec<_> = self
+                .recipes
+                .iter()
+                .enumerate()
+                .filter(|(_, r)| r.name == recipe.name && r.choice.is_some())
+                .map(|(i, r)| json!({"label":r.choice, "index":i}))
+                .collect();
+            // The two original right-side demonstrations keep their existing indices.
+            if matches!(recipe.name, "Gamepad" | "Held Gyro") {
+                choices.reverse();
+            }
+            json!({"index": index, "name": recipe.name, "how": acts.join(" › "), "tone": tone, "choices":choices})
         };
         let group = |kind: Kind| {
             let ours = self.recipes.iter().enumerate();
-            let ours = ours.filter(|(_, recipe)| recipe.kind == kind);
+            let ours = ours.filter(|(_, recipe)| recipe.kind == kind && !recipe.alternate);
             let ours: Vec<_> = ours.map(button).collect();
             json!({"kind": kind, "title": kind.title(), "note": kind.note(), "scenes": ours})
         };

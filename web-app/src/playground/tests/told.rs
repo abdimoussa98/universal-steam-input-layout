@@ -1,6 +1,61 @@
 //! What the page may say of each scene it can play.
 /// Each scene the page can show, and all that may be said of it. `{l}` and `{r}` are the modifiers' buttons.
-pub(super) const TOLD: [(&str, &[&str]); 16] = [
+pub(super) const TOLD: [(&str, &[&str]); 24] = [
+    (
+        "Mod 2, other",
+        &[
+            "{r} | held | Mod 1",
+            "{r} + {l} | held | Mod 2",
+            "{r} + {l} + A | tap | M",
+        ],
+    ),
+    ("Fn, other", &["Start | held | Fn", "Start + A | tap | F3"]),
+    (
+        "Held Gyro, other",
+        &[
+            "Left stick | held | Held Gyro",
+            "Tilt |  | Moves the pointer",
+        ],
+    ),
+    (
+        "Gamepad, other",
+        &[
+            "Select | held | Fn, Gamepad",
+            "Select + L3 | tap | Let go to switch",
+            "A | tap | Xbox A",
+            "Select | held | ",
+            "Select + L3 | tap | Gamepad off, Let go to switch",
+        ],
+    ),
+    ("Tap a modifier, other", &["{r} | tap | Scroll up"]),
+    (
+        "Tap, then hold, other",
+        &["{r} | tap | Scroll up", "{r} | held | Scroll up ×11"],
+    ),
+    (
+        "Held Gyro Cursor, other",
+        &[
+            "Right stick | held | Held Gyro, Moves the pointer",
+            "Tilt |  | Moves the pointer",
+            "{r} | held | Mod 1, Held Gyro Cursor",
+            "{r} + Tilt |  | Moves the pointer",
+            "{r} + Left stick | held | A",
+        ],
+    ),
+    (
+        "Held Gyro Cursor, Edge, other",
+        &[
+            "{l} | tap | Mod 0, Scroll down",
+            "{l} + {r} | tap | Gyro",
+            "Tilt |  | Moves the pointer",
+            "{r} | held | Mod 1, Held Gyro Cursor",
+            "{r} + Tilt |  | Moves the pointer",
+            "{r} + Right stick | held | Moves the pointer",
+            "{r} + Left stick | held | A",
+            "{l} | tap | Mod 0, Scroll down",
+            "{l} + {r} | tap | Gyro off",
+        ],
+    ),
     (
         "Mod 0",
         &["{l} | held | Mod 0, Held Gyro Cursor", "{l} + A | tap | G"],

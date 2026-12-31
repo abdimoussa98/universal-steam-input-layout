@@ -10,6 +10,29 @@ fn scene(layout: &Layout, name: &str) -> Recipe {
     let mut all = Recipe::all(layout).into_iter();
     all.find(|r| r.name == name).unwrap()
 }
+#[test]
+fn gamepad_offers_both_same_side_pairs_in_one_lesson() {
+    on_each_layout(|i, _| {
+        let mut play = Playground::new();
+        play.choose(i);
+        let scenes = play.scenes();
+        let games: Vec<_> = scenes
+            .iter()
+            .flat_map(|g| g["scenes"].as_array().unwrap())
+            .filter(|item| item["name"] == "Gamepad")
+            .collect();
+        assert_eq!(games.len(), 1);
+        let choices = games[0]["choices"].as_array().unwrap();
+        assert_eq!(choices.len(), 2);
+        for (choice, label) in choices.iter().zip(["Select + L3", "Start + R3"]) {
+            assert_eq!(choice["label"], label);
+            let index = choice["index"].as_u64().unwrap() as usize;
+            let recipe = &play.recipes[index];
+            let before = recipe.until(play.session.engine.fork(), recipe.beats[2].at);
+            assert_eq!(before.stack_titles(), ["Base", "Gamepad"]);
+        }
+    });
+}
 /// The layers a player knows, without Base: Mod 0 · Held Gyro Cursor.
 fn places(engine: &Engine) -> String {
     let known = |title: &&str| Role::of(title) != Role::Helper && *title != "Base";
@@ -27,7 +50,42 @@ fn sent(engine: &Engine, since: u64) -> String {
 }
 /// Where each line leads and what it sends, for every scene. `*` moves the pointer without a stick.
 type Line = (&'static str, &'static str);
-const LINES: [(&str, &[Line]); 16] = [
+const LINES: [(&str, &[Line]); 21] = [
+    (
+        "Mod 2, other",
+        &[
+            ("Mod 1", ""),
+            ("Mod 1 · Mod 0 · Mod 2", ""),
+            ("Mod 1 · Mod 0 · Mod 2", "M"),
+            ("Mod 1", ""),
+            ("", ""),
+        ],
+    ),
+    ("Tap a modifier, other", &[("Mod 1", ""), ("", "Scroll up")]),
+    ("Tap, then hold, other", &[("", "Scroll up"); 4]),
+    (
+        "Held Gyro Cursor, other",
+        &[
+            ("Held Gyro", ""),
+            ("Held Gyro", "*"),
+            ("Held Gyro · Mod 1 · Held Gyro Cursor", ""),
+            ("Held Gyro · Mod 1 · Held Gyro Cursor", "*"),
+            ("Mod 1", "A"),
+            ("", ""),
+        ],
+    ),
+    (
+        "Held Gyro Cursor, Edge, other",
+        &[
+            ("Gyro", "Scroll down"),
+            ("Gyro", "*"),
+            ("Gyro · Mod 1 · Held Gyro Cursor", ""),
+            ("Gyro · Mod 1 · Held Gyro Cursor", "*"),
+            ("Gyro · Mod 1", "A"),
+            ("Gyro", ""),
+            ("", "Scroll down"),
+        ],
+    ),
     (
         "Mod 0",
         &[("Mod 0 · Held Gyro Cursor", ""), ("Mod 0", "G"), ("", "")],
@@ -158,6 +216,16 @@ fn each_line_of_a_scene_is_what_the_layout_does() {
             let edge =
                 !layout.controls().contains("joystick/touch") && recipe.name == "Held Gyro Cursor";
             let name = format!("{}{}", recipe.name, if edge { ", Edge" } else { "" });
+            let other = recipe.alternate
+                && matches!(
+                    recipe.name,
+                    "Mod 2" | "Tap a modifier" | "Tap, then hold" | "Held Gyro Cursor"
+                );
+            let name = if other {
+                format!("{name}, other")
+            } else {
+                name
+            };
             let (_, lines) = LINES.iter().find(|(n, _)| *n == name).unwrap();
             let lines = lines
                 .iter()

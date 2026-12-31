@@ -43,7 +43,16 @@ def gestures(variant):
     yield from {
         'Modifier 0': known['Base + mod0'], 'Modifier 1': known['Base + mod1'], 'Modifier 2': known['Base + mod2'],
         'Fn Layer': known['Base + fn'], 'Held Gyro Cursor': known['Base + mod0'], 'Held Gyro': thumb,
-        **{mode: known[mode] for mode in MODES}, 'Scroll Down': tap, 'Circular Scroll': circle}.items()
+        **{mode: known[mode] for mode in MODES}, 'Scroll Down': tap, 'Scroll Up': known['Base + mod1 again'],
+        'Circular Scroll': circle}.items()
+
+
+def alternate_entries(variant):
+    """These routes leave different controls held when the same layer is active."""
+    known = dict(states(variant))
+    yield 'Fn Layer', known['Base + fn start']
+    yield 'Held Gyro Cursor', known['Base + mod1']
+    yield 'Held Gyro', [(0, 'joystick/touch', True), (60, 'joystick/touch', False), (60, 'joystick/touch', True)]
 
 
 class Search:
@@ -103,7 +112,10 @@ def generate():
     for controller, variant, gyro, layout in layouts():
         searches = {layer: Search(layout, variant, layer, gesture) for layer, gesture in gestures(variant)}
         layers = {layer: search.ways() for layer, search in searches.items() if search.possible}
-        found.append(dict(controller=controller, variant=variant, **({} if gyro == 'always' else dict(gyro=gyro)), layers=layers))
+        other = {layer: Search(layout, variant, layer, gesture) for layer, gesture in alternate_entries(variant)}
+        alternate = {layer: search.ways() for layer, search in other.items() if search.possible}
+        found.append(dict(controller=controller, variant=variant, **({} if gyro == 'always' else dict(gyro=gyro)),
+                          layers=layers, alternate=alternate))
     return found
 
 

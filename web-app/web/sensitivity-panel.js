@@ -1,5 +1,5 @@
 // The page Sensitivity: the numbers to choose, what they come to, and where Steam has them.
-import {h, mark, put} from './dom.js';
+import {h, mark, press, put} from './dom.js';
 import {LIMITS, Sensitivity, mixed} from './sensitivity.js';
 import {Dial, StickCurve, ZoneLine} from './sensitivity-pictures.js';
 
@@ -88,6 +88,20 @@ export class SensitivityPanel extends SensitivityInputs {
     super(find, 'sens');
     this.dials = [new Dial(this.find('across'), false), new Dial(this.find('up'), true)];
     this.pictures = [new ZoneLine(find), new StickCurve(find)];
+    const cases = [...this.find('case').children];
+    const outcomes = [
+      ['Gyro pauses', 'If you’re aiming without a button, gyro pauses through both speed increases. Hold already needs a button to aim.'],
+      ['Gyro keeps aiming', 'Hold a mouse button before full tilt. Both increases still occur while you aim.'],
+      ['No speed ramps', 'Neither extra speed layer engages. Mod 0 and Mod 1 use half of Base. Held Gyro Cursor may also activate.']
+    ];
+    cases.forEach((button, i) => button.onclick = () => {
+      cases.forEach((item, j) => press(item, i === j));
+      mark(this.find('ramps'), 'data-blocked', i === 2);
+      const [title, body] = this.find('turn').children;
+      put(title, outcomes[i][0]);
+      put(body, outcomes[i][1]);
+    });
+    cases[0].click();
     this.find('download').addEventListener('click', download);
   }
   /** `styles` has a name, which of its layouts it is and the conversion style of each layout. */
@@ -108,6 +122,10 @@ export class SensitivityPanel extends SensitivityInputs {
     super.show(all);
     const {sens} = this, {own} = sens;
     this.notes(sens);
+    [...this.find('ramps').children].forEach((bar, i) => {
+      bar.style.setProperty('--height', 100 * sens.stick[i] / sens.stick[2] + '%');
+      put(bar.firstElementChild, sens.stick[i] + '%');
+    });
     this.steps(sens);
     both(sens.rws, own.mixer).forEach((rws, i) => this.dials[i].update(rws * 100));
     for (const picture of this.pictures) picture.update(sens);
@@ -120,7 +138,7 @@ export class SensitivityPanel extends SensitivityInputs {
     mark(find('capped'), 'hidden', !capped);
     mark(find('cursor-note'), 'hidden', Math.abs(pointer - 1) < 0.005);
     put(find('cursor-note'), `Gyro Cursor goes by the same RWS and dots, so with these its pointer is ${times(pointer)} as fast.`);
-    put(find('stick-note'), `Held at its edge, it speeds up to ${stick[1]} and then ${stick[2]}. Those two always go with it.${keep ? ' Moving it moves the RWS by as much, and the other way round.' : ''}`);
+    put(find('stick-note'), `Turning ramps follow the stick setting at ${stick[1]}% and ${stick[2]}%.${keep ? ' Changing stick speed changes RWS by the same proportion and vice versa.' : ' Dots per turn still affect stick speed when untied.'}`);
   }
   /** Where Steam has each of them, with what is chosen now. */
   steps({own, inner, outer, built, rws, dots, zone, stick, wanted, capped}) {

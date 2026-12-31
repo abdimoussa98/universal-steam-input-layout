@@ -17,6 +17,7 @@ struct Truth {
     gyro: String,
     variant: String,
     layers: BTreeMap<String, BTreeSet<String>>,
+    alternate: BTreeMap<String, BTreeSet<String>>,
 }
 fn in_words(way: &Way) -> String {
     match way {
@@ -45,9 +46,14 @@ fn the_ways_out_are_those_of_the_python_simulator() {
             let Some(layer) = recipe.layer else { continue };
             let ways = recipe.ways_out(Engine::new(layout.clone()));
             let ways: BTreeSet<_> = ways.iter().map(in_words).collect();
+            let reference = if recipe.alternate {
+                truth.alternate.get(layer)
+            } else {
+                None
+            };
             assert_eq!(
-                ways,
-                truth.layers[layer],
+                &ways,
+                reference.unwrap_or(&truth.layers[layer]),
                 "{} · {}",
                 layout.label(),
                 recipe.name

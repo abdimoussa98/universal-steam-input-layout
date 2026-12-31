@@ -121,7 +121,7 @@ export class Pad {
     const lines = keys.map((word, i) => i % 2 || i > 3 ? [word] : word.split(' ')), long = Math.max(...[0, 2, 4].flatMap(i => lines[i].filter(word => word.length > 1).map(word => width(word, size(i > 3 ? WORD - 1 : PAIR), 600))));
     const half = Math.min(y * 0.36, Math.max(size(22), long / 2 + size(4.5))), far = y - size(17), out = (half + far) / 2, stretch = Math.max(1, wide / y), hub = stretch > 1 ? x * HUB : half;
     // The words at the two sides are as large as each other.
-    const wides = keys.map(word => width(word, 1, 600)), beside = i => (far * stretch - hub - size(7.5)) * wides[i] / Math.max(wides[1], wides[3]);
+    const wides = keys.map(word => width(word, 1, 600)), beside = i => (far * stretch - hub - size(7.5)) * wides[i] / (Math.max(wides[1], wides[3]) || 1);
     this.keys.forEach((key, i) => {
       const [dx, dy] = ways[i] ?? [0, 0], way = [dx, dy];
       mark(key.cap, 'd', i > 3 ? box(0, 0, 2 * half, 2 * half, 0) : arm([0, 0], i, half, dx ? far * stretch : far, half, size(9)));

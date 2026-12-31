@@ -73,6 +73,7 @@ PARTS = {
     'layers': each(page.layers, page.clicking, page.touching, page.resting, page.aiming, page.tilt),
     'gyro': each(gyro.colours, gyro.stacking, gyro.edge, gyro.stepping),
     'scenes': each(scenes.sorted_out, scenes.put_away, scenes.walked),
+    'scenes-art': scenes.same_controller,
     **{f'scenes-{controller}': scenes.played(controller, variant) for controller, variant in scenes.LAYOUTS},
     'scenes-room': scenes.roomy((*scenes.SIZES, (1400, 800))),
     'scenes-upright': scenes.roomy(scenes.UPRIGHT, touch=True),
