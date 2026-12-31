@@ -98,8 +98,6 @@ def dead(browser):
     give(browser, 'inner', 0)
     assert words(browser, 'curve-said').startswith('Evenly faster up to 30%.')
     browser.reload()
-    assert numbers(browser, 'inner', 'outer') == [0, 30], 'they are there on the next visit'
-    browser.click('#sens-reset')
     assert numbers(browser, 'inner', 'outer') == [10, 97.7] and line() == before
 
 
@@ -270,18 +268,28 @@ def paired(browser):
     browser.wait(lambda: shown(browser) == SENSITIVITY, 'and on')
 
 
-def kept(browser):
-    """What was chosen is there on the next visit, which opens on the same page, and on every controller."""
+def reload_defaults(browser):
+    """In-page changes survive navigation. Even a returning visitor starts fresh on reload."""
+    browser.click('#sens-reset')
+    before = numbers(browser)
     give(browser, 'rws', 3.5)
-    browser.reload()
-    assert shown(browser) == SENSITIVITY and numbers(browser, 'rws') == [3.5]
     browser.click('.pages a')
     choose(browser, 'neptune', 'alternative')
     assert numbers(browser, 'rws') == [3.5]
     choose(browser, 'ibex', 'default')
     browser.js('location.hash = "sensitivity"')
     browser.wait(lambda: shown(browser) == SENSITIVITY, 'back on the page')
-    browser.click('#sens-reset')
+    browser.js("""localStorage.setItem('sensitivity', '{"rws":350}');
+        localStorage.setItem('download-sensitivity', '{"rws":400}');
+        localStorage.setItem('use-custom-sensitivity','true');
+        localStorage.setItem('controller-size','60')""")
+    browser.reload()
+    assert shown(browser) == SENSITIVITY and numbers(browser) == before
+    browser.click('#download')
+    assert browser.text('#downloads .yours') == 'Using layout defaults.'
+    assert browser.js('return Number(document.querySelector("#file-rws").value)') == before[2]
+    browser.click('.close-downloads')
+    assert browser.js('return document.querySelector("#size").value') == '100'
 
 
 def fits(browser):
@@ -313,7 +321,7 @@ def fits(browser):
 def section(browser):
     browser.js('location.hash = "sensitivity"')
     browser.wait(lambda: shown(browser) == SENSITIVITY, 'the page opens')
-    for check in (together, dead, zone, picture, curve, store, styles, pages, paired, kept, fits):
+    for check in (together, dead, zone, picture, curve, store, styles, pages, paired, reload_defaults, fits):
         check(browser)
     browser.js('location.hash = ""')
     browser.wait(lambda: shown(browser) == PLAYGROUND, 'the playground is back')

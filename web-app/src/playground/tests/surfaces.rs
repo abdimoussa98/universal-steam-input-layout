@@ -1,6 +1,34 @@
 use super::hands::Table;
 
 #[test]
+fn center_click_uses_the_selected_pad_and_releases_only_it() {
+    for mut t in Table::every() {
+        let pads = t.play.chips.iter().any(|c| c.goal == "middle");
+        for (goal, source, other) in [
+            ("middle-left", "left_trackpad", "mouse"),
+            ("middle-right", "right_trackpad", "arrow"),
+        ] {
+            t.goto(goal);
+            assert_eq!(t.active("middle"), pads, "{goal} {}", t.place());
+            if !pads {
+                continue;
+            }
+            let view = t.play.view(0, 0);
+            assert_eq!(view["surfaces"][source]["capture"], "middle");
+            assert_eq!(view["parked"], serde_json::json!([source]));
+            t.goto("middle").goto(other);
+            assert!(t.active(other));
+            t.goto(goal);
+            assert!(t.active("middle"));
+            t.goto("middle");
+            assert!(!t.active("middle"));
+            assert!(t.active(other), "{other} {}", t.place());
+            t.goto(other);
+        }
+    }
+}
+
+#[test]
 fn surface_layers_last_only_while_held() {
     for table in Table::every() {
         let index = table.play.selection;

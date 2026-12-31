@@ -1,5 +1,5 @@
 // How the drawing sits on the screen: all of it, as large as there is room for, with words large enough to read.
-import {mark, press, put, remember, remembered} from './dom.js';
+import {mark, press, put} from './dom.js';
 
 // The smallest letters on a control, in units of the drawing, and how large they should come out, in pixels.
 const [SMALLEST, READABLE] = [11.6, 9.4];
@@ -23,12 +23,12 @@ export class Stage {
     return steps.find(step => step * SMALLEST * art.unit * scale >= READABLE) ?? steps.at(-1);
   }
 }
-/** The slider for how large the controller is drawn, next to the size that fits the window. It is kept for the next visit. */
+/** The slider for how large the controller is drawn, next to the size that fits the window. */
 export class Size {
   constructor(find, stage, changed) {
     Object.assign(this, {slider: find('size'), shown: find('size-now'), stage: stage.node, changed});
     this.slider.addEventListener('input', () => this.set(this.slider.value));
-    this.set(remembered('controller-size') ?? 100);
+    this.set(100);
   }
   set(percent) {
     const {stage} = this;
@@ -38,7 +38,6 @@ export class Size {
     stage.style.setProperty('--size', value / 100);
     mark(stage, 'data-large', value > 100);
     put(this.shown, `${value}%`);
-    remember('controller-size', value);
     // What was in the middle stays there.
     const [left, top] = [middle[0] * stage.scrollWidth - stage.clientWidth / 2, middle[1] * stage.scrollHeight - stage.clientHeight / 2];
     stage.scrollTo({left, top, behavior: 'instant'});

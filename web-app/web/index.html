@@ -68,22 +68,8 @@
         <div class="size">
           <label class="slide" for="size" title="How large the controller is drawn">Size <input type="range" id="size" min="40" max="160" step="10" value="100"></label>
           <output id="size-now" for="size"></output>
-          <button type="button" id="tools-button" popovertarget="play-tools">Controls</button>
-          <div popover id="play-tools" role="group" aria-labelledby="tools-title">
-            <div><b id="tools-title">Playground controls</b>
-              <button type="button" popovertarget="play-tools" popovertargetaction="hide" aria-label="Close controls">×</button>
-            </div>
-            <div>
-              <label class="slide" for="speed">Speed <input type="range" id="speed" min="0" max="6" step="1" value="3"></label>
-              <output id="speed-now" for="speed"></output>
-              <button type="button" id="sound" aria-pressed="false">Sound</button>
-            </div>
-            <div>
-              <button type="button" id="pause" aria-pressed="false">Pause</button>
-              <button type="button" id="step" title="Go to the next thing that happens">Step</button>
-              <button type="button" id="replay" title="Play what you just did again">Replay</button>
-            </div>
-          </div>
+          <label class="slide" for="speed">Speed <input type="range" id="speed" min="0" max="6" step="1" value="3"></label>
+          <output id="speed-now" for="speed"></output>
           <button type="button" id="reset">Reset</button>
         </div>
       </div>

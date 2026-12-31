@@ -26,7 +26,7 @@ COLOURS = '''
 def colours(browser):
     """No two layers share a colour, neither on their dots nor on the button that holds them, and none looks like another."""
     choose(browser, 'ibex', 'default')
-    bar = browser.js('return [...document.querySelectorAll("#chips button")].map(node => node.dataset.goal)')
+    bar = browser.js('return [...document.querySelectorAll("#chips button[data-goal]")].map(node => node.dataset.goal)')
     tones = bar
     seen = browser.js(COLOURS, tones)
     assert all(dot == held for dot, held in seen.values()), ('a button that holds a layer has its colour', seen)

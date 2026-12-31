@@ -1,5 +1,5 @@
 // The page Sensitivity: the numbers to choose, what they come to, and where Steam has them.
-import {h, mark, put, remember, remembered} from './dom.js';
+import {h, mark, put} from './dom.js';
 import {LIMITS, Sensitivity, mixed} from './sensitivity.js';
 import {Dial, StickCurve, ZoneLine} from './sensitivity-pictures.js';
 
@@ -27,10 +27,9 @@ const times = n => `${Number(n.toFixed(2))}×`;
 
 /** The two editors share controls and arithmetic. Each owns its choices. */
 class SensitivityInputs {
-  constructor(find, prefix, key) {
+  constructor(find, prefix) {
     this.find = name => find(`${prefix}-${name}`);
-    this.key = key;
-    this.chosen = JSON.parse(remembered(key) ?? '{}');
+    this.chosen = {};
     this.find('reset').addEventListener('click', () => { this.chosen = {}; this.begin(this.sens.own); this.changed?.(this.values); });
     for (const [box, kind] of BOXES) this.find(box).addEventListener('change', event => this.change(kind, event.target.checked));
     this.number('sens', value => value > 0 && this.change('sens', value));
@@ -70,7 +69,6 @@ class SensitivityInputs {
   show(all = false) {
     const {sens, find} = this;
     const field = (name, value) => { const node = find(name); if (all || node !== document.activeElement) node.value = value; };
-    remember(this.key, JSON.stringify(sens.chosen));
     field('sens', sens.sens);
     field('dots', sens.dots);
     const now = reading(sens);
@@ -87,7 +85,7 @@ class SensitivityInputs {
 
 export class SensitivityPanel extends SensitivityInputs {
   constructor(find, download) {
-    super(find, 'sens', 'sensitivity');
+    super(find, 'sens');
     this.dials = [new Dial(this.find('across'), false), new Dial(this.find('up'), true)];
     this.pictures = [new ZoneLine(find), new StickCurve(find)];
     this.find('download').addEventListener('click', download);
@@ -136,11 +134,10 @@ export class SensitivityPanel extends SensitivityInputs {
 }
 
 class DownloadInputs extends SensitivityInputs {
-  preferCustom = remembered('use-custom-sensitivity') === 'true';
+  preferCustom = false;
 
   selectCustom(on) {
     this.preferCustom = on;
-    remember('use-custom-sensitivity', String(on));
   }
 }
 
@@ -166,5 +163,5 @@ export function downloadInputs(find) {
     }
     grid.append(row);
   }
-  return new DownloadInputs(find, 'file', 'download-sensitivity');
+  return new DownloadInputs(find, 'file');
 }

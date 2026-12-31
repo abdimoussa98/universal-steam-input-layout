@@ -1,5 +1,6 @@
 //! The playground: one layout running live, what its page shows of it, and what hands do to it. No drawing here.
 mod aim;
+mod chips;
 mod gestures;
 mod hands;
 mod hardware;
@@ -20,7 +21,7 @@ mod view;
 mod walk;
 
 use crate::demo::{Catalog, Input, Layout, Phase, Session};
-use gestures::{MODES, Plan};
+use gestures::Plan;
 use hands::{Hands, LATCH, Move, PAD, Thumb};
 use hardware::{GYRO, Real};
 use labels::Labels;
@@ -51,6 +52,7 @@ struct Chip {
     goal: &'static str,
     how: String,
     possible: bool,
+    centers: Option<[bool; 2]>,
 }
 pub struct Playground {
     catalog: Catalog,
@@ -281,17 +283,6 @@ impl Playground {
         let engine = &self.session.engine;
         self.queue.is_empty() && (!self.live || (engine.held.is_empty() && engine.stack.len() == 1))
     }
-    /// Bring a layer up, or take it away if it is up, by the gesture a hand would do.
-    pub fn goto(&mut self, goal: &str) {
-        if !self.queue.is_empty() || !self.chips.iter().any(|c| c.goal == goal && c.possible) {
-            return; // It is on its way.
-        }
-        let lit = gestures::lit(&self.session.engine, &self.hands, goal);
-        if self.start_plan(ALL) {
-            let plan = gestures::reach(&self.session.engine, &self.hands, goal, lit);
-            self.schedule(plan);
-        }
-    }
     /// Press a button for a moment.
     pub fn click(&mut self, control: &str) {
         if self.start_plan(control) {
@@ -372,22 +363,6 @@ impl Playground {
             }
         }
         self.moment = Some(moment);
-    }
-    fn offer(&self) -> Vec<Chip> {
-        let engine = &self.session.engine;
-        let goals = ["base"]
-            .into_iter()
-            .chain(gestures::holds(&engine.layout))
-            .chain(MODES);
-        let chip = |goal| Chip {
-            goal,
-            how: gestures::how(&engine.layout, engine.mode(), goal),
-            possible: {
-                let lit = gestures::lit(engine, &self.hands, goal);
-                gestures::reach(engine, &self.hands, goal, lit).is_some()
-            },
-        };
-        goals.map(chip).collect()
     }
 }
 impl Default for Playground {

@@ -176,6 +176,10 @@ def downloads(browser):
     loaded(browser, FAKES)
     chosen(browser)
     loaded(browser, FAKES, NONE)
+    assert browser.text('#downloads .yours') == 'Using layout defaults.'
+    assert '_rws-' not in browser.js('return document.querySelector("#downloads .layout-list a").download')
+    browser.click('#customize summary')
+    browser.js("""const field = document.querySelector('#file-rws'); field.value = 3.5; field.dispatchEvent(new Event('input'))""")
     browser.click('#downloads .layout-list a')
     said(browser, 'Sent ')
     assert '_rws-3.50_' in browser.js('return sent[0]'), 'without a picker it goes to the downloads'

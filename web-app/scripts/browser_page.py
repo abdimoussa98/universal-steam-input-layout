@@ -192,9 +192,9 @@ def sizing(browser):
             assert browser.js('return document.documentElement.scrollWidth <= innerWidth'), f'{controller} at {percent}%: the page keeps its width'
     small = pick(60)
     browser.reload()
-    assert browser.text('#size-now') == '60%' and drawn() == small, ('the size is kept', drawn(), small)
+    assert browser.text('#size-now') == '100%' and drawn() != small, ('fresh size on reload', drawn(), small)
     pick(100)
-    print('PASS: the controller is drawn from 40% to 160% of what fits, plays at any size, and keeps it for the next visit', flush=True)
+    print('PASS: the controller is drawn from 40% to 160% of what fits, plays at any size, and resets on reload', flush=True)
 
 
 def one_ring(browser):
@@ -267,18 +267,15 @@ def speed(browser):
           demoPage.point('pointerup', place); await demoPage.frames(2);
           return demoPage.engine().now - before;""")
     assert shown() == [.5, '1/8×'] and passes() == 200, (shown(), passes())
-    browser.click('#tools-button')
     browser.click('#speed', x=.97)
     browser.keys('\ue00c')
     assert shown() == [1, '1×'] and passes() == 1600, (shown(), passes())
-    browser.click('#tools-button')
     browser.js('demoPage.find("#speed").focus()')
     for pressed, left in (('\ue012', '1/2×'), ('\ue012', '1/4×'), ('\ue011', '1/64×')):  # Left, Left, Home
         browser.keys(pressed)
         browser.wait(lambda: shown()[1] == left, f'the slider goes to {left} by the keyboard')
     browser.keys('\ue00c')
     assert passes() == 25, passes()
-    browser.click('#tools-button')
     browser.click('#speed', x=0)
     browser.keys('\ue00c')
     assert shown() == [.5, '1/8×'], shown()
@@ -287,31 +284,33 @@ def speed(browser):
 
 
 def clock(browser):
-    """Pause, step, replay and reset."""
+    """Exercise the engine's playback API directly now that Playground has no transport."""
     browser.run(CLOCKED % '''
       const page = demoPage, check = (truth, what) => { if (!truth) throw new Error(what); };
+      const frame = () => JSON.parse(keybindApp.frame(performance.now(), 0, 0));
       page.find('#reset').click(); page.speed(1); await page.frames(2);
       page.point('pointerdown', page.at('control:switch/left_bumper'), 2); await page.frames(2);
-      page.find('#pause').click(); await page.frames(2);
+      keybindApp.pause(true); await page.frames(2);
       const [due] = page.engine().timers.map(t => t.due), before = page.engine().now;
       await page.settle(5000);
       check(page.engine().now === before, 'time went on during a pause');
       page.point('pointerdown', page.at('control:switch/left_bumper'), 2); await page.frames(2);
       check(page.engine().held.includes('switch/left_bumper'), 'a pause must hold everything still');
       page.point('pointerdown', page.at('control:switch/left_bumper'), 2); await page.frames(2);
-      page.find('#step').click(); await page.frames(2);
+      keybindApp.step(); await page.frames(2);
       check(page.engine().now === due, `a step went to ${page.engine().now}, not ${due}`);
-      check(page.find('#pause').textContent === 'Resume', 'still paused after a step');
+      check(frame().paused, 'still paused after a step');
       page.point('pointerdown', page.at('control:switch/left_bumper'), 2);
-      page.find('#pause').click(); await page.settle(20);
+      keybindApp.pause(false); await page.settle(20);
       check(!page.engine().held.length, 'letting go during a pause counts once time runs');
       page.find('#reset').click(); await page.frames(2);
-      check(page.find('#replay').disabled, 'nothing to replay yet');
+      check(!frame().recorded, 'nothing to replay yet');
       await page.press('control:button_diamond/button_a'); await page.settle(400);
       check(page.engine().output.text === 'f', 'A types');
-      page.find('#replay').click(); await page.frames(2);
-      check(page.engine().now < 100, 'a replay starts at the beginning');
+      keybindApp.replay();
+      check(frame().now < 100, 'a replay starts at the beginning');
       await page.settle(1000);
+      frame();
       check(page.engine().output.text === 'f', 'the replay types it again');
     ''')
     fresh(browser)
@@ -737,16 +736,32 @@ RISING = """window.rising = {seen: 0, most: 0, wrong: new Set()};
 def layers(browser):
     """Every layer's button, and every gesture the page can show."""
     fresh(browser)
-    bar = browser.js('return Object.fromEntries([...document.querySelectorAll("#chips > *")].map(kind => [kind.dataset.kind, [...kind.querySelectorAll("button")].map(node => node.dataset.goal)]))')
+    bar = browser.js('return Object.fromEntries([...document.querySelectorAll("#chips > *")].map(kind => [kind.dataset.kind, [...kind.querySelectorAll("button[data-goal]")].map(node => node.dataset.goal)]))')
     assert bar == {'stateful': ['base', 'gyro', 'cursor', 'steering', 'gamepad', 'menu'],
                    'held': ['mod0', 'mod1', 'mod2', 'fn', 'thumb', 'temp', 'circle', 'arrow', 'mouse', 'middle']}, bar
     assert browser.js("return [...document.querySelectorAll('#chips em')].filter(el => el.checkVisibility()).map(el => el.textContent)") == ['Stateful Layers', 'Held Layers']
-    for goal, label in {'menu': 'Menu', 'cursor': 'Gyro Cursor', 'thumb': 'Held Gyro', 'temp': 'Held Gyro Cursor', 'middle': 'Center Click'}.items():
+    for goal, label in {'menu': 'Menu', 'cursor': 'Gyro Cursor', 'thumb': 'Held Gyro', 'temp': 'Held Gyro Cursor'}.items():
         assert browser.text(f'layer:{goal}') == label
+    for side, binding in [('left', 'Caps Lock'), ('right', 'Middle Click')]:
+        slot = f'[data-center={side}]'
+        assert browser.text(slot) == binding
+        assert browser.js("return getComputedStyle(demoPage.find(arguments[0]),'::after').content", slot) == 'none'
+        browser.click(slot)
+        browser.wait(lambda: browser.text('#chips .center-binding') == binding, f'{binding} is active')
+        browser.wait(lambda: side + ' pad' in browser.text('#routes'), 'the exit names the selected pad')
+        browser.run('await demoPage.frames(30)')
+        state = browser.js("""const pad = document.querySelector('#stage [data-pad="' + arguments[0] + '_trackpad"]');
+          const text = pad.querySelector('.pad-keys text:last-of-type'), box = text.getBBox();
+          return [text.textContent, box.x + box.width/2, box.y + box.height/2, pad.querySelector('.pad-map').dataset.capture]""", side)
+        assert state[0] == binding and max(map(abs, state[1:3])) < 2 and state[3] == 'middle', state
+        browser.click('layer:middle')
+        browser.wait(lambda: browser.js("return !demoPage.find('.center-choices').inert"), 'release restores both choices')
     goals = sum(bar.values(), [])
     for goal in goals:
         fresh(browser)
-        if goal != 'base':
+        if goal == 'middle':
+            browser.click('[data-center=right]')
+        elif goal != 'base':
             browser.wait(lambda: browser.js('return !demoPage.find("layer:" + arguments[0]).disabled', goal), f'{goal} can be reached')
             browser.click(f'layer:{goal}')
         browser.wait(lambda: browser.js('return demoPage.find("layer:" + arguments[0]).getAttribute("aria-pressed")', goal) == 'true', f'{goal} is on')
@@ -1027,9 +1042,6 @@ def tilt(browser):
     browser.click('layer:cursor')
     browser.wait(lambda: engine(browser, 'mode') == 'Gyro Cursor', 'Gyro Cursor')
     browser.wait(lambda: browser.text('#gyro-text') == 'Double tap a stick, or hold it, to aim', 'it says what the gyro waits for')
-    browser.click('#tools-button')
-    browser.click('#sound')
-    browser.keys('\ue00c')
     browser.run('for (let i = 0; i < 2; i++) await demoPage.press("stick:right_joystick");')
     browser.wait(lambda: browser.text('#gyro-state') == 'Held Gyro · right', 'a double tap opens it here too')
     lean, axes = drag(browser, '.controller', 120, 0, y=.24)
@@ -1039,14 +1051,11 @@ def tilt(browser):
     ticks = state['gyro']['motion']['ticks']
     assert ticks > 0 and browser.text('#gyro-trail b') == str(ticks), (browser.text('#gyro-trail b'), state['gyro'])
     browser.wait(lambda: browser.js('return demoAudio.events.some(e => e.frequency === 720)'), 'a tick is heard for a step')
-    browser.click('#tools-button')
-    browser.click('#sound')
-    browser.keys('\ue00c')
     count = browser.js('return demoAudio.events.length')
     drag(browser, '.controller', 0, 60, y=.24)
     after = browser.snapshot()['output']['pointer']
     assert after[1] > state['output']['pointer'][1], ('down is down', after)
-    assert browser.js('return demoAudio.events.length') == count, 'sound is off'
+    browser.wait(lambda: browser.js('return demoAudio.events.length') > count, 'sound stays enabled')
     browser.js('demoPage.find("#motion").focus()')
     browser.keys('\ue014')
     browser.wait(lambda: engine(browser, 'output', 'pointer')[0] > after[0], 'the arrow keys tilt it as well')

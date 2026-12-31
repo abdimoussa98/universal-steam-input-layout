@@ -1,21 +1,23 @@
 // Clicks for the ticks and beeps a layout asks the controller to make. Pausing or hiding the page cancels what is
 // still to come, so nothing plays late.
-let context, enabled = false, last;
+let context, last;
 const playing = new Set();
 export function cancelSound() {
   for (const oscillator of playing) oscillator.stop();
   playing.clear();
   last = undefined;
 }
-export function enableSound(on) {
-  enabled = on;
-  if (!on) return cancelSound();
-  context ??= new AudioContext();
-  context.resume().catch(() => {});
+// A touch may unlock audio only on release. Retry on the next interaction after suspension.
+export function enableSound(event) {
+  if (!event.isTrusted || context?.state === 'running' || !window.AudioContext) return;
+  try {
+    context ??= new AudioContext();
+    context.resume().catch(() => {});
+  } catch { /* A browser without audio still runs the layout. */ }
 }
 const pitch = {beep: 1040, haptic: 240};
 export function tick(at, scale, kind) {
-  if (!enabled || document.hidden || context?.state !== 'running') return;
+  if (document.hidden || context?.state !== 'running') return;
   const now = context.currentTime;
   const time = Math.max(now, last && at >= last.at ? last.time + (at - last.at) * scale / 1000 : now);
   last = {at, time};

@@ -84,19 +84,24 @@ and leans, and is never felt as a touch. *Touch* only feels a thumb there. Bumpe
   a button and press another. Turned sideways, several fingers play at once.
 - **Tap a modifier** and watch the bar: the window for a double tap runs down while you can
   still use it. The page starts at an eighth of full speed, which slows the layout and its
-  timers together. Open **Controls** next to Size for speed, sound and the
-  Pause, Step and Replay controls for your own inputs. Reset stays within reach.
+  timers together. **Speed** and **Size** sit beside **Reset**. A connected controller
+  runs at full speed. Layout sounds start once the browser allows audio after an interaction.
   The keyboard lights up live keys. **What happened** lists previous actions.
 - **The brighter words** on a stick are what your hand does there, or, with no hand on it, what it reaches first: the clicks.
 - **Stateful Layers** stay on. **Held Layers** follow the controls you hold. The bar only offers
   direct gestures. A hollow mark means a mode needs an exit first. Gray marks indicate unavailable holds.
+- **Center Click** offers **Caps Lock** on the left pad and **Middle Click** on the right.
+  Select either in Held Layers. The green button shows the active binding. Select it again to
+  release the simulated press. On a connected controller, lift the thumb that made the press.
 - **Ways out** lists gestures and their destinations. Hover, focus or touch a row to preview it.
   Click the row or press Enter or Space to play it once in Playground. On touchscreens, tap **Play**
   to run it. Sliding between rows only previews them. Release physical controls yourself.
   In Steering, try the left stick all the way up or down when the arrows show that exit.
 - **Guide → Gestures** opens a separate read-only controller. Expand a group and choose a gesture.
   On mobile, **All gestures** returns to the list. Only Play starts playback. Stepping, restarting
-  and changing layouts leave the demo paused. Playground keeps your own input history and replay.
+  and changing layouts leave the demo paused.
+- **Reloading** restores the layout's own sensitivity and bindings, resets Size to 100% and
+  returns the simulated controller to 1/8×. Use Download to keep a customized file before reloading.
 - **Motion** shows a fading trail for continuous gyro and individual dots for cursor steps.
   When the gyro switches off, the drawing levels and ignores simulated tilt.
 - The **WASD Modifier** mark only appears while using the left stick on a layer with that slot.

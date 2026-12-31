@@ -135,10 +135,7 @@ export class PadMap {
     attr(this.node, {'data-hit':choice, 'data-press':!!click, 'data-scroll':!!circling, 'data-window':open,
       'data-touch':overlay === 'touch' && !down, 'data-capture':capture || null, 'data-left':swipe.some(Boolean),
       'data-clear':hidden && !open, 'data-preview':!down && choice >= 0});
-    if (this.labels !== this.pad || this.automatic !== automatic) {
-      this.automatic = automatic;
-      this.write();
-    }
+    if (this.labels !== this.pad) this.write();
     this.words.forEach((word,i) => mark(word,'data-lit',i === choice));
     this.arms.forEach((arm,i) => mark(arm,'data-lit',i === choice && !!click));
     this.describe(swiped);
@@ -158,20 +155,11 @@ export class PadMap {
     });
     const short = centre?.cap ?? '', long = centre?.text ?? '';
     const size = ring.some(binding => binding?.cap.length === 1) ? 16 : 15;
-    if (this.automatic) {
-      const full = centre?.id === 'mouse_button MIDDLE' ? 'Middle Click' : long || short;
-      this.centerLabels = [short,full].map(text => ({text, width:width(text,size,700)}));
-      this.words[4].replaceChildren();
-      attr(this.words[4],{x:0,y:0,'font-size':size,lengthAdjust:'spacingAndGlyphs'});
-      return;
-    }
-    this.suffix = s('tspan');
-    const suffix = long.startsWith(short) ? long.slice(short.length) : '';
-    this.extra = suffix;
-    this.shift = width(suffix,size,600)/2;
-    this.shortWidth = width(short,size,600);
-    this.words[4].replaceChildren(short,this.suffix);
-    attr(this.words[4], {'font-size':size,lengthAdjust:'spacingAndGlyphs'});
+    // Both labels are whole, centered text runs. A leading space in an SVG
+    // tspan can collapse or move the suffix independently on mobile browsers.
+    const full = centre?.id === 'mouse_button MIDDLE' ? 'Middle Click' : long || short;
+    this.centerLabels = [short,full].map(text => ({text, width:width(text,size,700)}));
+    attr(this.words[4],{x:0,y:0,'font-size':size,lengthAdjust:'spacingAndGlyphs'});
   }
   contact(at, contact, pull) {
     mark(this.evidence,'opacity',at ? 1 : 0);
@@ -307,19 +295,14 @@ export class PadMap {
       attr(this.words[i], {transform:'translate('+x*r+' '+y*r+') rotate('+turn+')',opacity:String(alpha*(1-ease(single*1.9)))});
     });
     const available = 2*half-16;
-    if (this.automatic) {
-      // Swap whole, centered words at the fade midpoint, also when reversing.
-      const label = this.words[4], gap = u - .61;
-      const current = this.centerLabels[gap >= 0 ? 1 : 0];
-      put(label,current.text);
-      mark(label,'textLength',current.width > available ? available : null);
-      mark(label,'opacity',String(alpha*(1-ease(edge*1.9))*ease(Math.abs(gap)/.14)));
-      return;
-    }
-    const f = ease((b-.23)/.52);
-    put(this.suffix, f ? this.extra : '');
-    mark(this.words[4],'textLength',!f && this.shortWidth > available ? available : null);
-    mark(this.suffix,'opacity',String(ease((f-.25)/.75)));
-    attr(this.words[4],{x:f ? this.shift*(1-f) : 0,opacity:String(alpha*(1-ease(edge*1.9)))});
+    // Fade at the midpoint in both directions. The label stays on the pad
+    // center independently of where the contact ring moves.
+    const label = this.words[4], gap = u - .61;
+    const current = this.centerLabels[gap >= 0 ? 1 : 0];
+    put(label,current.text);
+    const zoom = 1 + .52*single;
+    mark(label,'transform',zoom === 1 ? null : 'scale('+zoom+')');
+    mark(label,'textLength',current.width*zoom > available ? available/zoom : null);
+    mark(label,'opacity',String(alpha*(1-ease(edge*1.9))*ease(Math.abs(gap)/.14)));
   }
 }

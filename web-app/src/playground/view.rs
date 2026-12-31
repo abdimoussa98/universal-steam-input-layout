@@ -109,7 +109,7 @@ impl Playground {
             let name = names::named(chip.goal).map_or("Base".into(), |n| names::output(n).0);
             json!({"goal": chip.goal, "kind": gestures::kind(chip.goal), "name": name, "how": chip.how, "possible": chip.possible && self.can_navigate(),
                 "bindings": gestures::kind(chip.goal) == "stateful" || gestures::BINDS.contains(&chip.goal),
-                "at": gestures::shown(engine, chip.goal)})
+                "centers": chip.centers, "at": gestures::shown(engine, chip.goal)})
         };
         self.chips.iter().map(chip).collect()
     }
@@ -125,7 +125,7 @@ fn feels(layout: &Layout) -> Vec<&'static str> {
 pub(super) fn surfaces(engine: &Engine, real: &super::Real) -> Value {
     let surface = |(source, s): (&String, &crate::demo::Surface)| {
         let mut value = json!({"x": s.position[0], "y": s.position[1], "origin": s.origin, "touching": s.touching, "felt": s.touching && !s.numb, "click": s.click,
-            "capture": engine.pad_hold(source).map(|layer| if engine.layout.layers[layer].title.ends_with("Middle Click") { "middle" } else { "edge" }),
+            "capture": engine.pad_hold(source).map(|layer| if super::chips::center_layer(&engine.layout, layer) { "middle" } else { "edge" }),
             "swiped": s.swiped, "rolling": s.glide.rolling,
             "circling": s.touching && engine.effective(source).0 == "scrollwheel"});
         if let Some(overlay) = real.pad_overlay(source, engine.now) {

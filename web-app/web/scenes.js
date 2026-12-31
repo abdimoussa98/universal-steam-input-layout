@@ -1,5 +1,6 @@
 // The Guide plays a layout in its own session. Only the visual cues are shared with live input.
 import {h, mark, put, s} from './dom.js';
+import {centerBinding} from './strip.js';
 import {Stage} from './stage.js';
 import {Controller} from './controller.js';
 import {paintLabels, paintState, paintBeyond, paintEvents} from './paint.js';
@@ -203,14 +204,15 @@ export class WaysOut {
     this.pointer = this.start = null;
     this.preview(null);
   }
-  update({routes, rail, busy, epoch, route_revision: revision}, controller) {
+  update({routes, rail, surfaces, busy, epoch, route_revision: revision}, controller) {
     this.pending = false;
     this.revision = revision;
     const active = !busy && routes;
     const key = [epoch, busy, revision].join();
     if (active) {
       put(this.find('rail-title'), active.name);
-      put(this.find('held-note'), rail?.headline ?? '');
+      const binding = active.goal === 'middle' && centerBinding(surfaces);
+      put(this.find('held-note'), binding ? '· ' + binding : rail?.headline ?? '');
     }
     if (key === this.key && controller === this.controller) return;
     this.clear();
@@ -311,7 +313,6 @@ export class Scenes {
     this.picker.hidden = !open;
     nav.hidden = open && this.mobile.matches && this.focused;
     this.find('gestures').hidden = !open || this.mobile.matches && !this.focused;
-    mark(nav.querySelector('[href="#gestures"]'), 'aria-expanded', String(open));
   }
   show(open) {
     cancelAnimationFrame(this.frame);

@@ -150,16 +150,11 @@ export class Page {
   }
   buttons() {
     const on = (id, act) => find(id).addEventListener('click', act);
-    on('pause', () => { cancelSound(); this.act('pause', !this.view.paused); });
     find('speed').addEventListener('input', event => this.act('scale', 2 ** (FULL - event.target.value)));
-    on('step', () => this.act('step'));
-    on('replay', () => this.act('replay'));
     on('reset', () => { cancelSound(); this.release(); this.act('reset'); });
-    on('sound', () => {
-      const next = find('sound').getAttribute('aria-pressed') !== 'true';
-      press(find('sound'), next);
-      enableSound(next);
-    });
+    for (const event of ['pointerdown', 'pointerup', 'keydown', 'click']) {
+      document.addEventListener(event, enableSound, {capture: true});
+    }
     on('download', () => this.download());
   }
   /** The layouts to download, with the visitor's sensitivity in them where that isn't the layout's own. */
@@ -335,7 +330,7 @@ export class Page {
     this.outputs.update(view);
     this.tilt.update(this.controller, view);
     this.motion.update(view, this.pointer.mode, this.layout.feels.some(source => source.endsWith('joystick')));
-    this.strip.update(view.chips);
+    this.strip.update(view);
     this.controls(view);
     if (!view.paused) for (const event of view.events) if (['haptic', 'beep', 'gyro_tick'].includes(event.kind)) tick(event.at, view.scale, event.kind);
   }
@@ -343,11 +338,7 @@ export class Page {
     find('speed').value = FULL - Math.log2(view.scale);
     mark(find('speed'), 'aria-valuetext', view.scale === 1 ? 'Full speed' : `${view.scale} times slower`);
     put(find('speed-now'), fraction(view.scale));
-    put(find('tools-button'), view.paused ? 'Paused' : 'Controls');
-    mark(find('tools-button'), 'data-paused', view.paused);
-    press(find('pause'), view.paused);
-    put(find('pause'), view.paused ? 'Resume' : 'Pause');
-    find('replay').disabled = !view.recorded || view.live;
+    find('speed').disabled = view.live;
     put(find('trouble'), view.error ?? '');
     mark(this.stage.node, 'data-live', view.live);
   }

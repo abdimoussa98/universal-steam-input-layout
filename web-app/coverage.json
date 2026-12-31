@@ -1,7 +1,7 @@
 {
  "rust": 96,
  "start.js": 92,
- "app.js": 97,
+ "app.js": 98,
  "aim.js": 98,
  "art.js": 98,
  "controller.js": 98,
@@ -13,7 +13,7 @@
  "outputs.js": 98,
  "pad.js": 98,
  "pad-lesson.js": 90,
- "pad-map.js": 95,
+ "pad-map.js": 98,
  "paint.js": 98,
  "panels.js": 98,
  "player.js": 98,
@@ -23,10 +23,10 @@
  "sensitivity-file.js": 98,
  "sensitivity-panel.js": 98,
  "sensitivity-pictures.js": 98,
- "sound.js": 95,
+ "sound.js": 98,
  "stage.js": 98,
  "steam-hid.js": 95,
- "strip.js": 98,
+ "strip.js": 99,
  "tilt.js": 97,
  "usb-pad.js": 97
 }

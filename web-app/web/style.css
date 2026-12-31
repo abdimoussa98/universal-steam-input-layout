@@ -108,6 +108,58 @@ button.main { background:#e9ecf2; border-color:#e9ecf2; color:#0e1014; font-weig
   .strip { padding-inline:4px }
   #chips b { font-size:9.5px }
 }
+/* One slot stays put while the two independent center presses become a single hold. */
+#chips .hold-row { display:grid; gap:2px; min-width:0; width:100%; grid-column:1/-1;
+  grid-template-columns:repeat(5,minmax(0,1fr)); --label:clamp(10px,2.91vw,13px) }
+#chips .hold-row:last-child { grid-template-columns:1.13fr 1fr .88fr .98fr 2.49fr }
+#chips .hold-row button { min-height:44px; padding:1px; line-height:1.12 }
+#chips .hold-row b { font-size:var(--label); text-wrap:balance; line-height:1.12 }
+#chips .center-slot { display:grid; min-width:0; isolation:isolate }
+#chips .center-slot > * { grid-area:1/1; min-width:0 }
+#chips .center-slot [inert] { display:none }
+#chips .center-choices { display:grid; position:relative; grid-template-columns:1fr 1.16fr;
+  background:#1e262c; box-shadow:inset 0 0 0 1px #3b4950; border-radius:7px }
+#chips .center-label { display:flex; align-items:center; justify-content:center; gap:5px; position:absolute; inset:4px 0 auto;
+  pointer-events:none; color:#abe0bf; font-size:calc(var(--label)*.88); font-weight:600; line-height:1.06 }
+#chips .center-label .dot { width:6px; height:6px; border-radius:50% }
+#chips .center-choices button { font-size:calc(var(--label)*.94); padding:1.18em 0 0; border:0; position:relative }
+#chips .center-choices b { font-size:inherit; white-space:nowrap; letter-spacing:-.018em; z-index:1 }
+#chips .center-slot [data-goal] { flex-direction:column; gap:2px; position:relative; border-radius:7px }
+#chips .center-slot [data-goal] b { font-size:calc(var(--label)*.88) }
+#chips .center-binding { font-size:var(--label); letter-spacing:-.018em; font-weight:700 }
+@media (hover:hover) {
+  #chips .center-choices button:hover:not(:disabled) { background:transparent }
+  #chips .center-choices button:hover:not(:disabled)::before { content:""; position:absolute; inset:39% 2px 2px; border-radius:5px; background:#34443f }
+}
+@media (prefers-reduced-motion:no-preference) {
+  #chips .center-slot > * { animation:center-reveal .16s ease }
+  @keyframes center-reveal { from { opacity:.45 } }
+}
+@media (min-width:901px) {
+  #chips .hold-row { flex:37; --label:clamp(10px,1vw,14px); grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.48fr) }
+  #chips .hold-row:last-child { flex:54; grid-template-columns:1.1fr .93fr .82fr .94fr 1.74fr }
+  #chips .hold-row button { flex-direction:row; gap:4px }
+  #chips .hold-row .dot { height:6px; width:6px }
+  #chips .center-slot [data-goal] .dot { display:none }
+  #chips .center-slot [data-goal] b::before { content:''; display:inline-block; width:6px; height:6px; border-radius:50%; background:currentColor; vertical-align:middle; margin:0 5px 1px 0 }
+}
+@media (min-width:1141px) {
+  #chips .hold-row:last-child { grid-template-columns:1.22fr 1fr .91fr 1.1fr 1.62fr }
+}
+@media (max-width:390px) {
+  #chips .hold-row { --label:clamp(10px,2.86vw,11.5px) }
+  #chips .hold-row:last-child > button b { font-size:clamp(9.25px,2.76vw,11px) }
+}
+/* Keep the controller in view in short windows, with the same row height for either state. */
+@media (max-width:620px) and (max-height:740px) and (orientation:portrait),
+       (min-width:1241px) and (max-height:840px) and (pointer:fine) {
+  #chips .hold-row button { min-height:36px; padding-block:0; gap:1px }
+  #chips .center-choices button { padding-top:1.08em }
+  #chips .center-label { top:2px }
+}
+@media (min-width:1241px) and (max-height:840px) and (pointer:fine) {
+  #chips .hold-row button { min-height:34px }
+}
 .slide { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px }
 .slide + output { min-width:42px; font-size:12px; font-weight:600; font-variant-numeric:tabular-nums }
 [type=range]:not(:where(#lesson-bar)) { --thumb:14px; --line:linear-gradient(#2b313e,#2b313e) center / 100% 3px no-repeat; appearance:none; width:118px; height:22px; margin:0; cursor:pointer; border-radius:8px }
@@ -189,15 +241,13 @@ main { flex:1 0 auto; min-height:min(680px, max(580px, 100dvh - 170px)); height:
 .size .slide { flex:1; min-width:0 }
 .size .slide input { min-width:0; flex:1 }
 .size > button { padding:7px 10px; min-height:36px }
-#tools-button[data-paused] { color:#ffe19c; border-color:#b48e43 }
-#play-tools { width:min(340px,94vw); margin:auto; padding:12px 16px 16px; border:1px solid #3a4252; border-radius:14px; color:var(--text); background:var(--panel); box-shadow:0 12px 48px #000a }
-#play-tools > div { display:flex; align-items:center; gap:8px }
-#play-tools > div + div { margin-top:12px }
-#play-tools button { min-height:40px }
-#play-tools button[popovertarget] { margin-left:auto; padding:0; width:40px; font-size:20px }
-#play-tools > div:last-child button { flex:1; padding-inline:4px }
-#play-tools #speed { width:0; height:36px }
-#play-tools output { text-align:center }
+#speed:disabled { opacity:.6; cursor:default }
+@media (min-width:761px) {
+  .size { flex:0 1 405px }
+  .size .slide input { width:80px; min-width:42px }
+  .size output { min-width:33px }
+  .under .caption { display:none }
+}
 .lookup { height:258px; flex:none; overflow:auto }
 .lookup table { width:100%; border-collapse:collapse; line-height:1.3 }
 .lookup th { width:1%; text-align:left; font-weight:550; padding:1px 12px 1px 0; white-space:nowrap; vertical-align:top }
@@ -535,7 +585,10 @@ p + .set { margin-top:10px }
   .reach { gap:8px }
   .reach > :is(#pointer,#automatic) { flex:1 }
   #pointer button { justify-content:center }
-  .size { order:1 }
+  .size { order:1; display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:3px 8px }
+  .size .slide { display:grid; grid-template-columns:3em minmax(0,1fr) }
+  .size .slide input { width:100%; min-width:0 }
+  .size #reset { grid-area:1 / 3 / 3 / 4 }
   .size > button { min-height:40px; padding-inline:7px }
   /* How it is turned goes with the drawing. */
   .pair { display:contents }
@@ -565,6 +618,10 @@ p + .set { margin-top:10px }
   #chips .kind { grid-template-columns:repeat(2,minmax(0,1fr)) }
   #chips [data-kind=stateful] { grid-template-columns:repeat(3,minmax(0,1fr)) }
   #chips b { font-size:10px }
+  #chips .hold-row { display:contents; --label:10px }
+  #chips .hold-row > button { flex-direction:column; min-height:40px }
+  #chips .hold-row > button .dot { width:14px; height:3px }
+  #chips .center-slot { grid-column:1/-1 }
   :root { --beside:max(200px,calc(100vw - 142dvh)); --left:12px }
   :root:has([data-controller=dse]#stage) { --beside:max(200px,calc(100vw - 160dvh)) }
   body { padding-left:calc(100vw - var(--beside)) }
@@ -578,7 +635,7 @@ p + .set { margin-top:10px }
   #pointer svg { display:none }
   .size { display:grid; grid-template-columns:minmax(0,1fr) auto }
   .size .slide { grid-column:1 }
-  .size > button { min-width:70px }
+  .size #reset { grid-area:3 / 1 / 4 / -1 }
   #keep { flex:1 0 auto; padding:7px 10px }
   /* What says how a finger presses stays in reach, under the page. */
   .reach { flex-wrap:wrap; position:fixed; right:0; bottom:0; z-index:1; width:var(--beside); padding:8px var(--right) max(8px,env(safe-area-inset-bottom)) var(--left); background:var(--bg); border-top:1px solid var(--line) }
@@ -959,8 +1016,6 @@ body > .play { flex:1 0 auto; height:auto }
   #guide nav a { display:flex; align-items:center; min-height:40px; padding:6px 8px; line-height:17px }
 
   #guide:has(#scenes:not([hidden])) nav { max-height:none; overflow:visible }
-  #guide nav a[href="#gestures"][aria-current] { justify-content:space-between; font-size:12px }
-  #guide nav a[href="#gestures"][aria-current]::after { content:""; width:6px; height:6px; margin:7px 4px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(225deg) }
   #scenes { margin:4px 6px 0 }
   #scenes button { font-size:14px; min-height:44px; padding-inline:12px }
   #scenes [data-group] + div { border-top:1px solid var(--edge) }
@@ -1021,6 +1076,8 @@ body > .play { flex:1 0 auto; height:auto }
 .pad-map[data-preview] .pad-keys text[data-lit] { fill:#8cffe0; font-weight:700 }
 .pad-map[data-press] .pad-keys text[data-lit] { fill:white }
 .pad-map[data-capture=middle] .pad-keys rect { fill:#1c4435 }
+.pad-map[data-capture=middle] .pad-label[data-lit] { fill:white; font-weight:700 }
+.pad-map[data-capture=middle] .pad-contact { opacity:.52 }
 .pad-map[data-capture=edge] .pad-keys path { fill:#35222c }
 .pad-map[data-capture=edge] .pad-keys path[data-lit] { fill:#69303e }
 .pad-map[data-capture=edge][data-left] .pad-keys path { fill:#172f40 }

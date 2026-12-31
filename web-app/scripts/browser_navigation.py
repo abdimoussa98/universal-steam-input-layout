@@ -15,6 +15,7 @@ def current(browser, topic):
       const panel = document.getElementById(current.hash === '#guide' ? 'which' : current.hash.slice(1));
       const picker = current.hash === '#gestures' && innerWidth <= 800;
       const wrong = [];
+      if (picker && getComputedStyle(current, '::after').content !== 'none') wrong.push('false disclosure');
       if (document.title !== current.textContent || document.querySelector('.pages [aria-current]').hash !== current.hash)
         wrong.push('title or tab');
       if (!nav.checkVisibility() || nav.scrollWidth > nav.clientWidth + 1) wrong.push('sideways scroll');
@@ -30,19 +31,38 @@ def current(browser, topic):
     assert not wrong, (topic, wrong)
 
 
-def controls(browser, press):
-    assert browser.js("""return !document.querySelector('#pause').checkVisibility() &&
-      document.querySelector('#size').clientWidth >= 36 && document.querySelector('#reset').checkVisibility()""")
-    press('#tools-button')
-    browser.wait(lambda: browser.js("return document.querySelector('#play-tools').matches(':popover-open')"), 'controls open')
-    press('#pause')
-    browser.wait(lambda: browser.text('#tools-button') == 'Paused', 'pause remains visible')
-    press('#play-tools [popovertarget]')
-    press('#tools-button')
-    press('#pause')
-    browser.wait(lambda: browser.text('#tools-button') == 'Controls', 'resumed')
-    browser.keys('\ue00c')
-    assert not browser.js("return document.querySelector('#pause').checkVisibility()")
+def controls(browser, touch):
+    assert browser.js("""return !document.querySelector('#pause,#step,#replay,#play-tools,#tools-button,#sound') &&
+      ['#size','#speed'].every(id => demoPage.find(id).clientWidth >= 36 && demoPage.find(id).checkVisibility()) &&
+      demoPage.find('#reset').checkVisibility()""")
+    fresh(browser)
+    def positions():
+        return browser.js("""return [...document.querySelectorAll('#chips .hold-row > *')].map(el => {
+            const {x, y, width, height} = el.getBoundingClientRect();
+            return [x + scrollX, y + scrollY, width, height].map(Math.round);
+        })""")
+    before = positions()
+    for side, name in [('left', 'Caps Lock'), ('right', 'Middle Click')]:
+        selector = f'[data-center={side}]'
+        assert browser.js("return demoPage.find(arguments[0]).getAttribute('aria-label')", selector) == f'{side} pad, {name}'
+        if touch:
+            browser.tap(selector)
+        else:
+            browser.js('demoPage.find(arguments[0]).focus()', selector)
+            browser.keys('\ue007')
+        browser.wait(lambda: browser.js("""return demoPage.find('.center-choices').inert &&
+            !demoPage.find('layer:middle').disabled && demoPage.find('.center-binding').textContent === arguments[0]""",
+            name), f'{name} held')
+        assert positions() == before, side
+        if touch:
+            browser.tap('layer:middle')
+        else:
+            assert browser.js("return document.activeElement === demoPage.find('layer:middle')")
+            browser.keys('\ue007')
+        browser.wait(lambda: browser.js('return !demoPage.find(arguments[0]).disabled', selector), 'choices restored')
+        if not touch:
+            assert browser.js('return document.activeElement === demoPage.find(arguments[0])', selector)
+        assert positions() == before, side
 
 
 def visit(browser, width, height):
@@ -50,7 +70,7 @@ def visit(browser, width, height):
     browser.size(width, height, touch)
     choose(browser, 'ibex', 'default')
     press = browser.tap if touch else browser.click
-    controls(browser, press)
+    controls(browser, touch)
     press('.pages a:last-child')
     current(browser, 'guide')
     for topic in TOPICS[1:]:

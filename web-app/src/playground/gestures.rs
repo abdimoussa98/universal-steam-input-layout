@@ -16,14 +16,6 @@ pub(super) const HOLDS: [&str; 10] = [
     "mod0", "mod1", "mod2", "fn", "thumb", TEMP, "circle", "arrow", "mouse", "middle",
 ];
 
-pub(super) fn holds(layout: &Layout) -> impl Iterator<Item = &'static str> + use<'_> {
-    HOLDS.into_iter().filter(|goal| {
-        layout
-            .layers
-            .iter()
-            .any(|layer| Some(own_name(&layer.title)) == named(goal))
-    })
-}
 pub(super) const MODES: [&str; 5] = ["gyro", "cursor", "steering", "gamepad", "menu"];
 /// The hand that does a gesture for you.
 pub(super) const AUTO: &str = "auto";
@@ -202,7 +194,9 @@ fn moves(engine: &Engine, hands: &Hands, goal: &str, lit: bool) -> Option<Plan> 
     let sides = modifiers(&engine.layout);
     let toggled = goal != "base" && lit;
     match goal {
-        _ if SURFACES.contains(&goal) && !toggled => return surface_plan(engine, hands, goal),
+        _ if SURFACES.contains(&super::chips::layer(goal)) && !toggled => {
+            return surface_plan(engine, hands, goal);
+        }
         TEMP if !toggled => return aim_plans(engine, hands, sides),
         _ if HOLDS.contains(&goal) && !toggled => return hold_plans(engine, hands, goal, sides),
         _ => {}
@@ -240,6 +234,7 @@ fn moves(engine: &Engine, hands: &Hands, goal: &str, lit: bool) -> Option<Plan> 
 }
 impl Plan {
     fn release_layer(&mut self, goal: &str, [left, right]: [&str; 2]) {
+        let engine = &self.engine;
         let related = |control: &str| match goal {
             "mod0" => control == left,
             "mod1" => control == right,
@@ -249,7 +244,9 @@ impl Plan {
             "thumb" => STICKS.contains(&control),
             "arrow" => control == "left_trackpad",
             "mouse" | "circle" => control == "right_trackpad",
-            "middle" => control.ends_with("trackpad"),
+            "middle" => engine
+                .pad_hold(control)
+                .is_some_and(|i| super::chips::center_layer(&engine.layout, i)),
             _ => false,
         };
         let keep: Vec<_> = self
@@ -269,7 +266,8 @@ fn surface_plan(engine: &Engine, hands: &Hands, goal: &str) -> Option<Plan> {
         "circle" => ("right_trackpad", 0.9, false),
         "arrow" => ("left_trackpad", 0.9, true),
         "mouse" => ("right_trackpad", 0.9, true),
-        "middle" => ("right_trackpad", 0., true),
+        "middle" | "middle-right" => ("right_trackpad", 0., true),
+        "middle-left" => ("left_trackpad", 0., true),
         _ => return None,
     };
     let mut plan = Plan::new(engine, hands);
@@ -288,7 +286,7 @@ fn surface_plan(engine: &Engine, hands: &Hands, goal: &str) -> Option<Plan> {
     };
     plan.act(Move::Thumb(source.into(), LATCH.into(), thumb))
         .wait(120);
-    plan.holding(goal).then_some(plan)
+    plan.holding(super::chips::layer(goal)).then_some(plan)
 }
 fn hold_plans(engine: &Engine, hands: &Hands, goal: &str, sides: [&str; 2]) -> Option<Plan> {
     let [left, right] = sides;
