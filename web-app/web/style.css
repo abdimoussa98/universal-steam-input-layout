@@ -965,7 +965,16 @@ body > .play { flex:1 0 auto; height:auto }
   #held-note { flex:1 }
 }
 /* Gesture player in Guide */
-#guide:has(#gestures:not([hidden])) { padding-top:22px }
+@media (min-width:801px) {
+  /* Keep the sidebar fixed and center every lesson on the player's axis. */
+  html:has(#guide:not([hidden])) { scrollbar-gutter:stable }
+  body:has(#guide:not([hidden])) .toolbar { max-width:1564px; margin-inline:auto }
+  #guide { padding:22px 18px }
+  #guide > :not(nav) { width:100%; justify-self:center; align-self:start }
+  #guide #no-pads { margin-inline:auto }
+  #sensitivity .sens-intro { padding-top:0 }
+  #sensitivity .sens-parts { padding:0 0 24px }
+}
 #gestures { width:100%; max-width:630px; min-width:0; margin:0 auto; outline:none; --size:1; --share:1 }
 #scenes button,.gesture-return button { display:flex; align-items:center; text-align:left; width:100%; white-space:normal; min-height:34px; padding:6px 10px; color:#bac5d7; font-size:13px; font-weight:570; background:none; border:1px solid transparent; border-radius:8px }
 #scenes [aria-expanded] { justify-content:space-between; min-height:40px; color:#dde4ef; padding-right:16px }
@@ -1016,7 +1025,6 @@ body > .play { flex:1 0 auto; height:auto }
 #scene-play:not([data-goes]) .pause,#scene-play[data-goes] .play { display:none }
 @media(hover:hover) { .walk button:enabled:hover { background:#2c3441 } }
 @media(max-width:800px) {
-  #guide:has(#gestures:not([hidden])) { padding-top:10px }
   #gestures { padding-inline:var(--left,10px) var(--right,10px) }
   #scenes button { font-size:14px; min-height:44px; padding-inline:12px }
   .gesture-return { display:flex; align-items:center; justify-content:space-between; font-size:12px; color:#acb7ca; margin-bottom:3px }
