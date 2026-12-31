@@ -26,6 +26,9 @@ BEFORE, AFTER = '1.9', '1.10'
 def build(variant, gyro='always'):
     numeric = json.loads(controllers.IBEX.snapshot(variant, BEFORE).read_text(encoding='utf-8'))
     assert numeric['controller_mappings']['title'].endswith(f' :: {BEFORE}')
+    # Resolve the 1.9 layer names before converting IDs to titles. The cleanup
+    # rules use the current titles to find the layers to remove on release.
+    numeric['controller_mappings'] = Layout.from_release(numeric).cm
     data = convert.readable(numeric)
     convert.header(data, controllers.IBEX, variant, AFTER, gyro)
     touch = Layout(data).active('Base')['right_trackpad']['inputs']['touch']['activators']
