@@ -1102,23 +1102,35 @@ def automatic_mode(browser):
     """Real reports supply touch and pressure separately. A pointer cannot preview over that thumb."""
     browser.wait(lambda: browser.js("""return demoPage.find('#stage').dataset.pointer === 'both'
         && demoPage.find('#automatic').checkVisibility() && !demoPage.find('#pointer').checkVisibility()"""), 'automatic Both')
-    shots = browser.run("""
-        const {find, frames, point, at} = demoPage, id = 'pad:right_trackpad', node = find(id);
-        const map = node.querySelector('.pad-map'), shots = [];
+    shots = browser.run(CLOCKED % """
+        const {find, settle, point, at} = demoPage, id = 'pad:right_trackpad', node = find(id);
+        const maps = [find('pad:left_trackpad'), node].map(p => p.querySelector('.pad-map'));
         point('pointermove', at(id,0,0), 0, {buttons:0,target:node});
-        for (const [buttons,x] of [[0,0],[0x200000,.735],[0x200000,.91],[0x600000,.91],[0x600000,.735],[0,0]]) {
-          fakeHid.device.frame(buttons, {25:Math.round(x*32767)});
-          await frames(3);
-          await new Promise(done => setTimeout(done, 350));
-          shots.push([map.dataset.hit, map.querySelector('.pad-keys rect').getAttribute('width'),
-            map.querySelector('.pad-contact').getAttribute('opacity'), map.dataset.capture, map.hasAttribute('data-press')]);
+        const shots = [];
+        const read = map => {
+          const center = map.querySelector('.pad-keys text:last-child');
+          return [map.dataset.hit, +map.querySelector('.pad-keys rect').getAttribute('width'),
+            map.querySelector('.pad-contact').getAttribute('opacity'), map.dataset.capture,
+            map.hasAttribute('data-press'), map.hasAttribute('data-clear'), center.textContent, +center.getAttribute('x')];
+        };
+        for (const [bits,x,wait] of [[0,0,20],[34,.735,60],[34,.735,150],[34,.91,400],
+                                      [38,.91,40],[38,.735,40],[0,0,600]]) {
+          // Both thumbs touch, only the right moves fast, then pressure wins over motion.
+          fakeHid.device.frame(bits*0x100000, {19:12000,25:Math.round(x*32767)});
+          await settle(wait);
+          await new Promise(done => setTimeout(done, 370));
+          shots.push(maps.map(read));
         }
         return shots;
     """)
-    rest, middle, edge, pressed, moved, lifted = shots
-    assert rest == lifted and rest[1:] == ['66.42', '0', None, False], shots
-    assert middle == ['4', '66.42', '1', None, False] and edge == ['1', *middle[1:]], shots
-    assert pressed[3:] == moved[3:] == ['edge', True] and float(pressed[1]) > 120, shots
+    left, right = zip(*shots)
+    rest, landed, middle, moving, pressed, moved, lifted = right
+    assert rest == lifted and rest[1:5] == [66.42, '0', None, False], shots
+    assert landed[:5] == ['4', 66.42, '1', None, False], shots
+    assert middle[0] == '4' and middle[1] > 120 and middle[2:] == ['1', None, False, False, 'Middle Click', 0], shots
+    assert moving[0] == '-1' and moving[2:6] == ['1', None, False, True], shots
+    assert all(shot[1] > 120 and shot[5:] == [False, 'Caps Lock', 0] for shot in left[2:6]), shots
+    assert pressed[3:6] == moved[3:6] == ['edge', True, False] and pressed[1] > 120, shots
     # The same contact without pressure can start a wheel. Inspect the real report path,
     # including the idle rim and both targets between the two touches.
     states = browser.run(CLOCKED % """
@@ -1138,7 +1150,7 @@ def automatic_mode(browser):
     browser.wait(lambda: browser.js('''const map = demoPage.find("pad:right_trackpad").querySelector(".pad-map");
         return !map.hasAttribute("data-scroll") && !map.hasAttribute("data-window") &&
           getComputedStyle(map.querySelector(".pad-border")).strokeDasharray !== "none"'''), 'idle rim restored')
-    print('PASS: Both follows controller touch, pressure, scroll entry and lift with no mouse preview', flush=True)
+    print('PASS: Both previews each pad independently and follows motion, pressure, scroll entry and lift', flush=True)
 
 
 def hardware(browser):

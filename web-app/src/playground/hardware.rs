@@ -2,6 +2,7 @@
 use super::{
     Playground,
     hands::{Move, PAD, Thumb},
+    pad_intent::PadIntent,
 };
 use crate::{
     core::{Control, InputFrame, PadContact},
@@ -44,6 +45,7 @@ const DRIFT: f64 = 0.05;
 pub(super) struct Real {
     /// What it reported last, as far as the layout was told.
     pub last: Option<InputFrame>,
+    pub(super) pad_intents: [PadIntent; 2],
     /// A report of it, for what it has. The layout can start afresh, and that stays the same.
     has: Option<InputFrame>,
     /// A hand was doing something with it when it last reported.
@@ -70,6 +72,12 @@ fn has(frame: &InputFrame, control: &str) -> bool {
         _ if control == MUTE => frame.mute.is_some(),
         "left_trigger" | "right_trigger" => true,
         _ => BUTTONS.iter().any(|(_, name)| *name == control),
+    }
+}
+impl Real {
+    pub(super) fn pad_overlay(&self, source: &str, now: u64) -> Option<&'static str> {
+        let side = PADS.iter().position(|name| *name == source)?;
+        self.pad_intents[side].overlay(now)
     }
 }
 impl Playground {
@@ -236,9 +244,22 @@ impl Playground {
         let Some(pad) = frame.pads[side].as_ref().filter(|_| !same) else {
             return;
         };
-        let surface = self.session.engine.surfaces.get(PADS[side]);
+        let engine = &self.session.engine;
+        // A second touch outside the scroll ends stays a mouse until lift. The layout
+        // still decides whether the landing actually starts Circular Scroll.
+        let second = side == 1
+            && pad.touching
+            && !old.pads[side].as_ref().is_some_and(|p| p.touching)
+            && engine.stack_titles().contains(&"RTP: Double Tap");
+        self.real.pad_intents[side].report(engine.now, pad, second);
+        let surface = engine.surfaces.get(PADS[side]);
         let pressed = surface.is_some_and(|s| s.click);
-        self.rest_on(PADS[side], pad, frame.pad_pressed(side, 500, pressed));
+        // A completed swipe or an active wheel owns this contact through lift.
+        // Motion alone never suppresses a press, even with the click map hidden.
+        let click = frame.pad_pressed(side, 500, pressed)
+            && !surface.is_some_and(|s| s.swiped.is_some())
+            && !(side == 1 && engine.effective(PADS[side]).0 == "scrollwheel");
+        self.rest_on(PADS[side], pad, click);
     }
     fn touchpad(&mut self, old: &InputFrame, frame: &InputFrame) {
         let of = |frame: &InputFrame| (frame.touchpad.clone(), frame.touchpad_click);

@@ -36,8 +36,17 @@ Start it with `python3 web-app/scripts/serve_web.py --open` (see
 
 The playground starts in **Click** on phones and desktops. Choose **Touch** to rest or swipe.
 Both views show the compact pad at rest. When the active controller reports its own
-thumb inputs, **Both** replaces the selector automatically. Resting a thumb lights
-only the prospective click label. Disconnecting restores your last choice.
+thumb inputs, **Both** replaces the selector automatically. Disconnecting restores your last choice.
+
+In Both, each trackpad starts compact and lights the prospective click label.
+Rest for 180 ms to expand the click map. Moving more than 3% of a pad width
+resets the wait. Once expanded, slow adjustments keep the map open.
+The map retracts when travel from landing reaches 7% of the pad width **and**
+speed reaches one pad width per second over the last 60 ms. Pausing then
+keeps the map hidden until a press or lift. These thresholds only affect
+the drawing. The layout still decides presses, swipes and Circular Scroll.
+A left swipe locks its first direction until lift, even at low speed.
+
 If a gamepad leaves pads or stick touch to the screen, the selector stays available
 for those inputs. A single ring follows
 your thumb and fills when you press. Swipe a left-pad label to send one key.

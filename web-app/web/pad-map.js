@@ -93,20 +93,24 @@ export class PadMap {
     // A short action may finish drawing after lift, but never across input modes.
     if (this.state && this.state[2] !== mode) this.until = 0;
     this.state = [pad,contact,mode,timer];
-    const {touching,click,swiped,circling,capture} = contact;
+    const {touching,swiped,circling,capture} = contact;
     const action = swiped != null || circling;
+    // Both remains the input mode. Only the unpressed pad's drawing follows intent.
+    const automatic = mode === 'both';
+    const overlay = automatic ? contact.overlay : mode;
+    const click = contact.click && !(automatic && action);
     if (!this.pad || !(action || capture || timer)) this.pad = pad;
     const {inner,outer,swipe} = this.pad;
     const open = !!(timer && this.pad.circle && mode !== 'click');
     const at = touching ? [contact.x,contact.y] : open || mode === 'both' ? null : this.at;
     const down = !!(click || capture);
-    const hidden = !!(action || open || (!down && mode === 'touch' && at));
-    const expanded = !!(!hidden && (down || mode === 'click' && at));
+    const hidden = !!(action || open || (!down && overlay === 'touch' && at));
+    const expanded = !!(!hidden && (down || overlay === 'click' && at));
     const distance = at && Math.hypot(...at);
     const middle = capture ? capture === 'middle' : distance < inner;
     const choice = !at || hidden ? -1 : middle ? 4 : distance > outer ? wayOf(...at) : -1;
     if (open) this.gate.update(timer);
-    this.contact(at, contact, touching && !down && swipe.some(Boolean) && (action || mode === 'touch'));
+    this.contact(at, contact, touching && !down && swipe.some(Boolean) && (action || overlay === 'touch'));
 
     // A tap may be shorter than a frame of the expansion. Finish the stroke
     // visually, never holding input or delaying a new contact or second tap.
@@ -129,9 +133,12 @@ export class PadMap {
       this.until = 0;
     }
     attr(this.node, {'data-hit':choice, 'data-press':!!click, 'data-scroll':!!circling, 'data-window':open,
-      'data-touch':mode === 'touch' && !down, 'data-capture':capture || null, 'data-left':swipe.some(Boolean),
+      'data-touch':overlay === 'touch' && !down, 'data-capture':capture || null, 'data-left':swipe.some(Boolean),
       'data-clear':hidden && !open, 'data-preview':!down && choice >= 0});
-    if (this.labels !== this.pad) this.write();
+    if (this.labels !== this.pad || this.automatic !== automatic) {
+      this.automatic = automatic;
+      this.write();
+    }
     this.words.forEach((word,i) => mark(word,'data-lit',i === choice));
     this.arms.forEach((arm,i) => mark(arm,'data-lit',i === choice && !!click));
     this.describe(swiped);
@@ -149,11 +156,18 @@ export class PadMap {
       attr(this.words[i], {'font-size':String(size), textLength:wide ? room : null,
         lengthAdjust:wide ? 'spacingAndGlyphs' : null});
     });
-    this.suffix = s('tspan');
     const short = centre?.cap ?? '', long = centre?.text ?? '';
+    const size = ring.some(binding => binding?.cap.length === 1) ? 16 : 15;
+    if (this.automatic) {
+      const full = centre?.id === 'mouse_button MIDDLE' ? 'Middle Click' : long || short;
+      this.centerLabels = [short,full].map(text => ({text, width:width(text,size,700)}));
+      this.words[4].replaceChildren();
+      attr(this.words[4],{x:0,y:0,'font-size':size,lengthAdjust:'spacingAndGlyphs'});
+      return;
+    }
+    this.suffix = s('tspan');
     const suffix = long.startsWith(short) ? long.slice(short.length) : '';
     this.extra = suffix;
-    const size = ring.some(binding => binding?.cap.length === 1) ? 16 : 15;
     this.shift = width(suffix,size,600)/2;
     this.shortWidth = width(short,size,600);
     this.words[4].replaceChildren(short,this.suffix);
@@ -292,9 +306,18 @@ export class PadMap {
       const turn = ring[i]?.cap.length > 1 ? x*90*u : 0;
       attr(this.words[i], {transform:'translate('+x*r+' '+y*r+') rotate('+turn+')',opacity:String(alpha*(1-ease(single*1.9)))});
     });
+    const available = 2*half-16;
+    if (this.automatic) {
+      // Swap whole, centered words at the fade midpoint, also when reversing.
+      const label = this.words[4], gap = u - .61;
+      const current = this.centerLabels[gap >= 0 ? 1 : 0];
+      put(label,current.text);
+      mark(label,'textLength',current.width > available ? available : null);
+      mark(label,'opacity',String(alpha*(1-ease(edge*1.9))*ease(Math.abs(gap)/.14)));
+      return;
+    }
     const f = ease((b-.23)/.52);
     put(this.suffix, f ? this.extra : '');
-    const available = 2*half-16;
     mark(this.words[4],'textLength',!f && this.shortWidth > available ? available : null);
     mark(this.suffix,'opacity',String(ease((f-.25)/.75)));
     attr(this.words[4],{x:f ? this.shift*(1-f) : 0,opacity:String(alpha*(1-ease(edge*1.9)))});

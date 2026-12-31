@@ -264,3 +264,108 @@ fn the_gyro_reads_only_while_it_is_on() {
     play.tick(now + 216.);
     near(&play.view(0, 0)["gyro"]["turned"], [0.; 3]);
 }
+
+fn report_pads(play: &mut Playground, at: u64, left: i16, right: i16) {
+    play.tick(at as f64);
+    play.hardware(InputFrame {
+        pads: [left, right].map(|x| {
+            Some(PadContact {
+                position: [x, 0],
+                touching: true,
+            })
+        }),
+        ..Default::default()
+    });
+}
+
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[test]
+fn connected_pad_preview_follows_reports_between_draws() {
+    let mut play = ready();
+    report_pads(&mut play, 0, 0, 0);
+    report_pads(&mut play, 30, 139, 140);
+    report_pads(&mut play, 50, 0, 0);
+    let read = |play: &Playground| play.view(0, 0)["surfaces"].clone();
+    play.tick(229.);
+    assert!(read(&play)["left_trackpad"]["overlay"].is_null());
+    play.tick(230.);
+    let pads = read(&play);
+    assert_eq!(pads["left_trackpad"]["overlay"], "click");
+    assert_eq!(pads["right_trackpad"]["overlay"], "touch");
+    assert!(play.session.engine.output.down.is_empty());
+    play.lost();
+    report_pads(&mut play, 1000, 0, 0);
+    assert!(read(&play)["right_trackpad"]["overlay"].is_null());
+}
+
+#[test]
+fn connected_pad_slow_aim_and_locked_swipe() {
+    let mut play = ready();
+    report_pads(&mut play, 0, 0, 0);
+    play.tick(190.);
+    for n in 1..=8 {
+        report_pads(&mut play, 190 + n * 30, n as i16 * 40, n as i16 * 40);
+    }
+    let pads = &play.view(0, 0)["surfaces"];
+    assert_eq!(pads["left_trackpad"]["swiped"], 1);
+    assert_eq!(pads["right_trackpad"]["overlay"], "click");
+    report_pads(&mut play, 450, -700, 600);
+    play.tick(1000.);
+    let pads = &play.view(0, 0)["surfaces"];
+    assert_eq!(pads["left_trackpad"]["swiped"], 1);
+    assert_eq!(pads["right_trackpad"]["overlay"], "touch");
+}
+
+fn contact(play: &mut Playground, at: u64, side: usize, y: Option<i16>, press: bool) {
+    play.tick(at as f64);
+    let mut frame = InputFrame::default();
+    frame.pads[side] = Some(PadContact {
+        position: [0, y.unwrap_or_default()],
+        touching: y.is_some(),
+    });
+    frame.pad_clicks[side] = Some(press);
+    play.hardware(frame);
+}
+
+#[test]
+fn connected_pad_gesture_owns_the_contact() {
+    for (side, layer) in [(0, "Tab"), (1, "RTP: Circular Scroll")] {
+        let mut play = ready();
+        contact(&mut play, 0, side, Some(0), false);
+        if side == 1 {
+            contact(&mut play, 40, side, None, false);
+        }
+        contact(&mut play, 80, side, Some(-880), false);
+        contact(&mut play, 180, side, Some(870), true);
+        assert_eq!(play.session.engine.stack_titles().last(), Some(&layer));
+        contact(&mut play, 200, side, None, false);
+        play.tick(800.);
+        assert_eq!(play.session.engine.stack_titles(), ["Base"]);
+    }
+}
+
+#[test]
+fn connected_pad_release_clears_left_capture() {
+    for start in [0, 900] {
+        let mut play = ready();
+        contact(&mut play, 0, 0, Some(start), true);
+        contact(&mut play, 300, 0, Some(735), true);
+        assert!(play.session.engine.pad_hold("left_trackpad").is_some());
+        contact(&mut play, 600, 0, None, false);
+        play.tick(1000.);
+        assert_eq!(play.session.engine.stack_titles(), ["Base"]);
+    }
+}
+
+#[test]
+fn connected_pad_scroll_miss_cannot_turn_into_click_preview() {
+    let mut play = ready();
+    contact(&mut play, 0, 1, Some(-800), false);
+    contact(&mut play, 40, 1, None, false);
+    contact(&mut play, 80, 1, Some(0), false);
+    play.tick(500.);
+    assert_eq!(
+        play.view(0, 0)["surfaces"]["right_trackpad"]["overlay"],
+        "touch"
+    );
+}

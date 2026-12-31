@@ -5,6 +5,7 @@ mod hands;
 mod hardware;
 mod labels;
 mod names;
+mod pad_intent;
 mod rail;
 mod recipes;
 mod routes;
@@ -139,6 +140,7 @@ impl Playground {
         self.queue.clear();
         self.exiting = false;
         self.real.last = None;
+        self.real.pad_intents = Default::default();
         self.tapped = None;
         self.watched = None;
         self.stop = None;

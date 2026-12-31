@@ -97,7 +97,7 @@ impl Engine {
         // A single report can release pressure and lift the thumb together. Release the
         // captured click first, while the pad still owns its layer, so the click selector
         // cannot reopen under the next touch. Both changes happen at the same instant.
-        if source == "right_trackpad"
+        if (source == "right_trackpad" || source == "left_trackpad" && !self.surfaces[source].numb)
             && !touching
             && !click
             && self.surfaces[source].click

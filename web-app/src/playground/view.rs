@@ -53,7 +53,7 @@ impl Playground {
             "stack": stack(engine), "timers": timers(engine, self.session.moment()), "rail": self.rail(),
             "held": engine.held, "latched": self.hands.latched().collect::<Vec<_>>(),
             "modifier": {"edge": engine.modifier_ring(), "inherited": engine.inherited_modifier(), "active": engine.modifier_active(), "preview": engine.modifier_preview()},
-            "parked": self.hands.parked().collect::<Vec<_>>(), "surfaces": surfaces(engine),
+            "parked": self.hands.parked().collect::<Vec<_>>(), "surfaces": surfaces(engine, &self.real),
             "triggers": engine.trigger_values, "down": down, "pointer": output.pointer, "wheel": output.wheel,
             "axes": output.axes, "text": output.text, "sequence": output.sequence, "events": events,
             "acts": self.story.since(event),
@@ -122,12 +122,15 @@ fn feels(layout: &Layout) -> Vec<&'static str> {
     let pads = PADS.into_iter().filter(|pad| has(layout, pad));
     sticks.chain(pads).collect()
 }
-fn surfaces(engine: &Engine) -> Value {
+fn surfaces(engine: &Engine, real: &super::Real) -> Value {
     let surface = |(source, s): (&String, &crate::demo::Surface)| {
-        let value = json!({"x": s.position[0], "y": s.position[1], "origin": s.origin, "touching": s.touching, "felt": s.touching && !s.numb, "click": s.click,
+        let mut value = json!({"x": s.position[0], "y": s.position[1], "origin": s.origin, "touching": s.touching, "felt": s.touching && !s.numb, "click": s.click,
             "capture": engine.pad_hold(source).map(|layer| if engine.layout.layers[layer].title.ends_with("Middle Click") { "middle" } else { "edge" }),
             "swiped": s.swiped, "rolling": s.glide.rolling,
             "circling": s.touching && engine.effective(source).0 == "scrollwheel"});
+        if let Some(overlay) = real.pad_overlay(source, engine.now) {
+            value["overlay"] = overlay.into();
+        }
         (source.clone(), value)
     };
     engine
