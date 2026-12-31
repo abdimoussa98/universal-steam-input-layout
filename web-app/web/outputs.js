@@ -1,5 +1,5 @@
 // What the game gets: a keyboard and a mouse that light up, the way the mouse is moved, and an Xbox pad where a layout plays one.
-import {fit, mark, put, s} from './dom.js';
+import {fit, mark, s} from './dom.js';
 import {box} from './art.js';
 
 const letters = text => [...text].map(c => [c, c]);
@@ -47,7 +47,6 @@ export class Outputs {
   constructor(find, choose) {
     this.keys = new Map();
     this.choose = choose;
-    this.typed = find('typed');
     this.motion = find('motion');
     this.pad = new XboxPad(find('gamepad'));
     find('keyboard').append(this.keyboard());
@@ -98,7 +97,6 @@ export class Outputs {
     const down = new Set(view.down.map(does => does.id));
     for (const {kind, id} of view.events) if (['tap', 'down'].includes(kind)) this.flash(id);
     for (const [id, node] of this.keys) mark(node, 'data-down', down.has(id));
-    put(this.typed, view.text.slice(-34));
     const playing = view.mode === 'Gamepad' || [...down].some(id => id.startsWith('xinput_button') || /^(stick|trigger) /.test(id));
     mark(this.motion.parentElement, 'hidden', playing);
     mark(this.pad.node.parentElement, 'hidden', !playing);

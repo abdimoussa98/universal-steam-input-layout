@@ -160,7 +160,7 @@ def put_away(browser):
     browser.js("document.querySelector('#show-exits').focus()")
     browser.keys('\ue00d')
     browser.wait(lambda: not browser.js("return document.querySelector('#routes').hidden"), 'expand exits')
-    browser.js("document.querySelector('#reset').focus()")
+    browser.js("document.querySelector('#show-exits').focus()")
     browser.keys('\ue004')
     browser.wait(lambda: marked() == ['switch/left_bumper'], 'keyboard release preview')
     browser.keys('\ue004')

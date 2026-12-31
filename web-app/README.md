@@ -84,7 +84,9 @@ and leans, and is never felt as a touch. *Touch* only feels a thumb there. Bumpe
   a button and press another. Turned sideways, several fingers play at once.
 - **Tap a modifier** and watch the bar: the window for a double tap runs down while you can
   still use it. The page starts at an eighth of full speed, which slows the layout and its
-  timers together. Pause, Step and Replay go through it moment by moment.
+  timers together. Open **Controls** next to Size for speed, sound and the
+  Pause, Step and Replay controls for your own inputs. Reset stays within reach.
+  The keyboard lights up live keys. **What happened** lists previous actions.
 - **The brighter words** on a stick are what your hand does there, or, with no hand on it, what it reaches first: the clicks.
 - **Stateful Layers** stay on. **Held Layers** follow the controls you hold. The bar only offers
   direct gestures. A hollow mark means a mode needs an exit first. Gray marks indicate unavailable holds.
@@ -181,6 +183,7 @@ any blocked request. Its parts run in parallel browsers (`--part`, `--jobs`):
 | `touch` | Real touches: beside a key, thumbs, a kept button, two at once, turning the phone; the drawing never moves under a finger |
 | `ways-…` | The table of every way in: each kind of control by mouse, pen, finger and keyboard, to click and to touch, pressed and dragged |
 | `page`, `layers`, `files`, `sensitivity` | Speed, size, timing, pause and replay, lookup, every layer and gesture, clicks that aren't felt, aiming, tilting, the downloads, and the sensitivity in them |
+| `navigation` | All Guide topics by mouse and touch, browser history, keyboard highlights, Controls and Ways out |
 | `scenes` and `scenes-…` | Every gesture line by line, its outlines against the simulator's ways out, and its room at every size |
 | `policy`, `hid…`, `cable`, `players…` | What the page may not do; an 8BitDo on a cable in both of its modes; seven kinds of made-up controllers: their screens, every way in by them and by the mouse beside them, two at once, WebHID that comes back by itself, and an Edge read whole |
 

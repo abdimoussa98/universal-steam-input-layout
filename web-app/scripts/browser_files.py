@@ -3,7 +3,11 @@ import re
 
 from browser_labels import TRUTH
 
-ALL = len(TRUTH)  # The site offers the layouts that it plays.
+
+def packaged(browser):
+    """Include generic VDFs too, even though they have no controller drawing fixture."""
+    return {file.name for file in (browser.args.bundle / 'layouts').glob('*.vdf')}
+
 
 # A folder and a file as the browser's own pickers hand them over, and no way to GitHub, so that the page offers the
 # layouts that came with it.
@@ -33,19 +37,21 @@ def said(browser, words):
 
 def loaded(browser, *scripts):
     """The page once more, with what these put in place before it starts."""
+    total = len(packaged(browser))
     ids = [browser.cdp('Page.addScriptToEvaluateOnNewDocument', {'source': f'{{{source}}}'})['identifier'] for source in scripts]
     browser.reload()
     for one in ids:
         browser.cdp('Page.removeScriptToEvaluateOnNewDocument', {'identifier': one})
     browser.click('#download')
     browser.wait(lambda: browser.js('return document.querySelector("#downloads").open'), 'the downloads open')
-    said(browser, f'{ALL} loose VDF files')
+    said(browser, f'{total} loose VDF files')
     if not browser.js('return document.querySelector("#manual").open'):
         browser.click('#manual summary')
 
 
 def chosen(browser):
     """What the visitor set under Sensitivity is in the files, under names of their own, and the originals stay a click away."""
+    total = len(packaged(browser))
     line = lambda: browser.text('#downloads .yours')
     assert line() == 'Using layout defaults.'
     browser.click('#customize summary')
@@ -62,29 +68,29 @@ def chosen(browser):
     browser.js('saved = {}')
     browser.click('#sens-download')
     browser.wait(lambda: browser.js('return document.querySelector("#downloads").open'), 'that page has a way to the downloads as well')
-    said(browser, f'{ALL} loose VDF files')
+    said(browser, f'{total} loose VDF files')
     assert line().startswith('Your sensitivity: RWS 3.50, '), line()
     assert browser.js('return document.querySelector("#file-rws").value === "3.50"')
     browser.click('#save-layouts')
-    said(browser, f'Saved {ALL} files to templates.')
+    said(browser, f'Saved {total} files to templates.')
     files = browser.js("return Promise.all(Object.entries(saved).map(async ([name, bytes]) => [name, new TextDecoder().decode(bytes)])).then(all => all)")
     for name, text in files:
         assert '_rws-3.50_dots-' in name and re.search(r'"gyro_natural_sensitivity"\s+"350"', text) and re.search(r'^\t"title"\s+"[^"]* :: rws 3\.50 :: dots \d+"$', text, re.M), name
     browser.click('#save-layouts')
-    said(browser, f'Saved 0 files to templates. {ALL} identical files already present.')
+    said(browser, f'Saved 0 files to templates. {total} identical files already present.')
     browser.click('#downloads .layout-list a')
     said(browser, '_rws-3.50_')
     browser.click('#download-own')
     browser.click('#save-layouts')
-    said(browser, f'Saved {ALL} files to templates.')
-    assert len(browser.js('return Object.keys(saved)')) == 2 * ALL, 'the originals beside them'
+    said(browser, f'Saved {total} files to templates.')
+    assert len(browser.js('return Object.keys(saved)')) == 2 * total, 'the originals beside them'
     browser.click('.close-downloads')
     browser.js("const field = document.querySelector('#sens-inner'); field.value = 15; field.dispatchEvent(new Event('input')); saved = {}")
     browser.click('#sens-download')
-    said(browser, f'{ALL} loose VDF files')
+    said(browser, f'{total} loose VDF files')
     assert 'dead zones 15\u00a0% and\u00a097.7\u00a0%.' in browser.js('return document.querySelector("#downloads").textContent')
     browser.click('#save-layouts')
-    said(browser, f'Saved {ALL} files to templates.')
+    said(browser, f'Saved {total} files to templates.')
     files = browser.js("return Object.entries(saved).map(([name, bytes]) => [name, new TextDecoder().decode(bytes)])")
     for name, text in files:
         assert re.search(r'_rws-3\.50_dots-\d+_deadzone-15-97\.7\.vdf$', name) and re.search(r'"deadzone_inner_radius"\s+"4915"', text), name
@@ -128,9 +134,13 @@ def everything(browser):
 
 
 def downloads(browser):
+    expected = packaged(browser)
+    total = len(expected)
+    assert total >= len(TRUTH), 'missing packaged layouts'
     browser.cdp('Page.enable', {})
     loaded(browser, FAKES)
-    assert browser.js('return document.querySelectorAll("#downloads .layout-list a").length') == ALL
+    listed = browser.js('return [...document.querySelectorAll("#downloads .layout-list a")].map(a => a.dataset.filename)')
+    assert sorted(listed) == sorted(expected), 'each packaged layout is offered once'
     assert 'bundled versions' in browser.text('#downloads .download-source'), 'without GitHub it offers what it came with, and says so'
     browser.js('picked.cancel = true')
     browser.click('#save-layouts')
@@ -145,7 +155,7 @@ def downloads(browser):
     assert 'templates' in browser.js('return picked.text')
     browser.js('const os = document.querySelector("#template-os"); os.value = "linux"; os.dispatchEvent(new Event("change"))')
     assert browser.js('return document.querySelectorAll(".template-paths button").length') == 4, 'the folders of each system'
-    for words in (f'Saved {ALL} files to templates.', f'Saved 0 files to templates. {ALL} identical files already present.'):
+    for words in (f'Saved {total} files to templates.', f'Saved 0 files to templates. {total} identical files already present.'):
         browser.click('#save-layouts')
         said(browser, words)
     name = browser.js('const name = Object.keys(saved)[0]; saved[name] = "mine"; return name')
@@ -176,4 +186,4 @@ def downloads(browser):
     assert href[0].endswith('.vdf') and href[0] in href[1], 'each is a plain link there'
     browser.js('localStorage.clear()')
     browser.reload()
-    print(f'PASS: {ALL} layouts to download, to a folder or one at a time, and what goes wrong is said and changes nothing', flush=True)
+    print(f'PASS: {total} layouts to download, to a folder or one at a time, and what goes wrong is said and changes nothing', flush=True)

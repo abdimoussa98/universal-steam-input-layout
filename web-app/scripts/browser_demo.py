@@ -11,6 +11,7 @@ import browser_gyro as gyro
 import browser_labels
 import browser_look
 import browser_page as page
+import browser_navigation
 import browser_phone
 import browser_players as players
 import browser_scenes as scenes
@@ -65,6 +66,7 @@ def each(*checks):
 
 PARTS = {
     'policy': policy,
+    'navigation': browser_navigation.navigation,
     'page': each(page.layouts, page.speed, page.timing, page.one_ring, page.countdown, page.pace, page.sizing, page.clock, page.slow, page.hands, page.lookup),
     'files': files.downloads,
     'sensitivity': browser_sensitivity.section,

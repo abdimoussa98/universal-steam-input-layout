@@ -46,15 +46,6 @@
         <div class="rail-heading"><h2 id="rail-title" aria-live="polite"></h2><span id="held-note"></span>
           <button type="button" id="show-exits" aria-expanded="true" aria-controls="routes" hidden>Ways out<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 10l5-5 5 5"/></svg></button>
         </div>
-        <div class="time" role="group" aria-label="Time">
-          <label class="slide" for="speed">Speed <input type="range" id="speed" min="0" max="6" step="1" value="3"></label>
-          <output id="speed-now" for="speed"></output>
-          <button type="button" id="sound" aria-pressed="false">Sound</button>
-          <button type="button" id="pause" aria-pressed="false">Pause</button>
-          <button type="button" id="step" title="Go to the next thing that happens">Step</button>
-          <button type="button" id="replay" title="Play what you just did again">Replay</button>
-          <button type="button" id="reset">Reset</button>
-        </div>
       </div>
       <div id="rail" class="rail">
         <div class="track"><i></i><b></b><u></u></div>
@@ -77,13 +68,30 @@
         <div class="size">
           <label class="slide" for="size" title="How large the controller is drawn">Size <input type="range" id="size" min="40" max="160" step="10" value="100"></label>
           <output id="size-now" for="size"></output>
+          <button type="button" id="tools-button" popovertarget="play-tools">Controls</button>
+          <div popover id="play-tools" role="group" aria-labelledby="tools-title">
+            <div><b id="tools-title">Playground controls</b>
+              <button type="button" popovertarget="play-tools" popovertargetaction="hide" aria-label="Close controls">×</button>
+            </div>
+            <div>
+              <label class="slide" for="speed">Speed <input type="range" id="speed" min="0" max="6" step="1" value="3"></label>
+              <output id="speed-now" for="speed"></output>
+              <button type="button" id="sound" aria-pressed="false">Sound</button>
+            </div>
+            <div>
+              <button type="button" id="pause" aria-pressed="false">Pause</button>
+              <button type="button" id="step" title="Go to the next thing that happens">Step</button>
+              <button type="button" id="replay" title="Play what you just did again">Replay</button>
+            </div>
+          </div>
+          <button type="button" id="reset">Reset</button>
         </div>
       </div>
       <p id="trouble" role="alert"></p>
     </section>
     <section class="side right">
       <section class="card lookup" aria-labelledby="lookup-title"><h2><b id="lookup-title"></b> <span id="lookup-note"></span> <a href="#wasd" id="wasd-link" hidden>WASD Modifier: empty</a></h2><table><tbody id="lookup"></tbody></table></section>
-      <section class="card" aria-labelledby="keyboard-title"><h2 id="keyboard-title">Keyboard <span id="typed"></span></h2><div id="keyboard"></div></section>
+      <section class="card" aria-labelledby="keyboard-title"><h2 id="keyboard-title">Keyboard</h2><div id="keyboard"></div></section>
       <div class="pair">
         <section class="card" aria-labelledby="mouse-title"><h2 id="mouse-title">Mouse</h2><div id="mouse"></div></section>
         <section class="card" aria-labelledby="motion-title">

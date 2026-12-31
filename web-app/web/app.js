@@ -233,6 +233,7 @@ export class Page {
     const turn = () => {
       const topic = links.find(link => link.hash === location.hash);
       this.away = Boolean(topic);
+      find('play-tools').hidePopover();
       mark(home, 'aria-current', !topic && 'page');
       mark(guide, 'aria-current', topic && 'page');
       for (const link of links) mark(link, 'aria-current', link === topic && 'page');
@@ -252,7 +253,8 @@ export class Page {
         guide.href = topic.hash;
         cancelSound();
         this.release();
-        part.focus({preventScroll: true});
+        // Small screens open the gesture picker before the player.
+        (part.hidden ? topic : part).focus({preventScroll: true});
       } else this.draw();
       this.wake();
     };
@@ -328,6 +330,8 @@ export class Page {
     find('speed').value = FULL - Math.log2(view.scale);
     mark(find('speed'), 'aria-valuetext', view.scale === 1 ? 'Full speed' : `${view.scale} times slower`);
     put(find('speed-now'), fraction(view.scale));
+    put(find('tools-button'), view.paused ? 'Paused' : 'Controls');
+    mark(find('tools-button'), 'data-paused', view.paused);
     press(find('pause'), view.paused);
     put(find('pause'), view.paused ? 'Resume' : 'Pause');
     find('replay').disabled = !view.recorded || view.live;

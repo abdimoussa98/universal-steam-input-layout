@@ -310,7 +310,10 @@ def shoulders(browser):
           for (const side of ['left', 'right']) {
             const [trigger, bumper] = [`${side}_trigger/edge`, `switch/${side}_bumper`].map(id => find(`control:${id}`).querySelector('.face'));
             const points = path => Array.from({length: 240}, (_, i) => path.getPointAtLength(path.getTotalLength() * i / 240));
-            const gap = (a, b) => points(a).some(p => b.isPointInFill(p)) ? 0 : Math.min(...points(a).flatMap(p => points(b).map(q => Math.hypot(p.x - q.x, p.y - q.y))));
+            const gap = (a, b) => {
+              const first = points(a), second = points(b);
+              return first.some(p => b.isPointInFill(p)) ? 0 : Math.min(...first.flatMap(p => second.map(q => Math.hypot(p.x - q.x, p.y - q.y))));
+            };
             out[side] = [gap(trigger, bumper), gap(bumper, shell)];
             for (const face of [trigger, bumper]) if (face.parentNode.querySelector('.timer').getAttribute('d') !== face.getAttribute('d')) out.timer = face.parentNode.dataset.control;
           }

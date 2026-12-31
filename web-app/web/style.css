@@ -75,7 +75,7 @@ button.main { background:#e9ecf2; border-color:#e9ecf2; color:#0e1014; font-weig
 #chips button[data-under] { color:var(--text); box-shadow:inset 0 0 0 1.5px var(--tone) }
 #chips button[aria-pressed=true]:not([data-under]) { background:var(--tone); color:#0e1014 }
 #chips button[aria-pressed=true]:not([data-under]) .dot { background:#0e1014 }
-@media (min-width:901px) and (max-height:720px) {
+@media (min-width:901px) and (max-height:840px) {
   .strip { padding-top:4px }
   #chips { gap:3px }
   #chips .kind { padding:1px 3px }
@@ -107,8 +107,6 @@ button.main { background:#e9ecf2; border-color:#e9ecf2; color:#0e1014; font-weig
   .strip { padding-inline:4px }
   #chips b { font-size:9.5px }
 }
-.time { display:flex; gap:7px; align-items:center }
-.time button { padding:7px 11px }
 .slide { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px }
 .slide + output { min-width:42px; font-size:12px; font-weight:600; font-variant-numeric:tabular-nums }
 [type=range]:not(:where(#lesson-bar)) { --thumb:14px; --line:linear-gradient(#2b313e,#2b313e) center / 100% 3px no-repeat; appearance:none; width:118px; height:22px; margin:0; cursor:pointer; border-radius:8px }
@@ -180,18 +178,31 @@ main { flex:1 0 auto; min-height:min(680px, max(580px, 100dvh - 170px)); height:
 #stage[data-large] { overflow:auto }
 .body { position:relative; width:calc(100%*var(--size)*var(--share)); height:calc(100%*var(--size)); max-height:calc(860px*var(--size)) }
 .controller { width:100%; height:100%; display:block; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none }
-.under { display:flex; justify-content:center; align-items:center; gap:4px 26px }
+/* A tilting controller can paint past its box. The controls must still get the click. */
+.size,.reach { position:relative }
+.under { display:flex; justify-content:center; align-items:center; gap:4px 16px }
 .reach { display:flex; justify-content:center; align-items:center; gap:10px }
 .caption { color:var(--muted); font-size:12px }
 #keep { display:none }
-.size { display:flex; align-items:center; gap:6px }
+.size { display:flex; align-items:center; gap:6px; min-width:0 }
+.size .slide { flex:1; min-width:0 }
+.size .slide input { min-width:0; flex:1 }
+.size > button { padding:7px 10px; min-height:36px }
+#tools-button[data-paused] { color:#ffe19c; border-color:#b48e43 }
+#play-tools { width:min(340px,94vw); margin:auto; padding:12px 16px 16px; border:1px solid #3a4252; border-radius:14px; color:var(--text); background:var(--panel); box-shadow:0 12px 48px #000a }
+#play-tools > div { display:flex; align-items:center; gap:8px }
+#play-tools > div + div { margin-top:12px }
+#play-tools button { min-height:40px }
+#play-tools button[popovertarget] { margin-left:auto; padding:0; width:40px; font-size:20px }
+#play-tools > div:last-child button { flex:1; padding-inline:4px }
+#play-tools #speed { width:0; height:36px }
+#play-tools output { text-align:center }
 .lookup { height:258px; flex:none; overflow:auto }
 .lookup table { width:100%; border-collapse:collapse; line-height:1.3 }
 .lookup th { width:1%; text-align:left; font-weight:550; padding:1px 12px 1px 0; white-space:nowrap; vertical-align:top }
 .lookup th .dot { margin-right:8px }
 .lookup td { padding:1px 0; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--tone); font-weight:550; vertical-align:top }
 .lookup .same td { color:#8089a0; font-weight:450 }
-#typed { flex:1; text-align:right; overflow:hidden; white-space:nowrap; font-family:'Playground Arrows',ui-monospace,Menlo,monospace; color:var(--text) }
 .keyboard,.mouse { width:100%; display:block }
 .key { cursor:pointer }
 .key path { fill:#1b1f28; stroke:#2c323f }
@@ -440,7 +451,7 @@ p + .set { margin-top:10px }
 #sens-styles { display:grid; gap:6px; margin-top:6px }
 .tips ul { display:grid; gap:14px 26px }
 @media (min-width:676px) { .tips ul { grid-template-columns:1fr 1fr } }
-@media (min-width:796px) and (max-width:1175px) {
+@media (min-width:981px) and (max-width:1175px) {
   .sens-parts { grid-template-columns:1fr 1fr }
   .sens-parts > :nth-child(n+3) { grid-column:1 / -1 }
 }
@@ -478,8 +489,13 @@ p + .set { margin-top:10px }
   .body { max-width:calc(900px*var(--size)) }
   .controller { max-height:calc(var(--size)*max(215px,100dvh - 410px)) }
 }
-/* A tablet on its side: the grips make way, so that everything a hand presses fits under the strip. */
-@media (max-width:1180px) and (max-height:900px) and (orientation:landscape) {
+@media (min-width:1181px) and (max-width:1399px) and (max-height:849px) {
+  #stage { --form:controls }
+  #stage .controller { max-height:calc(var(--size)*max(226px,100dvh - 325px)) }
+}
+/* On small tablets the grips make way so the labels remain readable. */
+@media (max-width:1180px) and (max-height:900px) and (orientation:landscape),
+       (min-width:620px) and (max-width:900px) and (max-height:980px) {
   #stage { --form:controls }
 }
 @media (min-width:901px) and (max-width:1180px) and (orientation:landscape) {
@@ -511,9 +527,6 @@ p + .set { margin-top:10px }
   .moment { display:contents }
   .moment h2 { order:-2; margin-bottom:6px }
   .rail { order:-1; min-height:78px }
-  .time { order:1; flex-wrap:wrap }
-  .time button { flex:1 1 70px; padding:5px }
-  .slide { flex:1 1 calc(100% - 50px) }
   .slide input { flex:1; width:0 }
   .slide + output { text-align:right }
   .under { display:contents }
@@ -522,6 +535,7 @@ p + .set { margin-top:10px }
   .reach > :is(#pointer,#automatic) { flex:1 }
   #pointer button { justify-content:center }
   .size { order:1 }
+  .size > button { min-height:40px; padding-inline:7px }
   /* How it is turned goes with the drawing. */
   .pair { display:contents }
   .pair > * { order:2 }
@@ -530,7 +544,7 @@ p + .set { margin-top:10px }
 }
 /* Leave space above the drawing for both groups and the two rows of holds. */
 @media (min-width:620px) and (max-width:900px) and (min-height:620px) {
-  .controller { max-height:calc(var(--size)*max(235px,100dvh - 536px)) }
+  .controller { max-height:calc(var(--size)*max(235px,100dvh - 480px)) }
 }
 @media (max-width:350px) {
   .rail { min-height:92px }
@@ -561,6 +575,9 @@ p + .set { margin-top:10px }
   #pointer { flex-wrap:nowrap }
   #pointer button { padding:3px 6px; min-width:42px }
   #pointer svg { display:none }
+  .size { display:grid; grid-template-columns:minmax(0,1fr) auto }
+  .size .slide { grid-column:1 }
+  .size > button { min-width:70px }
   #keep { flex:1 0 auto; padding:7px 10px }
   /* What says how a finger presses stays in reach, under the page. */
   .reach { flex-wrap:wrap; position:fixed; right:0; bottom:0; z-index:1; width:var(--beside); padding:8px var(--right) max(8px,env(safe-area-inset-bottom)) var(--left); background:var(--bg); border-top:1px solid var(--line) }
@@ -742,13 +759,11 @@ body > .play { flex:1 0 auto; height:auto }
 #wasd-link { display:inline-block; color:#97e4cb; font-size:12px; margin-left:6px }
 #wasd #result { color:#98f5d4 }
 #result { min-height:4em }
-@media(max-width:980px) {
+@media(max-width:800px) {
   #guide { grid-template-columns:minmax(0,1fr); gap:10px; padding:10px }
-  #guide nav { position:static; flex-direction:row; overflow:auto }
 }
 @media(max-width:740px) {
   .example { grid-template-columns:1fr }
-  .time { flex-wrap:wrap }
 }
 
 #help h2 { margin:18px 0 8px }
@@ -765,12 +780,7 @@ body > .play { flex:1 0 auto; height:auto }
   #sensitivity .sens-parts { grid-template-columns:repeat(2,minmax(0,1fr)) }
   #sensitivity .sens-parts > :nth-child(n+3) { grid-column:1 / -1 }
 }
-@media (max-width:740px) {
-  .time button { flex:1 0 auto; padding-inline:4px }
-  #guide nav { scrollbar-width:thin }
-}
-
-@media (max-width:980px) {
+@media (max-width:800px) {
   #guide { padding-inline:0 }
   #guide > :is(article,nav,#trackpads),.sens-intro { margin-inline:var(--left,10px) var(--right,10px) }
   #guide nav { max-width:calc(100vw - 20px) }
@@ -824,7 +834,15 @@ body > .play { flex:1 0 auto; height:auto }
 #show-exits { display:flex; align-items:center; gap:5px; font-size:12px; font-weight:600; color:#ff8490; background:none; padding:0; border:0; min-height:26px; margin-left:auto }
 #show-exits svg { width:14px; height:14px; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; fill:none }
 #show-exits[aria-expanded=false] svg { transform:rotate(180deg) }
-.centre { --rail-height:92px }
+.centre { --exit-height:44px; --rail-height:calc(2 * var(--exit-height) + 4px) }
+/* On short desktops recover drawing room from the gaps around the two exits. */
+@media (min-width:1241px) and (max-height:840px) and (pointer:fine) {
+  main { padding-block:7px }
+  .centre { --exit-height:38px }
+  .under { margin-bottom:-3px }
+  .right .card { padding-block:8px }
+  .right { gap:8px }
+}
 .rail { height:var(--rail-height); min-height:0; overflow:auto; flex:none }
 .rail[data-routes] { height:auto; overflow:visible }
 .rail[data-routes] .track { height:4px; margin:0 }
@@ -833,14 +851,14 @@ body > .play { flex:1 0 auto; height:auto }
 .rail[data-routes]:is([data-phase=idle],[data-phase=Held],[data-phase=Covered]) .track > * { display:none }
 #routes { scrollbar-color:#394352 transparent; position:relative; display:block; height:calc(var(--rail-height) - 4px); margin-bottom:3px; flex:none; overflow:auto; scrollbar-width:none; scroll-snap-type:y mandatory }
 .rail[data-routes]:not(:is([data-phase=idle],[data-phase=Held],[data-phase=Covered])) + #routes { margin-bottom:0 }
-#routes button { scroll-snap-align:start; display:flex; align-items:center; gap:9px; padding:0; width:100%; min-height:44px; background:none; border:none; border-radius:0; box-shadow:inset 0 -1px #242b37; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:none; white-space:normal; text-align:left }
+#routes button { scroll-snap-align:start; display:flex; align-items:center; gap:9px; padding:0; width:100%; min-height:var(--exit-height); background:none; border:none; border-radius:0; box-shadow:inset 0 -1px #242b37; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:none; white-space:normal; text-align:left }
 #routes button:focus-visible { outline-offset:-1px }
 #routes b,#scene .line em { display:inline-block; font-style:normal; box-shadow:inset 0 0 0 1px #3c4554; border-radius:6px; background:#171b22; color:#d7dee9; font-weight:550; padding:4px 8px; line-height:17px }
 #routes button[data-preview] b,#scene .line[data-leaving] em { background:#341e26; color:#ffd3d8; box-shadow:inset 0 0 0 1px #ff5365 }
 #routes button span,#scene .line span { color:var(--tone); font-weight:620; white-space:pre }
 #routes button span::first-letter,#scene .line span::first-letter { color:#a4afc0 }
 #routes button[data-preview] span::first-letter,#scene .line[data-leaving] span::first-letter { color:#ff8791 }
-#routes button small,#routes .exit-play { display:flex; position:relative; gap:5px; align-items:center; justify-content:center; margin-left:auto; min-width:60px; height:44px; font-weight:500; font-size:12px; font-style:normal; color:#ccd6e4 }
+#routes button small,#routes .exit-play { display:flex; position:relative; gap:5px; align-items:center; justify-content:center; margin-left:auto; min-width:60px; height:var(--exit-height); font-weight:500; font-size:12px; font-style:normal; color:#ccd6e4 }
 .exit-play::before { content:""; position:absolute; inset:5px 0; border:1px solid #384254; border-radius:8px; background:#53678230 }
 .exit-play svg { width:15px; height:15px; fill:currentColor; pointer-events:none }
 #routes [data-preview] .exit-play { color:#acf2e2 }
@@ -934,17 +952,14 @@ body > .play { flex:1 0 auto; height:auto }
 #scene-play { background:#203a37; color:#acf2e2; box-shadow:inset 0 0 0 1px #32564e; gap:6px; flex:1.75 }
 #scene-play:not([data-goes]) .pause,#scene-play[data-goes] .play { display:none }
 @media(hover:hover) { .walk button:enabled:hover { background:#2c3441 } }
-@media(max-width:980px) {
-  #gestures { padding-inline:var(--left,10px) var(--right,10px) }
-
-}
 @media(max-width:800px) {
+  #gestures { padding-inline:var(--left,10px) var(--right,10px) }
   #guide nav { padding:4px; border:1px solid var(--edge); border-radius:11px; background:var(--surface) }
-  #guide nav a { padding:6px 8px; line-height:17px }
+  #guide nav a { display:flex; align-items:center; min-height:40px; padding:6px 8px; line-height:17px }
 
   #guide:has(#scenes:not([hidden])) nav { max-height:none; overflow:visible }
-  #guide nav a[href="#gestures"][aria-current] { grid-column:1/-1; text-align:left; padding:10px 12px; font-size:14px }
-  #guide nav a[href="#gestures"][aria-current]::after { content:""; float:right; width:6px; height:6px; margin:7px 4px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(225deg) }
+  #guide nav a[href="#gestures"][aria-current] { justify-content:space-between; font-size:12px }
+  #guide nav a[href="#gestures"][aria-current]::after { content:""; width:6px; height:6px; margin:7px 4px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(225deg) }
   #scenes { margin:4px 6px 0 }
   #scenes button { font-size:14px; min-height:44px; padding-inline:12px }
   #scenes [data-group] + div { border-top:1px solid var(--edge) }
@@ -957,6 +972,12 @@ body > .play { flex:1 0 auto; height:auto }
   #scene .line b { white-space:normal }
   .step-info span { font-size:20px }
 }
+@media(min-width:600px) and (max-width:800px) and (orientation:landscape) {
+  #guide nav { grid-template-columns:repeat(4,minmax(0,1fr)) }
+}
+@media (pointer:coarse) {
+  #guide nav a { min-height:40px }
+}
 @media(max-width:640px) {
   #demo-stage { width:100vw; margin-inline:calc(-1*var(--left)) 0 }
 }
@@ -965,9 +986,7 @@ body > .play { flex:1 0 auto; height:auto }
 #more-routes:not([hidden]) + #show-exits { margin-left:0 }
 .centre:has(#show-exits[aria-expanded=false]) .rail { height:var(--rail-height); overflow:auto }
 @media (min-width:761px) {
-  .moment { flex-wrap:wrap }
   .rail-heading { min-width:min(100%,310px) }
-  .time { margin-left:auto }
 }
 @media (max-width:355px) { #more-routes { padding:0 3px } }
 
@@ -1050,7 +1069,7 @@ body > .play { flex:1 0 auto; height:auto }
 }
 #routes button[hidden] { display:none }
 #routes button[aria-expanded] b { color:#aee2d7 }
-#routes .exit-keys { display:flex; align-items:center; gap:4px; min-height:44px; scroll-snap-align:start; flex-wrap:wrap }
+#routes .exit-keys { display:flex; align-items:center; gap:4px; min-height:var(--exit-height); scroll-snap-align:start; flex-wrap:wrap }
 #routes .exit-keys button { display:block; width:auto; flex:1 0 34px; height:37px; min-height:37px; padding:0 3px;
   text-align:center; color:#cdd7e3; background:#171d27; border-radius:7px; box-shadow:inset 0 0 0 1px #334052; scroll-snap-align:none }
 #routes .exit-keys button:is([aria-pressed=true],[data-preview]) { background:#341e26; color:#ffd3d8; box-shadow:inset 0 0 0 1px #ff5365 }
