@@ -2,7 +2,7 @@
 use super::{
     Kind::{Held, Stateful},
     Layout, Recipe,
-    motion::{circle, swipe, tap, tap_then_hold},
+    motion::{circle, tap, tap_then_hold},
     script::Script,
 };
 use crate::playground::{
@@ -86,15 +86,15 @@ pub(super) fn of(layout: &Layout) -> Vec<Recipe> {
         gyro_cursor(&hand),
         steering(),
         gamepad(START, R3),
-        menu(),
+        menu(SELECT, START),
         tap(left, "Down"),
         tap_then_hold(left, "Scroll Down"),
     ]);
     if feels {
         scenes.push(circle("Top", -1.));
-        scenes.push(swipe("left_trackpad", "left pad"));
+        scenes.push(super::pads::swipe("left_trackpad", 0));
     } else if layout.has("center_trackpad") {
-        scenes.push(swipe("center_trackpad", "touchpad"));
+        scenes.push(super::pads::swipe("center_trackpad", 0));
     }
     let mut more = vec![
         both_modifiers(right, left, "Mod 1"),
@@ -112,6 +112,11 @@ pub(super) fn of(layout: &Layout) -> Vec<Recipe> {
         route.alternate = true;
         scenes.push(route);
     }
+    let mut reverse = menu(START, SELECT);
+    reverse.alternate = true;
+    scenes.push(reverse);
+    scenes.extend(super::motion::keys());
+    super::pads::append(&mut scenes, layout, feels);
     scenes
 }
 fn modifier(hand: &Hand, name: &'static str, layer: &'static str, button: &str) -> Recipe {
@@ -154,7 +159,7 @@ fn both_modifiers(first: &str, second: &str, layer: &str) -> Recipe {
         .leave(format!("Release {label}"), "Back to Base.")
         .up(first)
         .done("Mod 2", Held, Some("Modifier 2"))
-        .option(format!("{label} first"))
+        .option(format!("{label} then {other}"))
 }
 fn function(menu: &str) -> Recipe {
     let label = names::control(menu);
@@ -199,7 +204,7 @@ fn held_gyro_cursor(hand: &Hand, button: &str, layer: &str) -> Recipe {
     };
     let script = script
         .wait(320)
-        .enter("Tilt", "The pointer glides along.")
+        .enter("Tilt", "Smooth movement with the minimum threshold off.")
         .waver();
     let script = match waits {
         Some(button) => script.up(button),
@@ -213,7 +218,7 @@ fn held_gyro_cursor(hand: &Hand, button: &str, layer: &str) -> Recipe {
         )
         .down(button)
         .wait(400)
-        .using("Same tilt again", "The pointer now moves in steps.")
+        .using("Same tilt again", "Held Gyro Cursor moves in steps.")
         .waver()
         .wait(120)
         .leave(
@@ -265,7 +270,9 @@ fn gyro(hand: &Hand) -> Recipe {
         .enter(tap.clone(), "Gyro mode stays on after you let go.")
         .tap_both(sides)
         .wait(420);
-    let script = hand.aims(script, "Aim by moving the controller.").swing();
+    let script = hand
+        .aims(script, "Smooth movement with the minimum threshold off.")
+        .waver();
     let script = hand.eases(script).rest(hand.feels).wait(200);
     script
         .leave(format!("{tap} again"), "Back to Base.")
@@ -275,12 +282,16 @@ fn gyro(hand: &Hand) -> Recipe {
 }
 fn gyro_cursor(hand: &Hand) -> Recipe {
     let script = menu_mode(SELECT, R3, "Gyro Cursor sits on top of Gyro.");
-    let script = hand.aims(script, "The pointer moves in steps.").waver();
+    let script = hand.aims(script, "Gyro Cursor moves in steps.").waver();
     let script = hand.eases(script).wait(120);
     let script = script
         .leave("Push both sticks out", "Gyro Cursor ends. Gyro stays on.")
         .both_sticks()
         .wait(420);
+    let script = hand
+        .aims(script, "Repeat the same turn. Gyro now moves smoothly.")
+        .waver();
+    let script = hand.eases(script).rest(hand.feels).wait(200);
     gyro_off(script, hand).done("Gyro Cursor", Stateful, Some("Gyro Cursor"))
 }
 fn menu_mode(menu: &str, stick: &str, result: &str) -> Script {
@@ -326,17 +337,22 @@ fn gamepad(menu: &str, stick: &str) -> Recipe {
         .done("Gamepad", Stateful, Some("Gamepad"))
         .option(format!("{key} + {click}"))
 }
-fn menu() -> Recipe {
+fn menu(first: &str, second: &str) -> Recipe {
+    let (left, right) = (names::control(first), names::control(second));
     let script = Script::default()
-        .enter("Hold Select and Start", "Menu comes on after a moment.")
-        .down(SELECT)
-        .wait(40)
-        .down(START)
+        .enter(format!("Hold {left}"), "Keep it down to activate Fn.")
+        .down(first)
+        .wait(320)
+        .enter(
+            format!("Add {right} and hold"),
+            "Keep both held until Menu turns on.",
+        )
+        .down(second)
         .wait(300)
         .enter("Let go", "Menu stays on.")
-        .up(START)
+        .up(second)
         .wait(30)
-        .up(SELECT)
+        .up(first)
         .wait(300);
     let script = script
         .using("D-pad down, then A", "The layout sends ↓ and Enter.")
@@ -349,4 +365,5 @@ fn menu() -> Recipe {
         .both_sticks()
         .wait(300)
         .done("Menu", Stateful, Some("Menu"))
+        .option(format!("{left} then {right}"))
 }

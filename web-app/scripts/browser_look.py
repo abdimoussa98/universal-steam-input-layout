@@ -46,6 +46,13 @@ STATE = '''
   for (const motion of document.getAnimations()) motion.finish();
 '''
 LOOK = '''
+  // The short label hold uses wall time, independently of the simulated clock.
+  // Don't compare a pre-release word to a different label two frames later.
+  const start = performance.now();
+  while (document.querySelector('#stage [data-settling]')) {
+    if (performance.now() - start > 2000) throw new Error('Controller labels did not settle');
+    await demoPage.frames(1);
+  }
   const [wide] = args, wrong = [], words = demoPage.words();
   const svg = document.querySelector('.controller'), stage = document.querySelector('#stage');
   // All of the controller is in one view, so a phone has smaller words, and a slider to enlarge it. No phone has a font

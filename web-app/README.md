@@ -99,9 +99,14 @@ and leans, and is never felt as a touch. *Touch* only feels a thumb there. Bumpe
   In Steering, try the left stick all the way up or down when the arrows show that exit.
 - **Guide** opens on **Gestures** and remembers the selected topic while you move between pages.
   The read-only player uses the Playground controller with an independent input session.
-  Choose a lesson and, when offered, either variation. Switching variations clears the demo inputs
-  and returns to step one at the same speed. Only Play starts playback. On phones, **All gestures**
-  returns to the list.
+  Expand a gesture to see its shortcuts. The player stays beside the list on desktop and
+  sits under the selected shortcuts on phones. Switching shortcuts resets the demo at the
+  same speed. Only Play starts playback.
+- **Button gestures** groups Tap, Tap, then hold, and Hold by physical control. For an
+  ordered pair, hold the first button and vary the second. The Hold shortcut links to the
+  corresponding layer lesson. Back restores the previous shortcut, step and speed.
+- **Trackpad gestures** covers directional swipes, circular scrolling and mouse movement
+  where supported. Find Arrow Keys, Mouse Buttons and both Center Click actions under Held layers.
 - **Gamepad** has two entries from Base. Hold Select and click L3, or hold Start and click R3.
   Release the stick before the menu button. On DualSense Edge these buttons are Create and Options.
   To leave Gamepad, either menu button works with either stick.
@@ -110,8 +115,10 @@ and leans, and is never felt as a touch. *Touch* only feels a thumb there. Bumpe
   Gyro starts aiming. **Playground controls** and **Steam setup** cover the viewer and installation.
 - **Reloading** restores the layout's own sensitivity and bindings, resets Size to 100% and
   returns the simulated controller to 1/8×. Use Download to keep a customized file before reloading.
-- **Motion** shows a fading trail for continuous gyro and individual dots for cursor steps.
-  When the gyro switches off, the drawing levels and ignores simulated tilt.
+- **Motion** shows yaw, pitch, roll, their rates and the active minimum movement threshold.
+  The shared controller turns smoothly in Gyro and in visible steps in Gyro Cursor.
+  The drawing groups small threshold crossings for visibility. The sensor readings and
+  pointer output keep their original precision. With gyro off, the drawing levels and ignores tilt.
 - The **WASD Modifier** mark only appears while using the left stick on a layer with that slot.
   The released layouts inherit the empty slot from Base in Gyro and Steering.
 

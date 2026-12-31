@@ -239,8 +239,8 @@ export class Page {
     const links = [...find('guide').querySelectorAll('nav a')];
     const sectionFor = topic => find(topic.hash === '#guide' ? 'which' : topic.hash.slice(1));
     const focusTopic = (topic, part) => {
-      // A phone shows the gesture picker before the player.
-      (part.hidden ? topic : part).focus({preventScroll: true});
+      const inline = part.id === 'gestures' && this.scenes.mobile.matches;
+      (inline || part.hidden ? topic : part).focus({preventScroll: true});
     };
     // Following the current link fires no hashchange. Use the same focus and
     // scroll position without restarting a lesson or creating a history entry.

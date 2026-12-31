@@ -5,6 +5,7 @@
 pub(super) mod exits;
 mod list;
 mod motion;
+mod pads;
 mod script;
 pub(super) mod ways;
 
@@ -33,7 +34,7 @@ impl Kind {
         match self {
             Self::Held => "Layers you hold",
             Self::Stateful => "Stateful layers",
-            Self::Motion => "Taps and swipes",
+            Self::Motion => "Trackpad gestures",
         }
     }
     pub fn note(self) -> &'static str {
@@ -60,6 +61,7 @@ pub(super) struct Beat {
     pub act: String,
     pub result: String,
 }
+#[derive(Clone)]
 pub(super) struct Recipe {
     pub name: &'static str,
     pub kind: Kind,
@@ -133,6 +135,7 @@ fn moved(input: &Input) -> Option<&str> {
 /// The scene that is on the page, and the ways out of its layer.
 pub(super) struct Watched {
     pub index: usize,
+    pub recipe: Recipe,
     pub exits: Vec<Exit>,
     /// Which of them the scene takes.
     pub taken: Option<usize>,
@@ -178,6 +181,7 @@ impl Watched {
         });
         Self {
             index,
+            recipe: recipe.clone(),
             exits,
             taken,
             cues,
@@ -198,7 +202,12 @@ impl Playground {
         };
         let button = |(index, recipe): (usize, &Recipe)| {
             let layer = recipe.layer.filter(|_| recipe.kind != Kind::Motion);
-            let tone = layer.and_then(family);
+            let tone = match recipe.name {
+                "Center Click" => Some("middle"),
+                "Mouse Buttons" => Some("mouse"),
+                "Arrow Keys" => Some("arrow"),
+                _ => layer.and_then(family),
+            };
             let acts: Vec<_> = recipe.beats.iter().map(|b| b.act.as_str()).collect();
             let mut choices: Vec<_> = self
                 .recipes
@@ -211,20 +220,41 @@ impl Playground {
             if matches!(recipe.name, "Gamepad" | "Held Gyro") {
                 choices.reverse();
             }
-            json!({"index": index, "name": recipe.name, "how": acts.join(" › "), "tone": tone, "choices":choices})
+            let shortcut = match recipe.name {
+                "Gyro Cursor" => "Select + R3".to_string(),
+                "Steering" => "Start + L3".to_string(),
+                "Mouse movement" => "Glide on the right pad".to_string(),
+                "Gyro" => {
+                    let [left, right] =
+                        super::gestures::modifiers(&self.session.engine.layout).map(names::control);
+                    format!("Tap {left} + {right}")
+                }
+                _ => acts[0].to_string(),
+            };
+            json!({"index": index, "name": recipe.name, "how": acts.join(" › "), "tone": tone, "choices":choices, "shortcut":shortcut})
         };
         let group = |kind: Kind| {
             let ours = self.recipes.iter().enumerate();
-            let ours = ours.filter(|(_, recipe)| recipe.kind == kind && !recipe.alternate);
+            let ours = ours.filter(|(_, recipe)| {
+                recipe.kind == kind
+                    && !recipe.alternate
+                    && (kind != Kind::Motion
+                        || matches!(
+                            recipe.name,
+                            "Circle to scroll" | "Swipe for keys" | "Mouse movement"
+                        ))
+            });
             let ours: Vec<_> = ours.map(button).collect();
             json!({"kind": kind, "title": kind.title(), "note": kind.note(), "scenes": ours})
         };
-        Kind::ALL.into_iter().map(group).collect()
+        let mut groups: Vec<_> = Kind::ALL.into_iter().map(group).collect();
+        groups.push(motion::buttons(&self.recipes, &self.session.engine.layout));
+        groups
     }
     /// The scene on the page: its lines, where it is, and the ways out for as long as there is something to leave.
     pub(super) fn scene(&self) -> Option<Value> {
         let watched = self.watched.as_ref()?;
-        let recipe = &self.recipes[watched.index];
+        let recipe = &watched.recipe;
         let (engine, playing) = (&self.session.engine, self.session.replaying);
         let at = recipe.beat(engine.now, playing);
         let entered = recipe.beats.get(at).is_some_and(|b| b.part != Part::Enter);

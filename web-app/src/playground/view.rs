@@ -101,7 +101,7 @@ impl Playground {
         let layer = layer.map(|t| json!({"name": names::layer(t).0, "tone": names::family(t)}));
         let by = STICKS.map(|stick| self.labels.sticks[stick].holds);
         json!({"state": state, "pose": pose, "turned": turned, "rate": rate.unwrap_or_default(), "step": step,
-            "layer": layer, "by": by})
+            "layer": layer, "by": by, "threshold":status["threshold"]})
     }
     fn chips(&self) -> Vec<Value> {
         let engine = &self.session.engine;

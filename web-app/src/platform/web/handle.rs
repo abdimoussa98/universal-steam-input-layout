@@ -344,6 +344,9 @@ impl Demonstration {
     pub fn play(&mut self, recipe: usize) {
         self.play.play(recipe);
     }
+    pub fn play_hold(&mut self, recipe: usize) {
+        self.play.play_hold(recipe);
+    }
     pub fn pause(&mut self, paused: bool) {
         self.play.pause(paused);
     }

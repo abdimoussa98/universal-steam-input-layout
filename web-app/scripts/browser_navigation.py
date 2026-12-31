@@ -1,4 +1,4 @@
-"""Navigate by the visible links and controls, including a phone's separate gesture picker."""
+"""Navigate by the visible links and controls, including the phone's inline gesture player."""
 
 from browser_page import A, choose, fresh
 
@@ -30,7 +30,7 @@ def current(browser, topic):
       if (document.documentElement.scrollWidth > innerWidth) wrong.push('page overflow');
       if (document.activeElement !== (picker ? current : panel)) wrong.push('focus');
       if (!(picker ? document.querySelector('#scenes') : panel).checkVisibility()) wrong.push('content');
-      for (const link of nav.querySelectorAll('a')) {
+      for (const link of nav.querySelectorAll('.guide-topics a')) {
         const box = link.getBoundingClientRect();
         if (box.height < 35 || box.right > innerWidth || box.x < 0 || link.scrollWidth > link.clientWidth + 1)
           wrong.push(link.textContent);
@@ -81,7 +81,7 @@ def visit(browser, width, height):
     controls(browser, touch)
     press('.pages a:last-child')
     current(browser, 'gestures')
-    assert browser.js("return [...document.querySelectorAll('#guide nav a')].map(a=>a.hash.slice(1))") == list(TOPICS)
+    assert browser.js("return [...document.querySelectorAll('#guide .guide-topics a')].map(a=>a.hash.slice(1))") == list(TOPICS)
     for topic in TOPICS[1:] + ('gestures',):
         press(f'#guide nav a[href="#{topic}"]')
         current(browser, topic)
@@ -96,9 +96,9 @@ def visit(browser, width, height):
                 assert browser.js("return demoPage.find(arguments[0]).getAttribute('aria-pressed')", '#lesson-' + side) == 'true'
     if width <= 800:
         press('#scenes [data-scene][aria-current]')
-        browser.wait(lambda: browser.js("return demoPage.find('#scene-play').checkVisibility()"), 'watch the chosen gesture')
-        press('#all-gestures')
-        browser.wait(lambda: browser.js("return demoPage.find('#scenes').checkVisibility()"), 'back to the list')
+        assert not browser.js("return demoPage.find('#gestures').checkVisibility()")
+        press('#scenes [data-scene][aria-current]')
+        browser.wait(lambda: browser.js("return demoPage.find('#scenes #scene-play').checkVisibility()"), 'inline player')
     press('#guide nav a[href="#wasd"]')
     current(browser, 'wasd')
     press('#fast')
@@ -131,14 +131,14 @@ def rotation(browser):
     browser.js("location.hash = 'gestures'")
     current(browser, 'gestures')
     for player in (False, True):
+        browser.tap('#scenes [data-scene][aria-current]')
         if player:
-            browser.tap('#scenes [data-scene][aria-current]')
             browser.wait(lambda: browser.js("return demoPage.find('#gestures').checkVisibility()"), 'gesture open')
         browser.size(932, 430, touch=True)
         assert browser.js("return ['#scenes','#gestures'].every(id => demoPage.find(id).checkVisibility())")
         browser.size(390, 844, touch=True)
         visible = browser.js("return ['#scenes','#gestures'].map(id => demoPage.find(id).checkVisibility())")
-        assert visible == [not player, player], ('rotation changed the selected view', visible)
+        assert visible == [True, player], ('rotation changed the selected view', visible)
     browser.js("location.hash = ''")
     browser.wait(lambda: browser.js("return demoPage.find('#stage').checkVisibility()"), 'playground after rotation')
 

@@ -69,6 +69,17 @@ impl Script {
     pub fn touch(self, source: &str, position: [f64; 2]) -> Self {
         self.input(thumb(source, position, false))
     }
+    pub fn press(self, source: &str, position: [f64; 2]) -> Self {
+        self.input(thumb(source, position, true))
+    }
+    /// Slide under constant pressure, keeping the first region in control.
+    pub fn drag(self, pad: &str, from: [f64; 2], to: [f64; 2]) -> Self {
+        (1..=18).fold(self, |script, frame| {
+            let along = f64::from(frame) / 18.;
+            let point = std::array::from_fn(|i| from[i] + (to[i] - from[i]) * along);
+            script.wait(FRAME).press(pad, point)
+        })
+    }
     pub fn lift(self, source: &str, position: [f64; 2]) -> Self {
         self.input(lift(source, position))
     }

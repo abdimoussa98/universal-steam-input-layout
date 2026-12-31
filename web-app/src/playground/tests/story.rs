@@ -70,6 +70,7 @@ fn each_scene_is_told_in_a_few_rows_on_every_layout() {
             } else {
                 name
             };
+            let name = super::recipes::binding_case(&recipe).unwrap_or(&name);
             let (_, rows) = TOLD.iter().find(|(n, _)| *n == name).unwrap();
             let named = |row: &&str| {
                 let row = row.replace("{l}", &l).replace("{r}", &r);

@@ -1,14 +1,80 @@
 //! The scenes the page plays by itself: that each does what it says, line by line, and ends as it began.
-use super::on_each_layout;
+use super::{lines::LINES, on_each_layout};
 use crate::{
     demo::{Engine, Input, Layout, presentation::Role},
     playground::{Playground, names, recipes::Recipe},
 };
 use std::sync::Arc;
-
 fn scene(layout: &Layout, name: &str) -> Recipe {
-    let mut all = Recipe::all(layout).into_iter();
-    all.find(|r| r.name == name).unwrap()
+    Recipe::all(layout)
+        .into_iter()
+        .find(|r| r.name == name)
+        .unwrap()
+}
+#[test]
+fn cursor_exit_repeats_the_turn_with_smooth_gyro() {
+    on_each_layout(|_, layout| {
+        let recipe = scene(layout, "Gyro Cursor");
+        let turns: Vec<_> = recipe
+            .beats
+            .iter()
+            .filter(|b| b.act.contains("tilt") || b.act == "Tilt")
+            .collect();
+        assert_eq!(turns.len(), 2);
+        for (beat, expected) in turns.iter().zip([5., 0.]) {
+            let at = recipe.until(Engine::new(layout.clone()), beat.at + 250);
+            assert_eq!(at.gyro_status()["threshold"], expected);
+            assert!(at.gyro_open());
+        }
+    });
+}
+#[test]
+fn button_shortcuts_play_the_named_press_and_output() {
+    on_each_layout(|i, layout| {
+        let mut play = Playground::new();
+        play.choose(i);
+        let groups = play.scenes();
+        let group = groups.iter().find(|g| g["kind"] == "buttons").unwrap();
+        let rows = group["scenes"].as_array().unwrap();
+        assert_eq!(rows.len(), 6);
+        for row in rows {
+            let name = row["name"].as_str().unwrap();
+            let buttons: Vec<_> = name.split(" → ").collect();
+            let choices = row["choices"].as_array().unwrap();
+            assert_eq!(choices.len(), 3);
+            let output = choices[0]["result"].as_str().unwrap();
+            for (i, option) in choices.iter().enumerate() {
+                let recipe = &play.recipes[option["index"].as_u64().unwrap() as usize];
+                for (button, beat) in buttons.iter().zip(&recipe.beats) {
+                    assert!(beat.act.contains(button), "{name}: {}", beat.act);
+                }
+                if i == 2 {
+                    assert_eq!(option["result"], recipe.name);
+                    let hold = recipe.button_hold().unwrap();
+                    assert_eq!(hold.beats.len(), buttons.len() + 1);
+                    let engine = Engine::new(layout.clone());
+                    let last = hold.beats.last().unwrap().at;
+                    assert!(hold.until(engine.fork(), last).wears(recipe.layer.unwrap()));
+                    let after = hold.until(engine, hold.end);
+                    assert_eq!(
+                        after.mode(),
+                        if recipe.name == "Menu" {
+                            "Menu"
+                        } else {
+                            "Base"
+                        }
+                    );
+                    assert!(sent(&after, 0).is_empty(), "{name} sent an extra key");
+                } else {
+                    let lines = played(layout, recipe);
+                    assert!(
+                        lines.iter().any(|(_, sent)| sent == output),
+                        "{name} {lines:?}"
+                    );
+                }
+            }
+        }
+    });
 }
 #[test]
 fn gamepad_offers_both_same_side_pairs_in_one_lesson() {
@@ -48,149 +114,13 @@ fn sent(engine: &Engine, since: u64) -> String {
     said.dedup();
     said.join(", ")
 }
-/// Where each line leads and what it sends, for every scene. `*` moves the pointer without a stick.
-type Line = (&'static str, &'static str);
-const LINES: [(&str, &[Line]); 21] = [
-    (
-        "Mod 2, other",
-        &[
-            ("Mod 1", ""),
-            ("Mod 1 · Mod 0 · Mod 2", ""),
-            ("Mod 1 · Mod 0 · Mod 2", "M"),
-            ("Mod 1", ""),
-            ("", ""),
-        ],
-    ),
-    ("Tap a modifier, other", &[("Mod 1", ""), ("", "Scroll up")]),
-    ("Tap, then hold, other", &[("", "Scroll up"); 4]),
-    (
-        "Held Gyro Cursor, other",
-        &[
-            ("Held Gyro", ""),
-            ("Held Gyro", "*"),
-            ("Held Gyro · Mod 1 · Held Gyro Cursor", ""),
-            ("Held Gyro · Mod 1 · Held Gyro Cursor", "*"),
-            ("Mod 1", "A"),
-            ("", ""),
-        ],
-    ),
-    (
-        "Held Gyro Cursor, Edge, other",
-        &[
-            ("Gyro", "Scroll down"),
-            ("Gyro", "*"),
-            ("Gyro · Mod 1 · Held Gyro Cursor", ""),
-            ("Gyro · Mod 1 · Held Gyro Cursor", "*"),
-            ("Gyro · Mod 1", "A"),
-            ("Gyro", ""),
-            ("", "Scroll down"),
-        ],
-    ),
-    (
-        "Mod 0",
-        &[("Mod 0 · Held Gyro Cursor", ""), ("Mod 0", "G"), ("", "")],
-    ),
-    (
-        "Mod 1",
-        &[("Mod 1 · Held Gyro Cursor", ""), ("Mod 1", "H"), ("", "")],
-    ),
-    (
-        "Mod 2",
-        &[
-            ("Mod 0", ""),
-            ("Mod 0 · Mod 1 · Mod 2", ""),
-            ("Mod 0 · Mod 1 · Mod 2", "M"),
-            ("Mod 0", ""),
-            ("", ""),
-        ],
-    ),
-    ("Fn", &[("Fn", ""), ("Fn", "F3"), ("", "")]),
-    (
-        "Held Gyro Cursor",
-        &[
-            ("Held Gyro", ""),
-            ("Held Gyro", "*"),
-            ("Held Gyro · Mod 0 · Held Gyro Cursor", ""),
-            ("Held Gyro · Mod 0 · Held Gyro Cursor", "*"),
-            ("Mod 0", "A"),
-            ("", ""),
-        ],
-    ),
-    // The Edge can't feel a thumb, so there the gyro is on in the mode.
-    (
-        "Held Gyro Cursor, Edge",
-        &[
-            ("Gyro", "Scroll down"),
-            ("Gyro", "*"),
-            ("Gyro · Mod 0 · Held Gyro Cursor", ""),
-            ("Gyro · Mod 0 · Held Gyro Cursor", "*"),
-            ("Gyro · Mod 0", "A"),
-            ("Gyro", ""),
-            ("", "Scroll down"),
-        ],
-    ),
-    (
-        "Held Gyro",
-        &[("Held Gyro", ""), ("Held Gyro", "*"), ("", "")],
-    ),
-    (
-        "Gyro",
-        &[("Gyro", "Scroll down"), ("Gyro", "*"), ("", "Scroll down")],
-    ),
-    (
-        "Gyro Cursor",
-        &[
-            ("Transition Set 1", ""),
-            ("Gyro · Gyro Cursor", ""),
-            ("Gyro · Gyro Cursor", "*"),
-            ("Gyro", "A"),
-            ("", "Scroll down"),
-        ],
-    ),
-    (
-        "Steering",
-        &[
-            ("Transition Set 1", ""),
-            ("Steering", ""),
-            ("Steering", "D, A"),
-            ("", "W"),
-        ],
-    ),
-    (
-        "Gamepad",
-        &[
-            ("Transition Set 0", ""),
-            ("Gamepad", ""),
-            ("Gamepad", "A"),
-            ("Transition Set 2", ""),
-            ("", ""),
-        ],
-    ),
-    (
-        "Menu",
-        &[("Menu", ""), ("Menu", ""), ("Menu", "↓, Enter"), ("", "A")],
-    ),
-    ("Tap a modifier", &[("Mod 0", ""), ("", "Scroll down")]),
-    (
-        "Tap, then hold",
-        &[
-            ("", "Scroll down"),
-            ("", "Scroll down"),
-            ("", "Scroll down"),
-            ("", "Scroll down"),
-        ],
-    ),
-    (
-        "Circle to scroll",
-        &[
-            ("", ""),
-            ("Circular Scroll", ""),
-            ("Circular Scroll", "Scroll down"),
-            ("", ""),
-        ],
-    ),
-    ("Swipe for keys", &[("", "Enter"), ("", "Tab")]),
-];
+pub(super) fn binding_case(r: &Recipe) -> Option<&str> {
+    match r.name {
+        "Center Click" | "Arrow Keys" | "Mouse Buttons" => r.choice.as_deref(),
+        "Swipe for keys" if r.alternate => r.choice.as_deref(),
+        _ => None,
+    }
+}
 /// What the layout did by the end of each line, in the words of `LINES`.
 fn played(layout: &Arc<Layout>, recipe: &Recipe) -> Vec<(String, String)> {
     let ends = recipe.beats.iter().skip(1).map(|beat| beat.at);
@@ -219,22 +149,38 @@ fn each_line_of_a_scene_is_what_the_layout_does() {
             let other = recipe.alternate
                 && matches!(
                     recipe.name,
-                    "Mod 2" | "Tap a modifier" | "Tap, then hold" | "Held Gyro Cursor"
+                    "Escape"
+                        | "Tab"
+                        | "Enter"
+                        | "Backspace"
+                        | "Mod 2"
+                        | "Tap a modifier"
+                        | "Tap, then hold"
+                        | "Held Gyro Cursor"
                 );
             let name = if other {
                 format!("{name}, other")
             } else {
                 name
             };
+            let name = binding_case(&recipe).unwrap_or(&name);
             let (_, lines) = LINES.iter().find(|(n, _)| *n == name).unwrap();
             let lines = lines
                 .iter()
                 .map(|(place, sent)| (place.to_string(), sent.to_string()));
             let mut want: Vec<_> = lines.collect();
             // In hold gyro a mode has a trigger down for the tilt, and that clicks.
-            let mode = |(place, sent): &(String, String)| place.starts_with("Gyro") && sent == "*";
-            if let Some(tilt) = want.iter().position(mode).filter(|_| layout.holds_gyro()) {
-                want.insert(tilt, (want[tilt].0.clone(), "Left click".into()));
+            let mode = |(place, sent): &(String, String)| {
+                (place == "Gyro" || place == "Gyro · Gyro Cursor") && sent == "*"
+            };
+            if layout.holds_gyro() {
+                for tilt in (0..want.len())
+                    .rev()
+                    .filter(|i| mode(&want[*i]))
+                    .collect::<Vec<_>>()
+                {
+                    want.insert(tilt, (want[tilt].0.clone(), "Left click".into()));
+                }
             }
             assert_eq!(played(layout, &recipe), want, "{} · {name}", layout.label());
         }

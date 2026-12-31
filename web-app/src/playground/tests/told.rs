@@ -1,6 +1,6 @@
 //! What the page may say of each scene it can play.
 /// Each scene the page can show, and all that may be said of it. `{l}` and `{r}` are the modifiers' buttons.
-pub(super) const TOLD: [(&str, &[&str]); 24] = [
+pub(super) const TOLD: &[(&str, &[&str])] = &[
     (
         "Mod 2, other",
         &[
@@ -122,6 +122,7 @@ pub(super) const TOLD: [(&str, &[&str]); 24] = [
             "Right stick | held | Moves the pointer",
             "Tilt |  | Moves the pointer",
             "Left stick | held | A, Gyro Cursor off",
+            "Tilt |  | Moves the pointer",
             "{l} | tap | Mod 0, Scroll down",
             "{l} + {r} | tap | Gyro off",
         ],
@@ -148,8 +149,8 @@ pub(super) const TOLD: [(&str, &[&str]); 24] = [
     (
         "Menu",
         &[
-            "Select | held | Menu",
-            "Select + Start | held | Fn",
+            "Select | held | Fn, Menu",
+            "Select + Start | held | ",
             "D-pad down | tap | ↓",
             "A | tap | Enter",
             "Left stick | held | A, Menu off",
@@ -165,10 +166,81 @@ pub(super) const TOLD: [(&str, &[&str]); 24] = [
         "Circle to scroll",
         &["Right pad | held | Circular Scroll, Scroll down ×27"],
     ),
+    ("Swipe for keys", &["{pad} | held | Tab"]),
+    ("Right · Enter", &["{pad} | held | Enter"]),
+    ("Down · Backspace", &["{pad} | held | Backspace"]),
+    ("Left · Escape", &["{pad} | held | Escape"]),
     (
-        "Swipe for keys",
-        &["{pad} | held | Enter", "{pad} | held | Tab"],
+        "Menu, other",
+        &[
+            "Start | held | Fn, Menu",
+            "Start + Select | held | ",
+            "D-pad down | tap | ↓",
+            "A | tap | Enter",
+            "Left stick | held | A, Menu off",
+            "Right stick | held | Moves the pointer",
+        ],
     ),
+    ("Escape", &["Select | tap | Escape"]),
+    (
+        "Escape, other",
+        &["Select | tap | Escape", "Select | held | Escape"],
+    ),
+    ("Tab", &["Start | tap | Tab"]),
+    ("Tab, other", &["Start | tap | Tab", "Start | held | Tab"]),
+    (
+        "Enter",
+        &["Select | held | Fn, Enter", "Select + Start | tap | "],
+    ),
+    (
+        "Enter, other",
+        &[
+            "Select | held | Fn, Enter",
+            "Select + Start | tap | ",
+            "Select + Start | held | Enter",
+        ],
+    ),
+    (
+        "Backspace",
+        &["Start | held | Fn, Backspace", "Start + Select | tap | "],
+    ),
+    (
+        "Backspace, other",
+        &[
+            "Start | held | Fn, Backspace",
+            "Start + Select | tap | ",
+            "Start + Select | held | Backspace",
+        ],
+    ),
+    (
+        "Left pad · Caps Lock",
+        &["Left pad press | held | Caps Lock"],
+    ),
+    (
+        "Right pad · Middle Click",
+        &[
+            "Right pad press | held | Middle click",
+            "Right pad press + pad | touching | Moves the pointer",
+        ],
+    ),
+    ("Up · ↑", &["Left pad press | held | ↑, ↓"]),
+    ("Right · →", &["Left pad press | held | →, ←"]),
+    ("Down · ↓", &["Left pad press | held | ↓, ↑"]),
+    ("Left · ←", &["Left pad press | held | ←, →"]),
+    (
+        "Up · Scroll ↑",
+        &["Right pad press | held | Scroll up ×4, Scroll down ×6"],
+    ),
+    (
+        "Down · Scroll ↓",
+        &["Right pad press | held | Scroll down ×4, Scroll up ×6"],
+    ),
+    (
+        "Right · Forward",
+        &["Right pad press | held | Forward, Back"],
+    ),
+    ("Left · Back", &["Right pad press | held | Back, Forward"]),
+    ("Mouse movement", &["pad | touching | Moves the pointer"]),
 ];
 /// In hold gyro a trigger is down while the gyro of a mode is on. The held gyro of a thumb waits for none.
 pub(super) fn fired(fire: &str, rows: &mut Vec<String>) {
@@ -176,6 +248,11 @@ pub(super) fn fired(fire: &str, rows: &mut Vec<String>) {
     let Some(on) = rows.iter().position(mode) else {
         return;
     };
+    if rows[on].starts_with("Select + R3") {
+        let second = rows.iter().rposition(|r| r.starts_with("Tilt")).unwrap();
+        rows[second] = format!("{fire} + {}", rows[second]);
+        rows.insert(second, format!("{fire} | held | Left click"));
+    }
     let tilt = on
         + rows[on..]
             .iter()

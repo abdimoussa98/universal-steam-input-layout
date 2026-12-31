@@ -84,7 +84,7 @@
         <section class="card" aria-labelledby="motion-title">
           <h2 id="motion-title">Motion <span id="gyro-state"></span><button type="button" id="calibrate" title="Lay the controller down first: how its gyro reads then counts as still" hidden>Calibrate</button></h2>
           <div id="motion" tabindex="0" role="application" aria-label="Tilt the controller with the arrow keys. Hold Shift to roll it."></div>
-          <div class="aim"><div id="gyro-step" hidden></div><div id="gyro-trail"></div><p id="gyro-text"></p></div>
+          <div class="aim"><span>Minimum movement threshold</span><b id="gyro-threshold">Off</b><p id="gyro-text"></p></div>
         </section>
         <section class="card" aria-labelledby="gamepad-title" hidden><h2 id="gamepad-title">Xbox pad</h2><div id="gamepad"></div></section>
       </div>
@@ -102,9 +102,7 @@
       <div id="scenes" hidden></div>
     </nav>
     <section id="gestures" aria-label="Gestures" tabindex="-1" hidden>
-      <div class="gesture-return"><button id="all-gestures" type="button">All gestures</button><span id="gesture-group"></span></div>
       <div class="demo-heading"><h2 id="scene-title"></h2><span>Watch only</span></div>
-      <div id="scene-choices" role="group" aria-label="Gesture variation" hidden></div>
       <div id="scene">
         <div class="step-info"><b></b><span></span></div><ol class="steps"></ol>
         <div class="line" aria-live="polite"><b></b><span></span><p></p></div>

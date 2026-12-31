@@ -80,7 +80,7 @@ def stacking(browser):
         card('Held Gyro Cursor · off', on=False, tone='temp', words='To aim: double tap a stick, hold L1')
         fresh(browser)
         browser.click('layer:temp')
-        card('Held Gyro Cursor · right', on=True, tone='temp', words='At the edge the mouse steps', up=['base', 'mod0', 'thumb', 'temp'], under=['mod0', 'thumb'], aims=[None, 'temp'])
+        card('Held Gyro Cursor · right', on=True, tone='temp', words='Movement advances in steps', up=['base', 'mod0', 'thumb', 'temp'], under=['mod0', 'thumb'], aims=[None, 'temp'])
     choose(browser, 'dse', 'default')
     mode(browser, 'click')
     assert browser.js('return demoPage.find("layer:temp").disabled')
@@ -93,17 +93,16 @@ def stacking(browser):
     print('PASS: both thumbs have the gyro on in either order, and what has it on is named and coloured the same everywhere', flush=True)
 
 
-# Tilts the controller by its body, a pixel at a time, and reads the ring and the mouse after each.
+# Move a pixel at a time and compare the visible pose to actual threshold crossings.
 EDGE = CLOCKED % '''
   const {find, point, at, settle, engine} = demoPage, [x, y] = at('.controller', 0, .24), seen = [];
-  const number = (node, name) => Number(node.getAttribute(name));
   point('pointerdown', [x, y]);
   for (let i = 0; i < args[0]; i++) {
     point('pointermove', [x + i, y]);
     await settle(8);
-    const dot = find('#gyro-step .now'), {gyro, output} = engine();
-    seen.push({x: number(dot, 'cx'), y: number(dot, 'cy'), full: number(find('#gyro-step .full'), 'r'), ring: number(find('#gyro-step .edge'), 'r'), ticks: gyro.motion.ticks, at: output.pointer,
-      said: Number(find('#gyro-trail b').textContent), dots: document.querySelectorAll('#gyro-trail circle:not([visibility])').length});
+    const {gyro, output} = engine();
+    seen.push({tilt:find('#stage .body').style.transform, ticks:gyro.motion.ticks, at:output.pointer,
+      threshold:find('#gyro-threshold').textContent});
   }
   point('pointerup', [x + args[0], y]);
   return seen;
@@ -111,29 +110,29 @@ EDGE = CLOCKED % '''
 
 
 def edge(browser):
-    """The mouse steps when the tilt reaches the ring, and at no other time: then the ring is empty again."""
+    """A stepped pose may advance only when the mouse steps."""
     choose(browser, 'ibex', 'default')
     fresh(browser)
     browser.click('layer:temp')
     browser.wait(lambda: browser.text('#gyro-state') == 'Held Gyro Cursor · right', 'the gyro goes in steps')
     seen = browser.run(EDGE, 120)
-    steps = 0
+    steps = changes = 0
     for was, now in zip(seen, seen[1:]):
-        out = (now['x'] ** 2 + now['y'] ** 2) ** .5
-        assert out <= now['ring'] + .01 and abs(out - now['full']) < .05, ('the dot is in the ring, which is as full', now)
         taken = now['ticks'] - was['ticks']
-        assert (now['at'] != was['at']) == (taken > 0), ('the mouse moves with a step and only then', was, now)
-        assert taken or now['x'] >= was['x'] - .01, ('it goes back only with a step', was, now)
-        assert now['said'] == now['ticks'] and now['dots'] == min(26, now['ticks'] + 1), ('each step is counted and has its dot', now)
+        assert now['threshold'] == '5'
+        assert (now['at'] != was['at']) == (taken > 0), (was, now)
+        if was['tilt'] != now['tilt']:
+            assert taken > 0, (was, now)
+            changes += 1
         steps += taken
-    assert steps > 8, steps
+    assert 8 < changes <= steps and changes < len(seen) / 2, (changes, steps)
     fresh(browser)
-    print(f'PASS: the ring is full when the mouse steps, {steps} times, and each step has its dot', flush=True)
+    print(f'PASS: controller advances on threshold crossings, {changes} poses in {steps} steps', flush=True)
 
 
 STEPS = '''
-  const [index] = args, {find, frames, engine} = demoPage, seen = {}, ring = find('#gyro-step'), trail = find('#gyro-trail');
-  const share = node => parseFloat(node.style.transform.split('scaleX(')[1] ?? 0), number = (node, name) => Number(node.getAttribute(name));
+  const [index] = args, {find, frames, engine} = demoPage, seen = {};
+  const share = node => parseFloat(node.style.transform.split('scaleX(')[1] ?? 0);
   demoClock.begin();
   try {
     find('#reset').click(); demoPage.speed(1); await frames(2);
@@ -142,13 +141,12 @@ STEPS = '''
       demoClock.advance(12); await frames(1);
       const {scene} = JSON.parse(keybindApp.frame(performance.now(), 0, 0));
       if (!scene?.playing) break;
-      const line = scene.beats[scene.at].act, {pointer} = engine().output, one = seen[line] ??= {places: [], filled: [], leads: [], line: 0, turns: 0, leans: 0, slides: 0, words: []};
+      const line = scene.beats[scene.at].act, {pointer} = engine().output, one = seen[line] ??= {
+        places: [], poses: [], turns: 0, leans: 0, slides: 0, words: []};
       if (String(one.places.at(-1)) !== String(pointer)) one.places.push(pointer);
-      const gated = !ring.hasAttribute('hidden');
-      Object.assign(one, {gated, badge: find('#gyro-state').textContent, count: Number(trail.querySelector('b').textContent)});
-      if (gated) one.filled.push(number(ring.querySelector('.full'), 'r') / number(ring.querySelector('.edge'), 'r'));
-      if (!trail.hasAttribute('hidden')) one.leads.push(trail.querySelector('.lead').getAttribute('transform').match(/-?[\\d.]+(?:e-?\\d+)?/g).map(Number));
-      one.line = Math.max(one.line, trail.querySelectorAll('.line:not([visibility])').length);
+      const pose = find('#stage .body').style.transform;
+      if (pose !== one.poses.at(-1)) one.poses.push(pose);
+      Object.assign(one, {threshold:find('#gyro-threshold').textContent, badge:find('#gyro-state').textContent});
       one.words.push(find('#gyro-text').textContent);
       one.turns += [...document.querySelectorAll('.rate > i')].some(bar => share(bar));
       one.leans += find('.body').style.transform !== '';
@@ -160,22 +158,18 @@ STEPS = '''
 
 
 def stepping(browser):
-    """The same tilt twice: it carries the pointer along, drawn as a line, and under the gyro cursor only from one step to the
-    next, a row of dots. The drawing goes with both, wide enough to be seen."""
+    """With identical turns, the second drawing steps and the readings keep updating."""
     choose(browser, 'ibex', 'default')
-    names = browser.js('return [...document.querySelectorAll("#scenes [data-scene]")].sort((a,b)=>a.dataset.scene-b.dataset.scene).map(node => node.textContent)')
-    seen = browser.run(STEPS, names.index('Held Gyro Cursor'))
+    index = browser.js("return Number(document.querySelector('#scenes [data-scene][data-tone=temp]').dataset.scene)")
+    seen = browser.run(STEPS, index)
     free, gated = seen[LINES['free']], seen[LINES['steps']]
-    assert free['badge'] == 'Held Gyro · right' and not free['gated'] and len(free['places']) > 40, ('it goes along', len(free['places']), free['badge'])
-    assert gated['badge'] == 'Held Gyro Cursor · right' and gated['gated'], (gated['badge'], gated['gated'])
-    assert 2 < free['line'] <= 24 and gated['line'] == 0, ('a line, and then dots', free['line'], gated['line'])
+    assert free['badge'] == 'Held Gyro · right' and free['threshold'] == 'Off' and len(free['places']) > 40, ('it goes along', len(free['places']), free['badge'])
+    assert gated['badge'] == 'Held Gyro Cursor · right' and gated['threshold'] == '5', (gated['badge'], gated['threshold'] == '5')
     steps = len(gated['places']) - 1
-    assert 20 <= steps <= len(free['places']) * .8 and gated['count'] >= steps, ('it goes in steps, and each is counted', steps, gated['count'], len(free['places']))
-    filled = gated['filled']
-    assert all(0 <= share <= 1.001 for share in filled) and max(filled) > .6, ('the ring fills up', filled)
-    assert sum(after < before for before, after in zip(filled, filled[1:])) > steps / 4, ('and begins again', filled)
-    leads = free['leads'] + gated['leads']
-    assert all(0 < x < 140 and 0 < y < 56 for x, y in leads), ('the mouse stays in its picture', leads)
+    assert 20 <= steps <= len(free['places']) * .8, (steps, len(free['places']))
+    poses = [len(one['poses']) for one in (free, gated)]
+    assert 8 < poses[1] < poses[0] * .6 and poses[0] > 40, poses
+    assert not browser.js("return !!document.querySelector('#gyro-step,#gyro-trail')")
     assert not any('Drag' in words for one in seen.values() for words in one['words']), 'nobody has to drag anything while it plays'
     wide = max(x for x, _ in free['places']) - min(x for x, _ in free['places'])
     assert wide > 40, ('the tilt is plain to see', wide)

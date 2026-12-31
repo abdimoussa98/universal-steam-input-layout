@@ -1,17 +1,18 @@
 // A thumb may already be resting on a stick when the gyro switches on.
 import {follow, mark} from './dom.js';
 
+import {Rotation} from './aim.js';
+
 const turns = {ArrowUp: [3, 0, 0], ArrowDown: [-3, 0, 0], ArrowLeft: [0, 3, 0], ArrowRight: [0, -3, 0]};
 const PULL = 0.15; // degrees that a drag of one pixel turns it
 const STILL = 90; // how long a hand holds still before it says so, in milliseconds
 const HOME = 900; // and how long the drawing takes to come back to a real controller that is held some other way
 const DOWN = 90; // or lays itself down once the gyro is off
-/** The same turn as long as it is small, and never more than `most`. */
-const soft = (degrees, most) => most * Math.tanh(degrees / most);
 export class Tilt {
   /** `aims` says whether the gyro is on now. */
   constructor(find, app, {pointer, wake, aims}) {
     Object.assign(this, {app, wake, aims, shown: [0, 0, 0], last: null, at: 0});
+    this.rotation = new Rotation();
     this.stage = find('stage');
     this.drag(this.stage, pointer);
     const card = find('motion');
@@ -75,10 +76,6 @@ export class Tilt {
         if (this.stage.hasPointerCapture(id)) this.stage.releasePointerCapture(id);
       }
     }
-    const [pitch, yaw, roll] = this.from(gyro, live && !beyond.includes('gyro')), far = Math.hypot(pitch, yaw, roll), level = far < 0.05;
-    mark(body, 'data-level', level);
-    const moved = [soft(-yaw, 14), soft(-pitch, 8), -120 * Math.tanh(far / 20)].map(n => `${n.toFixed(1)}px`);
-    const [x, y, z] = [soft(-pitch, 34), soft(-roll, 34), soft(-yaw, 11)].map(n => `${n.toFixed(2)}deg`);
-    body.style.transform = level ? '' : `perspective(1100px) translate3d(${moved}) rotateX(${x}) rotateY(${y}) rotateZ(${z})`;
+    this.rotation.update(body, gyro, this.from(gyro, live && !beyond.includes('gyro')));
   }
 }

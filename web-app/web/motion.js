@@ -1,6 +1,5 @@
-// The motion card shows the active gyro's readings and pointer output.
+// The motion card shows the active gyro's readings and movement threshold.
 import {h, mark, put, touch} from './dom.js';
-import {Ring, Trail} from './aim.js';
 
 // Which number of a turn each axis is, and which way counts as more: to the right, up, and over to the right.
 const axes = [['Yaw', 1, -1, 'left and right'], ['Pitch', 0, 1, 'up and down'], ['Roll', 2, -1, 'over to a side']];
@@ -23,8 +22,7 @@ export class Motion {
     this.touchMode = find('pointer').querySelector('[data-pointer="touch"]');
     this.badge = find('gyro-state');
     this.text = find('gyro-text');
-    this.ring = new Ring(find('gyro-step'));
-    this.trail = new Trail(find('gyro-trail'));
+    this.threshold = find('gyro-threshold');
     this.rows = axes.map(([name, axis, sign, way]) => {
       const [bar, far, fast] = [h('i', {class: 'rate'}, h('i')), h('b'), h('span')];
       return {axis, sign, bar, far, fast, node: h('li', {title: `${name}: ${way}`}, h('em', {}, name), bar, far, fast)};
@@ -33,7 +31,7 @@ export class Motion {
     this.card.append(h('ul', {}, this.rows.map(row => row.node)));
   }
   /** `feels` is whether a stick of this controller feels a thumb. */
-  update({gyro, live, beyond, chips, pointer, replaying}, mode, feels) {
+  update({gyro, live, beyond, chips, replaying}, mode, feels) {
     const {state, turned, rate, step, layer} = gyro, on = state === 'on';
     // The thumb on a real stick that feels it needs nothing chosen on the page, and a real gyro no body to drag.
     const [thumb, hand] = ['stick/touch', 'gyro'].map(what => live && !beyond.some(id => id.endsWith(what)));
@@ -47,9 +45,8 @@ export class Motion {
     for (const node of [this.badge, this.card.parentNode]) mark(node, 'data-tone', layer?.tone);
     mark(this.badge, 'data-on', on);
     mark(this.card, 'data-off', !on);
-    this.ring.update(step);
-    this.trail.update(gyro, pointer);
-    put(this.text, step ? 'At the edge the mouse steps'
+    put(this.threshold, gyro.threshold > 0 ? String(gyro.threshold) : 'Off');
+    put(this.text, step ? 'Movement advances in steps'
       : on ? hand || replaying ? 'The mouse follows every tilt' : touch.matches && mode === 'click' && !this.touchMode.disabled ? 'Choose Touch and drag the body to aim' : 'Drag the body to aim'
         : layer ? `To aim: ${lower(chips.find(chip => chip.goal === layer.tone).how)}` : (!feels && waits[state]?.bare || waits[state]?.[thumb ? 'touch' : mode]) ?? none);
   }

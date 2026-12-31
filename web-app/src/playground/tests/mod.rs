@@ -6,6 +6,7 @@ mod felt;
 mod hands;
 mod hardware;
 mod labels;
+mod lines;
 mod rail;
 mod recipes;
 mod story;

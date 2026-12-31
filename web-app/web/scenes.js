@@ -1,6 +1,7 @@
 // The Guide plays a layout in its own session. Only the visual cues are shared with live input.
-import {h, mark, press, put, s} from './dom.js';
+import {h, mark, put, s} from './dom.js';
 import {centerBinding} from './strip.js';
+import {Rotation} from './aim.js';
 import {Stage} from './stage.js';
 import {Controller} from './controller.js';
 import {paintLabels, paintState, paintBeyond, paintEvents} from './paint.js';
@@ -234,26 +235,22 @@ export class WaysOut {
 export class Scenes {
   constructor(find, app, read) {
     Object.assign(this, {find, app, read, picker: find('scenes'), stage: find('demo-stage'), speed: find('demo-speed')});
+    this.rotation = new Rotation();
+    this.lessons = [];
+    this.player = find('gestures');
+    this.home = this.player.parentElement;
     new ResizeObserver(() => {
-      if (this.demo && Stage.words(this.drawing) !== this.drawing.words) {
+      if (this.demo && this.stage.clientWidth && Stage.words(this.drawing) !== this.drawing.words) {
         this.renderController();
         this.draw();
       }
     }).observe(this.stage);
     this.mobile = matchMedia('(max-width:800px)');
-    // Rotation changes the available space. Keep the reader's choice of list or player.
     this.mobile.addEventListener('change', () => {
       if (this.demo) this.layout();
     });
     find('watch-swipe').onclick = event => {
       if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) this.requested = 'Swipe for keys';
-    };
-    find('all-gestures').onclick = () => {
-      this.act('pause', true);
-      this.focused = false;
-      this.layout();
-      this.picker.querySelector('[aria-current]')?.focus({preventScroll:true});
-      scrollTo({top:this.position ?? 0, behavior:'instant'});
     };
     this.speed.onchange = () => this.act('scale', Number(this.speed.value));
     const button = (name, label, run, ...icons) => h('button', {type: 'button', id: 'scene-' + name, title: label,
@@ -278,89 +275,145 @@ export class Scenes {
       'Held Gyro': 'This gesture uses touch. You don’t need to press the stick in.',
       'Circle to scroll': 'Either end works for the second touch. The direction you circle determines which way you scroll.'
     };
-    const order = ['stateful', 'held', 'motion'];
-    const titles = {stateful:'Stateful layers', held:'Held layers', motion:'Taps & swipes'};
+    groups = this.read(JSON.stringify(groups));
+    const order = ['stateful', 'held', 'buttons', 'motion'];
+    const last = ['Arrow Keys', 'Mouse Buttons', 'Center Click', 'Swipe for keys', 'Circle to scroll', 'Mouse movement'];
+    const titles = {stateful:'Stateful layers', held:'Held layers', buttons:'Button gestures', motion:'Trackpad gestures'};
     this.groups = order.map(kind => groups.find(g => g.kind === kind)).filter(group => group?.scenes.length);
-    const choices = this.groups.flatMap(group => group.scenes.map(scene => ({...scene, group})));
-    this.lessons = choices;
-    this.selected = choices.find(c => c.name === (this.selected?.name ?? 'Gamepad')) ?? choices[0];
-    this.expanded = this.selected.group.kind;
+    this.lessons = [];
+    if (this.player.parentNode !== this.home) this.home.append(this.player);
     this.picker.replaceChildren(...this.groups.map(({kind, scenes}) => {
-      const title = titles[kind], id = 'gestures-' + kind;
+      const id = 'gestures-' + kind;
       const toggle = h('button', {type:'button', 'aria-controls':id, onclick:() => {
         this.expanded = this.expanded === kind ? null : kind;
-        this.markSelection();
-      }}, title);
-      const list = h('div', {id}, scenes.map(({name, tone, index}) => h('button', {
-        type:'button', 'data-scene':index, 'data-tone':tone, onclick:() => {
-          this.position = scrollY;
-          this.selected = choices.find(c => c.index === index);
-          this.expanded = kind;
-          this.markSelection();
-          this.describe();
-          this.focused = true;
-          this.layout();
-          this.start();
-          if (this.mobile.matches) {
-            this.find('gestures').focus({preventScroll:true});
-            scrollTo({top:0, behavior:'instant'});
-          }
-        }
-      }, name)));
+        this.layout();
+      }}, titles[kind]);
+      scenes.sort((a, b) => last.indexOf(a.name) - last.indexOf(b.name));
+      const list = h('div', {id}, scenes.map(scene => this.entry(scene, kind)));
       return h('div', {'data-group':kind}, toggle, list);
     }));
-    this.markSelection();
+    this.selected = this.lessons.find(c => c.name === this.selected?.name)
+      ?? this.lessons.find(c => c.kind === 'buttons' && c.tone === 'fn');
+    this.expanded = this.selected.kind;
+    this.previous = null;
+    this.folded = false;
     if (this.demo) this.show(true);
   }
-  markSelection() {
-    for (const group of this.picker.children) {
-      const [toggle, list] = group.children, open = group.dataset.group === this.expanded;
-      mark(toggle, 'aria-expanded', String(open));
-      list.hidden = !open;
-      if (group.dataset.group === this.selected.group.kind) put(this.find('gesture-group'), toggle.textContent);
-      for (const button of list.children) mark(button, 'aria-current', Number(button.dataset.scene) === this.selected.index && 'true');
-    }
+  entry(scene, kind) {
+    const {name, index, choices, shortcut} = scene;
+    const tone = scene.tone ?? {'Circle to scroll':'circle', 'Swipe for keys':'arrow', 'Mouse movement':'mouse'}[name];
+    const label = name === 'Circle to scroll' ? 'Circular scroll' : name;
+    const id = 'variants-' + index;
+    const row = {name, label, index, kind, tone, choices, side:0};
+    this.lessons.push(row);
+    row.button = h('button', {type:'button', 'data-scene':index, 'data-tone':tone, 'aria-controls':id, onclick:() => {
+      if (this.selected === row) {
+        this.folded = !this.folded;
+        this.layout();
+      } else this.choose(row, row.side);
+    }}, label);
+    row.options = h('div', {id, class:'shortcuts'}, choices.length ? choices.map(({label, result}, i) => {
+      if (name === 'Fn') label = 'Hold ' + label;
+      if (name === 'Held Gyro') label = 'Double-tap ' + label.toLowerCase();
+      if (name === 'Circle to scroll') label = 'Hold at ' + label.toLowerCase();
+      const parts = label.split(' · ');
+      const split = ['Center Click','Arrow Keys','Mouse Buttons','Swipe for keys'].includes(name);
+      return h('button', {type:'button', 'data-option':i, onclick:() => this.choose(row, i)},
+        split ? parts[0] : label, (result || split) && h('span', {}, result ?? parts[1]));
+    }) : h('span', {}, shortcut));
+    return [row.button, row.options];
   }
+  choose(row, side, step = 0) {
+    const changed = this.selected !== row;
+    this.previous = null;
+    this.selected = row;
+    row.side = side;
+    this.expanded = row.kind;
+    this.folded = false;
+    this.layout();
+    this.describe();
+    this.start();
+    if (step) this.step(step);
+    if (changed && this.mobile.matches) row.button.scrollIntoView({block:'start'});
+  }
+  get choice() { return this.selected.choices[this.selected.side]; }
   describe() {
-    const {name, tone, choices} = this.selected;
-    const title = this.find('scene-title'), note = this.find('scene-note'), options = this.find('scene-choices');
-    put(title, name);
+    const {name, tone, label, kind} = this.selected;
+    const title = this.find('scene-title'), note = this.find('scene-note');
+    put(title, kind === 'buttons' ? label + ' · ' + this.choice.result : label);
     mark(title, 'data-tone', tone);
-    put(note, this.notes[name] ?? '');
+    note.replaceChildren(this.notes[name] ?? '');
     if (name === 'Gyro') note.append(' ', h('a', {href:'#turning'}, 'At the edge'));
-    this.side = 0;
-    options.hidden = !choices.length;
-    options.replaceChildren(...choices.map(({label}, i) => h('button', {
-      type:'button', 'aria-pressed':String(i === 0), onclick:() => {
-        if (this.side === i) return;
-        this.side = i;
-        [...options.children].forEach((node, j) => press(node, i === j));
-        this.start();
+    this.related(note);
+    note.hidden = !note.textContent;
+  }
+  related(note) {
+    const from = this.selected, button = from.kind === 'buttons';
+    const id = this.choice?.index ?? from.index;
+    // The button's Hold row and the corresponding layer share a recipe.
+    const to = this.lessons.find(row => (row.kind === 'buttons') !== button &&
+      (row.index === id || row.choices.some(option => option.index === id)));
+    if (!this.previous && !to) return;
+    const text = this.previous ? '← Back to ' + this.previous.row.label
+      : button ? 'Use ' + to.label + ' ›' : 'See all ' + to.label + ' presses ›';
+    note.append(h('button', {type:'button', onclick:() => {
+      if (this.previous) {
+        const {row, side, at, y, speed} = this.previous;
+        this.speed.value = speed;
+        this.demo.scale(Number(speed));
+        this.choose(row, side, at);
+        scrollTo({top:y, behavior:'instant'});
+      } else {
+        const saved = {row:from, side:from.side, at:this.scene.at, y:scrollY, speed:this.speed.value};
+        const side = Math.max(0, to.choices.findIndex(option => option.index === id));
+        this.choose(to, side);
+        if (button) this.step(this.scene.beats.findIndex(beat => beat.part === 'use'));
+        this.previous = saved;
+        this.describe();
       }
-    }, this.read(JSON.stringify(label)))));
+      this.selected.button.focus({preventScroll:true});
+    }}, text));
   }
   layout() {
-    const open = Boolean(this.demo);
-    this.picker.hidden = !open || this.mobile.matches && this.focused;
-    this.find('gestures').hidden = !open || this.mobile.matches && !this.focused;
+    const open = Boolean(this.demo), inline = this.mobile.matches;
+    this.picker.hidden = !open;
+    for (const group of this.picker.children) {
+      const [toggle, list] = group.children, expanded = group.dataset.group === this.expanded;
+      mark(toggle, 'aria-expanded', String(expanded));
+      list.hidden = !expanded;
+    }
+    for (const row of this.lessons) {
+      const active = row === this.selected, show = active && !this.folded;
+      mark(row.button, 'aria-current', active && 'true');
+      mark(row.button, 'aria-expanded', String(show));
+      row.options.hidden = !show;
+      row.choices.forEach((_, i) => mark(row.options.children[i], 'aria-current', row.side === i && 'true'));
+    }
+    const hide = !open || inline && (this.folded || this.expanded !== this.selected.kind);
+    if (hide && this.demo && !this.paused) this.act('pause', true);
+    this.player.hidden = hide;
+    if (inline && open) {
+      if (this.player.previousElementSibling !== this.selected.options) this.selected.options.after(this.player);
+    }
+    else if (this.player.parentNode !== this.home) this.home.append(this.player);
   }
+
   show(open) {
     cancelAnimationFrame(this.frame);
     this.demo?.free();
     this.demo = null;
     this.stage.replaceChildren();
     if (!open) {
-      this.focused = false;
       this.layout();
       return;
     }
     if (this.requested) {
       this.selected = this.lessons.find(item => item.name === this.requested);
       this.requested = null;
-      this.expanded = this.selected.group.kind;
-      this.focused = true;
-      this.position = 0;
-      this.markSelection();
+      this.expanded = this.selected.kind;
+      this.selected.side = 1;
+      this.folded = false;
+      this.previous = null;
     }
     this.describe();
     this.scene = null;
@@ -388,7 +441,10 @@ export class Scenes {
     this.revision = -1;
     this.sequence = 0;
     this.drawing.flights.replaceChildren();
-    this.demo.play(this.selected.choices[this.side]?.index ?? this.selected.index);
+    this.rotation.reset();
+    const index = this.choice?.index ?? this.selected.index;
+    if (this.selected.kind === 'buttons' && this.selected.side === 2) this.demo.play_hold(index);
+    else this.demo.play(index);
     this.act('pause', !running);
   }
   step(index) {
@@ -396,9 +452,9 @@ export class Scenes {
     this.act('go_to', index);
   }
   act(name, ...args) {
-    if (name === 'go_to' || (name === 'pause' && !args[0])) this.focused = true;
     if (name === 'pause' && !args[0]) this.demo.wake();
     if (name === 'go_to') {
+      this.rotation.reset();
       this.drawing.flights.replaceChildren();
       this.revision = -1;
       this.sequence = 0;
@@ -425,7 +481,8 @@ export class Scenes {
       paintBeyond(this.drawing, view.beyond);
       paintEvents(this.drawing, events);
     }
-    this.tell(scene, view.now);
+    this.rotation.update(this.drawing.body, view.gyro);
+    this.tell(scene, view.now, view.gyro);
     Object.assign(this, {scene, paused, revision:ready ? -1 : revision, sequence:ready ? 0 : sequence});
     const running = scene.playing && !paused;
     this.back.disabled = scene.at === 0;
@@ -437,7 +494,7 @@ export class Scenes {
     mark(this.on, 'title', title);
     if (running) this.frame = requestAnimationFrame(() => this.draw());
   }
-  tell(scene, now) {
+  tell(scene, now, gyro) {
     const {at, beats, cue, playing} = scene, beat = beats[at], leaving = beat?.part === 'leave';
     const [info, steps, line] = this.find('scene').children;
     if (this.scene?.index !== scene.index || this.scene?.beats.length !== beats.length) {
@@ -451,14 +508,20 @@ export class Scenes {
       if (i === at) node.style.setProperty('--progress', (now - cue.start) / Math.max(1, cue.end - cue.start));
     });
     put(info.firstChild, playing ? 'Step ' + (at + 1) + ' of ' + beats.length : 'Complete');
-    const phase = this.selected.group.kind === 'motion' ? '' : leaving ? 'Exit ' : beat?.part === 'enter' ? 'Enter ' : 'Use ';
-    put(info.lastChild, playing ? phase + scene.name : 'Back in Base');
+    const {kind, label} = this.selected;
+    const phase = leaving ? 'Exit ' : beat?.part === 'enter' ? 'Enter ' : 'Use ';
+    const afterCursor = scene.name === 'Gyro Cursor' && beats.slice(0, at).some(b => b.part === 'leave');
+    const action = kind === 'buttons' ? (this.selected.side === 2 && beat?.part === 'enter' ? phase + scene.name : this.choice.label)
+      : kind === 'motion' ? label : phase + (afterCursor ? 'Gyro' : scene.name);
+    const menu = kind === 'buttons' && scene.name === 'Menu';
+    put(info.lastChild, playing ? action : menu ? 'Menu stays on' : 'Back in Base');
     mark(line, 'data-leaving', leaving);
     const entering = beat?.part === 'enter';
     const act = beat?.act ?? 'Gesture complete';
     put(line.firstChild, act);
     destination(line.children[1], entering && this.selected.tone ? {name: scene.name, goal:this.selected.tone} : cue?.target);
-    put(line.lastChild, beat?.result ?? 'Replay or choose another gesture.');
+    const threshold = gyro.step && beat?.part === 'use' ? ' Minimum movement threshold ' + gyro.threshold + '.' : '';
+    put(line.lastChild, beat ? beat.result + threshold : 'Replay or choose another gesture.');
     outline(this.drawing, leaving || entering ? cue : null, entering);
   }
 }

@@ -78,11 +78,15 @@ fn the_ways_out_stay_the_same_until_one_is_taken() {
             let fresh = || Engine::new(layout.clone());
             let Some(layer) = recipe.layer else {
                 assert!(recipe.ways_out(fresh()).is_empty(), "{case}");
-                assert_eq!(
-                    recipe.starts(Part::Leave),
-                    None,
-                    "{case} has nothing to leave"
-                );
+                // A direct output can have a release cue without a layer exit.
+                let watched = Watched::of(recipe, index, fresh());
+                assert_eq!(watched.taken, None, "{case}");
+                for release in recipe.beats.iter().filter(|b| b.part == Part::Leave) {
+                    assert!(
+                        release.act.starts_with("Release") || release.act.starts_with("Lift"),
+                        "{case}"
+                    );
+                }
                 continue;
             };
             let watched = Watched::of(recipe, index, fresh());

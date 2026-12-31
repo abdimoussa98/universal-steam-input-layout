@@ -40,15 +40,23 @@ impl Playground {
             self.begin(watched);
         }
     }
+    /// Show only the press and release. The linked lesson includes the example action and exit.
+    #[cfg(feature = "web")]
+    pub(crate) fn play_hold(&mut self, index: usize) {
+        if let Some(recipe) = self.recipes.get(index).and_then(|r| r.button_hold()) {
+            let fresh = Engine::new(self.session.engine.layout.clone());
+            self.begin(Watched::of(&recipe, index, fresh));
+        }
+    }
     fn begin(&mut self, watched: Watched) {
-        let recipe = &self.recipes[watched.index];
+        let recipe = &watched.recipe;
         self.session.play(recipe.steps.clone(), recipe.end);
         self.clean();
         self.watched = Some(watched);
     }
     /// Go to a line of the scene, before anything of it is done. It goes on from there unless it is stopped.
     pub fn go_to(&mut self, line: usize) {
-        let recipe = self.watched.as_ref().map(|w| &self.recipes[w.index]);
+        let recipe = self.watched.as_ref().map(|w| &w.recipe);
         let Some(at) = recipe.and_then(|r| Some(r.beats.get(line)?.at)) else {
             return;
         };
@@ -69,7 +77,7 @@ impl Playground {
         let Some(watched) = &self.watched else {
             return;
         };
-        let (recipe, now) = (&self.recipes[watched.index], self.session.engine.now);
+        let (recipe, now) = (&watched.recipe, self.session.engine.now);
         let line = recipe.beat(now, self.session.replaying);
         let within = recipe.beats.get(line).is_some_and(|b| b.at < now);
         self.go_to(if within { line } else { line.saturating_sub(1) });
@@ -78,7 +86,7 @@ impl Playground {
     /// Play one line, or what is left of it, and stop at its end.
     pub fn next(&mut self) {
         let now = self.session.engine.now;
-        let recipe = self.watched.as_ref().map(|w| &self.recipes[w.index]);
+        let recipe = self.watched.as_ref().map(|w| &w.recipe);
         let mut ends = recipe.into_iter().flat_map(|r| r.ends());
         if let Some(end) = ends.find(|end| *end > now) {
             self.stop = Some(end);

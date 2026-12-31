@@ -532,7 +532,8 @@ def brightness(browser):
         browser.wait(lambda: browser.js(BRIGHTER)['joystick'] == does, f'what there is on {goal}: {browser.js(BRIGHTER)}')
     fresh(browser)
     mode(browser, 'click')
-    scene = browser.js('return [...document.querySelectorAll("#scenes [data-scene]")].sort((a,b)=>a.dataset.scene-b.dataset.scene).findIndex(node => node.textContent === "Swipe for keys")')
+    scene = browser.js('''return Number([...document.querySelectorAll("#scenes [data-scene]")]
+        .find(node => node.textContent === "Swipe for keys").dataset.scene)''')
     browser.js('keybindApp.play(arguments[0])', scene)
     browser.wait(lambda: browser.js('return Boolean(document.querySelector(".lit[data-swiped]"))'), 'a swipe that plays lights its key')
     assert browser.js(BRIGHTER) == rest, 'and is a touch'
@@ -781,7 +782,8 @@ def layers(browser):
     fresh(browser)
     browser.js(RISING)
     # Drive the live renderer with the same input traces independently of Guide playback.
-    for index, title in enumerate(browser.js('return [...document.querySelectorAll("#scenes [data-scene]")].sort((a,b)=>a.dataset.scene-b.dataset.scene).map(node => node.textContent)')):
+    for index, title in browser.js('''return [...document.querySelectorAll("#scenes [data-scene]")]
+          .map(node => [Number(node.dataset.scene),node.textContent])'''):
         browser.js('keybindApp.play(arguments[0])', index)
         browser.wait(lambda: browser.js('return !JSON.parse(keybindApp.frame(performance.now(),0,0)).replaying'), f'{title} ends')
         state = browser.snapshot()
@@ -1049,7 +1051,7 @@ def tilt(browser):
     state = browser.snapshot()
     assert state['output']['pointer'][0] > 0 and abs(state['output']['pointer'][1]) < 1e-6, ('right is right', state['output']['pointer'])
     ticks = state['gyro']['motion']['ticks']
-    assert ticks > 0 and browser.text('#gyro-trail b') == str(ticks), (browser.text('#gyro-trail b'), state['gyro'])
+    assert ticks > 0 and browser.text('#gyro-threshold') == '5', (browser.text('#gyro-threshold'), state['gyro'])
     browser.wait(lambda: browser.js('return demoAudio.events.some(e => e.frequency === 720)'), 'a tick is heard for a step')
     count = browser.js('return demoAudio.events.length')
     drag(browser, '.controller', 0, 60, y=.24)
