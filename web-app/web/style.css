@@ -998,7 +998,7 @@ body > .play { flex:1 0 auto; height:auto }
 .pad-map:not([data-window]) .tap-ends { opacity:0; visibility:hidden }
 .pad-map[data-window] .pad-caption { opacity:0 }
 .tap-ends { fill:#141c25 }
-.tap-ends g path { fill:#214740; stroke:#8ce4cf; stroke-width:1.5 }
+.tap-ends g path { fill:#245148; stroke:#609e91; stroke-width:1 }
 .tap-ends text { font-size:15px; fill:#f1fbfb; font-weight:620; dominant-baseline:central }
 .tap-ends g text { fill:#a3f7df }
 .tap-ends .remaining { font-size:13px; fill:#abbed3; font-variant-numeric:tabular-nums }

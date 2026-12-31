@@ -38,7 +38,7 @@ const limit = n => Math.min(1, Math.max(0, n));
 const ease = t => { const u = limit(t); return u*u*(3-2*u); };
 const tint = (a,b,t) => 'rgb('+blend(a,b,t).map(Math.round).join(',')+')';
 const now = () => document.timeline.currentTime ?? performance.now();
-const target = 'M-39.25 -39.25 A55.5 55.5 0 0 1 39.25 -39.25 L90 -90 Q84 -96 70 -96 H-70 Q-84 -96 -90 -90Z';
+const target = 'M-31 -46 A55.5 55.5 0 0 1 31 -46 Q41 -39 50 -49 L78 -77 Q87 -87 75 -92 Q69 -94 58 -94 H-58 Q-69 -94 -75 -92 Q-87 -87 -78 -77 L-50 -49 Q-41 -39 -31 -46Z';
 // The first lift opens one window. Both ends are valid until the layout
 // consumes the next contact or expires the timer, regardless of tap origin.
 function secondTap(corner) {
