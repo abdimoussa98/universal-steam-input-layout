@@ -94,6 +94,20 @@ impl Engine {
         click: bool,
     ) {
         self.enable_analog(source);
+        // A single report can release pressure and lift the thumb together. Release the
+        // captured click first, while the pad still owns its layer, so the click selector
+        // cannot reopen under the next touch. Both changes happen at the same instant.
+        if source == "right_trackpad"
+            && !touching
+            && !click
+            && self.surfaces[source].click
+            && self.pad_hold(source).is_some()
+        {
+            self.update_surface(source, self.surfaces[source].position, true, false);
+        }
+        self.update_surface(source, position, touching, click);
+    }
+    fn update_surface(&mut self, source: &str, position: [f64; 2], touching: bool, click: bool) {
         let old = self.surfaces[source].clone();
         let mut next = old.clone();
         next.position = position;

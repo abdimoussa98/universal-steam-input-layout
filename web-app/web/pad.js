@@ -98,17 +98,17 @@ export class Pad {
       const [on, back] = circle.map(does => (does?.cap ?? '').split(' ').at(-1));
       ['Scroll', `turn ${on} · back ${back}`].forEach((text, i) => this.round[i](text));
     }
-    this.say(ways.map((_, i) => swipe[i] || (i === 0 ? touch : i === 2 && circle ? 'double tap: Scroll' : '')), circle);
+    this.say(ways.map((_, i) => swipe[i] || (i === 0 ? touch : '')));
     if (four || !clicks && this.feels) this.divide(keys);
     else this.whole(keys[4] || 'nothing');
     mark(this.press.node, 'data-none', !clicks && this.feels);
   }
   /** What touching does, one word to a side. */
-  say(words, circle) {
+  say(words) {
     const {size} = this;
     const gaps = words.map((word, i) => {
-      const note = circle && i === 2, {node} = this.touches[i], {room} = this.edge[i];
-      this.touches[i](word, room, size(note ? NOTE : SWIPE));
+      const {node} = this.touches[i], {room} = this.edge[i];
+      this.touches[i](word, room, size(SWIPE));
       const wide = word ? Math.min(room, width(word, Number(node.getAttribute('font-size')), 650)) + size(11) : 0, tall = size(20);
       for (const [name, value] of Object.entries({x: -wide / 2, y: -tall / 2, width: wide, height: tall})) mark(this.cuts[i], name, value);
       return [this.stops[i] - wide / 2, wide];

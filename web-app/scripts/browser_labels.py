@@ -72,8 +72,6 @@ def expected(controller, state):
             press = {way: SCROLLS.get(word, word) for way, word in press.items()}
         if 'touch' in does:
             touch['up'] = name(does['touch'])
-        if 'circle' in does:
-            touch['down'] = 'Double tap top or bottom'
         words[f'pad:{source}'] = touch
         words[f'map:{source}'] = press or ({} if touch else {'centre': 'nothing'})
     return words

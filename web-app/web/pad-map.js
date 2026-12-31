@@ -41,19 +41,13 @@ const now = () => document.timeline.currentTime ?? performance.now();
 const target = 'M-31 -46 A55.5 55.5 0 0 1 31 -46 Q41 -39 50 -49 L78 -77 Q87 -87 75 -92 Q69 -94 58 -94 H-58 Q-69 -94 -75 -92 Q-87 -87 -78 -77 L-50 -49 Q-41 -39 -31 -46Z';
 // The first lift opens one window. Both ends are valid until the layout
 // consumes the next contact or expires the timer, regardless of tap origin.
-function secondTap(corner) {
-  const rimPath = padPath({size:[200,200],corner}, true);
-  const count = label(), line = s('path', {d:rimPath, pathLength:1});
+function secondTap(rimPath) {
+  const line = s('path', {d:rimPath, pathLength:1});
   const ends = [-1,1].map(sign => s('g', {},
     s('path', {d:target, transform:'scale(1 '+(-sign)+')'}),
-    s('text', {y:76*sign}, 'Hold here')));
-  const node = s('g', {class:'tap-ends'}, s('rect', {x:-99,y:-99,width:198,height:198,rx:corner-1}),
-    ends, s('text', {y:-7}, 'Circular Scroll'), count, line);
-  attr(count, {y:13, class:'remaining'});
-  return {node, update(timer) {
-    const left = limit(1-timer.progress);
-    put(count, Math.round((timer.due-timer.start)*left)+' ms');
-    mark(line, 'stroke-dasharray', left+' 1');
+    s('text', {y:74*sign}, 'Hold to scroll')));
+  return {node:s('g', {class:'tap-ends'}, ends, line), update(timer) {
+    mark(line, 'stroke-dasharray', limit(1-timer.progress)+' 1');
   }};
 }
 
@@ -72,13 +66,22 @@ export class PadMap {
     this.words = Array.from({length:5}, label);
     this.shape = s('g', {class:'pad-keys'}, this.arms, this.fold, this.hub, this.words);
     this.rim = s('g', {class:'pad-caption'});
-    this.gate = secondTap(this.corner);
+    // The right pad and the Guide use one top-centered perimeter for the base stroke and timer.
+    // Keep the left pad's independent openings for its four swipe labels.
+    const path = padPath({size:[200,200], corner:this.corner}, true);
+    if (parent.dataset.pad !== 'left_trackpad') {
+      this.border = s('path', {class:'pad-border', d:path});
+      this.perimeter = this.border.getTotalLength();
+      this.scrollCaption = s('g', {class:'scroll-caption'},
+        s('text', {y:-11}, 'Circular Scroll'), s('text', {y:11}, 'Lift to release'));
+    }
+    this.gate = secondTap(path);
     this.orbit = s('g', {class:'scroll-path'}, Array.from({length:40}, (_,i) =>
       s('circle', {cx:72*Math.cos(i*Math.PI/20), cy:72*Math.sin(i*Math.PI/20), r:1.9})));
     this.line = s('line', {class:'swipe-path'});
     this.evidence = s('g', {class:'pad-contact'}, s('circle', {r:thumb}));
     this.node = s('g', {class:'pad-map', 'aria-hidden':'true', transform:'scale('+w/100+' '+h/100+')'},
-      this.shape, this.orbit, this.rim, this.gate.node, this.line, this.evidence);
+      this.shape, this.border, this.orbit, this.rim, this.gate.node, this.scrollCaption, this.line, this.evidence);
     parent.append(this.node);
     this.pose = this.goal = rest;
   }
@@ -87,13 +90,15 @@ export class PadMap {
     if (this.state) this.paint(...this.state);
   }
   paint(pad, contact, mode, timer) {
+    // A short action may finish drawing after lift, but never across input modes.
+    if (this.state && this.state[2] !== mode) this.until = 0;
     this.state = [pad,contact,mode,timer];
     const {touching,click,swiped,circling,capture} = contact;
-    const at = touching ? [contact.x,contact.y] : this.at;
     const action = swiped != null || circling;
     if (!this.pad || !(action || capture || timer)) this.pad = pad;
     const {inner,outer,swipe} = this.pad;
-    const open = !!(timer && this.pad.circle);
+    const open = !!(timer && this.pad.circle && mode !== 'click');
+    const at = touching ? [contact.x,contact.y] : open || mode === 'both' ? null : this.at;
     const down = !!(click || capture);
     const hidden = !!(action || open || (!down && mode === 'touch' && at));
     const expanded = !!(!hidden && (down || mode === 'click' && at));
@@ -129,7 +134,7 @@ export class PadMap {
     if (this.labels !== this.pad) this.write();
     this.words.forEach((word,i) => mark(word,'data-lit',i === choice));
     this.arms.forEach((arm,i) => mark(arm,'data-lit',i === choice && !!click));
-    this.describe(swiped,circling);
+    this.describe(swiped);
     this.move([+expanded, +(down && middle), +(down && !middle), +hidden], down ? 235 : 310);
   }
   write() {
@@ -157,6 +162,12 @@ export class PadMap {
   contact(at, contact, pull) {
     mark(this.evidence,'opacity',at ? 1 : 0);
     if (at) mark(this.evidence,'transform','translate('+at.map(n => n*100).join(' ')+')');
+    if (contact.circling && this.scrollCaption) {
+      // Fade the words as a thumb crosses them. The contact itself always stays visible.
+      const dx = Math.max(0, Math.abs(contact.x*100)-48);
+      const dy = Math.max(0, Math.abs(contact.y*100)-18);
+      mark(this.scrollCaption, 'opacity', ease((Math.hypot(dx,dy)-thumb)/10));
+    }
     if (contact.circling) for (const dot of this.orbit.children) {
       const gap = Math.hypot(contact.x*100-dot.cx.baseVal.value,contact.y*100-dot.cy.baseVal.value);
       mark(dot,'opacity',ease((gap-17)/6));
@@ -168,15 +179,14 @@ export class PadMap {
     if (show) attr(this.line, {x1:x*100,y1:y*100,x2:contact.x*100-2400*dx/length,
       y2:contact.y*100-2400*dy/length,'stroke-dashoffset':10-(length-24)%10});
   }
-  describe(swiped, circling) {
-    const {swipe,touch,circle} = this.pad;
-    const strong = swiped != null || !!circling;
-    const words = swipe.map((v,i) => v?.text || (i === 0 ? touch?.cap : i === 2 && circle ? 'Double tap top or bottom' : ''));
+  describe(swiped) {
+    const {swipe,touch} = this.pad;
+    const strong = swiped != null;
+    const words = swipe.map((v,i) => v?.text || (i === 0 ? touch?.cap : ''));
     if (strong) {
-      const axis = swiped ?? 0;
       words.fill('');
-      words[axis] = circling ? 'Circular Scroll' : swipe[axis]?.text;
-      words[(axis+2)%4] = 'Lift to release';
+      words[swiped] = swipe[swiped]?.text;
+      words[(swiped+2)%4] = 'Lift to release';
     }
     const key = words.join('|');
     if (this.caption === key) return;
@@ -203,7 +213,7 @@ export class PadMap {
         group.append(side);
         if (old && !reduced.matches) side.animate([{opacity:0},{opacity:0,offset:.35},{opacity:1}],{duration:305,easing:'ease-in-out'});
       }
-      return length/2+8;
+      return length/2+(this.border ? 9 : 8);
     });
     if (!old) return;
     if (reduced.matches) return old.remove();
@@ -214,6 +224,12 @@ export class PadMap {
   outlineGaps(alpha) {
     if (this.rimAlpha === alpha) return;
     this.rimAlpha = alpha;
+    if (this.border) {
+      // The timer never inherits a text gap. Only the visible top label needs an opening.
+      const gap = this.gaps[0]*Math.min(1,alpha*6);
+      mark(this.border, 'stroke-dasharray', gap ? '0 '+gap+' '+(this.perimeter-2*gap)+' '+gap : null);
+      return;
+    }
     const straight = 100-this.corner, side = 2*straight+this.corner*Math.PI/2;
     const segments = [];
     let last = 0;
@@ -268,7 +284,7 @@ export class PadMap {
     for (const arm of this.arms) attr(arm,{d:path, opacity:folding ? 0 : 1-single});
     attr(this.hub,{x:String(-half),y:String(-half),width:String(2*half),height:String(2*half),rx:folding ? half*rounding : corner,
       opacity:folding ? 1-ease(empty/.29) : 1});
-    const rim = 1-ease(expand/.74);
+    const rim = this.node.matches('[data-window],[data-scroll]') ? 0 : 1-ease(expand/.74);
     mark(this.rim,'opacity',String(rim));
     this.outlineGaps(rim);
     const r = (points[0][1]+half)/2, alpha = 1-ease(empty/.24);
@@ -320,7 +336,7 @@ export class PadLesson {
     if (this.section.hidden) return;
     const corner = shape.corner * 200 / shape.size[0];
     mark(this.diagram, 'transform', 'rotate('+shape.angle+')');
-    this.diagram.replaceChildren(s('rect', {x:-100,y:-100,width:200,height:200,rx:corner,fill:'#1a2029',stroke:'#808b9d','stroke-width':1.7}));
+    this.diagram.replaceChildren(s('rect', {x:-100,y:-100,width:200,height:200,rx:corner,fill:'#1a2029'}));
     this.map = new PadMap(this.diagram, [100,100], corner);
     this.reset(1);
   }

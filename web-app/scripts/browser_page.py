@@ -585,11 +585,19 @@ def double_tap(browser):
                 map.hasAttribute('data-scroll')];
             };
             find('#reset').click(); speed(1); await settle(60);
-            const start = await step('pointerdown', 40), open = await step('pointerup', 50);
-            const expired = await step(null, 120), late = await step('pointerdown', 180);
-            return [start,open,expired,late,await step('pointerup', 40)];
+            const remaining = () => parseFloat(pad.querySelector('.tap-ends > path').getAttribute('stroke-dasharray'));
+            const start = await step('pointerdown', 40), open = await step('pointerup', 20);
+            const arc = [remaining()];
+            for (const delay of [45, 50]) {
+              await step(null, delay);
+              arc.push(remaining());
+            }
+            const expired = await step(null, 55), late = await step('pointerdown', 180);
+            return [start,open,expired,late,await step('pointerup', 40),arc];
         """)
         idle = [False, 'hidden', False]
+        first, middle, last = history.pop()
+        assert 1 >= first > middle > last > 0, (controller, first, middle, last)
         assert history == [idle, [True, 'visible', False], idle, idle, idle], (controller, history)
         for scale, pointer in ((1, 'mouse'), (8, 'touch'), (64, 'mouse')):
             for first, second in (
@@ -610,10 +618,15 @@ def double_tap(browser):
                         .map(t=>Number(t.getAttribute('y'))),
                       targets:map.querySelector('.tap-ends').checkVisibility({opacityProperty:true,visibilityProperty:true}),
                       track:map.hasAttribute('data-scroll'),
-                      remaining:map.querySelector('.remaining').textContent,
+                      labels:[...map.querySelectorAll('.tap-ends text')].map(n=>n.textContent),
+                      clear:!map.querySelector('.pad-caption').checkVisibility({opacityProperty:true}) &&
+                        map.querySelector('.pad-contact').getAttribute('opacity') === '0',
+                      closed:getComputedStyle(map.querySelector('.pad-border')).strokeDasharray === 'none',
+                      aligned:map.querySelector('.pad-border').getAttribute('d') === map.querySelector('.tap-ends > path').getAttribute('d'),
                       orbit:map.querySelectorAll('.scroll-path circle').length,
                       layer:demoPage.engine().stack.at(-1),
-                      says:[...map.querySelectorAll('.pad-caption > g:last-child text')].map(word => word.textContent),
+                      says:[...map.querySelectorAll('.scroll-caption text')].filter(t=>t.checkVisibility({visibilityProperty:true}))
+                        .map(t=>[t.textContent,Number(t.getAttribute('y'))]),
                       wheel:demoPage.engine().output.wheel,stack:demoPage.engine().stack.length};
                   };
                   const go = async (type, x, y, wait) => { demoPage.point(type, demoPage.at(name, x, y), 0, {pointerType, ...(type === 'pointerdown' ? {} : {target: pad})}); await demoPage.settle(wait * scale); };
@@ -629,11 +642,13 @@ def double_tap(browser):
                   return [between, after, turned, shown()];""", scale, pointer, first, second)
                 between, after, turned, end = seen
                 assert between['open'] and between['timed'] and between['targets'] and not between['track'], between
-                assert between['ends'] == [-76, 76] and between['layer'] == 'RTP: Double Tap', (first, between)
-                assert between['remaining'].endswith(' ms') and between['lead'] == 'touch', between
+                assert between['ends'] == [-74, 74] and between['layer'] == 'RTP: Double Tap', (first, between)
+                assert between['labels'] == ['Hold to scroll'] * 2 and between['lead'] == 'touch', between
+                assert between['clear'] and between['closed'] and between['aligned'] and not between['says'], between
                 assert not after['targets'] and not after['open'], after
                 assert after['layer'] == ('RTP: Circular Scroll' if scrolls else 'RTP: Entry Point'), seen
-                assert (turned['says'] == ['Circular Scroll', 'Lift to release']) == scrolls, seen
+                assert turned['says'] == ([['Circular Scroll', -11], ['Lift to release', 11]] if scrolls else []), seen
+                assert not scrolls or turned['closed'], seen
                 assert turned['track'] == scrolls and turned['orbit'] == 40, seen
                 assert not end['targets'] and not end['open'], end
                 assert after['track'] == scrolls, (controller, scale, second, after)
@@ -846,6 +861,8 @@ def touching(browser):
     choose(browser, 'ibex', 'default')
     fresh(browser)
     for target in ('stick:joystick', 'control:joystick/click'):
+        # Two separate single touches. A fast browser can otherwise trigger Held Gyro on the second drag.
+        browser.wait(lambda: not engine(browser, 'countdowns'), 'previous touch window closed')
         lean, axes = drag(browser, target, 60, 0, y=.7 if target.startswith('stick') else 0)
         assert lean == '' and not any(axes.values()), ('a stick that is only touched, with the gyro off, turns nothing', lean, axes)
     assert tapped(browser) == [] and engine(browser, 'held') == [], 'and leans nothing'
@@ -1102,7 +1119,26 @@ def automatic_mode(browser):
     assert rest == lifted and rest[1:] == ['66.42', '0', None, False], shots
     assert middle == ['4', '66.42', '1', None, False] and edge == ['1', *middle[1:]], shots
     assert pressed[3:] == moved[3:] == ['edge', True] and float(pressed[1]) > 120, shots
-    print('PASS: Both follows controller touch, click, movement and lift with no mouse preview', flush=True)
+    # The same contact without pressure can start a wheel. Inspect the real report path,
+    # including the idle rim and both targets between the two touches.
+    states = browser.run(CLOCKED % """
+        const pad = demoPage.find('pad:right_trackpad'), map = pad.querySelector('.pad-map');
+        const states = [];
+        for (const [bits, y] of [[0x200000,0],[0,0],[0x200000,27500],[0x200000,0],[0,0]]) {
+          fakeHid.device.frame(bits, {27:y});
+          await demoPage.settle(40);
+          states.push([map.hasAttribute('data-window'), map.hasAttribute('data-scroll'),
+            map.querySelector('.pad-contact').getAttribute('opacity'),
+            getComputedStyle(map.querySelector('.pad-border')).strokeDasharray === 'none']);
+        }
+        return states;
+    """)
+    assert states[:4] == [[False, False, '1', False], [True, False, '0', True],
+                          [False, True, '1', True], [False, True, '1', True]], states
+    browser.wait(lambda: browser.js('''const map = demoPage.find("pad:right_trackpad").querySelector(".pad-map");
+        return !map.hasAttribute("data-scroll") && !map.hasAttribute("data-window") &&
+          getComputedStyle(map.querySelector(".pad-border")).strokeDasharray !== "none"'''), 'idle rim restored')
+    print('PASS: Both follows controller touch, pressure, scroll entry and lift with no mouse preview', flush=True)
 
 
 def hardware(browser):
@@ -1229,6 +1265,7 @@ def pad_alignment(browser):
             left, right = result['geometry']
             for pad in (left, right):
                 assert abs(pad['hub'] - 66.42) < .01 and pad['tip'] == 82, (controller, width, pad)
+            assert right['rim'] == ['Mouse'], (controller, width, right)
             assert min(right['spacing']) >= 8.9, (controller, width, right)
             assert left['rim'] == ['Tab', 'Enter', 'Backspace', 'Escape'], (controller, width, left)
             assert max(result['rest']) < 2, (controller, width, result)
@@ -1267,14 +1304,18 @@ def pad_views(browser):
         send('pointerdown',.91);
         await wait();
         const rings = map.querySelectorAll('.pad-contact circle').length;
+        const closed = getComputedStyle(map.querySelector('.pad-border')).strokeDasharray === 'none';
+        const clickWindow = () => map.hasAttribute('data-window');
         const hit = () => [map.dataset.capture, map.hasAttribute('data-press'), engine().output.down];
         const held = hit();
         send('pointermove',.735);
         await frames(3);
         const overlap = hit();
         send('pointerup',.735);
+        await frames(2);
+        const opened = clickWindow();
         await wait();
-        return {shots,held,overlap,tools,rings,released:engine().output.down,stack:engine().stack};
+        return {shots,held,overlap,tools,rings,closed,opened,released:engine().output.down,stack:engine().stack};
     """)
     middle, edge, touch, rest = result['shots']
     mode(browser, 'touch')
@@ -1299,7 +1340,7 @@ def pad_views(browser):
     assert float(middle[1]) > 120 and touch[2] == 'scale(0)', result
     assert rest[1:] == ['66.42', 'scale(1)', '0'], result
     assert result['held'] == result['overlap'] == ['edge', True, ['mouse_button FORWARD']], result
-    assert not result['tools'] and result['rings'] == 1, result
+    assert not result['tools'] and result['rings'] == 1 and result['closed'] and not result['opened'], result
     assert result['released'] == [] and result['stack'] == ['Base'], result
     browser.size(390, 844, True)
     browser.reload()

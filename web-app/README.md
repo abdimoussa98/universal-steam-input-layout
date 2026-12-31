@@ -44,7 +44,8 @@ your thumb and fills when you press. Swipe a left-pad label to send one key.
 On the right pad, tap anywhere and lift quickly. While both ends are lit,
 touch either end and keep that touch down to trace the dotted circle.
 A second touch in the middle or at either side stays in mouse mode until lift.
-The outline and remaining milliseconds show the layout’s second-tap window.
+In **Touch** and **Both**, a mint line runs down around the pad during the second-tap window.
+**Click** only presses the mapped buttons.
 The center wins the overlap on entry. An edge press stays directional through neutral
 until lift. Guide → Layers and modes illustrates all three cases. The views leave
 connected controller input alone.

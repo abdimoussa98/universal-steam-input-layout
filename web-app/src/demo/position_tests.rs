@@ -246,3 +246,30 @@ fn a_double_tap_near_the_edge_of_the_right_pad_scrolls_in_a_circle() {
         }
     }
 }
+
+#[test]
+fn pad_click_then_tap_starts_a_fresh_contact() {
+    let pad = "right_trackpad";
+    for mut t in Thumbs::every().filter(|t| t.0.layout.has(pad)) {
+        for separate in [true, false] {
+            for x in [0.91, 0.0] {
+                t.put(pad, [x, 0.]).wait(350);
+                t.surface(pad, [x, 0.], true, true).wait(350);
+                t.surface(pad, [0.735, 0.], true, true).wait(350);
+                if separate {
+                    t.put(pad, [0.735, 0.]).wait(40);
+                    assert!(t.down().is_empty());
+                    assert!(t.0.pad_hold(pad).is_some());
+                }
+                t.lift(pad).wait(350);
+                assert_eq!(t.0.stack_titles(), ["Base"], "separate={separate} x={x}");
+                assert!(t.down().is_empty());
+                t.put(pad, [0., 0.]).wait(40).lift(pad).wait(40);
+                assert!(t.has("RTP: Double Tap"));
+                t.put(pad, [0., -0.85]).wait(40);
+                assert!(t.has("RTP: Circular Scroll"));
+                t.lift(pad).wait(500);
+            }
+        }
+    }
+}
