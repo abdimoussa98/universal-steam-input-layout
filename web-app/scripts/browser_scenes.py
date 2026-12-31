@@ -260,7 +260,7 @@ def same_controller(browser):
         choose(browser, 'ibex', 'default')
         if width > 800:
             browser.js("""const stage = demoPage.find('#stage');
-              stage.style.width='568px'; stage.style.height='510px'; stage.style.flex='none';
+              stage.style.width='530px'; stage.style.height='476px'; stage.style.flex='none';
               window.dispatchEvent(new Event('resize'))""")
         browser.run('await document.fonts.ready; await demoPage.frames(6)')
         live = browser.js(geometry, '#stage')

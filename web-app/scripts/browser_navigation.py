@@ -15,6 +15,14 @@ def current(browser, topic):
       const panel = document.getElementById(current.hash === '#guide' ? 'which' : current.hash.slice(1));
       const picker = current.hash === '#gestures' && innerWidth <= 800;
       const wrong = [];
+      if (innerWidth > 800 && current.hash === '#gestures') {
+        const box = q => document.querySelector(q).getBoundingClientRect();
+        for (const [header, column, edge] of [['.pages','nav','left'],['.pages','nav','right'],
+             ['#layout-choice','#gestures','left'],['.actions','#gestures','right']]) {
+          const target = column === 'nav' ? '#guide nav' : column;
+          if (Math.abs(box(header)[edge] - box(target)[edge]) > 1) wrong.push(header + ' alignment');
+        }
+      }
       if (picker && getComputedStyle(current, '::after').content !== 'none') wrong.push('false disclosure');
       if (document.title !== current.textContent || document.querySelector('.pages [aria-current]').hash !== current.hash)
         wrong.push('title or tab');
