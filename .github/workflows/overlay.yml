@@ -201,13 +201,15 @@ jobs:
           CHROME_BIN: ${{ steps.chrome.outputs.chrome-path }}
           CHROMEDRIVER: ${{ steps.chrome.outputs.chromedriver-path }}
           WASM_BINDGEN_TEST_WEBDRIVER_JSON: ${{ runner.temp }}/overlay-webdriver.json
-          WASM_BINDGEN_TEST_TIMEOUT: '120'  # Seconds for all of a crate's tests together. They take 20 here, which is its default.
+          WASM_BINDGEN_TEST_TIMEOUT: '120'  # Seconds for the entire crate's tests.
           WEBDRIVER_DELAY_MS: ${{ inputs.stress_timing && '650' || '0' }}
         run: |
           python3 - <<'PY'
           import json, os
           from pathlib import Path
           Path(os.environ['WASM_BINDGEN_TEST_WEBDRIVER_JSON']).write_text(json.dumps({
+              # A synchronous WASM test can block the runner's output poll past ChromeDriver's 30s default.
+              'timeouts': {'script': 1000 * int(os.environ['WASM_BINDGEN_TEST_TIMEOUT'])},
               'goog:chromeOptions': {'binary': os.environ['CHROME_BIN'], 'args': ['--no-sandbox']}
           }))
           PY
