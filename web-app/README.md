@@ -35,11 +35,11 @@ Start it with `python3 web-app/scripts/serve_web.py --open` (see
 [Build and validate](#build-and-validate) for the first build).
 
 **Both** starts with a compact map. Only the label of the prospective click lights up.
-Choose **Press** for a click or **Glide** for touch. Shift-drag also glides.
-During a glide, hold Space or hold **Press** with a second finger to add pressure.
-The contact ring follows your thumb. A dot inside means pressure is down.
-Swipe left-pad labels to send one key. On the right, tap twice at the top or
-twice at the bottom, keeping the second touch down to follow the dotted orbit.
+Use **Click** for presses or **Touch** to rest or swipe. A single ring follows
+your thumb and fills when you press. Swipe a left-pad label to send one key.
+On the right pad, tap anywhere and lift quickly. While both ends are lit,
+touch either end and keep that touch down to trace the dotted circle.
+A second touch in the middle or at either side stays in mouse mode until lift.
 The outline and remaining milliseconds show the layout’s second-tap window.
 The center wins the overlap on entry. An edge press stays directional through neutral
 until lift. Guide → Layers and modes illustrates all three cases. The views leave

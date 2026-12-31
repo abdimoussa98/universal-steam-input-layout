@@ -6,7 +6,7 @@ import {mark, press, touch} from './dom.js';
 const finger = touch.matches;
 // On a phone each is one line, so that the drawing stays where it is.
 const told = {
-  both: () => finger ? 'Choose Press or Glide. Hold Press during a glide to click.' : 'Click presses a button and right-click keeps it held. Shift-drag to glide. Hold Space to press.',
+  both: () => finger ? 'Touch a pad to move or swipe. Choose Click to press.' : 'Click presses a control and right-click keeps it held. Choose Touch to swipe a pad.',
   click: (sticks, pads, aiming) => {
     const drag = aiming ? 'Drag a stick, or drag the body to tilt.' : 'Drag a stick.';
     if (!sticks && !pads) return finger ? 'Tap, hold or drag. Nothing here feels a touch.' : `Click presses a control and right-click keeps it held. ${drag} Touch is off for this controller.`;
@@ -26,16 +26,6 @@ export class Pointer {
     this.feels = new Set();
     for (const node of this.buttons) node.addEventListener('click', () => { this.set(node.dataset.pointer); changed(); });
     this.parts = new Map();
-    this.tool = find('tool');
-    this.tools = find('tools');
-    const glide = find('glide');
-    const select = button => {
-      this.glide = button === glide;
-      press(glide, this.glide);
-      press(this.tool, !this.glide);
-    };
-    select(finger ? glide : this.tool);
-    for (const button of [this.tool, glide]) button.onclick = () => { select(button); changed(); };
     this.set('both');
   }
   /** What the visitor chose, as far as this controller can do that: where nothing feels a touch there is only Click. */
@@ -43,7 +33,6 @@ export class Pointer {
     this.chosen = chosen;
     const numb = this.parts.size > 0 && !this.feels.size, mode = numb ? 'click' : chosen;
     this.mode = mode;
-    this.tools.hidden = mode !== 'both';
     for (const node of this.buttons) {
       press(node, node.dataset.pointer === mode);
       if (node.dataset.pointer !== 'click') node.disabled = numb;
@@ -68,8 +57,8 @@ export class Pointer {
     return this.mode !== 'touch' || kept || (surface ? this.feels.has(surface) : fingers.test(control));
   }
   /** Whether a press on this only touches it now. */
-  touches(surface, shift) {
-    return this.feels.has(surface) && (this.mode === 'touch' || this.mode === 'both' && (this.glide || shift));
+  touches(surface) {
+    return this.feels.has(surface) && (this.mode === 'touch' || this.mode === 'both' && finger);
   }
   /** Whether a press here rests on a stick that feels it. */
   rests(event) {

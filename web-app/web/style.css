@@ -992,8 +992,6 @@ body > .play { flex:1 0 auto; height:auto }
 .pad-map .pad-caption [data-action] [data-release] { fill:#c2d2de; font-weight:560 }
 .pad-contact circle:first-child { fill:#a7fae6; fill-opacity:.08; stroke:#a7fae6; stroke-width:2.6; filter:drop-shadow(0 0 1.6px #0a101a) }
 .pad-map[data-press] .pad-contact circle:first-child { fill-opacity:.26 }
-.pad-contact circle+circle { fill:#effffb; stroke:#0a0d12; stroke-width:1.4 }
-.pad-map:not([data-press]) .pad-contact circle+circle { display:none }
 .scroll-path { fill:#9ce4d6; opacity:0 }
 .pad-map[data-scroll] .scroll-path { opacity:1 }
 .swipe-path { fill:none; stroke:#a0e4d6; stroke-linecap:round; stroke-width:4; stroke-dasharray:.01 9.99 }
@@ -1011,12 +1009,7 @@ body > .play { flex:1 0 auto; height:auto }
   .pad-caption text { transition:fill .305s ease }
   #stage .surface[data-mapped]:not([data-exit],[data-parked]) > .face { transition-property:stroke,stroke-width,stroke-dasharray }
   .scroll-path { transition:opacity .305s ease }
-  .tap-ends { transition:opacity 44ms ease }
-  .pad-map:not([data-window]) .tap-ends { transition:opacity 138ms ease,visibility 0s 138ms }
 }
-#tools { flex-wrap:nowrap }
-#tools button { touch-action:none }
-#tools button:is([aria-pressed=true],[data-pressure]) { background:#203c39; border-color:#34655b; color:#acf4e0 }
 .reach .pick { border-radius:11px; padding:3px; background:#141920; border-color:#29313f; flex-wrap:nowrap }
 .reach .pick button { min-height:33px; font-size:13px; font-weight:600; padding:0 13px }
 .reach .pick button[aria-pressed=true] { border-color:#45546b; background:#2c3544 }

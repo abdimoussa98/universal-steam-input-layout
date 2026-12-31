@@ -39,21 +39,18 @@ const ease = t => { const u = limit(t); return u*u*(3-2*u); };
 const tint = (a,b,t) => 'rgb('+blend(a,b,t).map(Math.round).join(',')+')';
 const now = () => document.timeline.currentTime ?? performance.now();
 const target = 'M-39.25 -39.25 A55.5 55.5 0 0 1 39.25 -39.25 L90 -90 Q84 -96 70 -96 H-70 Q-84 -96 -90 -90Z';
-// The layout owns the window. The last contact only tells us which end
-// to illustrate for a repeat tap. A center tap leaves both ends visible.
+// The first lift opens one window. Both ends are valid until the layout
+// consumes the next contact or expires the timer, regardless of tap origin.
 function secondTap(corner) {
   const rimPath = padPath({size:[200,200],corner}, true);
   const count = label(), line = s('path', {d:rimPath, pathLength:1});
   const ends = [-1,1].map(sign => s('g', {},
     s('path', {d:target, transform:'scale(1 '+(-sign)+')'}),
-    s('text', {y:76*sign}, 'Tap again')));
+    s('text', {y:76*sign}, 'Hold here')));
   const node = s('g', {class:'tap-ends'}, s('rect', {x:-99,y:-99,width:198,height:198,rx:corner-1}),
     ends, s('text', {y:-7}, 'Circular Scroll'), count, line);
   attr(count, {y:13, class:'remaining'});
-  return {node, update(timer, contact) {
-    const [x,y] = contact.origin ?? [0,0];
-    const end = Math.abs(y) >= Math.abs(x) && Math.hypot(x,y) > .555 ? Math.sign(y) : 0;
-    ends.forEach((g,i) => mark(g, 'display', end && end !== 2*i-1 ? 'none' : null));
+  return {node, update(timer) {
     const left = limit(1-timer.progress);
     put(count, Math.round((timer.due-timer.start)*left)+' ms');
     mark(line, 'stroke-dasharray', left+' 1');
@@ -79,7 +76,7 @@ export class PadMap {
     this.orbit = s('g', {class:'scroll-path'}, Array.from({length:40}, (_,i) =>
       s('circle', {cx:72*Math.cos(i*Math.PI/20), cy:72*Math.sin(i*Math.PI/20), r:1.9})));
     this.line = s('line', {class:'swipe-path'});
-    this.evidence = s('g', {class:'pad-contact'}, s('circle', {r:thumb}), s('circle', {r:5}));
+    this.evidence = s('g', {class:'pad-contact'}, s('circle', {r:thumb}));
     this.node = s('g', {class:'pad-map', 'aria-hidden':'true', transform:'scale('+w/100+' '+h/100+')'},
       this.shape, this.orbit, this.rim, this.gate.node, this.line, this.evidence);
     parent.append(this.node);
@@ -103,7 +100,7 @@ export class PadMap {
     const distance = at && Math.hypot(...at);
     const middle = capture ? capture === 'middle' : distance < inner;
     const choice = !at || hidden ? -1 : middle ? 4 : distance > outer ? wayOf(...at) : -1;
-    if (open) this.gate.update(timer, contact);
+    if (open) this.gate.update(timer);
     this.contact(at, contact, touching && !down && swipe.some(Boolean) && (action || mode === 'touch'));
 
     // A tap may be shorter than a frame of the expansion. Finish the stroke

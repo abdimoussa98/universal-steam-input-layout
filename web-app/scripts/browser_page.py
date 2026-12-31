@@ -569,53 +569,80 @@ def plain(browser):
 
 
 def double_tap(browser):
-    """Two taps on the words that say so, or anywhere at the pad's top or bottom, and then a circle: that scrolls. The pad
-    shows where the second touch counts, for as long as it does, and what to go round. In the middle it does nothing."""
+    """A short first tap anywhere offers both scroll directions. Only the second landing selects the wheel."""
     count = 0
     mode(browser, 'touch')
     for controller in ('ibex', 'neptune'):
         choose(browser, controller, 'default')
+        # The highlight must disappear with the timer, including before the next paint.
+        history = browser.run(CLOCKED % """
+            const {find, at, point, settle, speed} = demoPage, id = 'pad:right_trackpad', pad = find(id);
+            const step = async (type, ms) => {
+              if (type) point(type, at(id,0,.85), 0, {target:pad});
+              await settle(ms);
+              const map = pad.querySelector('.pad-map');
+              return [map.hasAttribute('data-window'),getComputedStyle(map.querySelector('.tap-ends')).visibility,
+                map.hasAttribute('data-scroll')];
+            };
+            find('#reset').click(); speed(1); await settle(60);
+            const start = await step('pointerdown', 40), open = await step('pointerup', 50);
+            const expired = await step(null, 120), late = await step('pointerdown', 180);
+            return [start,open,expired,late,await step('pointerup', 40)];
+        """)
+        idle = [False, 'hidden', False]
+        assert history == [idle, [True, 'visible', False], idle, idle, idle], (controller, history)
         for scale, pointer in ((1, 'mouse'), (8, 'touch'), (64, 'mouse')):
-            for y in (.84, -.84, .95, -.72, 0):
+            for first, second in (
+                ((0, -.84), (0, .84)), ((0, .84), (0, -.84)), ((0, 0), (0, -.72)),
+                ((.82, 0), (0, .72)), ((0, -.72), (0, -.72)), ((0, .95), (0, .95)),
+                ((0, -.8), (0, 0)), ((0, .8), (.84, 0)), ((0, 0), (-.84, 0)),
+            ):
+                scrolls = second[1] != 0
                 seen = browser.run(CLOCKED % """
-                  const [scale, pointerType, far] = args, name = 'pad:right_trackpad', pad = demoPage.find(name);
+                  const [scale, pointerType, first, second] = args, name = 'pad:right_trackpad', pad = demoPage.find(name);
                   const shown = () => {
                     document.getAnimations().forEach(motion => motion.finish());
                     const map = pad.querySelector('.pad-map');
                     return {open: map.hasAttribute('data-window'), lead:pad.dataset.lead,
                       timed:parseFloat(map.querySelector('.tap-ends > path').getAttribute('stroke-dasharray')) > 0,
-                      side:map.querySelector('.tap-ends g:not([display=none]) text')?.getAttribute('y'),
+                      ends:[...map.querySelectorAll('.tap-ends g text')]
+                        .filter(t=>t.getBoundingClientRect().width > 0 && getComputedStyle(t.parentNode).display !== 'none')
+                        .map(t=>Number(t.getAttribute('y'))),
                       targets:map.querySelector('.tap-ends').checkVisibility({opacityProperty:true,visibilityProperty:true}),
                       track:map.hasAttribute('data-scroll'),
                       remaining:map.querySelector('.remaining').textContent,
-                      again:[...map.querySelectorAll('.tap-ends g')].filter(g=>g.getAttribute('display') !== 'none').map(g=>g.textContent),
+                      orbit:map.querySelectorAll('.scroll-path circle').length,
+                      layer:demoPage.engine().stack.at(-1),
                       says:[...map.querySelectorAll('.pad-caption > g:last-child text')].map(word => word.textContent),
                       wheel:demoPage.engine().output.wheel,stack:demoPage.engine().stack.length};
                   };
                   const go = async (type, x, y, wait) => { demoPage.point(type, demoPage.at(name, x, y), 0, {pointerType, ...(type === 'pointerdown' ? {} : {target: pad})}); await demoPage.settle(wait * scale); };
                   demoPage.find('#reset').click(); demoPage.speed(scale); await demoPage.settle(50 * scale);
-                  await go('pointerdown', -.3, far || -.7, 60); await go('pointerup', -.3, far || -.7, 60);
+                  await go('pointerdown', ...first, 60); await go('pointerup', ...first, 60);
                   const between = shown();
-                  // In the middle are keys, for a click. What is touched there is the pad beside them.
-                  await go('pointerdown', far ? -.3 : .3, far || .4, 20);
-                  const after = shown(), start = Math.atan2(far, -.3);
-                  for (let i = 1; far && i < 12; i++) await go('pointermove', .85 * Math.cos(start + i * Math.PI / 8), .85 * Math.sin(start + i * Math.PI / 8), 16);
+                  await go('pointerdown', ...second, 20);
+                  const after = shown(), start = Math.atan2(second[1], second[0]);
+                  // Crossing a target after missing both must not start scrolling.
+                  for (let i = 1; i < 12; i++) await go('pointermove', .85 * Math.cos(start + i * Math.PI / 8), .85 * Math.sin(start + i * Math.PI / 8), 16);
                   const turned = shown();
                   await go('pointerup', 0, 0, 600);
-                  return [between, after, turned, shown()];""", scale, pointer, y)
+                  return [between, after, turned, shown()];""", scale, pointer, first, second)
                 between, after, turned, end = seen
                 assert between['open'] and between['timed'] and between['targets'] and not between['track'], between
-                assert int(between['side']) == (76 if y > 0 else -76), between
-                assert between['again'] == ['Tap again'] and between['remaining'].endswith(' ms') and between['lead'] == 'touch', between
-                assert (turned['says'] == ['Circular Scroll', 'Lift to release']) == bool(y), seen
+                assert between['ends'] == [-76, 76] and between['layer'] == 'RTP: Double Tap', (first, between)
+                assert between['remaining'].endswith(' ms') and between['lead'] == 'touch', between
+                assert not after['targets'] and not after['open'], after
+                assert after['layer'] == ('RTP: Circular Scroll' if scrolls else 'RTP: Entry Point'), seen
+                assert (turned['says'] == ['Circular Scroll', 'Lift to release']) == scrolls, seen
+                assert turned['track'] == scrolls and turned['orbit'] == 40, seen
                 assert not end['targets'] and not end['open'], end
-                assert after['track'] == bool(y) and not (y and after['open']), (controller, scale, y, 'at the second', after)
-                assert (turned['wheel'] > 5) == bool(y) and end['stack'] == 1 and not end['track'], (controller, scale, y, turned, end)
+                assert after['track'] == scrolls, (controller, scale, second, after)
+                assert (turned['wheel'] > 5) == scrolls and end['stack'] == 1 and not end['track'], (controller, scale, second, turned, end)
                 count += 1
     choose(browser, 'ibex', 'default')
     mode(browser, 'click')
     fresh(browser)
-    print(f'PASS: a double tap at the top or bottom of the right pad and a circle scroll, {count} times by mouse and finger at three speeds, and the pad shows where', flush=True)
+    print(f'PASS: both scroll zones after a first tap, second-touch selection and release in {count} mouse and finger sequences at three speeds', flush=True)
 
 
 def rings(browser):
@@ -1200,24 +1227,18 @@ def pad_views(browser):
         await wait();
         shots.push(snap());
         await demoPage.mode('both');
-        find('#glide').click();
+        const tools = !!document.querySelector('#tools,#glide,#tool');
         send('pointerdown',.91);
-        await frames(3);
-        const space = type => window.dispatchEvent(new KeyboardEvent(type,{code:'Space',bubbles:true}));
-        space('keydown');
         await wait();
+        const rings = map.querySelectorAll('.pad-contact circle').length;
         const hit = () => [map.dataset.capture, map.hasAttribute('data-press'), engine().output.down];
         const held = hit();
         send('pointermove',.735);
         await frames(3);
         const overlap = hit();
-        space('keyup');
-        await frames(3);
-        const released = hit();
         send('pointerup',.735);
         await wait();
-        find('#tool').click();
-        return {shots,held,overlap,released,stack:engine().stack};
+        return {shots,held,overlap,tools,rings,released:engine().output.down,stack:engine().stack};
     """)
     middle, edge, click, touch, rest = result['shots']
     mode(browser, 'touch')
@@ -1242,14 +1263,14 @@ def pad_views(browser):
     assert click[0] == '4' and float(click[1]) > 120 and touch[2] == 'scale(0)', result
     assert rest[1:] == ['66.42', 'scale(1)', '0'], result
     assert result['held'] == result['overlap'] == ['edge', True, ['mouse_button FORWARD']], result
-    assert result['released'] == ['edge', False, []] and result['stack'] == ['Base'], result
+    assert not result['tools'] and result['rings'] == 1, result
+    assert result['released'] == [] and result['stack'] == ['Base'], result
     browser.size(390, 844, True)
-    browser.tap('#glide')
+    browser.tap('[data-pointer=both]')
     browser.run("demoPage.find('pad:right_trackpad').scrollIntoView({block:'center'}); await demoPage.frames(2)")
     browser.fingers('touchStart', browser.at('pad:right_trackpad'))
-    assert browser.js("return demoPage.find('#glide').getAttribute('aria-pressed')") == 'true'
-    browser.fingers('touchStart', None, browser.at('#tool'))
-    browser.wait(lambda: 'mouse_button MIDDLE' in browser.snapshot()['output']['down'], 'two-finger press')
+    browser.wait(lambda: 'RTP: Entry Point' in browser.snapshot()['stack'], 'a resting finger touches the pad')
+    assert not browser.snapshot()['output']['down']
     browser.fingers('touchEnd')
     browser.wait(lambda: browser.snapshot()['stack'] == ['Base'], 'lift')
     browser.size(1440, 900, False)
@@ -1282,4 +1303,4 @@ def pad_views(browser):
     browser.js("document.querySelector('#routes .exit-choice:not([hidden]) button').click()")
     browser.wait(lambda: browser.js("return demoPage.find('#rail-title').textContent") == 'Mod 0', 'explicit exit')
     fresh(browser)
-    print('PASS: pad previews, pressure, guide and grouped exits', flush=True)
+    print('PASS: pad previews, contact ring, guide and grouped exits', flush=True)

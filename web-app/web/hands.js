@@ -38,7 +38,7 @@ export function installHands(root, {app, controller, pointer, keeping, wake}) {
     const node = meant || event.target, on = ownerOf(node);
     if (!on || !root.contains(on.node)) return null;
     if (!pointer.answers(on)) return null;
-    if (pointer.touches(on.surface, event.pointerType && event.shiftKey) && !on.node.matches('[data-kept]')) return touched(on.surface);
+    if (pointer.touches(on.surface) && !on.node.matches('[data-kept]')) return touched(on.surface);
     return {...on, part: parts.get(on.source ?? on.id), press: Boolean(on.surface), key: node.closest('[data-way]')?.dataset.way};
   };
   const surface = (hand, on, at) => app.thumb(on.source, hand, new Float64Array(at), on.press);
@@ -73,7 +73,7 @@ export function installHands(root, {app, controller, pointer, keeping, wake}) {
     event.target.closest('[tabindex]')?.focus({preventScroll: true, focusVisible: false});
     // A thumb that only touches a stick has it upright, wherever on its cap or ring it came down.
     const landed = on.stick && on.touch ? [0, 0] : on.source && place(controller().node, on.part, event);
-    const other = event.button === 2 || event.ctrlKey || event.shiftKey && !(on.touch && pointer.mode === 'both');
+    const other = event.button === 2 || event.ctrlKey || event.shiftKey;
     // What is kept lets go at the next press of any kind.
     const stays = on.node.matches('[data-kept]') || parked(on) || (on.control || on.stick || on.touch) && (other || keeping());
     if (stays && keep(on, landed)) return void wake();
@@ -90,10 +90,8 @@ export function installHands(root, {app, controller, pointer, keeping, wake}) {
     if (on.control) lean(on);
     on.landed = place(controller().node, on.part, event);
     surface(on.hand, on, on.landed);
-    if (on.pad && on.extra) surface(on.extra, {...on, press:true}, on.landed);
     wake();
   }, (on, event) => {
-    if (on.extra) app.let_go(on.extra);
     if (on.wait) {
       clearTimeout(on.wait);
       if (event.type !== 'pointerup') return;
@@ -103,48 +101,6 @@ export function installHands(root, {app, controller, pointer, keeping, wake}) {
     if (event.type === 'pointerup' && on.pad && on.touch && !on.part.map && !on.moved && on.part.swipes) on.part.show(wayOf(...on.landed));
     wake();
   });
-  // A second hand keeps contact independent of pressure, just like the
-  // capacitive and click reports from a controller.
-  const pressure = (active, event) => {
-    let handled = false;
-    for (const on of down.values()) {
-      if (!on.touch || (active ? pointer.mode !== 'both' || on.extra : !on.extra)) continue;
-      if (active) {
-        on.extra = 'pressure ' + on.hand;
-        if (on.pad) surface(on.extra, {...on, press:true}, on.landed);
-        else app.hold(on.source + '/click', on.extra);
-      } else {
-        app.let_go(on.extra);
-        on.extra = null;
-      }
-      handled = true;
-    }
-    if (handled) {
-      event.preventDefault();
-      wake();
-    }
-    return handled;
-  };
-  const tool = pointer.tool;
-  tool.onpointerdown = e => {
-    if (!pressure(true, e)) return;
-    tool.setPointerCapture(e.pointerId);
-    tool.toggleAttribute('data-pressure',true);
-  };
-  tool.onlostpointercapture = e => {
-    pressure(false, e);
-    tool.removeAttribute('data-pressure');
-  };
-  tool.addEventListener('click', e => {
-    if ([...down.values()].some(on => on.touch)) e.stopImmediatePropagation();
-  }, true);
-  window.addEventListener('keydown', e => {
-    if (e.code !== 'Space' || ![...down.values()].some(on => on.touch && pointer.mode === 'both')) return;
-    e.preventDefault();
-    e.stopPropagation();
-    if (!e.repeat) pressure(true, e);
-  }, true);
-  window.addEventListener('keyup', e => { if (e.code === 'Space') pressure(false, e); });
   // A phone would scroll, zoom or select from here before it asks what the drawing makes of a finger.
   root.addEventListener('touchstart', event => { if (target(event) || pointer.grips(event)) event.preventDefault(); }, {passive: false});
   root.addEventListener('contextmenu', event => { if (target(event)) event.preventDefault(); });
