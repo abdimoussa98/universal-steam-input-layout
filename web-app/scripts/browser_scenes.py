@@ -43,8 +43,9 @@ def show(browser, open=True):
 def sorted_out(browser):
     for controller, variant in LAYOUTS:
         choose(browser, controller, variant)
-        groups = browser.js('''return Object.fromEntries([...document.querySelectorAll('#scenes [data-group]')].map(g =>
-          [g.firstChild.textContent,[...g.lastChild.children].map(o=>o.textContent)]))''')
+        # WebDriver may sort object keys. Keep DOM order in an array across the wire.
+        groups = dict(browser.js('''return [...document.querySelectorAll('#scenes [data-group]')].map(g =>
+          [g.firstChild.textContent,[...g.lastChild.children].map(o=>o.textContent)])'''))
         assert list(groups) == ['Stateful layers','Held layers','Taps & swipes'], groups
         for title, wanted in GROUPS.items():
             missing = set(wanted) - set(groups[title]) - LACKS.get(controller, set())

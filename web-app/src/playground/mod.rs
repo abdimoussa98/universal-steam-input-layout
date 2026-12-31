@@ -6,6 +6,10 @@ mod hardware;
 mod labels;
 mod names;
 mod pad_intent;
+#[cfg(any(target_arch = "wasm32", test))]
+mod pad_lesson;
+#[cfg(target_arch = "wasm32")]
+pub(crate) use pad_lesson::PadLesson;
 mod rail;
 mod recipes;
 mod routes;

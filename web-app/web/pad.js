@@ -10,8 +10,6 @@ const [WORD, SIGN, PAIR, SWIPE, NOTE, WHOLE, TURN] = [15, 23, 14, 15.5, 12.8, 19
 const RIM = 3; // how much of the pad shows round what lights up when all of it is one key
 const HUB = 0.37; // how much of the way out the middle key goes
 const ROUND = 14; // how far past its edge a pad still feels a finger, for the words that stand on it
-/** A click that scrolls says so in words: an arrow there reads as an arrow key. */
-const plain = {'Scroll ↑': 'Scroll up', 'Scroll ↓': 'Scroll down'};
 const RIPPLE = 420; // how long a ripple goes on, in milliseconds, and after how long another may begin
 const AGAIN = 120;
 const LINGER = 700; // how long what was used stays the brighter one, in milliseconds
@@ -89,7 +87,6 @@ export class Pad {
     mark(this.node, 'data-clicks', clicks);
     mark(this.node, 'data-swipes', swipes);
     mark(this.node, 'data-feels-touch', this.feels);
-    keys = keys.map(word => plain[word] ?? word);
     this.keys.forEach(({node}, i) => {
       mark(node, 'data-empty', !keys[i]);
       mark(node, 'data-blank', !keys[i] || keys[i] === 'nothing');

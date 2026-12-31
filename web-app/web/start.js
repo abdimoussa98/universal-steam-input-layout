@@ -21,7 +21,11 @@ try {
   const { SteamHid } = await import(assetUrl('./steam-hid.js').href);
   window.SteamHid = SteamHid;
   const { default: init, WebHandle } = await import(assetUrl('./pkg/keybind_overlay.js').href);
-  await init({module_or_path: assetUrl('./pkg/keybind_overlay_bg.wasm')});
+  await Promise.all([
+    init({module_or_path: assetUrl('./pkg/keybind_overlay_bg.wasm')}),
+    // The controller measures its captions once. Wait for the four glyphs before measuring.
+    document.fonts.load('600 16px "Playground Arrows"', '↑').catch(() => []),
+  ]);
   const app = new WebHandle();
   const { Page } = await import(assetUrl('./app.js').href);
   const page = new Page(app);

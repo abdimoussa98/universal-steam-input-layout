@@ -8,7 +8,7 @@ import {Lookup} from './lookup.js';
 import {Scenes, WaysOut} from './scenes.js';
 import {Outputs} from './outputs.js';
 import {Motion} from './motion.js';
-import {PadLesson} from './pad-map.js';
+import {PadLesson} from './pad-lesson.js';
 import {Pointer} from './pointer.js';
 import {Player} from './player.js';
 import {Tilt} from './tilt.js';
@@ -38,7 +38,7 @@ export class Page {
     this.stage = new Stage(find);
     this.size = new Size(find, this.stage, () => this.controller && this.draw());
     this.keep = new Keep(find);
-    this.lesson = new PadLesson(find);
+    this.lesson = new PadLesson(find, app);
     this.pointer = new Pointer(find, () => this.wake());
     this.motion = new Motion(find);
     this.files = downloadInputs(find);
@@ -84,7 +84,7 @@ export class Page {
     this.seen = {labels: -1, event: 0, epoch: -1};
     this.base = JSON.parse(this.app.layer_labels('base'));
     this.draw();
-    this.lesson.load(this.base.pads.right_trackpad, this.controller.art.pads.right_trackpad);
+    this.lesson.load(this.base.pads, this.controller.art.pads);
     this.pointer.load(layout.feels, this.controller);
     this.lookup.forget(this.controller);
     this.coloured = 0;
@@ -244,7 +244,8 @@ export class Page {
       scrollTo({top: 0, behavior: 'instant'});
       cancelAnimationFrame(this.exampleFrame);
       this.exits.clear();
-      this.lesson.reset();
+      if (part === find('trackpads')) this.lesson.reset();
+      else this.lesson.stop();
       this.scenes.show(topic?.hash === '#gestures');
       if (topic?.hash === '#wasd') this.replays();
       if (topic) {
@@ -334,6 +335,7 @@ export class Page {
     mark(this.stage.node, 'data-live', view.live);
   }
   stop() {
+    this.lesson.stop();
     this.scenes.show(false);
     clearTimeout(this.sleeping);
     cancelAnimationFrame(this.coming);

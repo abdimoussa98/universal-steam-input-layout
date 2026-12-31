@@ -735,7 +735,7 @@ def layers(browser):
     assert bar == {'stateful': ['base', 'gyro', 'cursor', 'steering', 'gamepad', 'menu'],
                    'held': ['mod0', 'mod1', 'mod2', 'fn', 'thumb', 'temp', 'circle', 'arrow', 'mouse', 'middle']}, bar
     assert browser.js("return [...document.querySelectorAll('#chips em')].filter(el => el.checkVisibility()).map(el => el.textContent)") == ['Stateful Layers', 'Held Layers']
-    for goal, label in {'menu': 'Menu', 'cursor': 'Gyro Cursor', 'thumb': 'Held Gyro', 'temp': 'Held Gyro Cursor'}.items():
+    for goal, label in {'menu': 'Menu', 'cursor': 'Gyro Cursor', 'thumb': 'Held Gyro', 'temp': 'Held Gyro Cursor', 'middle': 'Center Click'}.items():
         assert browser.text(f'layer:{goal}') == label
     goals = sum(bar.values(), [])
     for goal in goals:
@@ -1288,6 +1288,112 @@ def pad_alignment(browser):
 
 
 
+def pad_lesson(browser):
+    """A real layout in isolation and the same two layers in each paused example."""
+    assert browser.js("return document.querySelector('#chips [data-goal=middle]').textContent") == 'Center Click'
+    browser.js("location.hash='modes'")
+    browser.wait(lambda: browser.js("return document.querySelector('#pad-link').checkVisibility()"), 'pad link')
+    browser.click('#pad-link a')
+    browser.wait(lambda: browser.js("return document.querySelector('#pad-lesson').checkVisibility()"), 'pad lesson')
+    assert browser.js("return [...document.querySelectorAll('.mapping strong')].map(n=>n.textContent)") == [
+        'Center Click', 'Caps Lock', 'Middle Click']
+    assert browser.js("""return [...document.fonts].some(f=>f.family.includes('Playground Arrows') && f.status==='loaded')""")
+
+    def seek(ms):
+        return browser.js("""
+            const el = key => document.getElementById('lesson-' + key);
+            const bar = el('bar');
+            if (arguments[0] != null) {
+                bar.value = arguments[0];
+                bar.dispatchEvent(new Event('input'));
+            }
+            return ['layer','output'].map(n=>el(n).textContent);
+        """, ms)
+
+    def topic(key):
+        browser.js("document.querySelector('[data-topic='+arguments[0]+']').click()", key)
+        assert seek(None)[0] == 'None', key
+
+    for side, key, edge in [('left','Caps Lock','Arrow Keys'), ('right','Middle Click','Mouse Buttons')]:
+        browser.js("document.getElementById('lesson-'+arguments[0]).click()", side)
+        for which in ('center', 'overlap', 'edge'):
+            topic(which)
+            expected = edge if which == 'edge' else 'Center Click'
+            if which == 'center':
+                browser.js("document.querySelector('#lesson-play').click()")
+                browser.wait(lambda: seek(None)[0] == expected, expected)
+                browser.js("document.querySelector('#lesson-play').click()")
+            assert seek(1380) == [expected, ('→' if side == 'left' else 'Forward') if which == 'edge' else key]
+            if which == 'edge':
+                assert seek(2450) == [expected, 'Neutral']
+            assert seek(3500) == [expected, ('←' if side == 'left' else 'Back') if which == 'edge' else key]
+            assert seek(4100) == [expected, 'None']
+            assert seek(5000) == ['None', 'None']
+            browser.js("document.querySelector('#lesson-play').click();document.querySelector('#lesson-reset').click()")
+        topic('intent')
+        assert seek(3100) == ['Center Click',key]
+        browser.js("document.querySelector('#lesson-extra button:last-child').click()")
+        seek(2600)
+        assert browser.js("return !!document.querySelector('#lesson-diagram [data-clear]')")
+    topic('mouse')
+    assert seek(2100) == ['None','Mouse']
+    topic('scroll')
+    seek(1100)
+    assert browser.js("return !!document.querySelector('#lesson-diagram [data-window]')")
+    for i in (0, 1, 2):
+        browser.js("document.querySelector('#lesson-extra').children[arguments[0]].click()", i)
+        assert seek(3400) == (['Circular Scroll','Scroll ↓'] if i != 2 else ['None','Mouse'])
+        if i != 2:
+            assert seek(5700) == ['Circular Scroll','Scroll ↑']
+        assert seek(6800) == ['None','None']
+    browser.js("document.querySelector('#lesson-left').click()")
+    topic('swipe')
+    for i, name in enumerate(('Tab','Enter','Backspace','Escape')):
+        browser.js("document.querySelector('#lesson-extra').children[arguments[0]].click()", i)
+        assert seek(1500) == seek(3900) == ['None',name]
+    for width in (320,390,768,1300):
+        browser.size(width,844,width < 500)
+        assert browser.js("""return document.body.scrollWidth <= innerWidth &&
+            [...document.querySelectorAll('#pad-lesson button')].every(b=>b.scrollWidth <= b.clientWidth+1)"""), width
+    browser.size(390,844,True)
+    topic('overlap')
+    browser.run("document.querySelector('#lesson-diagram').scrollIntoView({block:'center'}); await demoPage.frames(2)")
+    def at(x, y):
+        return browser.js("""const point = new DOMPoint(...arguments).matrixTransform(
+            document.querySelector('#lesson-diagram > g').getScreenCTM());
+            return [point.x,point.y]""", x, y)
+    browser.fingers('touchStart', at(73.5,0))
+    browser.wait(lambda: seek(None) == ['Center Click','Caps Lock'], 'direct overlap')
+    browser.fingers('touchMove', at(90,0))
+    assert seek(None) == ['Center Click','Caps Lock']
+    browser.fingers('touchEnd')
+    browser.wait(lambda: seek(None) == ['None','None'], 'direct lift')
+    browser.js("document.querySelector('#lesson-right').click()")
+    topic('edge')
+    browser.fingers('touchStart', at(91,0))
+    browser.wait(lambda: seek(None) == ['Mouse Buttons','Forward'], 'stationary outer press')
+    browser.fingers('touchMove', at(0,0))
+    browser.wait(lambda: seek(None) == ['Mouse Buttons','Neutral'], 'cross the center')
+    browser.fingers('touchMove', at(-91,0))
+    browser.wait(lambda: seek(None) == ['Mouse Buttons','Back'], 'outer press stays locked')
+    browser.fingers('touchEnd')
+    browser.wait(lambda: seek(None) == ['None','None'], 'release the edge')
+    topic('intent')
+    browser.fingers('touchStart', at(0,0))
+    browser.wait(lambda: browser.js("return document.querySelector('#lesson-diagram .pad-keys rect').getAttribute('width') > 120"), 'rest expands click preview')
+    browser.fingers('touchEnd')
+    assert not browser.js("return !!document.querySelector('#pad-lesson [data-pad]')")
+    assert browser.snapshot()['stack'] == ['Base']
+    browser.size(1440,900,False)
+    for controller in shown(browser, 'dse', 'generic', 'neptune', 'ibex'):
+        choose(browser, controller, 'default')
+        has_pads = controller in ('ibex','neptune')
+        assert browser.js("return document.querySelector('#pad-lesson').checkVisibility()") == has_pads
+        assert browser.js("return document.querySelector('#no-pads').checkVisibility()") != has_pads
+    print('PASS: Trackpads lessons, Center Click mapping, timing, direct input and mobile fit', flush=True)
+
+
+
 def pad_views(browser):
     """Changing the view must not manufacture a press, swipe, timer or release."""
     browser.size(1440, 900)
@@ -1371,14 +1477,7 @@ def pad_views(browser):
     browser.fingers('touchEnd')
     browser.wait(lambda: browser.snapshot()['stack'] == ['Base'], 'lift')
     browser.size(1440, 900, False)
-    browser.js("location.hash='modes'")
-    browser.wait(lambda: browser.js("return document.querySelector('#pad-lesson').checkVisibility()"), 'pad lesson')
-    for index, layer in enumerate(('Middle Click', 'Middle Click', 'Mouse Buttons')):
-        browser.js("document.querySelectorAll('#pad-lesson .pick button')[arguments[0]].click()", index)
-        assert browser.js("return document.querySelector('#example-layer').textContent") == 'None'
-        browser.js("document.querySelector('#example-play').click()")
-        browser.wait(lambda: browser.js("return document.querySelector('#example-layer').textContent") == layer, layer)
-        browser.js("document.querySelector('#example-play').click();document.querySelector('#example-reset').click()")
+    pad_lesson(browser)
     browser.js("location.hash=''")
     browser.wait(lambda: browser.js("return demoPage.find('#stage').checkVisibility()"), 'Playground')
     fresh(browser)

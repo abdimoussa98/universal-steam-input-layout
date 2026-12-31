@@ -36,7 +36,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     timeout = 30
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map,
                       '.wasm': 'application/wasm', '.js': 'text/javascript', '.svg': 'image/svg+xml',
-                      '.vdf': 'application/octet-stream'}
+                      '.woff': 'font/woff', '.vdf': 'application/octet-stream'}
 
     def log_message(self, *args):
         pass

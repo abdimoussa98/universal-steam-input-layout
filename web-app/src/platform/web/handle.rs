@@ -1,7 +1,7 @@
 use super::input::{HidReportCallback, HidStatusCallback};
 use super::{WebState, companion, input, now_ms, page_hidden};
 use crate::core::{CompanionEndpoint, InputStatus};
-use crate::playground::Playground;
+use crate::playground::{PadLesson, Playground};
 use std::{cell::RefCell, rc::Rc};
 use wasm_bindgen::{JsCast, prelude::*};
 
@@ -45,6 +45,7 @@ struct Callbacks {
 pub struct WebHandle {
     play: RefCell<Playground>,
     example: RefCell<Option<crate::demo::Engine>>,
+    lesson: RefCell<Option<PadLesson>>,
     state: Rc<RefCell<WebState>>,
     callbacks: RefCell<Option<Callbacks>>,
 }
@@ -61,6 +62,7 @@ impl WebHandle {
         let handle = Self {
             play: RefCell::new(Playground::new()),
             example: RefCell::new(None),
+            lesson: RefCell::new(None),
             state: Rc::new(RefCell::new(WebState::new(endpoint))),
             callbacks: RefCell::new(None),
         };
@@ -103,6 +105,17 @@ impl WebHandle {
         .to_string()
     }
 
+    /// Start an isolated Guide session on a new exercise, including a switch of pad.
+    pub fn reset_pad_example(&self) {
+        self.lesson.take();
+    }
+    pub fn pad_example(&self, right: bool, now: u32, at: &[f64], press: bool) -> String {
+        self.lesson
+            .borrow_mut()
+            .get_or_insert_with(|| PadLesson::new(&self.play.borrow()))
+            .sample(right, now, at, press)
+            .to_string()
+    }
     /// The layouts, the chosen one's recipes, and its modifier buttons.
     pub fn catalog(&self) -> String {
         self.play.borrow().catalog().to_string()

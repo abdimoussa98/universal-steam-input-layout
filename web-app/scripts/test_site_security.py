@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def bundle(directory):
-    for path in ('index.html', *SCRIPTS, 'style.css', 'favicon.svg', 'pkg/keybind_overlay_bg.wasm', 'layouts/index.json',
+    for path in ('index.html', *SCRIPTS, 'style.css', 'favicon.svg', 'arrows.woff', 'pkg/keybind_overlay_bg.wasm', 'layouts/index.json',
                  '.env', '.git/config'):
         file = Path(directory) / path
         file.parent.mkdir(parents=True, exist_ok=True)
@@ -51,6 +51,7 @@ class Policy(unittest.TestCase):
         self.assertEqual(rules['default-src'], "'none'")
         self.assertEqual(rules['script-src'], "'self' 'wasm-unsafe-eval'")
         self.assertEqual(rules['style-src'], "'self'")
+        self.assertEqual(rules['font-src'], "'self'")
         self.assertNotIn('unsafe-inline', policy)
         self.assertNotIn(" 'unsafe-eval'", policy)
 

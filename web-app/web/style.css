@@ -1,3 +1,11 @@
+/* A single shape for arrow keys and scroll labels, independent of the platform font. */
+@font-face {
+  font-family: 'Playground Arrows';
+  src: url('./arrows.woff') format('woff');
+  unicode-range: U+2190-2193;
+  font-weight: 100 900;
+  font-display: swap;
+}
 :root { --bg:#0b0c0f; --panel:#12141a; --line:#232732; --text:#e9ecf2; --muted:#98a1b3; --tone:#e9ecf2; --back:.27; --gyro:#a9bdd6; --cursor:#5ad3e2; --thumb:#f35df2; --temp:#a0ee38; color-scheme:dark }
 /* A layer's colour. `--back` is how much is left of what a stick or a pad does in the way that nobody uses now. */
 [data-tone=base],[data-held][data-brings=base] { --tone:#e9ecf2 }
@@ -21,7 +29,7 @@
 html,body { margin:0; min-height:100%; height:100% }
 html { -webkit-text-size-adjust:100%; -webkit-tap-highlight-color:transparent; touch-action:manipulation }
 .play { display:flex; flex-direction:column; height:100%; min-height:min-content }
-body { background:var(--bg); color:var(--text); font:13px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Noto Sans',Arial,sans-serif; -webkit-font-smoothing:antialiased }
+body { background:var(--bg); color:var(--text); font:13px/1.4 'Playground Arrows',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Noto Sans',Arial,sans-serif; -webkit-font-smoothing:antialiased }
 body:not(.ready) > :is(.play,section) { visibility:hidden }
 h1,h2,p,ul,ol { margin:0; padding:0; list-style:none }
 /* The tabs say it to the eye. */
@@ -103,12 +111,12 @@ button.main { background:#e9ecf2; border-color:#e9ecf2; color:#0e1014; font-weig
 .time button { padding:7px 11px }
 .slide { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px }
 .slide + output { min-width:42px; font-size:12px; font-weight:600; font-variant-numeric:tabular-nums }
-[type=range] { --thumb:14px; --line:linear-gradient(#2b313e,#2b313e) center / 100% 3px no-repeat; appearance:none; width:118px; height:22px; margin:0; cursor:pointer; border-radius:8px }
+[type=range]:not(:where(#lesson-bar)) { --thumb:14px; --line:linear-gradient(#2b313e,#2b313e) center / 100% 3px no-repeat; appearance:none; width:118px; height:22px; margin:0; cursor:pointer; border-radius:8px }
 /* A dot for each of the seven speeds, where the middle of the thumb stops, and one for the size that fits, in the middle. */
 #speed { background:radial-gradient(circle,#5a6478 1.6px,transparent 2.1px) calc(.6*var(--thumb) - 10%) 0 / calc((100% - var(--thumb))/6) 100%,var(--line) }
 #size { background:radial-gradient(circle,#5a6478 1.6px,transparent 2.1px),var(--line) }
-[type=range]::-webkit-slider-thumb { appearance:none; width:var(--thumb); height:var(--thumb); border-radius:50%; background:#e9ecf2; border:0; box-shadow:0 0 0 3px #0b0c0f }
-[type=range]::-moz-range-thumb { width:var(--thumb); height:var(--thumb); border-radius:50%; background:#e9ecf2; border:0; box-shadow:0 0 0 3px #0b0c0f }
+[type=range]:not(:where(#lesson-bar))::-webkit-slider-thumb { appearance:none; width:var(--thumb); height:var(--thumb); border-radius:50%; background:#e9ecf2; border:0; box-shadow:0 0 0 3px #0b0c0f }
+[type=range]:not(:where(#lesson-bar))::-moz-range-thumb { width:var(--thumb); height:var(--thumb); border-radius:50%; background:#e9ecf2; border:0; box-shadow:0 0 0 3px #0b0c0f }
 main { flex:1 0 auto; min-height:min(680px, max(580px, 100dvh - 170px)); height:0; display:grid; grid-template:minmax(0,1fr) / 258px minmax(0,1fr) 392px; gap:16px; padding:12px 18px 14px }
 .side { display:flex; flex-direction:column; gap:10px; min-height:0; overflow:auto }
 .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:11px 15px 13px; min-width:0 }
@@ -183,7 +191,7 @@ main { flex:1 0 auto; min-height:min(680px, max(580px, 100dvh - 170px)); height:
 .lookup th .dot { margin-right:8px }
 .lookup td { padding:1px 0; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--tone); font-weight:550; vertical-align:top }
 .lookup .same td { color:#8089a0; font-weight:450 }
-#typed { flex:1; text-align:right; overflow:hidden; white-space:nowrap; font-family:ui-monospace,Menlo,monospace; color:var(--text) }
+#typed { flex:1; text-align:right; overflow:hidden; white-space:nowrap; font-family:'Playground Arrows',ui-monospace,Menlo,monospace; color:var(--text) }
 .keyboard,.mouse { width:100%; display:block }
 .key { cursor:pointer }
 .key path { fill:#1b1f28; stroke:#2c323f }
@@ -482,7 +490,7 @@ p + .set { margin-top:10px }
   button,select { min-height:40px }
   select { font-size:16px }
   .pick button { min-height:36px }
-  [type=range] { --thumb:24px; height:40px }
+  [type=range]:not(:where(#lesson-bar)) { --thumb:24px; height:40px }
   #keep { display:block }
 }
 /* A phone, either way up, or a window as small. */
@@ -764,7 +772,7 @@ body > .play { flex:1 0 auto; height:auto }
 
 @media (max-width:980px) {
   #guide { padding-inline:0 }
-  #guide > :is(article,nav),.sens-intro { margin-inline:var(--left,10px) var(--right,10px) }
+  #guide > :is(article,nav,#trackpads),.sens-intro { margin-inline:var(--left,10px) var(--right,10px) }
   #guide nav { max-width:calc(100vw - 20px) }
 }
 
@@ -933,9 +941,9 @@ body > .play { flex:1 0 auto; height:auto }
 @media(max-width:800px) {
   #guide nav { padding:4px; border:1px solid var(--edge); border-radius:11px; background:var(--surface) }
   #guide nav a { padding:6px 8px; line-height:17px }
-  #guide nav a[href="#gestures"] { grid-column:1/-1; text-align:center }
+
   #guide:has(#scenes:not([hidden])) nav { max-height:none; overflow:visible }
-  #guide nav a[href="#gestures"][aria-current] { text-align:left; padding:10px 12px; font-size:14px }
+  #guide nav a[href="#gestures"][aria-current] { grid-column:1/-1; text-align:left; padding:10px 12px; font-size:14px }
   #guide nav a[href="#gestures"][aria-current]::after { content:""; float:right; width:6px; height:6px; margin:7px 4px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(225deg) }
   #scenes { margin:4px 6px 0 }
   #scenes button { font-size:14px; min-height:44px; padding-inline:12px }
@@ -1053,25 +1061,126 @@ body > .play { flex:1 0 auto; height:auto }
   #routes .exit-keys button { flex-basis:32px }
 }
 
-#pad-lesson { margin-top:24px; border-top:1px solid var(--line); padding-top:24px }
-#pad-lesson small { font-size:11px; text-transform:uppercase; font-weight:650; color:#a6b1c3; letter-spacing:.08em }
-#guide #pad-lesson h3 { margin:12px 0 0; line-height:1.3 }
-#guide #pad-lesson > small + h3 { font-size:21px; margin-top:4px }
-#guide #pad-lesson p { margin:6px 0 14px; line-height:1.5 }
-#pad-lesson .pick button { flex:1; min-width:0; padding-inline:5px }
-.pad-example,.pad-tips { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:14px }
-.pad-example,.pad-tips > div { padding:18px; border:1px solid var(--edge); border-radius:14px; background:#10141b; font-size:14px }
-.pad-diagram { min-width:0; align-self:center }
-.pad-diagram svg { display:block; width:100%; max-width:260px; margin:auto }
-.pad-readout { display:grid; grid-template-columns:1fr 1fr; gap:6px; text-align:center }
-.pad-readout b { display:block; color:#9fead7; font-size:14px }
-.pad-note { margin-top:16px; border-top:1px solid var(--edge); padding-top:10px }
-#guide #pad-lesson .pad-note p { min-height:3em; margin-bottom:0 }
-#guide #pad-lesson .pad-tips h3,#guide #pad-lesson .pad-tips p { margin:0 }
-#guide #pad-lesson .pad-tips p { margin-top:6px }
-#example-play { min-width:100px; background:#224039; color:#aff4de }
-@media (max-width:680px) {
-  .pad-example,.pad-tips { grid-template-columns:1fr; gap:12px }
-  .pad-example,.pad-tips > div { padding:12px }
-  .pad-diagram svg { max-width:213px }
+/* Trackpad lessons. Size by the space left beside the Guide navigation. */
+#trackpads { container:lesson / inline-size; min-width:0; max-width:968px; outline:none }
+#no-pads { padding:22px; background:var(--surface); border-radius:12px; font-size:16px }
+#pad-lesson { --mint:#9be3d2; --soft:#b3bdcd; --line:#303743; --green:#80d99f;
+  color:#f1f3f8; font-size:16px; line-height:1.45; padding-bottom:32px }
+#pad-lesson button {
+  border:1px solid transparent; background:none; color:var(--soft); font-size:15px; font-weight:560;
+  padding:9px 14px; border-radius:9px; line-height:1.3; min-height:42px; touch-action:manipulation;
+  transition:background .15s,color .15s,border-color .15s
+}
+@media (hover:hover) {
+  #pad-lesson button:hover { color:white; background:#232a34 }
+  #pad-lesson #lesson-play:hover { background:#2c5049 }
+}
+#pad-lesson :is(button,input):focus-visible { outline:2px solid var(--mint); outline-offset:2px }
+#pad-lesson button[aria-pressed=true] { background:#2d3543; color:#f6f9ff; border-color:#464f60 }
+#pad-lesson :is(.lesson-heading,.brand,.pad-sides,.mapping,.ref,.readings,.seek,.transport) { display:flex; align-items:center }
+.lesson-heading { justify-content:space-between; gap:18px }
+.lesson-heading .brand { gap:8px; color:var(--mint); font-size:13px; font-weight:650; letter-spacing:.11em; text-transform:uppercase }
+#pad-lesson .icon { width:19px; height:19px; stroke:currentColor; stroke-width:1.8; fill:none; stroke-linecap:round; stroke-linejoin:round; flex:none }
+.lesson-heading h2 { font-size:34px; letter-spacing:-.04em; line-height:1.2; margin:5px 0 0; font-weight:700 }
+#lesson-title { font-size:24px; line-height:1.22; letter-spacing:-.025em; margin:0 }
+#pad-lesson p { color:var(--soft); line-height:1.5 }
+.pad-sides { background:#161a21; border-radius:13px; border:1px solid var(--line); padding:4px; gap:3px }
+.pad-sides button { flex:1; min-width:0; display:flex; gap:10px; align-items:center; justify-content:center }
+.pad-icon { width:17px; height:17px; border-radius:4px; background:#12171e; border:1.6px solid currentColor; transform:rotate(9deg); display:grid; place-items:center }
+.pad-icon::after { content:""; width:5px; height:5px; border:1px solid currentColor; border-radius:50% }
+#lesson-right .pad-icon { transform:rotate(-9deg) }
+#pad-lesson .mapping { margin:21px 0 18px; border:1px solid var(--line); background:#14191f; border-radius:15px; padding:14px 22px; gap:14px }
+.mapping .ref { flex:1; gap:14px }
+#pad-lesson small { display:block; text-transform:uppercase; font-size:12px; letter-spacing:.075em; font-weight:660; color:#a5b1c4; line-height:1.5 }
+.mapping strong { font-weight:640; font-size:18px; letter-spacing:-.018em }
+.mapping .emblem { width:40px; height:40px; border-radius:12px; border:1px solid #355543; background:#1c3027; display:grid; place-items:center; color:var(--green) }
+#pad-lesson .emblem svg { width:25px; height:25px }
+.mapping .ref strong { color:var(--green) }
+#lesson-pair { flex:1.32; display:grid; grid-template-columns:1fr 1fr }
+#lesson-pair > div { padding-left:24px; border-left:1px solid var(--line); color:#b5bfcf }
+#lesson-pair [data-current] strong { color:#f1f3f8 }
+#pad-lesson #lesson-pair [data-current] small { color:var(--mint) }
+#pad-lesson .exercise { border-radius:18px; border:1px solid var(--line); background:#14181f; overflow:hidden }
+#lesson-topics { display:flex; justify-content:space-around; background:#171c24; border-bottom:1px solid var(--line); padding:0 10px; gap:6px }
+#pad-lesson #lesson-topics button { flex:auto; padding:16px 6px; border-radius:0; margin-bottom:-1px; position:relative }
+#pad-lesson #lesson-topics button[aria-pressed=true] { background:none; border-color:transparent; color:var(--mint) }
+#lesson-topics [aria-pressed=true]::after { content:""; position:absolute; bottom:-1px; left:8%; right:8%; height:3px; border-radius:2px; background:var(--mint) }
+#pad-lesson .area { display:grid; grid-template-columns:47% 53%; align-items:center }
+#pad-lesson figure { margin:0; min-width:0; text-align:center; padding:24px 16px }
+#lesson-diagram { display:block; width:100%; max-width:310px; aspect-ratio:1; margin:auto; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; cursor:crosshair }
+#lesson-diagram .face { fill:#191f29; stroke:#808b9d; stroke-width:1.7; stroke-dasharray:var(--rim-gaps,none) }
+#lesson-diagram [data-lesson-pad=right_trackpad] .face { stroke:none }
+#lesson-diagram [data-lesson-pad=left_trackpad]:has([data-clear]) .face { stroke:#9cdbce; stroke-width:2.5 }
+#pad-lesson .readings { max-width:362px; margin:14px auto 0; padding:12px 4px; border:1px solid var(--line); border-radius:12px; background:#0f1319 }
+.readings > div { width:50% }
+.readings > div + div { border-left:1px solid var(--line) }
+.readings b { font-size:16px; display:block; margin-top:3px; font-weight:620 }
+#lesson-layer { color:var(--soft) }
+#lesson-layer[data-tone] { color:var(--tone) }
+#lesson-layer[data-tone=middle] { color:var(--green) }
+#lesson-info { padding:28px 38px 28px 12px; min-width:0 }
+#lesson-desc { margin:9px 0 15px; min-height:4.5em }
+#lesson-hint { display:flex; align-items:center; gap:10px; color:#d6dfeb; min-height:55px; border-top:1px solid var(--line); font-size:15px; padding:12px 0 4px }
+#lesson-hint svg { color:var(--mint) }
+#pad-lesson .seek { gap:12px; margin:14px 0 10px }
+#lesson-time { font-variant-numeric:tabular-nums; color:var(--soft); font-size:14px }
+#lesson-bar { flex:1; min-width:0; margin:0; height:24px; accent-color:var(--mint); cursor:pointer; touch-action:pan-y }
+#pad-lesson .transport { gap:9px }
+#pad-lesson .transport button { display:flex; align-items:center; justify-content:center; gap:8px; border-color:#373f4d; background:#202631; min-height:46px }
+#pad-lesson #lesson-play { flex:1; background:#213c38; border-color:#376259; color:#abefdd }
+#lesson-extra { margin-bottom:12px; display:flex; flex-wrap:wrap; gap:4px }
+#pad-lesson #lesson-extra button { flex:1; min-height:37px; font-size:14px; padding:7px; border-color:var(--line) }
+#pad-lesson details { margin-top:20px; padding:0 4px 16px; border-bottom:1px solid var(--line) }
+#pad-lesson summary { font-weight:610; color:#dde3ee; cursor:pointer }
+#pad-lesson details p { max-width:78ch; margin:10px 0 0 }
+@media (max-height:870px) {
+  #pad-lesson .mapping { margin:14px 0 }
+  #lesson-diagram { max-width:clamp(210px,32vh,295px) }
+  #pad-lesson figure { padding-block:15px }
+}
+@container lesson (max-width:756px) {
+  #pad-lesson { max-width:552px; margin:auto }
+  .lesson-heading { flex-wrap:wrap; gap:8px }
+  .lesson-heading h2 { font-size:27px; margin:0 }
+  .lesson-heading .brand { font-size:12px; gap:5px }
+  .lesson-heading > div:first-child { display:flex; flex-direction:row-reverse; justify-content:space-between; align-items:center; width:100% }
+  .pad-sides { width:100% }
+  #pad-lesson .pad-sides button { font-size:14px; padding:9px 5px; min-height:39px }
+  #pad-lesson .mapping { display:block; margin:10px 0; padding:10px 13px }
+  .mapping .ref { justify-content:center; gap:8px }
+  .ref > div:last-child { display:flex; align-items:center; gap:9px }
+  .mapping .emblem { width:auto; height:auto; border:0; background:none }
+  #pad-lesson .emblem svg { width:20px; height:20px }
+  #lesson-pair { padding-top:8px; margin-top:8px; border-top:1px solid var(--line); text-align:center }
+  #lesson-pair > div { padding:0 }
+  #lesson-pair > div:first-child { border:none }
+  .mapping strong { font-size:16px }
+  #pad-lesson small { font-size:11.5px }
+  #pad-lesson .exercise { border-radius:14px }
+  #lesson-topics { display:grid; grid-template-columns:repeat(6,1fr); padding:5px; gap:3px }
+  #pad-lesson #lesson-topics button { padding:8px 2px; font-size:14px; min-height:38px; border-radius:8px; margin:0; grid-column:span 2 }
+  #pad-lesson #lesson-topics button[aria-pressed=true] { background:#243b39; border-color:#395855 }
+  #lesson-topics [aria-pressed=true]::after { display:none }
+  #pad-lesson #lesson-topics:has(>:nth-child(5):last-child) button:nth-last-child(-n+2) { grid-column:span 3 }
+  #pad-lesson .area { display:block }
+  #pad-lesson figure { padding:8px 10px 0 }
+  #lesson-diagram { max-width:clamp(185px,26dvh,243px) }
+  #pad-lesson .readings { padding:7px 0; margin:4px auto 0; max-width:none }
+  .readings b { font-size:15px; margin-top:1px }
+  #lesson-info { padding:7px 14px 16px; display:flex; flex-direction:column }
+  #lesson-info > div:first-child { display:contents }
+  #lesson-info > div:last-child { display:flex; flex-direction:column }
+  #lesson-title { order:1; border-top:1px solid var(--line); padding-top:14px; margin-top:9px; font-size:19.5px }
+  #lesson-desc { order:2; min-height:0; margin:6px 0 0 }
+  #lesson-hint { order:3; min-height:3.1em; margin-top:5px; line-height:1.35; border:none; padding:6px 0; font-size:14.5px }
+  #lesson-extra { order:-1; margin:3px 0 7px; display:grid; grid-template-columns:repeat(auto-fit,minmax(68px,1fr)) }
+  #lesson-extra:has(>:nth-child(4)) { grid-template-columns:1fr 1fr }
+  #pad-lesson .seek { margin:0 0 6px }
+  #pad-lesson .transport button { min-height:44px }
+  #lesson-time { font-size:13px }
+}
+@container lesson (max-width:345px) {
+  #pad-lesson :is(.pad-sides,#lesson-topics) button { font-size:13px }
+  .lesson-heading h2 { font-size:23px }
+  #pad-lesson .mapping { padding-inline:5px }
 }

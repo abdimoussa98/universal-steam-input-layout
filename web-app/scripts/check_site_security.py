@@ -16,6 +16,7 @@ from serve_web import security_headers
 REFUSED = ('/.git/config', '/.env', '/layouts/', '/pkg/', '/api/state', '/missing.js',
            '/%2e%2e/%2e%2e/etc/passwd', '/..%2f..%2fetc/passwd', '/index.html/')
 FILES = {'/': 'text/html', **{f'/{name}': 'javascript' for name in SCRIPTS}, '/style.css': 'text/css', '/favicon.svg': 'image/svg+xml',
+         '/arrows.woff': 'woff',
          '/pkg/keybind_overlay_bg.wasm': 'application/wasm', '/layouts/index.json': 'application/json'}
 
 

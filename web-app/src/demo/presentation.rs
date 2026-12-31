@@ -18,6 +18,8 @@ pub(crate) fn friendly(value: &str) -> String {
         "mouse_button LEFT" => "Left click",
         "mouse_button RIGHT" => "Right click",
         "mouse_button MIDDLE" => "Middle click",
+        // Both pad centers share the layer, only the right one sends a middle mouse click.
+        "Middle Click" => "Center Click",
         "mouse_button BACK" => "Back",
         "mouse_button FORWARD" => "Forward",
         "mouse_wheel SCROLL_UP" | "SCROLL_UP" => "Scroll up",

@@ -39,8 +39,6 @@ PRINTED = {
 }
 # The Edge has shapes there, which are drawn. `browser_look` checks those.
 SHAPES = {f'button_diamond/button_{key}' for key in 'abxy'}
-# A click on a pad that scrolls says so without an arrow.
-SCROLLS = {'Scroll ↑': 'Scroll up', 'Scroll ↓': 'Scroll down'}
 WAYS = {'up': (0, -1), 'right': (1, 0), 'down': (0, 1), 'left': (-1, 0)}
 
 
@@ -68,8 +66,6 @@ def expected(controller, state):
         press = {way: name(does[f'press {way}']) for way in (*WAYS, 'centre') if f'press {way}' in does}
         if len(press) == 5 and len(set(press.values())) == 1:
             press = {'centre': press['centre']}
-        if source == 'center_trackpad':
-            press = {way: SCROLLS.get(word, word) for way, word in press.items()}
         if 'touch' in does:
             touch['up'] = name(does['touch'])
         words[f'pad:{source}'] = touch
@@ -287,7 +283,7 @@ def outputs(state, words, held):
         else:
             does = state[{'stick': 'sticks'}.get(kind, 'pads')].get(source, {})
             spot = place(word['at'])
-            output, text = does.get({'stick': '', 'pad': 'swipe ', 'map': 'press '}[kind] + spot), {v: k for k, v in SCROLLS.items()}.get(word['text'], word['text'])
+            output, text = does.get({'stick': '', 'pad': 'swipe ', 'map': 'press '}[kind] + spot), word['text']
         if output and text == (swipe_name(output) if kind == 'pad' else name(output)) and not output.startswith(('mode ', 'trigger ', 'stick ', 'pointer')):
             yield word, output
 

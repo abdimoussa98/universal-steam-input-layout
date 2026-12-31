@@ -86,6 +86,7 @@ fn validate_directory(directory: Option<PathBuf>) -> Result<Option<PathBuf>, Str
             "index.html",
             "style.css",
             "favicon.svg",
+            "arrows.woff",
             "pkg/keybind_overlay.js",
             "pkg/keybind_overlay_bg.wasm",
         ];

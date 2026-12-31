@@ -35,7 +35,7 @@ const rest = [0, 0, 0, 0], thumb = 12;
 const label = () => s('text', {class:'pad-label', 'text-anchor':'middle', 'dominant-baseline':'central'});
 const limit = n => Math.min(1, Math.max(0, n));
 
-const ease = t => { const u = limit(t); return u*u*(3-2*u); };
+export const ease = t => { const u = limit(t); return u*u*(3-2*u); };
 const tint = (a,b,t) => 'rgb('+blend(a,b,t).map(Math.round).join(',')+')';
 const now = () => document.timeline.currentTime ?? performance.now();
 const target = 'M-31 -46 A55.5 55.5 0 0 1 31 -46 Q41 -39 50 -49 L78 -77 Q87 -87 75 -92 Q69 -94 58 -94 H-58 Q-69 -94 -75 -92 Q-87 -87 -78 -77 L-50 -49 Q-41 -39 -31 -46Z';
@@ -69,7 +69,7 @@ export class PadMap {
     // The right pad and the Guide use one top-centered perimeter for the base stroke and timer.
     // Keep the left pad's independent openings for its four swipe labels.
     const path = padPath({size:[200,200], corner:this.corner}, true);
-    if (parent.dataset.pad !== 'left_trackpad') {
+    if ((parent.dataset.pad ?? parent.dataset.lessonPad) !== 'left_trackpad') {
       this.border = s('path', {class:'pad-border', d:path});
       this.perimeter = this.border.getTotalLength();
       this.scrollCaption = s('g', {class:'scroll-caption'},
@@ -321,86 +321,5 @@ export class PadMap {
     mark(this.words[4],'textLength',!f && this.shortWidth > available ? available : null);
     mark(this.suffix,'opacity',String(ease((f-.25)/.75)));
     attr(this.words[4],{x:f ? this.shift*(1-f) : 0,opacity:String(alpha*(1-ease(edge*1.9)))});
-  }
-}
-// A paused illustration. It never sends input to the live Playground.
-export class PadLesson {
-  constructor(find) {
-    this.section = find('pad-lesson');
-    this.diagram = find('example-pad');
-    this.rule = find('example-rule');
-    this.step = find('example-step');
-    this.play = find('example-play');
-    this.layer = find('example-layer');
-    this.output = find('example-output');
-    this.note = find('pad-explain');
-    this.buttons = [...this.section.querySelectorAll('.pick button')];
-    this.buttons.forEach((button, i) => button.onclick = () => this.reset(i));
-    this.play.onclick = () => {
-      if (this.playing) return this.pause();
-      if (this.elapsed >= 4300) this.reset();
-      this.playing = true;
-      put(this.play, 'Pause');
-      const start = (document.timeline.currentTime ?? performance.now())-this.elapsed;
-      const step = now => {
-        this.elapsed = now-start;
-        this.draw();
-        if (this.elapsed < 4300) this.frame = requestAnimationFrame(step);
-        else this.pause();
-      };
-      this.frame = requestAnimationFrame(step);
-    };
-    find('example-reset').onclick = () => this.reset();
-  }
-  load(pad, shape) {
-    this.pause();
-    this.pad = pad;
-    this.section.hidden = !pad?.centre || !pad.ring[1];
-    if (this.section.hidden) return;
-    const corner = shape.corner * 200 / shape.size[0];
-    mark(this.diagram, 'transform', 'rotate('+shape.angle+')');
-    this.diagram.replaceChildren(s('rect', {x:-100,y:-100,width:200,height:200,rx:corner,fill:'#1a2029'}));
-    this.map = new PadMap(this.diagram, [100,100], corner);
-    this.reset(1);
-  }
-  pause() {
-    this.playing = false;
-    cancelAnimationFrame(this.frame);
-    put(this.play, this.elapsed >= 4300 ? 'Replay' : this.elapsed ? 'Resume' : 'Play press');
-  }
-  reset(index = this.index) {
-    if (this.section.hidden) return;
-    this.index = index;
-    this.elapsed = 0;
-    this.pause();
-    this.buttons.forEach((button,i) => mark(button,'aria-pressed',String(i === index)));
-    put(this.rule, ['Center stays in control','The center wins the overlap','The edge owns all four directions'][index]);
-    put(this.note, [
-      'Press near the middle and slide to the edge. Middle Click stays down for the entire press.',
-      'The contact ring crosses the boundary. A press here still starts Middle Click. Moving outward cannot turn it into Forward.',
-      'Start on Forward. Slide through neutral to Back. The first press keeps the center clear until you lift.',
-    ][index]);
-    this.draw();
-  }
-  draw() {
-    const {inner, outer, centre, ring} = this.pad;
-    const t = this.elapsed, edge = this.index === 2;
-    const u = ease((t-1370)/1570), a = reduced.matches ? Math.round(u) : u;
-    const overlap = (inner+outer)/2;
-    const start = [.05, Math.sqrt(Math.max(0,overlap**2-.31**2)), .89][this.index];
-    const x = start + ((edge ? -.89 : .89)-start)*a;
-    const y = [.07, -.31, -x*.18][this.index];
-    const touching = t < 3790, click = t >= 670 && t < 3280;
-    const capture = touching && t >= 670 ? edge ? 'edge' : 'middle' : null;
-    this.map.paint(this.pad, {x, y, touching, click, capture}, 'click', null);
-    put(this.layer, capture ? edge ? 'Mouse Buttons' : 'Middle Click' : 'None');
-    const binding = edge ? Math.hypot(x,y) > outer && ring[x > 0 ? 1 : 3] : centre;
-    put(this.output, !click ? 'None' : binding ? binding.text : 'Neutral');
-    let note = ['Inside the center circle.', 'The thumb overlaps the center and the edge.', 'Outside the center circle.'][this.index];
-    if (!touching) note = 'Lifted. The next press can select either layer.';
-    else if (click) note = !binding ? 'The thumb is in the neutral center. No button is down.' :
-      edge ? 'Only the current direction is pressed.' : 'The whole pad sends Middle Click.';
-    else if (capture) note = 'Pressure is off. The layer stays until the thumb lifts.';
-    put(this.step, note);
   }
 }

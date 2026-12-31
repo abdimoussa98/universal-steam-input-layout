@@ -100,7 +100,8 @@
     <nav aria-label="Guide contents">
       <a href="#guide">Which layout?</a><a href="#turning">Gyro and turning</a>
       <a href="#wasd">WASD modifier</a><a href="#modes">Layers and modes</a>
-      <a href="#sensitivity">Sensitivity</a><a href="#steam">Controllers and Steam</a>
+      <a href="#trackpads">Trackpads</a><a href="#sensitivity">Sensitivity</a>
+      <a href="#steam">Controllers and Steam</a>
       <a href="#gestures" aria-controls="scenes">Gestures</a>
       <div id="scenes" hidden></div>
     </nav>
@@ -156,39 +157,93 @@
       <p id="why" role="status"></p>
       <h3>Can you use both?</h3>
       <p>Yes. Hold Mod 0 while Gyro is active. Let go and you’re back in Gyro. The mode underneath stays on.</p>
-      <section id="pad-lesson" hidden>
-        <small>Right trackpad</small>
-        <h3>Where you press decides the layer</h3>
-        <p>Choose a starting point. Play the press to see how moving across the pad changes the output.</p>
-        <div class="pad-example">
-          <div class="pad-diagram">
-            <svg viewBox="-132 -132 264 264" role="img" aria-label="Right trackpad click regions"><g id="example-pad"></g></svg>
-            <div class="pad-readout">
-              <span><small>Held layer</small><b id="example-layer"></b></span>
-              <span><small>Output</small><b id="example-output"></b></span>
-            </div>
-          </div>
-          <div>
-            <div class="pick" role="group" aria-label="Right pad starting position">
-              <button type="button">Center</button><button type="button">Overlap</button><button type="button">Edge</button>
-            </div>
-            <h3 id="example-rule"></h3>
-            <p id="pad-explain"></p>
-            <div class="pad-actions"><button type="button" id="example-play">Play press</button> <button type="button" id="example-reset">Reset</button></div>
-            <div class="pad-note"><small>On the diagram</small><p id="example-step"></p></div>
-          </div>
-        </div>
-        <div class="pad-tips">
-          <div><h3>Touch</h3><p>Swipe toward a label on the left pad. The dots show your path. On the right, the circle follows your thumb as you move the mouse.</p></div>
-          <div><h3>Connected</h3><p>Both turns on automatically when your controller reports touch and clicks. Rest your thumb to expand the click map. Move slowly to aim, or move quickly to hide the map. Pausing keeps it hidden until you press or lift. A left swipe locks its direction until you lift. The ring fills when you press. Release pressure to stop the output, then lift to clear the hold.</p></div>
-        </div>
-        <h3>Circular Scroll</h3>
-        <p>In Touch or Both, tap anywhere on the right pad and lift quickly. Both ends light up for 150 ms at full speed. Hold either end before the mint line runs out, then trace the dotted circle. Reverse direction to reverse the scroll. Lift to release.</p>
-        <p>The second touch decides. Start it in the middle or on either side and the pad stays in mouse mode, even if you move into a scroll region.</p>
-      </section>
-      <p class="tip">Choose <a href="#gestures" aria-controls="scenes">Gestures</a>
-      <div id="scenes" hidden></div> in the Guide to watch each move.</p>
+      <p class="tip" id="pad-link">The <b>Center Click</b> held layer sends Caps Lock on the left and Middle Click on the right. Try both in <a href="#trackpads">Trackpads</a>.</p>
+      <p class="tip">Choose <a href="#gestures" aria-controls="scenes">Gestures</a> in the Guide to watch each move.</p>
     </article>
+    <section id="trackpads" aria-label="Trackpads" tabindex="-1" hidden>
+      <p id="no-pads" hidden>The selected layout doesn’t have separate left and right trackpads. Choose Steam Controller or Steam Deck in the layout menu to try these lessons.</p>
+      <div id="pad-lesson">
+        <div class="lesson-heading">
+          <div>
+            <div class="brand">
+              <svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Guide</div>
+            <h2>Trackpads</h2>
+          </div>
+          <div class="pad-sides" id="lesson-sides" role="group" aria-label="Trackpad">
+            <button id="lesson-left">
+              <span class="pad-icon"></span>Left trackpad</button>
+            <button id="lesson-right">
+              <span class="pad-icon"></span>Right trackpad</button>
+          </div>
+        </div>
+        <section class="mapping" aria-label="Center Click mapping">
+          <div class="ref">
+            <div class="emblem">
+              <svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="19" height="19" rx="5"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>
+            </div>
+            <div>
+              <small>Shared held layer</small>
+              <strong>Center Click</strong>
+            </div>
+          </div>
+          <div id="lesson-pair">
+            <div>
+              <small>Left trackpad</small>
+              <strong>Caps Lock</strong>
+            </div>
+            <div>
+              <small>Right trackpad</small>
+              <strong>Middle Click</strong>
+            </div>
+          </div>
+        </section>
+        <section class="exercise" aria-label="Interactive lesson">
+          <div role="group" id="lesson-topics" aria-label="Lesson"></div>
+          <div class="area">
+            <figure>
+              <svg id="lesson-diagram" role="img" viewBox="-120 -120 240 240"></svg>
+              <div class="readings" role="status">
+                <div>
+                  <small>Held layer</small><b id="lesson-layer"></b>
+                </div>
+                <div>
+                  <small>Output</small><b id="lesson-output"></b>
+                </div>
+              </div>
+            </figure>
+            <div id="lesson-info">
+              <div>
+                <h3 id="lesson-title"></h3>
+                <p id="lesson-desc"></p>
+                <div id="lesson-extra"></div>
+              </div>
+              <div>
+                <div id="lesson-hint">
+                  <svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></svg>
+                  <span id="lesson-note"></span>
+                </div>
+                <div class="seek">
+                  <input type="range" min="0" max="5000" value="0" step="10" id="lesson-bar" aria-label="Scrub demonstration">
+                  <span id="lesson-time"></span>
+                </div>
+                <div class="transport">
+                  <button id="lesson-play">
+                    <svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M6 4l13 8L6 20Z" fill="currentColor"/></svg>
+                    <span>Play press</span></button>
+                  <button id="lesson-reset">
+                    <svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg>Reset</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <details>
+          <summary>When does a held layer end?</summary>
+          <p>Release pressure to stop the button output. The pad keeps its center or edge mapping until you lift your thumb. Your next press can then select a different layer.</p>
+          <p>Each pad works independently. You can hold Caps Lock on the left while pressing the middle mouse button on the right.</p>
+        </details>
+      </div>
+    </section>
     <article id="steam" tabindex="-1" hidden>
       <h2>Controllers and Steam</h2>
       <p>Choose Download above to install the layouts. In Steam, open your game’s controller settings and select the matching template for your controller.</p>

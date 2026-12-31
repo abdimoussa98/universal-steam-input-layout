@@ -14,7 +14,7 @@ sends keys or mouse events to other applications.
 - **Stateful Layers** shows the current mode, including Base and Menu. Hold Select and Start together to enter Menu.
 - **Held Layers** highlights every active hold. Click a layer to perform its gesture and keep it held. Click again to release.
   Steam Controller and Steam Deck also show Held Gyro (tap a stick and rest on it), Circular Scroll (tap the right pad
-  and touch its top), Arrow Keys (press the left pad edge), Mouse Buttons (press the right pad edge), and Middle Click
+  and touch its top), Arrow Keys (press the left pad edge), Mouse Buttons (press the right pad edge), and Center Click
   (press either pad center). The two center clicks share one button. DualSense Edge arrows use a mode shift.
 - **The bar over the controller** shows a press as it runs: how long until a tap
   becomes a hold, the window for a second tap, and what each way on would do.
@@ -33,6 +33,15 @@ runs your input, not by a table.
 
 Start it with `python3 web-app/scripts/serve_web.py --open` (see
 [Build and validate](#build-and-validate) for the first build).
+
+**Guide → Trackpads** has separate left and right lessons for Steam Controller and
+Steam Deck. Press a diagram or scrub the example to compare the held layer with
+the output. **Center Click** names the shared held layer in the viewer. It sends
+Caps Lock on the left and Middle Click on the right. The original Steam Input
+layer titles and bindings are unchanged. Exercises run separately from live input.
+
+Arrow keys and scroll labels use four glyphs in `web/arrows.woff`. To edit their
+shape, change `scripts/build_arrows.py` and run it with FontTools installed.
 
 The playground starts in **Click** on phones and desktops. Choose **Touch** to rest or swipe.
 Both views show the compact pad at rest. When the active controller reports its own

@@ -10,8 +10,8 @@ use crate::demo::{Countdown, Engine, Event, Layout, Wait};
 use serde_json::{Value, json};
 
 impl Playground {
-    /// A separate example: leaning the Guide stick must never interrupt a live gamepad.
-    #[cfg(target_arch = "wasm32")]
+    /// Guide exercises never interrupt the live controller.
+    #[cfg(any(target_arch = "wasm32", test))]
     pub(crate) fn example(&self) -> Engine {
         Engine::new(self.catalog[self.selection].clone())
     }
@@ -122,7 +122,7 @@ fn feels(layout: &Layout) -> Vec<&'static str> {
     let pads = PADS.into_iter().filter(|pad| has(layout, pad));
     sticks.chain(pads).collect()
 }
-fn surfaces(engine: &Engine, real: &super::Real) -> Value {
+pub(super) fn surfaces(engine: &Engine, real: &super::Real) -> Value {
     let surface = |(source, s): (&String, &crate::demo::Surface)| {
         let mut value = json!({"x": s.position[0], "y": s.position[1], "origin": s.origin, "touching": s.touching, "felt": s.touching && !s.numb, "click": s.click,
             "capture": engine.pad_hold(source).map(|layer| if engine.layout.layers[layer].title.ends_with("Middle Click") { "middle" } else { "edge" }),
