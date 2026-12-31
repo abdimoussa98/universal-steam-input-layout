@@ -48,7 +48,7 @@ function alternatives(ways) {
   ways.forEach((cue, index) => {
     const [first] = cue.controls;
     const family = cue.how.startsWith('Press ') ?
-      first.startsWith('dpad/') ? 'D-pad' : first.startsWith('button_diamond/') ? 'Face buttons' : 'Other buttons'
+      first.startsWith('dpad/') || first.startsWith('button_diamond/') ? 'Face buttons or D-pad' : 'Other buttons'
       : cue.sticks && cue.how.includes(' + ') ? cue.how.split(' + ')[0] + ' + button' : '';
     const key = JSON.stringify([family, cue.stack, cue.goal, cue.manual]);
     if (!family || !groups.has(key)) {
@@ -69,16 +69,39 @@ function alternatives(ways) {
     if (buttons.length === 1) return buttons;
     const result = h('span'), toggle = h('i', {class:'exit-play'}, 'Choose');
     destination(result, items[0].cue);
-    const head = h('button', {type:'button', 'aria-expanded':'false'}, h('b', {}, family+' ('+buttons.length+')'), result, toggle);
-    buttons.forEach(button => { button.hidden = true; });
+    const label = cue => cue.how.replace(/^Press /,'').split(' + ').at(-1);
+    const names = items.map(({cue}) => label(cue));
+    const title = family === 'Other buttons' ? names.slice(0,-1).join(', ')+' or '+names.at(-1) : family;
+    const head = h('button', {type:'button', 'aria-expanded':'false'}, h('b', {}, title), result, toggle);
+    const keys = h('div', {class:'exit-keys', role:'group', 'aria-label':title, hidden:true});
+    const arrows = {'D-pad up':'↑', 'D-pad right':'→', 'D-pad down':'↓', 'D-pad left':'←'};
+    const choice = h('div', {class:'exit-choice', hidden:true});
+    const reset = () => {
+      choice.hidden = true;
+      choice.replaceChildren();
+      for (const key of keys.children) mark(key, 'aria-pressed', 'false');
+    };
+    buttons.forEach((button,i) => {
+      const key = h('button', {type:'button', 'aria-label':button.cue.how, 'aria-pressed':'false'}, arrows[names[i]] || names[i]);
+      key.cue = button.cue;
+      key.choose = () => {
+        reset();
+        mark(key, 'aria-pressed', 'true');
+        choice.replaceChildren(button);
+        choice.hidden = false;
+        keys.parentNode.scrollTop = keys.offsetTop;
+      };
+      keys.append(key);
+    });
     head.expand = () => {
-      const open = buttons[0].hidden;
-      buttons.forEach(button => { button.hidden = !open; });
+      const open = keys.hidden;
+      reset();
+      keys.hidden = !open;
       mark(head, 'aria-expanded', String(open));
       put(toggle, open ? 'Close' : 'Choose');
       if (open) head.parentNode.scrollTop = head.offsetTop;
     };
-    return [head, ...buttons];
+    return [head, keys, choice];
   });
 }
 
@@ -113,7 +136,7 @@ export class WaysOut {
     };
     const hit = e => document.elementFromPoint(e.clientX, e.clientY);
     const row = e => hit(e)?.closest('#routes button');
-    const target = e => hit(e)?.closest('.exit-play,button[aria-expanded]');
+    const target = e => hit(e)?.closest('.exit-play,button[aria-expanded],.exit-keys button');
     box.onpointerdown = e => {
       this.mouse = e.pointerType === 'mouse';
       if (this.mouse || this.pointer != null) return;
@@ -150,9 +173,18 @@ export class WaysOut {
     document.addEventListener('visibilitychange', () => this.clear());
   }
   execute(button) {
-    if (!button || button.cue?.manual || this.pending) return;
+    if (!button || this.pending) return;
+    if (button.choose) {
+      button.choose();
+      this.preview(button);
+      return this.measure();
+    }
+    if (button.cue?.manual) return;
     if (button.expand) {
       this.clear();
+      for (const other of this.box.querySelectorAll('button[aria-expanded=true]')) {
+        if (other !== button) other.expand();
+      }
       button.expand();
       return this.measure();
     }

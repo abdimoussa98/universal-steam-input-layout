@@ -77,7 +77,6 @@ export function installHands(root, {app, controller, pointer, keeping, wake}) {
     // What is kept lets go at the next press of any kind.
     const stays = on.node.matches('[data-kept]') || parked(on) || (on.control || on.stick || on.touch) && (other || keeping());
     if (stays && keep(on, landed)) return void wake();
-    if (on.touch && pointer.mode === 'both') pointer.tool.textContent = 'Press';
     const finger = {...on, hand: `finger ${event.pointerId}`, landed, from: [event.clientX, event.clientY]};
     // A stick leans from its middle too, where the click key is, so that waits a little for which of the two this is.
     if (on.control && on.surface && !other) finger.wait = setTimeout(() => stay(finger), rest);
@@ -95,8 +94,6 @@ export function installHands(root, {app, controller, pointer, keeping, wake}) {
     wake();
   }, (on, event) => {
     if (on.extra) app.let_go(on.extra);
-    if (on.touch && pointer.mode === 'both' && ![...down.values()].some(other => other.touch))
-      pointer.tool.textContent = pointer.glide ? 'Glide' : 'Press';
     if (on.wait) {
       clearTimeout(on.wait);
       if (event.type !== 'pointerup') return;
@@ -132,11 +129,11 @@ export function installHands(root, {app, controller, pointer, keeping, wake}) {
   tool.onpointerdown = e => {
     if (!pressure(true, e)) return;
     tool.setPointerCapture(e.pointerId);
-    tool.textContent = 'Pressed';
+    tool.toggleAttribute('data-pressure',true);
   };
   tool.onlostpointercapture = e => {
     pressure(false, e);
-    tool.textContent = [...down.values()].some(on => on.touch) ? 'Press' : pointer.glide ? 'Glide' : 'Press';
+    tool.removeAttribute('data-pressure');
   };
   tool.addEventListener('click', e => {
     if ([...down.values()].some(on => on.touch)) e.stopImmediatePropagation();

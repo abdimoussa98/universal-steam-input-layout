@@ -83,8 +83,8 @@ export class Page {
     const {scenes} = this.catalog, {layout} = this;
     this.seen = {labels: -1, event: 0, epoch: -1};
     this.base = JSON.parse(this.app.layer_labels('base'));
-    this.lesson.load(this.base.pads.right_trackpad);
     this.draw();
+    this.lesson.load(this.base.pads.right_trackpad, this.controller.art.pads.right_trackpad);
     this.pointer.load(layout.feels, this.controller);
     this.lookup.forget(this.controller);
     this.coloured = 0;

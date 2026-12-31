@@ -124,7 +124,7 @@ export function paintState(controller, view, mode) {
       mark(part.node, 'data-mapped', !!ready);
       if (!ready) part.map.node.remove();
       else if (!part.map.node.parentNode) part.node.append(part.map.node);
-      if (ready) part.map.paint(part.pad, contact, mode, open);
+      if (ready) part.map.paint(part.pad, contact, mode, open ? timer : null);
     }
   }
 }

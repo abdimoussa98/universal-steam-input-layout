@@ -69,10 +69,13 @@
           <span class="caption" aria-hidden="true">Pointer</span>
           <div class="pick" id="pointer" role="group" aria-label="What the pointer does on the controller">
             <button type="button" data-pointer="both" title="See touch and click bindings together">Both</button>
-            <button type="button" data-pointer="click" title="Press buttons and pads, and lean sticks"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v6M5.2 5 8 7.8 10.8 5M2.5 10.5v1.2q0 2 2 2h7q2 0 2-2v-1.2"/></svg>Click</button>
-            <button type="button" data-pointer="touch" title="Rest on sticks and pads and swipe, without pressing them"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.4"/><circle cx="8" cy="8" r="5.9" stroke-dasharray="3.1 3.08"/></svg>Touch</button>
+            <button type="button" data-pointer="click" title="Press buttons and pads, and lean sticks">Click</button>
+            <button type="button" data-pointer="touch" title="Rest on sticks and pads and swipe, without pressing them">Touch</button>
           </div>
-          <button type="button" id="tool" title="Switch between pressing and gliding">Press</button>
+          <div class="pick" id="tools" role="group" aria-label="How to interact in Both view">
+            <button type="button" id="tool" aria-pressed="true" title="Click, or hold during a glide to add pressure">Press</button>
+            <button type="button" id="glide" aria-pressed="false" title="Rest a thumb or swipe without pressing">Glide</button>
+          </div>
           <button type="button" id="keep" aria-pressed="false">Keep held</button>
         </div>
         <div class="size">
@@ -158,17 +161,31 @@
       <h3>Can you use both?</h3>
       <p>Yes. Hold Mod 0 while Gyro is active. Let go and you’re back in Gyro. The mode underneath stays on.</p>
       <section id="pad-lesson" hidden>
-        <h3>What wins a trackpad click?</h3>
-        <p>Glide on the right to move the mouse. Swipe the left pad for Tab, Enter, Backspace or Escape. The ring follows your thumb. A dot inside means you’re pressing.</p>
-        <div class="pick" role="group" aria-label="Right pad example">
-          <button type="button">Center</button><button type="button">Overlap</button><button type="button">Edge</button>
-        </div>
+        <small>Right trackpad</small>
+        <h3>Where you press decides the layer</h3>
+        <p>Choose a starting point. Play the press to see how moving across the pad changes the output.</p>
         <div class="pad-example">
-          <svg viewBox="-119 -119 238 238" aria-hidden="true"><rect x="-100" y="-100" width="200" height="200" rx="30" fill="#1a2029" stroke="#778295" stroke-width="2"/><g id="example-pad"></g></svg>
-          <div><small>Held layer</small><b id="example-layer"></b><small>Output</small><b id="example-output"></b></div>
+          <div class="pad-diagram">
+            <svg viewBox="-132 -132 264 264" role="img" aria-label="Right trackpad click regions"><g id="example-pad"></g></svg>
+            <div class="pad-readout">
+              <span><small>Held layer</small><b id="example-layer"></b></span>
+              <span><small>Output</small><b id="example-output"></b></span>
+            </div>
+          </div>
+          <div>
+            <div class="pick" role="group" aria-label="Right pad starting position">
+              <button type="button">Center</button><button type="button">Overlap</button><button type="button">Edge</button>
+            </div>
+            <h3 id="example-rule"></h3>
+            <p id="pad-explain"></p>
+            <div class="pad-actions"><button type="button" id="example-play">Play press</button> <button type="button" id="example-reset">Reset</button></div>
+            <div class="pad-note"><small>On the diagram</small><p id="example-step"></p></div>
+          </div>
         </div>
-        <div class="pad-actions"><button type="button" id="example-play">Play</button> <button type="button" id="example-reset">Reset</button></div>
-        <p id="pad-explain"></p>
+        <div class="pad-tips">
+          <div><h3>Touch</h3><p>Swipe toward a label on the left pad. The dots show your path. On the right, the circle follows your thumb as you move the mouse.</p></div>
+          <div><h3>Connected</h3><p>In Both, resting a thumb keeps the compact map visible. A dot inside the ring means you’re pressing. Release pressure to stop the output, then lift to clear the hold.</p></div>
+        </div>
         <h3>Circular Scroll</h3>
         <p>Tap twice at the top or twice at the bottom of the right pad. Keep the second touch down and trace the dotted circle. Lift to release.</p>
         <p>The first short tap opens a 150 ms window. The second touch must land at the top or bottom before the timer runs out. Touching the middle or waiting too long leaves the pad in mouse mode.</p>

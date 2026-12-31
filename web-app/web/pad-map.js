@@ -1,15 +1,19 @@
 // One connected silhouette, interpolated in eighths. The contact and the
 // actual press are independent of the animation clock.
-import {s, mark, put} from './dom.js';
-import {wayOf, ways} from './art.js';
+import {s, mark, put, width} from './dom.js';
+import {wayOf, ways, padPath} from './art.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const attr = (node, props) => Object.entries(props).forEach(([name, value]) => mark(node, name, value));
 const cross=[[0,80],[17,80],[22.523,80],[27,75.523],[27,70],[27,55.667],[27,41.333],[27,27]];
 const root2=Math.SQRT1_2, bez=4/3*Math.tan(Math.PI/16);
-const diag=70.45+29.55*root2,offset=29.55*bez;
-const full=[[0,100],[70.45,100],[70.45+offset,100],[diag-offset*root2,diag+offset*root2],[diag,diag],[diag,diag],[diag,diag],[diag,diag]];
+// The last point of each arm is the shared 45 degree point on the pad corner.
+function expandedArm(radius) {
+  const end = 100 - radius, diag = end + radius*root2, offset = radius*bez;
+  const joint = [diag,diag];
+  return [[0,100],[end,100],[end+offset,100],[diag-offset*root2,diag+offset*root2],joint,joint,joint,joint];
+}
 // The entire outside boundary is one closed shape. Mirror each eighth around the pad.
 function outline(points){
  let d='M0 '+(-points[0][1]);
@@ -29,149 +33,225 @@ const rest = [0, 0, 0, 0], thumb = 12;
 const label = () => s('text', {class:'pad-label', 'text-anchor':'middle', 'dominant-baseline':'central'});
 const limit = n => Math.min(1, Math.max(0, n));
 
+const ease = t => { const u = limit(t); return u*u*(3-2*u); };
+const tint = (a,b,t) => 'rgb('+blend(a,b,t).map(Math.round).join(',')+')';
+const now = () => document.timeline.currentTime ?? performance.now();
+const target = 'M-39.25 -39.25 A55.5 55.5 0 0 1 39.25 -39.25 L90 -90 Q84 -96 70 -96 H-70 Q-84 -96 -90 -90Z';
+// The layout owns the window. The last contact only tells us which end
+// to illustrate for a repeat tap. A center tap leaves both ends visible.
+function secondTap(corner) {
+  const rimPath = padPath({size:[200,200],corner}, true);
+  const count = label(), line = s('path', {d:rimPath, pathLength:1});
+  const ends = [-1,1].map(sign => s('g', {},
+    s('path', {d:target, transform:'scale(1 '+(-sign)+')'}),
+    s('text', {y:76*sign}, 'Tap again')));
+  const node = s('g', {class:'tap-ends'}, s('rect', {x:-99,y:-99,width:198,height:198,rx:corner-1}),
+    ends, s('text', {y:-7}, 'Circular Scroll'), count, line);
+  attr(count, {y:13, class:'remaining'});
+  return {node, update(timer, contact) {
+    const [x,y] = contact.origin ?? [0,0];
+    const end = Math.abs(y) >= Math.abs(x) && Math.hypot(x,y) > .555 ? Math.sign(y) : 0;
+    ends.forEach((g,i) => mark(g, 'display', end && end !== 2*i-1 ? 'none' : null));
+    const left = limit(1-timer.progress);
+    put(count, Math.round((timer.due-timer.start)*left)+' ms');
+    mark(line, 'stroke-dasharray', left+' 1');
+  }};
+}
+
 export class PadMap {
-  constructor(parent, [w, h] = [100, 100]) {
-    this.face = s('path');
-    this.seams = s('path');
+  constructor(parent, [w,h] = [100,100], corner = 30, letters = 14) {
+    // Inherit the physical pad's origin and rotation. Only its units change.
+    this.corner = 100*corner/w;
+    this.letters = Math.min(18, Math.max(14, 100*letters/w));
+    this.full = expandedArm(this.corner);
+    this.arms = ways.map((_,i) => s('path', {transform:'rotate('+90*i+')'}));
+    this.fold = s('path');
     this.hub = s('rect');
     this.words = Array.from({length:5}, label);
-    this.shape = s('g', {class:'pad-keys'}, this.face, this.seams, this.hub, this.words);
+    this.shape = s('g', {class:'pad-keys'}, this.arms, this.fold, this.hub, this.words);
     this.rim = s('g', {class:'pad-caption'});
-    this.targets = s('g', {class:'tap-ends'}, [0,180].map(turn =>
-      s('path', {transform:'rotate('+turn+')', d:'M-83 -89 H83 L45 -45 A64 64 0 0 0 -45 -45 Z'})));
-    this.orbit = s('circle', {class:'scroll-path', r:70});
+    this.gate = secondTap(this.corner);
+    this.orbit = s('g', {class:'scroll-path'}, Array.from({length:40}, (_,i) =>
+      s('circle', {cx:72*Math.cos(i*Math.PI/20), cy:72*Math.sin(i*Math.PI/20), r:1.9})));
     this.line = s('line', {class:'swipe-path'});
-    this.evidence = s('g', {class:'pad-contact'}, s('circle', {r:thumb}), s('circle', {r:4}));
+    this.evidence = s('g', {class:'pad-contact'}, s('circle', {r:thumb}), s('circle', {r:5}));
     this.node = s('g', {class:'pad-map', 'aria-hidden':'true', transform:'scale('+w/100+' '+h/100+')'},
-      this.shape, this.targets, this.orbit, this.rim, this.line, this.evidence);
+      this.shape, this.orbit, this.rim, this.gate.node, this.line, this.evidence);
     parent.append(this.node);
     this.pose = this.goal = rest;
   }
-  // Hover is only a drawing. A real contact always takes priority.
   hover(at) {
     this.at = at;
     if (this.state) this.paint(...this.state);
   }
-  paint(pad, contact, mode, pending) {
-    this.state = [pad, contact, mode, pending];
-    const {touching, click, swiped, circling, capture} = contact;
-    const at = touching ? [contact.x, contact.y] : this.at;
-    const active = circling || swiped != null || capture || pending;
-    if (!active || !this.pad) this.pad = pad;
-    const {inner, outer, ring, centre, swipe, touch, circle} = this.pad;
+  paint(pad, contact, mode, timer) {
+    this.state = [pad,contact,mode,timer];
+    const {touching,click,swiped,circling,capture} = contact;
+    const at = touching ? [contact.x,contact.y] : this.at;
     const action = swiped != null || circling;
-    const open = pending && circle;
-    const hidden = action || open || (!click && !capture && mode === 'touch' && at);
-    const expanded = !hidden && (click || capture || mode === 'click' && at);
+    if (!this.pad || !(action || capture || timer)) this.pad = pad;
+    const {inner,outer,swipe} = this.pad;
+    const open = !!(timer && this.pad.circle);
+    const down = !!(click || capture);
+    const hidden = !!(action || open || (!down && mode === 'touch' && at));
+    const expanded = !!(!hidden && (down || mode === 'click' && at));
     const distance = at && Math.hypot(...at);
     const middle = capture ? capture === 'middle' : distance < inner;
     const choice = !at || hidden ? -1 : middle ? 4 : distance > outer ? wayOf(...at) : -1;
-    const whole = !!(capture || click);
-    const key = [choice, click, capture, circling, swiped, !!open, mode, !!hidden, !!expanded].join();
-    if (this.last !== key || this.labels !== this.pad) {
-      this.last = key;
-      this.labels = this.pad;
-      attr(this.node, {'data-hit':choice, 'data-press':!!click, 'data-scroll':!!circling, 'data-window':!!open,
-        'data-touch':mode === 'touch' && !whole, 'data-capture':capture || null});
-      [...ring, centre].forEach((binding, i) => {
-        const word = this.words[i];
-        if (binding?.kind === 'wheel') {
-          const [,direction] = binding.text.split(' ');
-          word.replaceChildren(s('tspan',{x:0,y:-7},'Scroll '), s('tspan',{x:0,y:7},direction));
-        } else put(word, binding?.cap ?? '');
-        mark(word, 'data-lit', i === choice);
-        mark(word, 'font-size', binding?.cap.length === 1 ? 21 : 14);
-      });
-      const captions = swipe.map((v, i) => v?.cap || (i === 0 ? touch?.cap : i === 2 && circle ? 'double tap: Scroll' : ''));
-      if (action || open) {
-        const axis = swiped ?? 0;
-        captions.fill('');
-        captions[axis] = open ? 'Tap again' : circling ? 'Circular Scroll' : swipe[axis]?.text;
-        captions[(axis+2)%4] = open ? 'Tap again' : 'Lift to release';
+    if (open) this.gate.update(timer, contact);
+    this.contact(at, contact, touching && !down && swipe.some(Boolean) && (action || mode === 'touch'));
+
+    // A tap may be shorter than a frame of the expansion. Finish the stroke
+    // visually, never holding input or delaying a new contact or second tap.
+    const key = [!!touching,choice,click,capture,circling,swiped,open,mode,hidden,expanded].join();
+    if (this.last === key && (this.returning || this.labels === this.pad)) return;
+    this.last = key;
+    clearTimeout(this.returning);
+    this.returning = null;
+    if (down || action) {
+      if (this.owner !== (capture || 'gesture')) this.until = performance.now() + (down ? 250 : 315);
+      this.owner = capture || 'gesture';
+    } else {
+      this.owner = null;
+      if (!touching && !open && !reduced.matches && this.until > performance.now()) {
+        mark(this.node, 'data-press', false);
+        this.returning = setTimeout(() => { this.until = 0; this.returning = null; this.last = null; this.paint(...this.state); }, this.until-performance.now());
+        return;
       }
-      this.describe(captions, action || !!open);
-      this.move([Number(!!expanded), Number(whole && middle), Number(whole && !middle), Number(!!hidden)]);
+      this.until = 0;
     }
-    mark(this.evidence, 'opacity', at ? 1 : 0);
-    if (at) mark(this.evidence, 'transform', 'translate('+at.map(n => n*100).join(' ')+')');
-    const pull = touching && !click && !capture && swipe.some(Boolean);
-    const [x, y] = contact.origin ?? [0, 0];
-    const dx = contact.x - x, dy = contact.y - y, length = Math.hypot(dx, dy);
-    const show = pull && length*100 > thumb+8;
-    mark(this.line, 'opacity', show ? 1 : 0);
-    if (show) {
-      const fraction = 1 - (thumb+7)/(length*100);
-      attr(this.line, {x1:x*100, y1:y*100, x2:(x+fraction*dx)*100, y2:(y+fraction*dy)*100});
-    }
+    attr(this.node, {'data-hit':choice, 'data-press':!!click, 'data-scroll':!!circling, 'data-window':open,
+      'data-touch':mode === 'touch' && !down, 'data-capture':capture || null, 'data-left':swipe.some(Boolean),
+      'data-clear':hidden && !open, 'data-preview':!down && choice >= 0});
+    if (this.labels !== this.pad) this.write();
+    this.words.forEach((word,i) => mark(word,'data-lit',i === choice));
+    this.arms.forEach((arm,i) => mark(arm,'data-lit',i === choice && !!click));
+    this.describe(swiped,circling);
+    this.move([+expanded, +(down && middle), +(down && !middle), +hidden], down ? 235 : 310);
   }
-  describe(words, strong) {
-    const key = words.join('|') + strong;
+  write() {
+    const {ring,centre} = this.labels = this.pad;
+    ring.forEach((binding,i) => {
+      const cap = binding?.cap ?? '';
+      put(this.words[i],cap);
+      const wide = width(cap,this.letters,600) > 48;
+      attr(this.words[i], {textLength:wide ? 48 : null, lengthAdjust:wide ? 'spacingAndGlyphs' : null});
+      mark(this.words[i], 'font-size', binding?.cap.length === 1 ? 22 : this.letters);
+    });
+    this.suffix = s('tspan');
+    const short = centre?.cap ?? '', long = centre?.text ?? '';
+    const suffix = long.startsWith(short) ? long.slice(short.length) : '';
+    this.extra = suffix;
+    this.shift = width(suffix,this.letters,600)/2;
+    this.shortWidth = width(short,this.letters,600);
+    this.words[4].replaceChildren(short,this.suffix);
+    attr(this.words[4], {'font-size':this.letters,lengthAdjust:'spacingAndGlyphs'});
+  }
+  contact(at, contact, pull) {
+    mark(this.evidence,'opacity',at ? 1 : 0);
+    if (at) mark(this.evidence,'transform','translate('+at.map(n => n*100).join(' ')+')');
+    if (contact.circling) for (const dot of this.orbit.children) {
+      const gap = Math.hypot(contact.x*100-dot.cx.baseVal.value,contact.y*100-dot.cy.baseVal.value);
+      mark(dot,'opacity',ease((gap-17)/6));
+    }
+    const [x,y] = contact.origin ?? [0,0];
+    const dx = contact.x-x, dy = contact.y-y, length = Math.hypot(dx,dy)*100;
+    const show = pull && length > 24;
+    mark(this.line,'opacity',show ? 1 : 0);
+    if (show) attr(this.line, {x1:x*100,y1:y*100,x2:contact.x*100-2400*dx/length,
+      y2:contact.y*100-2400*dy/length,'stroke-dashoffset':10-(length-24)%10});
+  }
+  describe(swiped, circling) {
+    const {swipe,touch,circle} = this.pad;
+    const strong = swiped != null || !!circling;
+    const words = swipe.map((v,i) => v?.cap || (i === 0 ? touch?.cap : i === 2 && circle ? 'Double tap top or bottom' : ''));
+    if (strong) {
+      const axis = swiped ?? 0;
+      words.fill('');
+      words[axis] = circling ? 'Circular Scroll' : swipe[axis]?.text;
+      words[(axis+2)%4] = 'Lift to release';
+    }
+    const key = words.join('|');
     if (this.caption === key) return;
     this.caption = key;
     const group = s('g', {'data-action':strong});
-    words.forEach((word, i) => {
+    words.forEach((word,i) => {
       if (!word) return;
-      const text = label(), [x, y] = ways[i];
-      mark(text, 'class', 'pad-label felt');
-      put(text, word);
-      mark(text, 'font-size', word.length > 8 ? 15 : 16);
-      if (word.length > 14) attr(text, {textLength:132, lengthAdjust:'spacingAndGlyphs'});
-      group.append(s('g', {transform:'translate('+x*100+' '+y*100+') rotate('+[0,90,0,-90][i]+')'}, text));
+      const text = label(), [x,y] = ways[i], note = word === 'Lift to release';
+      put(text,word);
+      attr(text, {class:'pad-label felt', 'font-size':note || word.length > 16 ? this.letters : Math.max(17,this.letters), 'data-release':note});
+      if (word.length > 16) attr(text,{textLength:139,lengthAdjust:'spacingAndGlyphs'});
+      group.append(s('g',{transform:'translate('+x*100+' '+y*100+') rotate('+[0,90,0,-90][i]+')'},text));
     });
     const old = this.rim.lastElementChild;
     this.rim.append(group);
-    if (old) {
-      if (reduced.matches) old.remove();
-      else {
-        old.animate([{opacity:1},{opacity:0}], {duration:120,fill:'forwards'}).onfinish = () => old.remove();
-        group.animate([{opacity:0},{opacity:1}], 150);
-      }
-    }
+    if (!old) return;
+    if (reduced.matches) return old.remove();
+    const alpha = getComputedStyle(old).opacity;
+    old.getAnimations().forEach(animation => animation.cancel());
+    old.animate([{opacity:alpha},{opacity:0}],{duration:180,easing:'ease-in-out',fill:'forwards'}).onfinish = () => old.remove();
+    group.animate([{opacity:0},{opacity:0,offset:.35},{opacity:1}],{duration:305,easing:'ease-in-out'});
   }
-  move(goal) {
-    if (goal.every((n, i) => n === this.goal[i])) return this.draw();
-    const start = document.timeline.currentTime ?? performance.now(), from = this.pose;
+  move(goal, duration) {
+    if (goal.every((n,i) => n === this.goal[i])) return this.draw();
+    const start = now(), from = this.pose;
     this.goal = goal;
     cancelAnimationFrame(this.frame);
-    const tick = now => {
-      const t = reduced.matches ? 1 : limit((now-start)/300);
-      this.pose = blend(from, goal, (1-Math.cos(Math.PI*t))/2);
+    const tick = time => {
+      const t = reduced.matches ? 1 : limit((time-start)/duration);
+      this.pose = blend(from,goal,(1-Math.cos(Math.PI*t))/2);
       this.draw();
       if (t < 1) this.frame = requestAnimationFrame(tick);
     };
     tick(start);
   }
   draw() {
-    const [expand, single, edge, retract] = this.pose;
-    const grow = expand*(1.8-.8*expand), size = 1-retract, round = 1-(1-limit(retract/.56))**2;
-    const points = cross.map((p,i) => blend(blend(p,full[i],grow),circle[i].map(n => 80*n),round));
-    const {inner, outer, ring, centre} = this.pad;
-    const half = 27 + expand*(inner*100-thumb-27) + edge*((outer-inner)*100+thumb) + single*(100-inner*100+thumb);
-    const corner = Math.min(half, half*(1-(1-expand)**2+round)*(1-single)+29.55*single);
-    attr(this.shape, {transform:'scale('+size+')', opacity:limit(size*5)});
-    mark(this.face, 'd', outline(points));
-    const reach = points[7][0];
-    attr(this.seams, {d:'M-'+reach+' -'+reach+'L'+reach+' '+reach+'M-'+reach+' '+reach+'L'+reach+' -'+reach, opacity:1-single});
-    attr(this.hub, {x:-half, y:-half, width:2*half, height:2*half, rx:corner});
-    mark(this.rim, 'opacity', limit(1-grow*2));
-    const r = (points[0][1]+half)/2;
+    const [expand,single,edge,empty] = this.pose, size = 1-empty;
+    const u = limit(expand/Math.max(.00001,size)), grow = u*(1.8-.8*u), b = u*(.61+.39*u);
+    const rounding = 1-(1-limit(empty/.56))**2;
+    const {inner,outer,ring} = this.pad;
+    const reach = (inner*100-thumb)*(1-edge) + outer*100*edge;
+    const half = 27+(reach-27+(100-inner*100+thumb)*single)*b;
+    const corner = half*(1-(1-b)**2)*(1-single)+this.corner*single*b;
+    const folding = !expand && empty > 0;
+    attr(this.shape, {transform:'scale('+size+')', opacity:String(limit(size*16))});
+    const points = cross.map((p,i) => blend(p,this.full[i],grow));
+    if (folding) {
+      const outlinePoints = cross.map((p,i) => blend(p,circle[i].map(n => n*80),rounding));
+      attr(this.fold, {d:outline(outlinePoints),stroke:tint([48,57,71],[85,109,126],rounding)});
+    }
+    mark(this.fold,'display',folding ? null : 'none');
+    // Adjacent arms share a diagonal. Only the winning arm gets the pressed fill.
+    const right = points.map(([x,y]) => x+' '+(-y)), left = points.map(([x,y]) => -x+' '+(-y));
+    const path = 'M0 0L'+left[7]+'C'+[left[6],left[5],left[4]].join(' ')+
+      'C'+[left[3],left[2],left[1]].join(' ')+'L'+right[1]+'C'+right.slice(2,5).join(' ')+'C'+right.slice(5,8).join(' ')+'Z';
+    this.shape.style.setProperty('--arm',tint([36,44,54],[32,40,50],u));
+    this.shape.style.setProperty('--center',tint([36,44,54],[25,33,42],b));
+    this.shape.style.setProperty('--seam',tint([48,57,71],[76,91,111],u));
+    for (const arm of this.arms) attr(arm,{d:path, opacity:folding ? 0 : 1-single});
+    attr(this.hub,{x:-half,y:-half,width:2*half,height:2*half,rx:folding ? half*rounding : corner,
+      opacity:folding ? 1-ease(empty/.29) : 1});
+    mark(this.rim,'opacity',String(1-ease(expand/.74)));
+    const r = (points[0][1]+half)/2, alpha = 1-ease(empty/.24);
     ways.forEach(([x,y],i) => {
-      const turn = ring[i]?.cap.length > 1 ? x*90*expand : 0;
-      attr(this.words[i], {transform:'translate('+x*r+' '+y*r+') rotate('+turn+')', opacity:limit(1-2*single-3*retract)});
+      const turn = ring[i]?.cap.length > 1 ? x*90*u : 0;
+      attr(this.words[i], {transform:'translate('+x*r+' '+y*r+') rotate('+turn+')',opacity:String(alpha*(1-ease(single*1.9)))});
     });
-    const center = this.words[4];
-    const fullName = single > .6 && centre?.text;
-    put(center, fullName || centre?.cap || '');
-    attr(center, {opacity:limit(1-2*edge-3*retract), 'font-size':14+single*4});
+    const f = ease((b-.23)/.52);
+    put(this.suffix, f ? this.extra : '');
+    const available = 2*half-6;
+    mark(this.words[4],'textLength',!f && this.shortWidth > available ? available : null);
+    mark(this.suffix,'opacity',String(ease((f-.25)/.75)));
+    attr(this.words[4],{x:f ? this.shift*(1-f) : 0,opacity:String(alpha*(1-ease(edge*1.9)))});
   }
 }
-
-
 // A paused illustration. It never sends input to the live Playground.
 export class PadLesson {
   constructor(find) {
     this.section = find('pad-lesson');
-    this.map = new PadMap(find('example-pad'));
+    this.diagram = find('example-pad');
+    this.rule = find('example-rule');
+    this.step = find('example-step');
     this.play = find('example-play');
     this.layer = find('example-layer');
     this.output = find('example-output');
@@ -180,29 +260,35 @@ export class PadLesson {
     this.buttons.forEach((button, i) => button.onclick = () => this.reset(i));
     this.play.onclick = () => {
       if (this.playing) return this.pause();
-      if (this.elapsed >= 4600) this.reset();
+      if (this.elapsed >= 4300) this.reset();
       this.playing = true;
       put(this.play, 'Pause');
       const start = (document.timeline.currentTime ?? performance.now())-this.elapsed;
       const step = now => {
         this.elapsed = now-start;
         this.draw();
-        if (this.elapsed < 4600) this.frame = requestAnimationFrame(step);
+        if (this.elapsed < 4300) this.frame = requestAnimationFrame(step);
         else this.pause();
       };
       this.frame = requestAnimationFrame(step);
     };
     find('example-reset').onclick = () => this.reset();
   }
-  load(pad) {
+  load(pad, shape) {
+    this.pause();
     this.pad = pad;
     this.section.hidden = !pad?.centre || !pad.ring[1];
-    this.reset(0);
+    if (this.section.hidden) return;
+    const corner = shape.corner * 200 / shape.size[0];
+    mark(this.diagram, 'transform', 'rotate('+shape.angle+')');
+    this.diagram.replaceChildren(s('rect', {x:-100,y:-100,width:200,height:200,rx:corner,fill:'#1a2029',stroke:'#808b9d','stroke-width':1.7}));
+    this.map = new PadMap(this.diagram, [100,100], corner);
+    this.reset(1);
   }
   pause() {
     this.playing = false;
     cancelAnimationFrame(this.frame);
-    put(this.play, this.elapsed >= 4600 ? 'Replay' : 'Play');
+    put(this.play, this.elapsed >= 4300 ? 'Replay' : this.elapsed ? 'Resume' : 'Play press');
   }
   reset(index = this.index) {
     if (this.section.hidden) return;
@@ -210,24 +296,33 @@ export class PadLesson {
     this.elapsed = 0;
     this.pause();
     this.buttons.forEach((button,i) => mark(button,'aria-pressed',String(i === index)));
+    put(this.rule, ['Center stays in control','The center wins the overlap','The edge owns all four directions'][index]);
     put(this.note, [
-      'Press in the center and slide out. Middle Click stays down until you release.',
-      'Both regions overlap here. The center wins the first press, even if you slide to the edge.',
-      'Press the edge and slide across. Mouse Buttons stays active through neutral. Lift to choose again.',
+      'Press near the middle and slide to the edge. Middle Click stays down for the entire press.',
+      'The contact ring crosses the boundary. A press here still starts Middle Click. Moving outward cannot turn it into Forward.',
+      'Start on Forward. Slide through neutral to Back. The first press keeps the center clear until you lift.',
     ][index]);
     this.draw();
   }
   draw() {
     const {inner, outer, centre, ring} = this.pad;
     const t = this.elapsed, edge = this.index === 2;
-    const start = [0, (inner+outer)/2, .91][this.index];
-    const u = limit((t-1450)/1750);
-    const x = start + ((edge ? -.91 : .91)-start)*(reduced.matches ? Math.round(u) : (1-Math.cos(Math.PI*u))/2);
-    const click = t >= 750 && t < 4100;
-    const capture = click ? edge ? 'edge' : 'middle' : null;
-    this.map.paint(this.pad, {x, y:0, touching:t < 4100, click, capture}, 'click', false);
-    put(this.layer, click ? edge ? 'Mouse Buttons' : 'Middle Click' : 'None');
-    const binding = edge ? Math.abs(x) > outer && ring[x > 0 ? 1 : 3] : centre;
-    put(this.output, click && binding ? binding.text : 'None');
+    const u = ease((t-1370)/1570), a = reduced.matches ? Math.round(u) : u;
+    const overlap = (inner+outer)/2;
+    const start = [.05, Math.sqrt(Math.max(0,overlap**2-.31**2)), .89][this.index];
+    const x = start + ((edge ? -.89 : .89)-start)*a;
+    const y = [.07, -.31, -x*.18][this.index];
+    const touching = t < 3790, click = t >= 670 && t < 3280;
+    const capture = touching && t >= 670 ? edge ? 'edge' : 'middle' : null;
+    this.map.paint(this.pad, {x, y, touching, click, capture}, 'click', null);
+    put(this.layer, capture ? edge ? 'Mouse Buttons' : 'Middle Click' : 'None');
+    const binding = edge ? Math.hypot(x,y) > outer && ring[x > 0 ? 1 : 3] : centre;
+    put(this.output, !click ? 'None' : binding ? binding.text : 'Neutral');
+    let note = ['Inside the center circle.', 'The thumb overlaps the center and the edge.', 'Outside the center circle.'][this.index];
+    if (!touching) note = 'Lifted. The next press can select either layer.';
+    else if (click) note = !binding ? 'The thumb is in the neutral center. No button is down.' :
+      edge ? 'Only the current direction is pressed.' : 'The whole pad sends Middle Click.';
+    else if (capture) note = 'Pressure is off. The layer stays until the thumb lifts.';
+    put(this.step, note);
   }
 }

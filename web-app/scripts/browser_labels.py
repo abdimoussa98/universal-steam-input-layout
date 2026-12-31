@@ -64,11 +64,12 @@ def expected(controller, state):
         press = {way: name(does[f'press {way}']) for way in (*WAYS, 'centre') if f'press {way}' in does}
         if len(press) == 5 and len(set(press.values())) == 1:
             press = {'centre': press['centre']}
-        press = {way: SCROLLS.get(word, word) for way, word in press.items()}
+        if source == 'center_trackpad':
+            press = {way: SCROLLS.get(word, word) for way, word in press.items()}
         if 'touch' in does:
             touch['up'] = name(does['touch'])
         if 'circle' in does:
-            touch['down'] = f"double tap: {name(does['circle'])}"
+            touch['down'] = 'Double tap top or bottom'
         words[f'pad:{source}'] = touch
         words[f'map:{source}'] = press or ({} if touch else {'centre': 'nothing'})
     return words

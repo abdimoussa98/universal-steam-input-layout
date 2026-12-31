@@ -75,7 +75,7 @@ PARTS = {
     'scenes-room': scenes.roomy((*scenes.SIZES, (1400, 800))),
     'scenes-upright': scenes.roomy(scenes.UPRIGHT, touch=True),
     'scenes-sideways': scenes.roomy((*scenes.SIDEWAYS, *scenes.TABLET), touch=True),
-    'pads': each(page.pad_views, page.pads, page.brightness, page.plain, page.double_tap, page.rings),
+    'pads': each(page.pad_alignment, page.pad_views, page.pads, page.brightness, page.plain, page.double_tap, page.rings),
     'flicker': browser_flicker.tapping,
     'truth': browser_labels.truth,
     'presses': browser_labels.presses,

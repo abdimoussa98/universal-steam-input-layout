@@ -56,6 +56,9 @@ def thumbs(browser):
     browser.size(*UPRIGHT, touch=True)
     choose(browser, 'ibex', 'default')
     fresh(browser)
+    browser.tap('[data-pointer=both]')
+    browser.tap('#tool')
+    assert browser.js("return demoPage.find('#tool').getAttribute('aria-pressed')") == 'true'
     pad = 'pad:left_trackpad'
     middle, out = browser.at(pad, -.5, .3), browser.js('return demoPage.at(arguments[0], .75, .3)', pad)
     before = still(browser)

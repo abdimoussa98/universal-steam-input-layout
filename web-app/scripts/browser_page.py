@@ -583,9 +583,12 @@ def double_tap(browser):
                     document.getAnimations().forEach(motion => motion.finish());
                     const map = pad.querySelector('.pad-map');
                     return {open: map.hasAttribute('data-window'), lead:pad.dataset.lead,
-                      timed:getComputedStyle(pad.querySelector(':scope > .timer')).visibility === 'visible',
-                      targets:getComputedStyle(map.querySelector('.tap-ends')).display !== 'none',
-                      track:getComputedStyle(map.querySelector('.scroll-path')).display !== 'none',
+                      timed:parseFloat(map.querySelector('.tap-ends > path').getAttribute('stroke-dasharray')) > 0,
+                      side:map.querySelector('.tap-ends g:not([display=none]) text')?.getAttribute('y'),
+                      targets:map.querySelector('.tap-ends').checkVisibility({opacityProperty:true,visibilityProperty:true}),
+                      track:map.hasAttribute('data-scroll'),
+                      remaining:map.querySelector('.remaining').textContent,
+                      again:[...map.querySelectorAll('.tap-ends g')].filter(g=>g.getAttribute('display') !== 'none').map(g=>g.textContent),
                       says:[...map.querySelectorAll('.pad-caption > g:last-child text')].map(word => word.textContent),
                       wheel:demoPage.engine().output.wheel,stack:demoPage.engine().stack.length};
                   };
@@ -602,7 +605,8 @@ def double_tap(browser):
                   return [between, after, turned, shown()];""", scale, pointer, y)
                 between, after, turned, end = seen
                 assert between['open'] and between['timed'] and between['targets'] and not between['track'], between
-                assert between['says'] == ['Tap again', 'Tap again'] and between['lead'] == 'touch', between
+                assert int(between['side']) == (76 if y > 0 else -76), between
+                assert between['again'] == ['Tap again'] and between['remaining'].endswith(' ms') and between['lead'] == 'touch', between
                 assert (turned['says'] == ['Circular Scroll', 'Lift to release']) == bool(y), seen
                 assert not end['targets'] and not end['open'], end
                 assert after['track'] == bool(y) and not (y and after['open']), (controller, scale, y, 'at the second', after)
@@ -1099,6 +1103,66 @@ def hardware(browser):
     print('PASS: a controller over WebHID plays the layout, and leaves nothing held', flush=True)
 
 
+def pad_alignment(browser):
+    """Compare the drawn cross, glyphs and expanded seams to the physical surface, in its own axes."""
+    for width, height, mobile in ((1440, 900, False), (390, 844, True)):
+        browser.size(width, height, mobile)
+        for controller in ('ibex', 'neptune'):
+            choose(browser, controller, 'default')
+            fresh(browser)
+            mode(browser, 'click')
+            result = browser.run("""
+                const {find, point, at} = demoPage;
+                const names = ['pad:left_trackpad', 'pad:right_trackpad'];
+                const wait = () => new Promise(resolve => setTimeout(resolve, 390));
+                const samples = names.map(name => {
+                  const pad = find(name), face = pad.querySelector('.ground'), keys = pad.querySelector('.pad-keys');
+                  const radius = face.getBBox().width / 2;
+                  const local = (node, x, y) => new DOMPoint(x,y).matrixTransform(node.getScreenCTM())
+                    .matrixTransform(face.getScreenCTM().inverse());
+                  const check = () => {
+                    const {x,y} = local(keys,0,0);
+                    const up = local(keys,0,-100);
+                    const hub = keys.querySelector('rect').getBBox();
+                    const errors = [x,y,up.x,up.y+radius,hub.x+hub.width/2,hub.y+hub.height/2];
+                    for (const [i,word] of [...keys.querySelectorAll('text')].entries()) {
+                      const box = word.getBBox();
+                      const p = local(word,box.x+box.width/2,box.y+box.height/2);
+                      if (i !== 4) errors.push(i%2 ? p.y : p.x);
+                      else errors.push(p.x,p.y);
+                    }
+                    return Math.max(...errors.map(Math.abs));
+                  };
+                  return {name,pad,face,keys,check};
+                });
+                await wait();
+                const rest = samples.map(p=>p.check());
+                const corners = [];
+                for (const {name,pad,face,keys,check} of samples) {
+                  point('pointermove',at(name,.73,0),0,{target:pad,buttons:0});
+                  await wait();
+                  const arm = keys.querySelector('path'), path = face.getTotalLength();
+                  const edge = Array.from({length:1201},(_,i)=>face.getPointAtLength(i*path/1200));
+                  const outer = Math.max(...edge.map(p=>Math.hypot(p.x,p.y)));
+                  const reach = Math.max(...Array.from({length:601},(_,i)=>{
+                    const p = arm.getPointAtLength(i*arm.getTotalLength()/600);
+                    const q = new DOMPoint(p.x,p.y).matrixTransform(arm.getScreenCTM())
+                      .matrixTransform(face.getScreenCTM().inverse());
+                    return Math.hypot(q.x,q.y);
+                  }));
+                  corners.push([Math.abs(outer-reach),check()]);
+                  point('pointerleave',at(name,0,0),0,{target:pad,buttons:0});
+                }
+                return {rest,corners};
+            """)
+            assert max(result['rest']) < 2, (controller, width, result)
+            for gap, error in result['corners']:
+                assert gap < .35 and error < 2, (controller, width, result)
+    browser.size(1440, 900, False)
+    print('PASS: compact centers, text axes and expanded corners match both pads on desktop and phone', flush=True)
+
+
+
 def pad_views(browser):
     """Changing the view must not manufacture a press, swipe, timer or release."""
     browser.size(1440, 900)
@@ -1123,7 +1187,7 @@ def pad_views(browser):
         await wait();
         shots.push(snap());
         await demoPage.mode('both');
-        find('#tool').click();
+        find('#glide').click();
         send('pointerdown',.91);
         await frames(3);
         const space = type => window.dispatchEvent(new KeyboardEvent(type,{code:'Space',bubbles:true}));
@@ -1149,10 +1213,10 @@ def pad_views(browser):
     assert result['held'] == result['overlap'] == ['edge', True, ['mouse_button FORWARD']], result
     assert result['released'] == ['edge', False, []] and result['stack'] == ['Base'], result
     browser.size(390, 844, True)
-    browser.tap('#tool')
+    browser.tap('#glide')
     browser.run("demoPage.find('pad:right_trackpad').scrollIntoView({block:'center'}); await demoPage.frames(2)")
     browser.fingers('touchStart', browser.at('pad:right_trackpad'))
-    browser.wait(lambda: browser.js("return demoPage.find('#tool').textContent") == 'Press', 'pressure shortcut')
+    assert browser.js("return demoPage.find('#glide').getAttribute('aria-pressed')") == 'true'
     browser.fingers('touchStart', None, browser.at('#tool'))
     browser.wait(lambda: 'mouse_button MIDDLE' in browser.snapshot()['output']['down'], 'two-finger press')
     browser.fingers('touchEnd')
@@ -1172,11 +1236,19 @@ def pad_views(browser):
     browser.click('layer:gyro')
     browser.wait(lambda: browser.snapshot()['stack'][-1] == 'Gyro', 'Gyro')
     browser.click('layer:mod0')
-    browser.wait(lambda: browser.js("return document.querySelectorAll('#routes button[aria-expanded]').length") >= 3, 'grouped exits')
+    browser.wait(lambda: browser.js("return document.querySelectorAll('#routes button[aria-expanded]').length") == 2, 'grouped exits')
     for action in ('Choose', 'Close', 'Choose'):
         assert browser.js("""const head = document.querySelector('#routes button[aria-expanded]');
           const label = head.lastChild.textContent; head.click(); return label;""") == action
-    browser.js("document.querySelector('#routes [aria-expanded=true] + button').click()")
+    selection = browser.js('''const group = document.querySelector('#routes [aria-expanded=true] + .exit-keys');
+      const key = group.querySelector('button'), choice = group.nextElementSibling;
+      if (!choice.hidden) return false;
+      key.click();
+      return key.getAttribute('aria-pressed') === 'true' && !choice.hidden &&
+        choice.querySelector('b').textContent === key.getAttribute('aria-label') &&
+        demoPage.find('#rail-title').textContent === 'Held Gyro Cursor';''')
+    assert selection, 'choosing a control previews its exit without playing it'
+    browser.js("document.querySelector('#routes .exit-choice:not([hidden]) button').click()")
     browser.wait(lambda: browser.js("return demoPage.find('#rail-title').textContent") == 'Mod 0', 'explicit exit')
     fresh(browser)
     print('PASS: pad previews, pressure, guide and grouped exits', flush=True)
