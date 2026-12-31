@@ -67,7 +67,7 @@ function paintStick(part, {ways, whole, rings, layer}, base) {
 /** What touching or swiping a pad does, and what pressing it does. */
 function paintPad(part, {touch, swipe, circle, centre, ring, inner, outer, touch_layer, press_layer}, base) {
   const swipes = swipe.some(Boolean), all = [...ring, centre], one = same(all), cap = does => does?.cap ?? '';
-  part.write({touch: cap(touch), swipe: swipe.map(cap), circle, keys: all.map(does => one && does !== centre ? '' : cap(does))});
+  part.write({touch: cap(touch), swipe: swipe.map(does => does?.text ?? ''), circle, keys: all.map(does => one && does !== centre ? '' : cap(does))});
   // How far out the middle ends and the four ways begin, from 0 to 1. Past that it is all middle.
   part.pad = {touch, swipe, circle, centre, ring, inner, outer};
   part.reach = one || !ring.some(Boolean) ? 2 : inner || outer;

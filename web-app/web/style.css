@@ -969,11 +969,11 @@ body > .play { flex:1 0 auto; height:auto }
 .surface:not([data-mapped]) .pad-map { display:none }
 /* The original paths still handle keyboard focus, hit testing and red exit previews. */
 .surface[data-mapped] > :is(.press,.says,.round,.thumb,.lit,.trail,.timer,.until,.split,.ripple) { opacity:0 }
-.surface[data-mapped] > .face { stroke-dasharray:none }
+.surface[data-mapped] > .face, #example-pad > rect { stroke-dasharray:var(--rim-gaps,none) }
 #stage .surface[data-mapped]:not([data-exit],[data-parked]) > .face { stroke:#808b9d; stroke-width:1.5; transition:stroke .24s,stroke-width .24s }
 #stage .surface[data-mapped]:has(.pad-map[data-clear]):not([data-exit],[data-parked]) > .face { stroke:#a0ded4; stroke-width:2.4 }
 .surface[data-mapped],.surface[data-mapped] * { cursor:none }
-.pad-map { pointer-events:none; font-weight:600; text-anchor:middle; dominant-baseline:central }
+.pad-map { text-rendering:geometricPrecision; pointer-events:none; font-weight:600; text-anchor:middle; dominant-baseline:central }
 .pad-keys > :is(path,rect) { fill:var(--arm); stroke:var(--seam); stroke-width:1.25; stroke-linejoin:round }
 .pad-keys rect { fill:var(--center) }
 .pad-keys text { fill:#c8d2df }
@@ -987,8 +987,12 @@ body > .play { flex:1 0 auto; height:auto }
 .pad-map[data-capture=edge][data-left] .pad-keys path { fill:#172f40 }
 .pad-map[data-capture=edge][data-left] .pad-keys path[data-lit] { fill:#26547a }
 .pad-map[data-capture=edge] .pad-keys rect { fill:#151b24 }
-.pad-map .pad-caption text { fill:#e8edf6; stroke:#14171f; stroke-width:6; stroke-linejoin:round; paint-order:stroke }
-.pad-map .pad-caption [data-action] text { fill:#91f3dc; stroke:#171e26; font-weight:660 }
+.pad-map .pad-caption text { fill:#e8edf6; stroke:#14171f; stroke-width:4; stroke-linejoin:round; paint-order:stroke }
+/* Preserve the hint's width and increase its height on small phone drawings. */
+@media (max-width:699px) {
+  #stage .pad-caption [data-hint] { font-size:13.1px }
+}
+.pad-map .pad-caption [data-action] text { fill:#80f7d6 }
 .pad-map .pad-caption [data-action] [data-release] { fill:#c2d2de; font-weight:560 }
 .pad-contact circle:first-child { fill:#a7fae6; fill-opacity:.08; stroke:#a7fae6; stroke-width:2.6; filter:drop-shadow(0 0 1.6px #0a101a) }
 .pad-map[data-press] .pad-contact circle:first-child { fill-opacity:.26 }
@@ -1008,6 +1012,8 @@ body > .play { flex:1 0 auto; height:auto }
 @media (prefers-reduced-motion:no-preference) {
   .pad-map:not([data-capture]) .pad-keys > :is(path,rect) { transition:fill .2s ease }
   .pad-keys text { transition:fill .08s ease }
+  .pad-caption text { transition:fill .305s ease }
+  #stage .surface[data-mapped]:not([data-exit],[data-parked]) > .face { transition-property:stroke,stroke-width,stroke-dasharray }
   .scroll-path { transition:opacity .305s ease }
   .tap-ends { transition:opacity 44ms ease }
   .pad-map:not([data-window]) .tap-ends { transition:opacity 138ms ease,visibility 0s 138ms }

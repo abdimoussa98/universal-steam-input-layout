@@ -1,7 +1,7 @@
 """What a person can do on the page, done with a real mouse, fingers and keys, against the layout's own state."""
 import re
 
-from browser_labels import DEFAULTS, TRUTH, WAYS, choose, gyro_of, name, shown
+from browser_labels import DEFAULTS, TRUTH, WAYS, choose, gyro_of, name, shown, swipe_name
 
 L1, SELECT, START, A, Y = 'control:switch/left_bumper', 'control:switch/button_menu', 'control:switch/button_escape', 'control:button_diamond/button_a', 'control:button_diamond/button_y'
 # Everything that waits for the layout does so on a clock this suite moves, so a slow machine can't turn a tap to a hold.
@@ -410,7 +410,7 @@ def pads(browser):
               const ripples = () => [...document.querySelectorAll('.controller .ripple')].filter(ring => ring.getAnimations().length).map(ring => Math.sign(Math.round((ring.getAttribute('cx') * way[0] + ring.getAttribute('cy') * way[1]) / 8)));
               return await demoPage.swipe(pad, way, () => ({trail: drawn(), ripples: ripples(), lead: node.dataset.lead, lit: [...node.querySelectorAll('.lit[data-swiped]')].map(edge => Number(edge.dataset.swiped)),
                 words: [...node.querySelectorAll('.way[data-on]')].map(word => word.textContent)}));""", pad, toward)
-            assert shown == {'trail': True, 'ripples': [1], 'lead': 'touch', 'lit': [index], 'words': [name(want)]}, f'{pad} swiped {way} shows {shown}'
+            assert shown == {'trail': True, 'ripples': [1], 'lead': 'touch', 'lit': [index], 'words': [swipe_name(want)]}, f'{pad} swiped {way} shows {shown}'
             browser.wait(lambda: tapped(browser) == [want], f'{pad} swiped {way} sends {want}')
             fresh(browser)
             browser.click(pad, x=toward[0] * .9, y=toward[1] * .9 or -.12)
@@ -1137,6 +1137,14 @@ def pad_alignment(browser):
                 });
                 await wait();
                 const rest = samples.map(p=>p.check());
+                const geometry = samples.map(({keys,pad}) => {
+                  const hub = keys.querySelector('rect').getBBox();
+                  const arm = keys.querySelector('path').getBBox();
+                  const labels = [...keys.querySelectorAll('text')];
+                  const spacing = [0,2].map(i => (arm.width-labels[i].getComputedTextLength())/2);
+                  return {hub:hub.width, tip:-arm.y, spacing,
+                    rim:[...pad.querySelectorAll('.pad-caption text')].map(t=>t.textContent)};
+                });
                 const corners = [];
                 for (const {name,pad,face,keys,check} of samples) {
                   point('pointermove',at(name,.73,0),0,{target:pad,buttons:0});
@@ -1153,13 +1161,18 @@ def pad_alignment(browser):
                   corners.push([Math.abs(outer-reach),check()]);
                   point('pointerleave',at(name,0,0),0,{target:pad,buttons:0});
                 }
-                return {rest,corners};
+                return {rest,corners,geometry};
             """)
+            left, right = result['geometry']
+            for pad in (left, right):
+                assert abs(pad['hub'] - 66.42) < .01 and pad['tip'] == 82, (controller, width, pad)
+            assert min(right['spacing']) >= 8.9, (controller, width, right)
+            assert left['rim'] == ['Tab', 'Enter', 'Backspace', 'Escape'], (controller, width, left)
             assert max(result['rest']) < 2, (controller, width, result)
             for gap, error in result['corners']:
                 assert gap < .35 and error < 2, (controller, width, result)
     browser.size(1440, 900, False)
-    print('PASS: compact centers, text axes and expanded corners match both pads on desktop and phone', flush=True)
+    print('PASS: centered D-pads, label padding, text axes and expanded corners match both pads on desktop and phone', flush=True)
 
 
 
@@ -1207,9 +1220,27 @@ def pad_views(browser):
         return {shots,held,overlap,released,stack:engine().stack};
     """)
     middle, edge, click, touch, rest = result['shots']
-    assert middle == ['4', '54', 'scale(1)', '1'] and edge == ['1', *middle[1:]], result
+    mode(browser, 'touch')
+    for x, y, label in ((0, .87, 'Backspace'), (-.87, 0, 'Escape')):
+        assert browser.run("""
+            const [x,y,label] = args, {find,point,at,frames} = demoPage;
+            const id = 'pad:left_trackpad', pad = find(id);
+            const word = [...pad.querySelectorAll('.pad-caption text')].find(t=>t.textContent===label);
+            const visible = () => word?.isConnected && word.textContent===label &&
+              word.checkVisibility({opacityProperty:true,visibilityProperty:true});
+            point('pointerdown',at(id,0,0),0,{target:pad});
+            await frames(4);
+            point('pointermove',at(id,x,y),0,{target:pad});
+            await frames(4);
+            const active = visible() && !!pad.querySelector('.pad-caption [data-release]');
+            point('pointerup',at(id,x,y),0,{target:pad});
+            await new Promise(resolve => setTimeout(resolve, 680));
+            return active && visible() && !pad.querySelector('.pad-caption [data-release]');
+        """, x, y, label), label
+    mode(browser, 'both')
+    assert middle == ['4', '66.42', 'scale(1)', '1'] and edge == ['1', *middle[1:]], result
     assert click[0] == '4' and float(click[1]) > 120 and touch[2] == 'scale(0)', result
-    assert rest[1:] == ['54', 'scale(1)', '0'], result
+    assert rest[1:] == ['66.42', 'scale(1)', '0'], result
     assert result['held'] == result['overlap'] == ['edge', True, ['mouse_button FORWARD']], result
     assert result['released'] == ['edge', False, []] and result['stack'] == ['Base'], result
     browser.size(390, 844, True)

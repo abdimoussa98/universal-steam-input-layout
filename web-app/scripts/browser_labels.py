@@ -48,6 +48,10 @@ def name(output):
     return KEYS.get(output, output)
 
 
+def swipe_name(output):
+    return {'ESCAPE': 'Escape', 'BACKSPACE': 'Backspace'}.get(output, name(output))
+
+
 def expected(controller, state):
     """Every word a person should read, by control and by where on it. A pad says on its edge what touching it does, and
     inside what pressing it does, all of it in words but the arrow keys. Only where neither does anything there is nothing."""
@@ -60,7 +64,7 @@ def expected(controller, state):
     for source, does in state['sticks'].items():
         words[f'stick:{source}'] = {'up': name(does['whole'])} if 'whole' in does else {way: name(v) for way, v in does.items()}
     for source, does in state['pads'].items():
-        touch = {way: name(does[f'swipe {way}']) for way in WAYS if f'swipe {way}' in does}
+        touch = {way: swipe_name(does[f'swipe {way}']) for way in WAYS if f'swipe {way}' in does}
         press = {way: name(does[f'press {way}']) for way in (*WAYS, 'centre') if f'press {way}' in does}
         if len(press) == 5 and len(set(press.values())) == 1:
             press = {'centre': press['centre']}
@@ -154,9 +158,13 @@ VISIT = WORDS + '''
       await demoPage.gesture(moves);
       await demoPage.frames(2);
       await demoPage.settle(500);
-      // The layout clock cannot advance the 250ms grace period for a disappearing legend.
-      if (document.querySelector('#stage [data-settling]'))
-        await new Promise(resolve => setTimeout(resolve, 260));
+      // The layout clock doesn't advance the drawn return from a press or swipe.
+      // Compare the two modes only once their labels have settled.
+      const start = performance.now();
+      while (document.querySelector('#stage [data-settling]')) {
+        if (performance.now()-start > 2000) throw new Error('Controller labels did not settle');
+        await demoPage.frames(1);
+      }
       seen.push({words: await words(), engine: demoPage.engine().stack.length,
         held: [...document.querySelectorAll('[data-control][data-held]')].map(node => node.dataset.control)});
     }
@@ -282,7 +290,7 @@ def outputs(state, words, held):
             does = state[{'stick': 'sticks'}.get(kind, 'pads')].get(source, {})
             spot = place(word['at'])
             output, text = does.get({'stick': '', 'pad': 'swipe ', 'map': 'press '}[kind] + spot), {v: k for k, v in SCROLLS.items()}.get(word['text'], word['text'])
-        if output and text == name(output) and not output.startswith(('mode ', 'trigger ', 'stick ', 'pointer')):
+        if output and text == (swipe_name(output) if kind == 'pad' else name(output)) and not output.startswith(('mode ', 'trigger ', 'stick ', 'pointer')):
             yield word, output
 
 

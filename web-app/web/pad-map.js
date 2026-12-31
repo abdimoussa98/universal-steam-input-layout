@@ -6,7 +6,9 @@ import {wayOf, ways, padPath} from './art.js';
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const attr = (node, props) => Object.entries(props).forEach(([name, value]) => mark(node, name, value));
-const cross=[[0,80],[17,80],[22.523,80],[27,75.523],[27,70],[27,55.667],[27,41.333],[27,27]];
+// Centered cross in pad coordinates. Each tip leaves 18 units to the rim.
+const cross=[[0,82],[22,82],[28.19,82],[33.21,76.98],[33.21,70.79],[33.21,58.26],[33.21,45.74],[33.21,33.21]];
+const tip = cross[0][1], hub = cross[7][0];
 const root2=Math.SQRT1_2, bez=4/3*Math.tan(Math.PI/16);
 // The last point of each arm is the shared 45 degree point on the pad corner.
 function expandedArm(radius) {
@@ -59,10 +61,11 @@ function secondTap(corner) {
 }
 
 export class PadMap {
-  constructor(parent, [w,h] = [100,100], corner = 30, letters = 14) {
+  constructor(parent, [w,h] = [100,100], corner = 30) {
     // Inherit the physical pad's origin and rotation. Only its units change.
     this.corner = 100*corner/w;
-    this.letters = Math.min(18, Math.max(14, 100*letters/w));
+    this.face = parent.querySelector('.face') ?? parent.querySelector('rect');
+    this.scale = w/100;
     this.full = expandedArm(this.corner);
     this.arms = ways.map((_,i) => s('path', {transform:'rotate('+90*i+')'}));
     this.fold = s('path');
@@ -115,6 +118,7 @@ export class PadMap {
       this.owner = null;
       if (!touching && !open && !reduced.matches && this.until > performance.now()) {
         mark(this.node, 'data-press', false);
+        mark(this.node, 'data-settling', true);
         this.returning = setTimeout(() => { this.until = 0; this.returning = null; this.last = null; this.paint(...this.state); }, this.until-performance.now());
         return;
       }
@@ -134,18 +138,22 @@ export class PadMap {
     ring.forEach((binding,i) => {
       const cap = binding?.cap ?? '';
       put(this.words[i],cap);
-      const wide = width(cap,this.letters,600) > 48;
-      attr(this.words[i], {textLength:wide ? 48 : null, lengthAdjust:wide ? 'spacingAndGlyphs' : null});
-      mark(this.words[i], 'font-size', binding?.cap.length === 1 ? 22 : this.letters);
+      const size = cap.length === 1 ? 25 : 14.25;
+      // Leave room at both ends, including on platforms with wider fonts.
+      const room = i % 2 ? tip-hub-14 : 2*hub-18;
+      const wide = width(cap,size,600) > room;
+      attr(this.words[i], {'font-size':String(size), textLength:wide ? room : null,
+        lengthAdjust:wide ? 'spacingAndGlyphs' : null});
     });
     this.suffix = s('tspan');
     const short = centre?.cap ?? '', long = centre?.text ?? '';
     const suffix = long.startsWith(short) ? long.slice(short.length) : '';
     this.extra = suffix;
-    this.shift = width(suffix,this.letters,600)/2;
-    this.shortWidth = width(short,this.letters,600);
+    const size = ring.some(binding => binding?.cap.length === 1) ? 16 : 15;
+    this.shift = width(suffix,size,600)/2;
+    this.shortWidth = width(short,size,600);
     this.words[4].replaceChildren(short,this.suffix);
-    attr(this.words[4], {'font-size':this.letters,lengthAdjust:'spacingAndGlyphs'});
+    attr(this.words[4], {'font-size':size,lengthAdjust:'spacingAndGlyphs'});
   }
   contact(at, contact, pull) {
     mark(this.evidence,'opacity',at ? 1 : 0);
@@ -164,7 +172,7 @@ export class PadMap {
   describe(swiped, circling) {
     const {swipe,touch,circle} = this.pad;
     const strong = swiped != null || !!circling;
-    const words = swipe.map((v,i) => v?.cap || (i === 0 ? touch?.cap : i === 2 && circle ? 'Double tap top or bottom' : ''));
+    const words = swipe.map((v,i) => v?.text || (i === 0 ? touch?.cap : i === 2 && circle ? 'Double tap top or bottom' : ''));
     if (strong) {
       const axis = swiped ?? 0;
       words.fill('');
@@ -174,32 +182,62 @@ export class PadMap {
     const key = words.join('|');
     if (this.caption === key) return;
     this.caption = key;
-    const group = s('g', {'data-action':strong});
-    words.forEach((word,i) => {
-      if (!word) return;
-      const text = label(), [x,y] = ways[i], note = word === 'Lift to release';
-      put(text,word);
-      attr(text, {class:'pad-label felt', 'font-size':note || word.length > 16 ? this.letters : Math.max(17,this.letters), 'data-release':note});
-      if (word.length > 16) attr(text,{textLength:139,lengthAdjust:'spacingAndGlyphs'});
-      group.append(s('g',{transform:'translate('+x*100+' '+y*100+') rotate('+[0,90,0,-90][i]+')'},text));
-    });
     const old = this.rim.lastElementChild;
+    const group = s('g', {'data-action':strong});
     this.rim.append(group);
+    this.rimAlpha = null;
+    this.gaps = words.map((word,i) => {
+      if (!word) return 0;
+      const [x,y] = ways[i], note = word === 'Lift to release';
+      const size = note ? 14 : word.length > 16 ? 12 : 17;
+      const length = word.length > 16 ? 124 : Math.min(124, width(word,size,600));
+      // A swipe keeps its original word at full opacity, even on a quick reversal.
+      const previous = old?.querySelector('[data-side="'+i+'"]');
+      if (previous?.textContent === word) {
+        group.append(previous);
+      } else {
+        const text = label();
+        put(text,word);
+        attr(text, {class:'pad-label felt', 'font-size':size, 'data-release':note, 'data-hint':word.length > 16});
+        if (length === 124) attr(text,{textLength:length,lengthAdjust:'spacingAndGlyphs'});
+        const side = s('g',{'data-side':i,transform:'translate('+x*100+' '+y*100+') rotate('+[0,90,0,-90][i]+')'},text);
+        group.append(side);
+        if (old && !reduced.matches) side.animate([{opacity:0},{opacity:0,offset:.35},{opacity:1}],{duration:305,easing:'ease-in-out'});
+      }
+      return length/2+8;
+    });
     if (!old) return;
     if (reduced.matches) return old.remove();
-    const alpha = getComputedStyle(old).opacity;
-    old.getAnimations().forEach(animation => animation.cancel());
-    old.animate([{opacity:alpha},{opacity:0}],{duration:180,easing:'ease-in-out',fill:'forwards'}).onfinish = () => old.remove();
-    group.animate([{opacity:0},{opacity:0,offset:.35},{opacity:1}],{duration:305,easing:'ease-in-out'});
+    old.animate([{opacity:1},{opacity:0}],{duration:180,easing:'ease-in-out',fill:'forwards'}).onfinish = () => old.remove();
+  }
+  // The physical outline starts just after its top-left corner. Leave a
+  // symmetrical opening on each side, closing it as the cross expands.
+  outlineGaps(alpha) {
+    if (this.rimAlpha === alpha) return;
+    this.rimAlpha = alpha;
+    const straight = 100-this.corner, side = 2*straight+this.corner*Math.PI/2;
+    const segments = [];
+    let last = 0;
+    this.gaps.forEach((half,i) => {
+      const mid = straight + i*side, gap = Math.min(straight,half)*alpha;
+      segments.push(mid-gap-last,2*gap);
+      last = mid+gap;
+    });
+    segments.push(4*side-last+.5,0);
+    this.face.style.setProperty('--rim-gaps',segments.map(n => n*this.scale).join(' '));
   }
   move(goal, duration) {
-    if (goal.every((n,i) => n === this.goal[i])) return this.draw();
+    if (goal.every((n,i) => n === this.goal[i])) {
+      mark(this.node, 'data-settling', this.pose.some((n,i) => n !== goal[i]));
+      return this.draw();
+    }
     const start = now(), from = this.pose;
     this.goal = goal;
     cancelAnimationFrame(this.frame);
     const tick = time => {
       const t = reduced.matches ? 1 : limit((time-start)/duration);
-      this.pose = blend(from,goal,(1-Math.cos(Math.PI*t))/2);
+      mark(this.node, 'data-settling', t < 1 || !!this.returning);
+      this.pose = t === 1 ? goal : blend(from,goal,(1-Math.cos(Math.PI*t))/2);
       this.draw();
       if (t < 1) this.frame = requestAnimationFrame(tick);
     };
@@ -211,13 +249,13 @@ export class PadMap {
     const rounding = 1-(1-limit(empty/.56))**2;
     const {inner,outer,ring} = this.pad;
     const reach = (inner*100-thumb)*(1-edge) + outer*100*edge;
-    const half = 27+(reach-27+(100-inner*100+thumb)*single)*b;
+    const half = hub+(reach-hub+(100-inner*100+thumb)*single)*b;
     const corner = half*(1-(1-b)**2)*(1-single)+this.corner*single*b;
     const folding = !expand && empty > 0;
     attr(this.shape, {transform:'scale('+size+')', opacity:String(limit(size*16))});
     const points = cross.map((p,i) => blend(p,this.full[i],grow));
     if (folding) {
-      const outlinePoints = cross.map((p,i) => blend(p,circle[i].map(n => n*80),rounding));
+      const outlinePoints = cross.map((p,i) => blend(p,circle[i].map(n => n*tip),rounding));
       attr(this.fold, {d:outline(outlinePoints),stroke:tint([48,57,71],[85,109,126],rounding)});
     }
     mark(this.fold,'display',folding ? null : 'none');
@@ -229,9 +267,11 @@ export class PadMap {
     this.shape.style.setProperty('--center',tint([36,44,54],[25,33,42],b));
     this.shape.style.setProperty('--seam',tint([48,57,71],[76,91,111],u));
     for (const arm of this.arms) attr(arm,{d:path, opacity:folding ? 0 : 1-single});
-    attr(this.hub,{x:-half,y:-half,width:2*half,height:2*half,rx:folding ? half*rounding : corner,
+    attr(this.hub,{x:String(-half),y:String(-half),width:String(2*half),height:String(2*half),rx:folding ? half*rounding : corner,
       opacity:folding ? 1-ease(empty/.29) : 1});
-    mark(this.rim,'opacity',String(1-ease(expand/.74)));
+    const rim = 1-ease(expand/.74);
+    mark(this.rim,'opacity',String(rim));
+    this.outlineGaps(rim);
     const r = (points[0][1]+half)/2, alpha = 1-ease(empty/.24);
     ways.forEach(([x,y],i) => {
       const turn = ring[i]?.cap.length > 1 ? x*90*u : 0;
@@ -239,7 +279,7 @@ export class PadMap {
     });
     const f = ease((b-.23)/.52);
     put(this.suffix, f ? this.extra : '');
-    const available = 2*half-6;
+    const available = 2*half-16;
     mark(this.words[4],'textLength',!f && this.shortWidth > available ? available : null);
     mark(this.suffix,'opacity',String(ease((f-.25)/.75)));
     attr(this.words[4],{x:f ? this.shift*(1-f) : 0,opacity:String(alpha*(1-ease(edge*1.9)))});
