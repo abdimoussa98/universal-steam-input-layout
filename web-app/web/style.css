@@ -52,6 +52,10 @@ button.main { background:#e9ecf2; border-color:#e9ecf2; color:#0e1014; font-weig
 .pick button { border-color:transparent; background:none; border-radius:7px; padding:5px 13px; color:#c2c9d6 }
 .pick button[aria-pressed=true] { background:#2b313e; border-color:#3a4150; color:#fff }
 #pointer button { display:flex; align-items:center; gap:6px; padding:4px 12px 4px 9px }
+#automatic { display:flex; gap:7px; align-items:center; justify-content:center; min-height:41px; font-weight:600; color:#91dec9 }
+#automatic::before { content:""; width:7px; height:7px; border-radius:50%; background:currentColor }
+#automatic span { color:#adbcd1; font-weight:500; font-size:13px }
+.reach:has(#automatic:not([hidden])) .caption { display:none }
 #pointer svg { width:15px; height:15px; flex:none; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; opacity:.85 }
 .strip { padding:8px 18px 0 }
 #chips { display:grid; gap:8px }
@@ -507,7 +511,7 @@ p + .set { margin-top:10px }
   .under { display:contents }
   .caption { display:none }
   .reach { gap:8px }
-  .reach > #pointer { flex:1 }
+  .reach > :is(#pointer,#automatic) { flex:1 }
   #pointer button { justify-content:center }
   .size { order:1 }
   /* How it is turned goes with the drawing. */

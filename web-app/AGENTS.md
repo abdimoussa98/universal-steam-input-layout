@@ -28,7 +28,8 @@ visible behavior when reorganizing code. Keep unrelated layout files untouched.
   drawn (`whole`, or only the `controls` without the grips). `stage.js` measures how
   large that came out, never the window, and makes the words larger on a small drawing,
   up to `most` in `art.js`. Hover rules stay inside `@media (hover:hover)`.
-- `pointer.js` says what a press on a stick or pad is for: Both shows the compact map. Click and Touch select a specific interaction.
+- `pointer.js` says what a press on a stick or pad is for: Click is the default and Touch is the other manual choice.
+  Both is automatic while a controller supplies the thumb inputs. Preserve the manual choice across connections.
   Touch leaves thumb buttons idle. Bumpers, triggers and back buttons work in either mode. What feels a touch comes with the layout. Anything new to press has to answer to each. A
   click reaches the engine as a thumb that isn't felt (`Input::Feel`), so no touch bind runs.
   The drawing says what both do in either mode; `data-lead` on a stick or pad says which is in use: on a stick those words are the brighter ones.

@@ -71,7 +71,7 @@ export class Pad {
     if (source !== 'center_trackpad') {
       this.map = new PadMap(this.node, this.half, shape.corner, size(12));
       const hover = event => {
-        if (event.pointerType === 'touch' || event.buttons || this.node.closest('[data-live]')) return;
+        if (event.pointerType === 'touch' || event.buttons || this.node.closest('[data-live]') && !this.node.hasAttribute('data-beyond')) return;
         const p = new DOMPoint(event.clientX,event.clientY).matrixTransform(this.node.getScreenCTM().inverse());
         this.map.hover([p.x/x,p.y/y]);
       };

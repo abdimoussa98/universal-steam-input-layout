@@ -215,7 +215,7 @@ def keyboard(browser):
     for controller in shown(browser):
         choose(browser, controller, 'default')
         for pointer in pointers(browser):
-            table = KEYS['click' if pointer == 'both' else pointer]
+            table = KEYS[pointer]
             mode(browser, pointer)
             for place, ways in table.items():
                 if place == 'pad' and controller not in PADS:

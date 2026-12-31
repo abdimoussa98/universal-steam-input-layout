@@ -308,6 +308,7 @@ export class Page {
   next() { return this.read(this.app.frame(performance.now(), this.seen.labels, this.seen.event)); }
   show(view) {
     this.player.update(view);
+    this.pointer.update(view);
     if (view.labels) paintLabels(this.controller, view.labels, this.base, this.seen.labels < 0 || this.mode !== view.mode, view.scale);
     this.mode = view.mode;
     paintState(this.controller, view, this.pointer.mode);

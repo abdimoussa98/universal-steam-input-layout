@@ -6,7 +6,7 @@ import {mark, press, touch} from './dom.js';
 const finger = touch.matches;
 // On a phone each is one line, so that the drawing stays where it is.
 const told = {
-  both: () => finger ? 'Touch a pad to move or swipe. Choose Click to press.' : 'Click presses a control and right-click keeps it held. Choose Touch to swipe a pad.',
+  both: () => 'Touch and click on your controller.',
   click: (sticks, pads, aiming) => {
     const drag = aiming ? 'Drag a stick, or drag the body to tilt.' : 'Drag a stick.';
     if (!sticks && !pads) return finger ? 'Tap, hold or drag. Nothing here feels a touch.' : `Click presses a control and right-click keeps it held. ${drag} Touch is off for this controller.`;
@@ -22,16 +22,30 @@ const fingers = /bumper|trigger|_back_/;
 export class Pointer {
   constructor(find, changed) {
     this.stage = find('stage');
-    this.buttons = [...find('pointer').children];
+    this.selector = find('pointer');
+    this.automatic = find('automatic');
+    this.buttons = [...this.selector.children];
     this.feels = new Set();
     for (const node of this.buttons) node.addEventListener('click', () => { this.set(node.dataset.pointer); changed(); });
     this.parts = new Map();
-    this.set('both');
+    this.connected = false;
+    this.set('click');
+  }
+  /** A controller that supplies the thumb inputs needs no pointer choice. Standard gamepads
+   *  can leave pads and stick touch to the page, so keep the selector for those inputs. */
+  update({live, input, beyond}) {
+    const connected = live && input.reporting && !beyond.some(id => /trackpad$|stick\/touch$/.test(id));
+    if (this.connected === connected) return;
+    this.connected = connected;
+    for (const part of this.parts.values()) part.map?.hover(null);
+    this.set(this.chosen);
   }
   /** What the visitor chose, as far as this controller can do that: where nothing feels a touch there is only Click. */
   set(chosen) {
     this.chosen = chosen;
-    const numb = this.parts.size > 0 && !this.feels.size, mode = numb ? 'click' : chosen;
+    const numb = this.parts.size > 0 && !this.feels.size, mode = this.connected ? 'both' : numb ? 'click' : chosen;
+    this.selector.hidden = this.connected;
+    this.automatic.hidden = !this.connected;
     this.mode = mode;
     for (const node of this.buttons) {
       press(node, node.dataset.pointer === mode);
@@ -58,7 +72,7 @@ export class Pointer {
   }
   /** Whether a press on this only touches it now. */
   touches(surface) {
-    return this.feels.has(surface) && (this.mode === 'touch' || this.mode === 'both' && finger);
+    return this.mode === 'touch' && this.feels.has(surface);
   }
   /** Whether a press here rests on a stick that feels it. */
   rests(event) {

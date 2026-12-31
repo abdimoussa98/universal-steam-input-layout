@@ -34,8 +34,12 @@ runs your input, not by a table.
 Start it with `python3 web-app/scripts/serve_web.py --open` (see
 [Build and validate](#build-and-validate) for the first build).
 
-**Both** starts with a compact map. Only the label of the prospective click lights up.
-Use **Click** for presses or **Touch** to rest or swipe. A single ring follows
+The playground starts in **Click** on phones and desktops. Choose **Touch** to rest or swipe.
+Both views show the compact pad at rest. When the active controller reports its own
+thumb inputs, **Both** replaces the selector automatically. Resting a thumb lights
+only the prospective click label. Disconnecting restores your last choice.
+If a gamepad leaves pads or stick touch to the screen, the selector stays available
+for those inputs. A single ring follows
 your thumb and fills when you press. Swipe a left-pad label to send one key.
 On the right pad, tap anywhere and lift quickly. While both ends are lit,
 touch either end and keep that touch down to trace the dotted circle.

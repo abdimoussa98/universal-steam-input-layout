@@ -1,7 +1,7 @@
 """Every kind of controller that can play the page, made up here: which screen it brings, what it does there, and what is left to
 the pointer. `WAYS` has a line for each way into the page that a controller or the pointer beside it has."""
 from browser_labels import choose, shown
-from browser_page import A, engine, held, mode
+from browser_page import A, engine, held, manual_mode, mode
 from browser_ways import Pointer, bare, moved_to, seen
 
 CHROME = '%s (STANDARD GAMEPAD Vendor: %s Product: %s)'
@@ -21,9 +21,10 @@ BUTTON, CLICK, LEAN = {'buttons': {'0': 1}}, {'buttons': {'10': 1}}, {'axes': [0
 PLAYS = ((BUTTON, 'press'), (CLICK, 'click'), (LEAN, 'lean'), ({**CLICK, **LEAN}, 'click lean'), ({'buttons': {'6': 1}}, 'press'), ({'axes': [.03, .02, -.02, 0]}, ''))
 L4 = 'control:switch/button_back_left_upper'
 # By the pointer meanwhile: what the controller doesn't have, and nothing of what it has.
+# In Base the gyro is off, so dragging the body must leave the drawing still.
 LEFT = {
-    'click': (('back', 'press', 'press'), ('pad', 'push', 'push'), ('button', '', ''), ('cap', '', ''), ('ring', '', ''), ('body', '', 'turn')),
-    'touch': (('back', 'press', 'press'), ('pad', 'touch', 'touch swipe'), ('button', '', ''), ('ring', 'touch', 'touch'), ('body', '', 'turn')),
+    'click': (('back', 'press', 'press'), ('pad', 'push', 'push'), ('button', '', ''), ('cap', '', ''), ('ring', '', ''), ('body', '', '')),
+    'touch': (('back', 'press', 'press'), ('pad', 'touch', 'touch swipe'), ('button', '', ''), ('ring', 'touch', 'touch'), ('body', '', '')),
 }
 PADS = {'ibex': 'pad:left_trackpad', 'neptune': 'pad:left_trackpad', 'dse': 'pad:center_trackpad'}
 LACKS = {'generic': 'back buttons and gyro', 'ibex': 'trackpads, stick touch, back buttons and gyro', 'neptune': 'trackpads, stick touch, back buttons and gyro', 'dse': 'touchpad, back buttons, Mute and gyro'}
@@ -126,6 +127,7 @@ def beside(browser, hand, ident, home):
     places, count = {'back': (L4, 0, 0), 'pad': (PADS[home], -.4, .1), 'button': (A, 0, 0), 'cap': ('control:joystick/click', 0, 0), 'ring': ('stick:joystick', .8, 0), 'body': ('.controller', *bare(browser))}, 0
     for pointer, table in LEFT.items():
         mode(browser, pointer)
+        manual_mode(browser, pointer)
         for place, *wanted in table:
             browser.click('#reset')  # What was pressed before is no longer listed. The controller plays on.
             for move, want in zip(('press', 'drag'), wanted):
@@ -239,7 +241,9 @@ def odd(browser):
     tops = browser.js('return ["#rail .left-over", "#put-down"].map(name => demoPage.find(name).getBoundingClientRect()).map(box => box.y + box.height / 2)')
     assert abs(tops[0] - tops[1]) < 3, ('one line, with its button', tops)
     browser.tap('#put-down')
-    says(browser, 'Tap, hold or drag. Nothing here feels a touch.', 'a finger puts down the generic controller')
+    hint = 'Tap, hold or drag. Nothing here feels a touch.' if shown(browser, 'generic') else 'Tap or hold a control. Drag a stick.'
+    says(browser, hint, 'a finger puts down the controller')
+    manual_mode(browser, 'click')
     print('PASS: one without a map stays out, any can be put down, and a phone has one line for it', flush=True)
 
 

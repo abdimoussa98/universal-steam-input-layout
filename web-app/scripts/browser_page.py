@@ -1073,13 +1073,48 @@ def lookup(browser):
     print('PASS: a control on every layer reads as the simulator does it, and looking never moves the page', flush=True)
 
 
+def manual_mode(browser, expected):
+    state = browser.js("""const {find} = demoPage;
+        return [find('#stage').dataset.pointer, find('#pointer').checkVisibility(),
+          [...document.querySelectorAll('#pointer button')].map(node => node.dataset.pointer),
+          find('#pointer [aria-pressed=true]').dataset.pointer, !!document.querySelector('#automatic:not([hidden])')];""")
+    assert state == [expected, True, ['click', 'touch'], expected, False], state
+
+
+def automatic_mode(browser):
+    """Real reports supply touch and pressure separately. A pointer cannot preview over that thumb."""
+    browser.wait(lambda: browser.js("""return demoPage.find('#stage').dataset.pointer === 'both'
+        && demoPage.find('#automatic').checkVisibility() && !demoPage.find('#pointer').checkVisibility()"""), 'automatic Both')
+    shots = browser.run("""
+        const {find, frames, point, at} = demoPage, id = 'pad:right_trackpad', node = find(id);
+        const map = node.querySelector('.pad-map'), shots = [];
+        point('pointermove', at(id,0,0), 0, {buttons:0,target:node});
+        for (const [buttons,x] of [[0,0],[0x200000,.735],[0x200000,.91],[0x600000,.91],[0x600000,.735],[0,0]]) {
+          fakeHid.device.frame(buttons, {25:Math.round(x*32767)});
+          await frames(3);
+          await new Promise(done => setTimeout(done, 350));
+          shots.push([map.dataset.hit, map.querySelector('.pad-keys rect').getAttribute('width'),
+            map.querySelector('.pad-contact').getAttribute('opacity'), map.dataset.capture, map.hasAttribute('data-press')]);
+        }
+        return shots;
+    """)
+    rest, middle, edge, pressed, moved, lifted = shots
+    assert rest == lifted and rest[1:] == ['66.42', '0', None, False], shots
+    assert middle == ['4', '66.42', '1', None, False] and edge == ['1', *middle[1:]], shots
+    assert pressed[3:] == moved[3:] == ['edge', True] and float(pressed[1]) > 120, shots
+    print('PASS: Both follows controller touch, click, movement and lift with no mouse preview', flush=True)
+
+
 def hardware(browser):
     """A controller over WebHID: reports in, the layout's answer out. A real hand plays at full speed."""
+    manual_mode(browser, 'click')
+    mode(browser, 'touch')
     assert browser.text('#speed-now') == '1/8×', 'the drawn controller starts slow'
     browser.click('#connection')
     browser.click('#connect')
     browser.wait(lambda: browser.text('#connection') == 'Disconnect', 'the controller is connected')
     browser.wait(lambda: browser.text('#speed-now') == '1×', 'full speed for a real hand')
+    automatic_mode(browser)
     # Two reports in one task must both reach the layout.
     browser.js('fakeHid.device.frame(1); fakeHid.device.frame(0)')
     browser.wait(lambda: engine(browser, 'output', 'text') == 'f', 'a press and a release in one task')
@@ -1127,7 +1162,8 @@ def hardware(browser):
     browser.wait(lambda: browser.text('#connection') == 'Connect', 'it is disconnected')
     browser.wait(lambda: engine(browser, 'output', 'down') == [] and held(browser) == [], 'nothing stays held')
     browser.wait(lambda: browser.text('#speed-now') == '1/8×', 'and the drawn one is slow again')
-    print('PASS: a controller over WebHID plays the layout, and leaves nothing held', flush=True)
+    manual_mode(browser, 'touch')
+    print('PASS: a controller over WebHID plays the layout, restores Touch and leaves nothing held', flush=True)
 
 
 def pad_alignment(browser):
@@ -1208,7 +1244,7 @@ def pad_views(browser):
     browser.size(1440, 900)
     choose(browser, 'ibex', 'default')
     fresh(browser)
-    mode(browser, 'both')
+    mode(browser, 'click')
     result = browser.run("""
         const {find, frames, at, point, engine} = demoPage;
         const id = 'pad:right_trackpad', pad = find(id), map = pad.querySelector('.pad-map');
@@ -1217,7 +1253,7 @@ def pad_views(browser):
           map.querySelector('.pad-keys').getAttribute('transform'), map.querySelector('.pad-contact').getAttribute('opacity')];
         const wait = () => new Promise(resolve => setTimeout(resolve, 370));
         const shots = [];
-        for (const [view,x] of [['both',.735],['both',.91],['click',.735],['touch',.735]]) {
+        for (const [view,x] of [['click',.735],['click',.91],['touch',.735]]) {
           find('#pointer [data-pointer='+view+']').click();
           send('pointermove',x,{buttons:0});
           await wait();
@@ -1226,7 +1262,7 @@ def pad_views(browser):
         send('pointerleave',.95,{buttons:0});
         await wait();
         shots.push(snap());
-        await demoPage.mode('both');
+        await demoPage.mode('click');
         const tools = !!document.querySelector('#tools,#glide,#tool');
         send('pointerdown',.91);
         await wait();
@@ -1240,7 +1276,7 @@ def pad_views(browser):
         await wait();
         return {shots,held,overlap,tools,rings,released:engine().output.down,stack:engine().stack};
     """)
-    middle, edge, click, touch, rest = result['shots']
+    middle, edge, touch, rest = result['shots']
     mode(browser, 'touch')
     for x, y, label in ((0, .87, 'Backspace'), (-.87, 0, 'Escape')):
         assert browser.run("""
@@ -1258,15 +1294,23 @@ def pad_views(browser):
             await new Promise(resolve => setTimeout(resolve, 680));
             return active && visible() && !pad.querySelector('.pad-caption [data-release]');
         """, x, y, label), label
-    mode(browser, 'both')
-    assert middle == ['4', '66.42', 'scale(1)', '1'] and edge == ['1', *middle[1:]], result
-    assert click[0] == '4' and float(click[1]) > 120 and touch[2] == 'scale(0)', result
+    mode(browser, 'click')
+    assert middle[0] == '4' and middle[-1] == '1' and edge == ['1', *middle[1:]], result
+    assert float(middle[1]) > 120 and touch[2] == 'scale(0)', result
     assert rest[1:] == ['66.42', 'scale(1)', '0'], result
     assert result['held'] == result['overlap'] == ['edge', True, ['mouse_button FORWARD']], result
     assert not result['tools'] and result['rings'] == 1, result
     assert result['released'] == [] and result['stack'] == ['Base'], result
     browser.size(390, 844, True)
-    browser.tap('[data-pointer=both]')
+    browser.reload()
+    manual_mode(browser, 'click')
+    browser.run("demoPage.find('pad:right_trackpad').scrollIntoView({block:'center'}); await demoPage.frames(2)")
+    browser.fingers('touchStart', browser.at('pad:right_trackpad'))
+    browser.wait(lambda: 'mouse_button MIDDLE' in browser.snapshot()['output']['down'], 'a phone starts in Click')
+    browser.fingers('touchEnd')
+    browser.wait(lambda: browser.snapshot()['stack'] == ['Base'], 'lift after pressing')
+    browser.tap('#pointer [data-pointer=touch]')
+    manual_mode(browser, 'touch')
     browser.run("demoPage.find('pad:right_trackpad').scrollIntoView({block:'center'}); await demoPage.frames(2)")
     browser.fingers('touchStart', browser.at('pad:right_trackpad'))
     browser.wait(lambda: 'RTP: Entry Point' in browser.snapshot()['stack'], 'a resting finger touches the pad')
