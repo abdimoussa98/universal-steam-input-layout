@@ -239,10 +239,9 @@ export class Scenes {
       }
     }).observe(this.stage);
     this.mobile = matchMedia('(max-width:800px)');
+    // Rotation changes the available space. Keep the reader's choice of list or player.
     this.mobile.addEventListener('change', () => {
-      if (!this.demo) return;
-      this.focused = this.mobile.matches;
-      this.layout();
+      if (this.demo) this.layout();
     });
     find('all-gestures').onclick = () => {
       this.act('pause', true);
@@ -283,10 +282,10 @@ export class Scenes {
           this.selected = choices.find(c => c.index === index);
           this.expanded = kind;
           this.markSelection();
-          this.focused = this.mobile.matches;
+          this.focused = true;
           this.layout();
           this.start();
-          if (this.focused) {
+          if (this.mobile.matches) {
             this.find('gestures').focus({preventScroll:true});
             scrollTo({top:0, behavior:'instant'});
           }
@@ -310,7 +309,7 @@ export class Scenes {
     const nav = this.picker.parentElement;
     const open = Boolean(this.demo);
     this.picker.hidden = !open;
-    nav.hidden = open && this.focused;
+    nav.hidden = open && this.mobile.matches && this.focused;
     this.find('gestures').hidden = !open || this.mobile.matches && !this.focused;
     mark(nav.querySelector('[href="#gestures"]'), 'aria-expanded', String(open));
   }
@@ -357,6 +356,7 @@ export class Scenes {
     this.act('go_to', index);
   }
   act(name, ...args) {
+    if (name === 'go_to' || (name === 'pause' && !args[0])) this.focused = true;
     if (name === 'pause' && !args[0]) this.demo.wake();
     if (name === 'go_to') {
       this.drawing.flights.replaceChildren();

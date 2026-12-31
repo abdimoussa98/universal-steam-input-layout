@@ -230,17 +230,31 @@ export class Page {
     const [home, guide] = document.querySelectorAll('.pages a');
     if (location.hash.startsWith('#companion=')) home.href = location.hash;
     const links = [...find('guide').querySelectorAll('nav a')];
+    const sectionFor = topic => find(topic === links[0] ? 'which' : topic.hash.slice(1));
+    const focusTopic = (topic, part) => {
+      // A phone shows the gesture picker before the player.
+      (part.hidden ? topic : part).focus({preventScroll: true});
+    };
+    // Following the current link fires no hashchange. Use the same focus and
+    // scroll position without restarting a lesson or creating a history entry.
+    for (const link of [guide, ...links]) link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || link.hash !== location.hash) return;
+      const topic = links.find(item => item.hash === link.hash);
+      event.preventDefault();
+      scrollTo({top: 0, behavior: 'instant'});
+      focusTopic(topic, sectionFor(topic));
+    });
     const turn = () => {
       const topic = links.find(link => link.hash === location.hash);
       this.away = Boolean(topic);
-      find('play-tools').hidePopover();
+      for (const panel of document.querySelectorAll('[popover]')) panel.hidePopover?.();
       mark(home, 'aria-current', !topic && 'page');
       mark(guide, 'aria-current', topic && 'page');
       for (const link of links) mark(link, 'aria-current', link === topic && 'page');
       document.title = topic?.textContent ?? 'Layout playground';
       mark(document.querySelector('.play'), 'hidden', this.away);
       find('guide').hidden = !topic;
-      const part = topic && find(topic === links[0] ? 'which' : topic.hash.slice(1));
+      const part = topic && sectionFor(topic);
       for (const section of find('guide').children) if (section.tagName !== 'NAV') section.hidden = section !== part;
       scrollTo({top: 0, behavior: 'instant'});
       cancelAnimationFrame(this.exampleFrame);
@@ -253,8 +267,7 @@ export class Page {
         guide.href = topic.hash;
         cancelSound();
         this.release();
-        // Small screens open the gesture picker before the player.
-        (part.hidden ? topic : part).focus({preventScroll: true});
+        focusTopic(topic, part);
       } else this.draw();
       this.wake();
     };

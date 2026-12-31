@@ -321,6 +321,13 @@ export function installDownloads(assetUrl) {
   os.onchange = () => { renderPaths(); offer(); };
   renderPaths();
   close.onclick = () => dialog.close();
+  // Back or Forward can change Guide topics while the dialog is open.
+  // Leave focus with the destination and never dismiss a file operation.
+  window.addEventListener('hashchange', () => {
+    if (!dialog.open || busy) return;
+    opener = null;
+    dialog.close();
+  });
   dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
   dialog.addEventListener('close', () => {
     if (dialog.open) return;

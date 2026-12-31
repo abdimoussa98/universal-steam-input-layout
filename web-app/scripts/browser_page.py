@@ -1495,6 +1495,13 @@ def pad_views(browser):
     browser.wait(lambda: browser.snapshot()['stack'][-1] == 'Gyro', 'Gyro')
     browser.click('layer:mod0')
     browser.wait(lambda: browser.js("return document.querySelectorAll('#routes button[aria-expanded]').length") == 2, 'grouped exits')
+    browser.click('#more-routes')
+    browser.wait(lambda: browser.text('#more-routes') == 'First', 'reach the last exit')
+    assert browser.js("""const list = demoPage.find('#routes');
+        return list.scrollTop > 0 && list.scrollTop + list.clientHeight >= list.scrollHeight - 1""")
+    browser.click('#more-routes')
+    browser.wait(lambda: browser.text('#more-routes') == 'More', 'return to the first exits')
+    assert browser.js("return demoPage.find('#routes').scrollTop === 0")
     for action in ('Choose', 'Close', 'Choose'):
         assert browser.js("""const head = document.querySelector('#routes button[aria-expanded]');
           const label = head.lastChild.textContent; head.click(); return label;""") == action

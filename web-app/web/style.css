@@ -87,7 +87,8 @@ button.main { background:#e9ecf2; border-color:#e9ecf2; color:#0e1014; font-weig
   #chips .dot { width:14px; height:3px; border-radius:4px }
   #chips b { font-size:12px; line-height:1.1; white-space:normal }
 }
-@media (max-width:900px) {
+/* A short landscape screen puts the layers in a narrow column beside the drawing. */
+@media (max-width:900px), (max-height:520px) and (max-width:1180px) and (orientation:landscape) {
   #chips .kind { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); row-gap:4px; padding:4px }
   #chips [data-kind=stateful] { grid-template-columns:.8fr .8fr 1.03fr 1fr 1.12fr 1fr }
   #chips em { grid-column:1/-1; padding:5px 6px 4px; letter-spacing:1.1px }

@@ -89,6 +89,77 @@ def visit(browser, width, height):
     print(f'PASS: all eight Guide topics, controls and history at {width} × {height}', flush=True)
 
 
+def rotation(browser):
+    """Turning a phone sideways and back preserves the list or the demo the reader chose."""
+    browser.size(390, 844, touch=True)
+    choose(browser, 'ibex', 'default')
+    browser.js("location.hash = 'gestures'")
+    current(browser, 'gestures')
+    for player in (False, True):
+        if player:
+            browser.tap('#scenes [data-scene][aria-current]')
+            browser.wait(lambda: browser.js("return demoPage.find('#gestures').checkVisibility()"), 'gesture open')
+        browser.size(932, 430, touch=True)
+        assert browser.js("return ['#scenes','#gestures'].every(id => demoPage.find(id).checkVisibility())")
+        browser.size(390, 844, touch=True)
+        visible = browser.js("return ['#scenes','#gestures'].map(id => demoPage.find(id).checkVisibility())")
+        assert visible == [not player, player], ('rotation changed the selected view', visible)
+    browser.js("location.hash = ''")
+    browser.wait(lambda: browser.js("return demoPage.find('#stage').checkVisibility()"), 'playground after rotation')
+
+
+def landscape(browser):
+    """When the page is beside the controller, all layer names stay inside their buttons."""
+    for width, height in ((901, 414), (932, 430), (980, 510), (1024, 448)):
+        browser.size(width, height, touch=True)
+        choose(browser, 'ibex', 'default')
+        outside = browser.js("""return [...document.querySelectorAll('#chips button')].filter(button => {
+            const rect = button.getBoundingClientRect(), name = button.querySelector('b').getBoundingClientRect();
+            return name.x < rect.x - 1 || name.right > rect.right + 1 || rect.right > innerWidth;
+        }).map(button => button.textContent)""")
+        assert not outside, (width, outside)
+
+
+def overlays(browser):
+    """The previous page's dialogs and popovers must not block or steal focus from a history destination."""
+    browser.size(1440, 900)
+    browser.js("location.hash = 'modes'")
+    current(browser, 'modes')
+    for button, panel in (('#download', '#downloads'), ('#layout-choice', '#layouts'), ('#connection', '#help')):
+        browser.click('#guide nav a[href="#steam"]')
+        current(browser, 'steam')
+        browser.click(button)
+        browser.wait(lambda: browser.js('return demoPage.find(arguments[0]).checkVisibility()', panel), 'opened ' + panel)
+        browser.js('history.back()')
+        browser.wait(lambda: browser.js('return location.hash') == '#modes', 'back to Modes')
+        browser.run('await demoPage.frames(3)')
+        assert not browser.js('return demoPage.find(arguments[0]).checkVisibility()', panel), panel
+        current(browser, 'modes')
+    browser.click('.pages a:first-child')
+    browser.wait(lambda: browser.js("return demoPage.find('#stage').checkVisibility()"), 'playground after overlays')
+
+
+def reselect(browser):
+    """Following an active topic again should focus its visible content without restarting it."""
+    for width in (1440, 390):
+        browser.size(width, 844, touch=width < 800)
+        for topic in TOPICS:
+            browser.js('location.hash = arguments[0]', topic)
+            current(browser, topic)
+            if topic == 'trackpads':
+                browser.js("""const bar = demoPage.find('#lesson-bar');
+                    bar.value = 1200; bar.dispatchEvent(new Event('input'))""")
+            for link in ('#guide nav a[aria-current]', '.pages a:last-child'):
+                browser.js('document.querySelector(arguments[0]).focus()', link)
+                browser.keys('\ue007')
+                current(browser, topic)
+                assert browser.js('return scrollY') == 0, (width, topic, link)
+                if topic == 'trackpads':
+                    assert browser.js("return demoPage.find('#lesson-bar').valueAsNumber") == 1200
+        browser.js("location.hash = ''")
+        browser.wait(lambda: browser.js("return demoPage.find('#stage').checkVisibility()"), 'playground after reselect')
+
+
 def navigation(browser):
     browser.size(1440, 900)
     choose(browser, 'ibex', 'default')
@@ -112,5 +183,9 @@ def navigation(browser):
     assert browser.js("""const routes = document.querySelector('#routes');
         return routes.children[1].getBoundingClientRect().bottom <= routes.getBoundingClientRect().bottom""")
     fresh(browser)
+    reselect(browser)
+    overlays(browser)
+    landscape(browser)
+    rotation(browser)
     for size in ((1440, 900), (820, 1100), (390, 844), (320, 535), (667, 331)):
         visit(browser, *size)
