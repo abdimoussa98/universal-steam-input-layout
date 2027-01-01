@@ -50,7 +50,7 @@ def sorted_out(browser):
         choose(browser, controller, variant)
         # WebDriver may sort object keys. Keep DOM order in an array across the wire.
         groups = dict(browser.js('''return [...document.querySelectorAll('#scenes [data-group]')].map(g =>
-          [g.firstChild.textContent,[...g.querySelectorAll('[data-scene]')].map(o=>o.textContent)])'''))
+          [g.firstChild.textContent,[...g.querySelectorAll('[data-scene]')].map(o=>o.firstChild.textContent)])'''))
         expected_groups = ['Stateful layers', 'Held layers', 'Button gestures', 'Trackpad gestures']
         assert list(groups) == (expected_groups[:-1] if controller == 'generic' else expected_groups), groups
         assert len(groups['Button gestures']) == 6
@@ -66,15 +66,13 @@ WATCH = '''
 const {frames, find} = demoPage, [index, side] = args, pick = find('#scenes'), speed = find('#demo-speed');
 demoClock.begin();
 try {
-  speed.value = 1; speed.dispatchEvent(new Event('change'));
-  const row = pick.querySelectorAll('[data-scene]')[index], options = row.nextElementSibling;
-  if (!row.hasAttribute('aria-current') || options.hidden) row.click();
-  const choices = options.querySelectorAll('button');
-  if (options.hidden || choices.length === 1) throw new Error('Invalid selector');
-  if (choices.length) {
-    choices[side].click();
-    if (!choices[side].hasAttribute('aria-current')) throw new Error('Unselected');
-  } else find('#scene-restart').click();
+  speed.value = 6; speed.dispatchEvent(new Event('input'));
+  const row = pick.querySelectorAll('[data-scene]')[index];
+  const choice = row.matches('button') ? row : row.nextElementSibling.children[side];
+  if (choice.hasAttribute('aria-current')) find('#scene-restart').click();
+  else choice.click();
+  if (!choice.hasAttribute('aria-current')) throw new Error('Unselected');
+  if (pick.querySelectorAll('[aria-current]').length !== 1) throw new Error('Multiple selections');
   if (find('#scene-play').textContent !== 'Play') throw new Error('Selection started playback');
   find('#scene-play').click();
   let seen = [], last;
@@ -88,6 +86,10 @@ try {
         getComputedStyle(n.querySelector(':scope > .face, :scope > .well')).stroke]);
       const arrows = document.querySelectorAll('#demo-stage .direction:not([display])').length;
       const line = find('#scene .line');
+      for (const pad of document.querySelectorAll('#demo-stage .pad-map')) {
+        const labels = [...pad.querySelectorAll('[data-side]')].map(e=>e.dataset.side);
+        if (new Set(labels).size !== labels.length) throw new Error('Stale swipe text');
+      }
       if (document.querySelector('#demo-stage [font-size="NaN"]')) throw new Error('Invalid label size');
       seen.push({at, count: marks.length, done:marks.filter(n=>n.hasAttribute('data-done')).length,
         act:line.firstChild.textContent, result:line.lastChild.textContent, target:line.children[1].textContent,
@@ -108,7 +110,7 @@ def played(controller, variant):
         fresh(browser)
         show(browser)
         titles = browser.js('''return [...document.querySelectorAll('#scenes [data-scene]')].map(row=>
-           [row.textContent, row.nextElementSibling.querySelectorAll('button').length])''')
+           [row.firstChild.textContent, row.matches('button') ? 0 : row.nextElementSibling.children.length])''')
         routes = [(i, name, side) for i, (name, count) in enumerate(titles) for side in range(count or 1)]
         if controller in ('ibex', 'neptune'):
             assert len(routes) == 52, titles
@@ -212,13 +214,16 @@ def put_away(browser):
 
 def walked(browser):
     show(browser)
-    browser.tap('#scenes [data-group=stateful] > button')
+    def browse(group):
+        browser.tap('#lesson-row')
+        browser.tap(f'#scenes [data-group={group}] > button')
+    browse('stateful')
     browser.tap('#scenes [data-tone=cursor]')
     assert browser.text('#scene-play') == 'Play'
-    assert browser.js("return demoPage.find('#scenes #gestures').checkVisibility() && demoPage.find('.guide-topics').checkVisibility()")
+    assert browser.js("return !demoPage.find('#lesson-list').checkVisibility() && demoPage.find('#gestures').checkVisibility()")
+    browse('stateful')
     browser.tap('#scenes [data-tone=cursor]')
-    assert browser.js("return demoPage.find('#gestures').hidden")
-    browser.tap('#scenes [data-tone=cursor]')
+    assert browser.js("return !demoPage.find('#gestures').hidden")
     def step():
         return browser.text('#scene .step-info b')
     assert step().startswith('Step 1')
@@ -237,23 +242,30 @@ def walked(browser):
     choose(browser, 'dse', 'alternative')
     assert browser.text('#scene-play') == 'Play'
     assert browser.js("return !!document.querySelector('#demo-stage svg.dse') && !document.querySelector('#demo-stage svg.ibex')")
-    browser.tap('#scenes [data-tone=gamepad]')
-    assert browser.js("return [...document.querySelectorAll('.shortcuts:not([hidden]) button')].map(b=>b.textContent)") == [
+    browse('stateful')
+    assert browser.js("return [...document.querySelectorAll('[data-tone=gamepad] + .shortcuts button')].map(b=>b.textContent)") == [
         'Create + L3', 'Options + R3']
-    browser.js("const speed = demoPage.find('#demo-speed'); speed.value = 8; speed.dispatchEvent(new Event('change'))")
+    browser.js("const speed = demoPage.find('#demo-speed'); speed.value = 3; speed.dispatchEvent(new Event('input'))")
+    browser.tap('[data-path="gestures/stateful/gamepad/left"]')
     browser.tap('#scene-play')
-    browser.tap('.shortcuts:not([hidden]) button:last-child')
+    browse('stateful')
+    browser.tap('[data-path="gestures/stateful/gamepad/right"]')
     assert step().startswith('Step 1') and browser.text('#scene-play') == 'Play'
-    assert browser.js("return demoPage.find('#demo-speed').value") == '8'
+    assert browser.js("return demoPage.find('#demo-speed').value") == '3'
     assert browser.text('#scene .line b') == 'Hold Options, click R3'
     browser.tap('#scene-next')
     browser.tap('#scene-next')
     assert browser.text('#scene .line b') == 'Press Cross'
-    browser.tap('#guide nav a[href="#trackpads"]')
+    browser.tap('#lesson-row')
+    browser.tap('[data-topic=trackpads] > button')
+    browser.tap('[data-path=touchpad]')
     browser.wait(lambda: browser.js("return demoPage.find('#watch-swipe').checkVisibility()"), 'Edge instructions')
+    assert browser.js("return [...document.querySelectorAll('#touchpad-swipes a')].map(a=>a.textContent)") == [
+        'Swipe up · Tab', 'Swipe right · Enter', 'Swipe down · Backspace', 'Swipe left · Escape']
+    assert 'Mute for Middle click' in browser.text('#touchpad-click')
     browser.tap('#watch-swipe')
     browser.wait(lambda: browser.text('#scene-title') == 'Swipe for keys', 'single-pad lesson')
-    assert browser.js("return document.querySelectorAll('.shortcuts:not([hidden]) button').length === 4 && demoPage.find('#gestures').checkVisibility()")
+    assert browser.js("return document.querySelectorAll('[data-tone=arrow] + .shortcuts button').length === 4 && demoPage.find('#gestures').checkVisibility()")
     show(browser, False)
     print('PASS: step, pause, restart and change controller', flush=True)
 
@@ -271,7 +283,7 @@ def linked(browser):
             if (btn.getAttribute('aria-expanded') !== 'false') throw new Error('group stayed open');
             btn.click();
         """)
-        visited = browser.js("""
+        visited = browser.run("""
             const find = s => document.querySelector(s), click = s => find(s).click();
             const speed = find('#demo-speed');
             const rows = document.querySelectorAll('#scenes [data-group=buttons] [data-scene]');
@@ -284,11 +296,11 @@ def linked(browser):
                 repeat.click();
                 if (find('#scene-note button')) throw new Error('unrelated repeat');
                 hold.click();
-                const layer = hold.querySelector('span').textContent;
+                const layer = hold.querySelector('small').textContent;
                 const beats = document.querySelectorAll('#scene .steps li').length;
                 if (beats !== (layer === 'Menu' ? 3 : 2)) throw new Error('extra action on hold ' + layer);
                 const act = find('#scene .line b').textContent;
-                speed.value = 8; speed.dispatchEvent(new Event('change'));
+                speed.value = 3; speed.dispatchEvent(new Event('input'));
                 click('#scene-next');
                 const before = find('#scene .line').textContent;
                 click('#scene-note button');
@@ -296,10 +308,11 @@ def linked(browser):
                     throw new Error('wrong layer step ' + layer);
                 click('#scene-restart');
                 if (find('#scene .line b').textContent !== act) throw new Error('wrong hand ' + act);
-                speed.value = 1; speed.dispatchEvent(new Event('change'));
+                speed.value = 6; speed.dispatchEvent(new Event('input'));
                 click('#scene-note button');
+                for (let i=0; i<90 && !hold.hasAttribute('aria-current'); i++) await demoPage.frames(1);
                 if (find('#scene .line').textContent !== before || !hold.hasAttribute('aria-current') ||
-                    speed.value !== '8' || find('#scene-play').textContent !== 'Play') throw new Error('lost ' + act);
+                    speed.value !== '3' || find('#scene-play').textContent !== 'Play') throw new Error('lost ' + act);
                 visited.push(layer);
             }
             return visited;
@@ -332,7 +345,7 @@ def same_controller(browser):
         live = browser.js(geometry, '#stage')
         show(browser)
         browser.wait(lambda: browser.js("return !!document.querySelector('#demo-stage .controller')"), 'lesson')
-        assert browser.text('#scene-title') == 'Select · Escape'
+        assert browser.text('#scene-title') == 'Gyro'
         browser.run('await demoPage.frames(6)')
         guide = browser.js(geometry, '#demo-stage')
         for key in live:

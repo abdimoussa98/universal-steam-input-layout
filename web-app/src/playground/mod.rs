@@ -181,7 +181,8 @@ impl Playground {
                 }
             }
         }
-        self.session.run_to(end);
+        self.session
+            .run_observed(end, |e, i| self.real.observe(e, i));
         self.exiting &= !self.queue.is_empty();
     }
     /// The page was asleep. Its fingers are gone, and the time it missed didn't pass.

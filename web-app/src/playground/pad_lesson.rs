@@ -18,8 +18,13 @@ impl PadLesson {
 
     /// An empty position is a lift. Repeated reports advance the clock while a thumb rests.
     pub(crate) fn sample(&mut self, right: bool, now: u32, at: &[f64], click: bool) -> Value {
-        let side = usize::from(right);
-        let source = PADS[side];
+        self.at_source(PADS[usize::from(right)], now, at, click)
+    }
+
+    pub(crate) fn at_source(&mut self, source: &str, now: u32, at: &[f64], click: bool) -> Value {
+        let Some(side) = PADS.iter().position(|&pad| pad == source) else {
+            return Value::Null;
+        };
         let e = &mut self.engine;
         e.advance_to(u64::from(now));
         let touching = at.len() == 2;
@@ -31,8 +36,9 @@ impl PadLesson {
             touching,
             position: position.map(|v| (v * 1000.).round() as i16),
         };
-        let second = right && touching && e.stack_titles().contains(&"RTP: Double Tap");
-        self.real.pad_intents[side].report(e.now, &pad, second);
+        if side < 2 {
+            self.real.contact(e, side, &pad);
+        }
         let wheel = e.output.wheel;
         e.surface(source, position, touching, click && touching);
         let gate = e

@@ -1312,9 +1312,7 @@ def pad_alignment(browser):
 def pad_lesson(browser):
     """A real layout in isolation and the same two layers in each paused example."""
     assert browser.js("return document.querySelector('#chips [data-goal=middle]').textContent") == 'Center Click'
-    browser.js("location.hash='modes'")
-    browser.wait(lambda: browser.js("return document.querySelector('#pad-link').checkVisibility()"), 'pad link')
-    browser.click('#pad-link a')
+    browser.js("location.hash='trackpads'")
     browser.wait(lambda: browser.js("return document.querySelector('#pad-lesson').checkVisibility()"), 'pad lesson')
     assert browser.js("return [...document.querySelectorAll('.mapping strong')].map(n=>n.textContent)") == [
         'Center Click', 'Caps Lock', 'Middle Click']
@@ -1336,7 +1334,7 @@ def pad_lesson(browser):
         assert seek(None)[0] == 'None', key
 
     for side, key, edge in [('left','Caps Lock','Arrow Keys'), ('right','Middle Click','Mouse Buttons')]:
-        browser.js("document.getElementById('lesson-'+arguments[0]).click()", side)
+        browser.js("document.querySelector('[data-path='+arguments[0]+']').click()", 'right-pad' if side=='right' else 'trackpads')
         for which in ('center', 'overlap', 'edge'):
             topic(which)
             expected = edge if which == 'edge' else 'Center Click'
@@ -1367,7 +1365,7 @@ def pad_lesson(browser):
         if i != 2:
             assert seek(5700) == ['Circular Scroll','Scroll ↑']
         assert seek(6800) == ['None','None']
-    browser.js("document.querySelector('#lesson-left').click()")
+    browser.js("document.querySelector('[data-path=trackpads]').click()")
     topic('swipe')
     for i, name in enumerate(('Tab','Enter','Backspace','Escape')):
         browser.js("document.querySelector('#lesson-extra').children[arguments[0]].click()", i)
@@ -1389,7 +1387,7 @@ def pad_lesson(browser):
     assert seek(None) == ['Center Click','Caps Lock']
     browser.fingers('touchEnd')
     browser.wait(lambda: seek(None) == ['None','None'], 'direct lift')
-    browser.js("document.querySelector('#lesson-right').click()")
+    browser.js("document.querySelector('[data-path=right-pad]').click()")
     topic('edge')
     browser.fingers('touchStart', at(91,0))
     browser.wait(lambda: seek(None) == ['Mouse Buttons','Forward'], 'stationary outer press')
@@ -1409,8 +1407,11 @@ def pad_lesson(browser):
     for controller in shown(browser, 'dse', 'generic', 'neptune', 'ibex'):
         choose(browser, controller, 'default')
         has_pads = controller in ('ibex','neptune')
+        if controller != 'generic':
+            browser.js("location.hash='trackpads'")
+            browser.wait(lambda: browser.js("return demoPage.find('#trackpads').checkVisibility()"), 'available pads')
         assert browser.js("return document.querySelector('#pad-lesson').checkVisibility()") == has_pads
-        assert browser.js("return document.querySelector('#no-pads').checkVisibility()") != has_pads
+        assert browser.js("return !!document.querySelector('#lesson-list [data-topic=trackpads]')") == (controller != 'generic')
     print('PASS: Trackpads lessons, Center Click mapping, timing, direct input and mobile fit', flush=True)
 
 

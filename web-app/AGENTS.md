@@ -20,7 +20,7 @@ visible behavior when reorganizing code. Keep unrelated layout files untouched.
   means and when is Rust's. One file per part of the page: shapes in `art.js`, element
   and pointer helpers in `dom.js`, one class for each thing drawn. A new file goes in
   `SCRIPTS` in both `release_manifest.py` and `platform/server/request.rs`.
-- All three controllers share one page and one drawing code; only `art.js` differs. A key that is
+- All four controller families share one page and one drawing code; only `art.js` differs. A key that is
   called something else on one, as Create on the Edge, is in its `printed` there.
 - All of the controller fits every window. `style.css` says how large it is, times
   `--size`, which the visitor sets and is 1 where it fits, and `--share`, a
@@ -35,6 +35,10 @@ visible behavior when reorganizing code. Keep unrelated layout files untouched.
   The drawing says what both do in either mode; `data-lead` on a stick or pad says which is in use: on a stick those words are the brighter ones.
 - The page has two halves, the playground and the Guide (including Sensitivity). `pages()` in `app.js` shows one by the address, and the playground
   keeps up without drawing while the other is open.
+- See [the shared Guide modules](../docs/guide.md#shared-modules) before editing a lesson.
+  Keep bindings and input timing in the Playground engine. Use one catalog and a single mounted
+  player for desktop and mobile. Capture documentation from the built viewer with the scripts
+  linked there. Validate both the presence and absence of controller-specific lessons.
 - Sensitivity: `sensitivity.js` has only the sums, `sensitivity-file.js` finds and writes the values in a VDF by
   the names Steam shows, and the panel and pictures draw. It opens with the layout's own numbers (`playground/aim.rs`), so
   write none of them into the page. One number is chosen for the stick: the ramps and the held modifiers keep their share of it. The gyro cursor's own zone and steps are never written to.

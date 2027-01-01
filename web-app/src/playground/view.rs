@@ -21,7 +21,7 @@ impl Playground {
         let layouts: Vec<_> = self
             .catalog
             .iter()
-            .map(|l| json!({"controller": l.controller, "gyro": l.gyro, "variant": l.variant, "version": l.version, "tag": l.tag, "feels": feels(l), "aim": aim(l)}))
+            .map(|l| json!({"controller": l.controller, "gyro": l.gyro, "variant": l.variant, "version": l.version, "tag": l.tag, "feels": feels(l), "aim": aim(l), "aim_button": names::control(gestures::aim_button(l))}))
             .collect();
         json!({"layouts": layouts, "selection": self.selection, "scenes": self.scenes()})
     }

@@ -1,5 +1,7 @@
 // The Guide plays a layout in its own session. Only the visual cues are shared with live input.
 import {h, mark, put, s} from './dom.js';
+import {Speed} from './controls.js';
+import {catalog} from './guide.js';
 import {centerBinding} from './strip.js';
 import {Rotation} from './aim.js';
 import {Stage} from './stage.js';
@@ -234,194 +236,106 @@ export class WaysOut {
 
 export class Scenes {
   constructor(find, app, read) {
-    Object.assign(this, {find, app, read, picker: find('scenes'), stage: find('demo-stage'), speed: find('demo-speed')});
+    Object.assign(this, {find, app, read, stage: find('demo-stage')});
     this.rotation = new Rotation();
     this.lessons = [];
     this.player = find('gestures');
-    this.home = this.player.parentElement;
+    this.speed = new Speed(find,'demo-speed',scale => this.act('scale',scale));
     new ResizeObserver(() => {
       if (this.demo && this.stage.clientWidth && Stage.words(this.drawing) !== this.drawing.words) {
         this.renderController();
         this.draw();
       }
     }).observe(this.stage);
-    this.mobile = matchMedia('(max-width:800px)');
-    this.mobile.addEventListener('change', () => {
-      if (this.demo) this.layout();
-    });
-    find('watch-swipe').onclick = event => {
-      if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) this.requested = 'Swipe for keys';
-    };
-    this.speed.onchange = () => this.act('scale', Number(this.speed.value));
     const button = (name, label, run, ...icons) => h('button', {type: 'button', id: 'scene-' + name, title: label,
       'aria-label': label, onclick: run}, icons.map(icon));
     this.back = button('back', 'Previous step', () => this.step(this.scene.at - 1), 'back');
     this.on = button('play', 'Play', () => this.scene.playing ? this.act('pause', !this.paused) : this.start(true), 'play', 'pause');
     this.on.append(h('span'));
     this.next = button('next', 'Next step', () => this.step(this.scene.at + 1), 'next');
-    this.speed.before(button('restart', 'Restart', () => this.start(), 'restart'), this.back, this.on, this.next);
+    this.player.querySelector('.walk').append(button('restart', 'Restart', () => this.start(), 'restart'), this.back, this.on, this.next);
     document.addEventListener('visibilitychange', () => {
       if (this.demo && document.hidden) this.act('pause', true);
     });
   }
-  load(groups, selection, {controller, feels, gyro}, base, dual) {
+  load(groups, selection, {controller, feels, gyro, aim_button:aim}, base) {
+    const dual = feels.includes('right_joystick');
     Object.assign(this, {selection, controller, base, feels});
     this.notes = {
       Gyro: 'Gyro mode stays on until you toggle it off. ' + (dual
-        ? gyro === 'hold' ? 'Touch a stick and hold a bumper or trigger to aim.' : 'Touch either stick to aim.'
-        : gyro === 'hold' ? 'Hold a bumper or trigger to aim.' : 'This layout doesn’t require stick touch.'),
+        ? gyro === 'hold' ? 'Touch a stick and hold a mapped aim button such as ' + aim + ' to aim.' : 'Touch either stick to aim.'
+        : gyro === 'hold' ? 'Hold an aim button such as ' + aim + ' to aim.' : 'No stick touch is required. Live motion needs a controller with gyro support.'),
       Gamepad: 'Both same-side pairs enter Gamepad from Base. To exit, hold either menu button and click either stick.',
       'Mod 2': 'Tap both together to toggle Gyro. For Mod 2, hold one modifier, then add the other.',
       'Held Gyro': 'This gesture uses touch. You don’t need to press the stick in.',
       'Circle to scroll': 'Either end works for the second touch. The direction you circle determines which way you scroll.'
     };
-    groups = this.read(JSON.stringify(groups));
-    const order = ['stateful', 'held', 'buttons', 'motion'];
-    const last = ['Arrow Keys', 'Mouse Buttons', 'Center Click', 'Swipe for keys', 'Circle to scroll', 'Mouse movement'];
-    const titles = {stateful:'Stateful layers', held:'Held layers', buttons:'Button gestures', motion:'Trackpad gestures'};
-    this.groups = order.map(kind => groups.find(g => g.kind === kind)).filter(group => group?.scenes.length);
-    this.lessons = [];
-    if (this.player.parentNode !== this.home) this.home.append(this.player);
-    this.picker.replaceChildren(...this.groups.map(({kind, scenes}) => {
-      const id = 'gestures-' + kind;
-      const toggle = h('button', {type:'button', 'aria-controls':id, onclick:() => {
-        this.expanded = this.expanded === kind ? null : kind;
-        this.layout();
-      }}, titles[kind]);
-      scenes.sort((a, b) => last.indexOf(a.name) - last.indexOf(b.name));
-      const list = h('div', {id}, scenes.map(scene => this.entry(scene, kind)));
-      return h('div', {'data-group':kind}, toggle, list);
-    }));
-    this.selected = this.lessons.find(c => c.name === this.selected?.name)
-      ?? this.lessons.find(c => c.kind === 'buttons' && c.tone === 'fn');
-    this.expanded = this.selected.kind;
-    this.previous = null;
-    this.folded = false;
-    if (this.demo) this.show(true);
+    const previous = this.path;
+    this.lessons = catalog(this.read(JSON.stringify(groups)));
+    this.select(previous);
   }
-  entry(scene, kind) {
-    const {name, index, choices, shortcut} = scene;
-    const tone = scene.tone ?? {'Circle to scroll':'circle', 'Swipe for keys':'arrow', 'Mouse movement':'mouse'}[name];
-    const label = name === 'Circle to scroll' ? 'Circular scroll' : name;
-    const id = 'variants-' + index;
-    const row = {name, label, index, kind, tone, choices, side:0};
-    this.lessons.push(row);
-    row.button = h('button', {type:'button', 'data-scene':index, 'data-tone':tone, 'aria-controls':id, onclick:() => {
-      if (this.selected === row) {
-        this.folded = !this.folded;
-        this.layout();
-      } else this.choose(row, row.side);
-    }}, label);
-    row.options = h('div', {id, class:'shortcuts'}, choices.length ? choices.map(({label, result}, i) => {
-      if (name === 'Fn') label = 'Hold ' + label;
-      if (name === 'Held Gyro') label = 'Double-tap ' + label.toLowerCase();
-      if (name === 'Circle to scroll') label = 'Hold at ' + label.toLowerCase();
-      const parts = label.split(' · ');
-      const split = ['Center Click','Arrow Keys','Mouse Buttons','Swipe for keys'].includes(name);
-      return h('button', {type:'button', 'data-option':i, onclick:() => this.choose(row, i)},
-        split ? parts[0] : label, (result || split) && h('span', {}, result ?? parts[1]));
-    }) : h('span', {}, shortcut));
-    return [row.button, row.options];
-  }
-  choose(row, side, step = 0) {
-    const changed = this.selected !== row;
-    this.previous = null;
-    this.selected = row;
-    row.side = side;
-    this.expanded = row.kind;
-    this.folded = false;
-    this.layout();
-    this.describe();
-    this.start();
-    if (step) this.step(step);
-    if (changed && this.mobile.matches) row.button.scrollIntoView({block:'start'});
-  }
+  get path() { return this.selected?.options[this.selected.side].path; }
   get choice() { return this.selected.choices[this.selected.side]; }
+  select(path) {
+    const row = this.lessons.find(r => r.options.some(o => o.path === path)) ?? this.lessons[0];
+    this.selected = row;
+    row.side = Math.max(0,row.options.findIndex(o => o.path === path));
+  }
   describe() {
-    const {name, tone, label, kind} = this.selected;
+    const {name,tone,label,kind,options,side} = this.selected;
     const title = this.find('scene-title'), note = this.find('scene-note');
-    put(title, kind === 'buttons' ? label + ' · ' + this.choice.result : label);
-    mark(title, 'data-tone', tone);
+    const option = options[side];
+    put(title,kind === 'buttons' ? label + ' · ' + option.detail : label);
+    put(this.find('scene-shortcut'),[option.text,kind !== 'buttons' && option.detail].filter(Boolean).join(' · '));
+    mark(title,'data-tone',tone);
     note.replaceChildren(this.notes[name] ?? '');
-    if (name === 'Gyro') note.append(' ', h('a', {href:'#turning'}, 'At the edge'));
-    this.related(note);
+    if (name === 'Gyro') note.append(' ',h('a',{href:'#turning'},'At the edge'));
+    const button = kind === 'buttons', index = this.choice?.index ?? this.selected.index;
+    const row = this.lessons.find(r => (r.kind === 'buttons') !== button &&
+      (r.index === index || r.choices.some(o => o.index === index)));
+    if (this.origin) {
+      note.append(h('button',{type:'button',onclick:() => history.back()},'← Back to ' + this.origin));
+    } else if (row) {
+      const dest = row.options.find(o => o.index === index) ?? row.options[0];
+      note.append(h('button',{type:'button',onclick:() => this.visit(dest.path,true)},
+        button ? 'Use ' + row.label + ' ›' : 'See all ' + row.label + ' presses ›'));
+    }
     note.hidden = !note.textContent;
   }
-  related(note) {
-    const from = this.selected, button = from.kind === 'buttons';
-    const id = this.choice?.index ?? from.index;
-    // The button's Hold row and the corresponding layer share a recipe.
-    const to = this.lessons.find(row => (row.kind === 'buttons') !== button &&
-      (row.index === id || row.choices.some(option => option.index === id)));
-    if (!this.previous && !to) return;
-    const text = this.previous ? '← Back to ' + this.previous.row.label
-      : button ? 'Use ' + to.label + ' ›' : 'See all ' + to.label + ' presses ›';
-    note.append(h('button', {type:'button', onclick:() => {
-      if (this.previous) {
-        const {row, side, at, y, speed} = this.previous;
-        this.speed.value = speed;
-        this.demo.scale(Number(speed));
-        this.choose(row, side, at);
-        scrollTo({top:y, behavior:'instant'});
-      } else {
-        const saved = {row:from, side:from.side, at:this.scene.at, y:scrollY, speed:this.speed.value};
-        const side = Math.max(0, to.choices.findIndex(option => option.index === id));
-        this.choose(to, side);
-        if (button) this.step(this.scene.beats.findIndex(beat => beat.part === 'use'));
-        this.previous = saved;
-        this.describe();
-      }
-      this.selected.button.focus({preventScroll:true});
-    }}, text));
+  bookmark() {
+    return {at:this.now, scale:this.speed.scale, playing:!this.paused && this.scene.playing,
+      before:this.before, origin:this.origin, y:scrollY, selection:this.selection};
   }
-  layout() {
-    const open = Boolean(this.demo), inline = this.mobile.matches;
-    this.picker.hidden = !open;
-    for (const group of this.picker.children) {
-      const [toggle, list] = group.children, expanded = group.dataset.group === this.expanded;
-      mark(toggle, 'aria-expanded', String(expanded));
-      list.hidden = !expanded;
-    }
-    for (const row of this.lessons) {
-      const active = row === this.selected, show = active && !this.folded;
-      mark(row.button, 'aria-current', active && 'true');
-      mark(row.button, 'aria-expanded', String(show));
-      row.options.hidden = !show;
-      row.choices.forEach((_, i) => mark(row.options.children[i], 'aria-current', row.side === i && 'true'));
-    }
-    const hide = !open || inline && (this.folded || this.expanded !== this.selected.kind);
-    if (hide && this.demo && !this.paused) this.act('pause', true);
-    this.player.hidden = hide;
-    if (inline && open) {
-      if (this.player.previousElementSibling !== this.selected.options) this.selected.options.after(this.player);
-    }
-    else if (this.player.parentNode !== this.home) this.home.append(this.player);
+  clearMotion() {
+    this.rotation.reset();
+    if (!this.drawing) return;
+    this.drawing.flights.replaceChildren();
+    for (const part of this.drawing.parts.values()) part.map?.clear();
   }
-
-  show(open) {
+  show(open, bookmark, origin) {
     cancelAnimationFrame(this.frame);
+    this.clearMotion();
     this.demo?.free();
     this.demo = null;
     this.stage.replaceChildren();
-    if (!open) {
-      this.layout();
-      return;
-    }
-    if (this.requested) {
-      this.selected = this.lessons.find(item => item.name === this.requested);
-      this.requested = null;
-      this.expanded = this.selected.kind;
-      this.selected.side = 1;
-      this.folded = false;
-      this.previous = null;
-    }
+    if (!open) return;
+    this.origin = origin ?? bookmark?.origin;
     this.describe();
     this.scene = null;
     this.demo = this.app.demonstration(this.selection);
-    this.demo.scale(Number(this.speed.value));
-    this.layout();
+    if (bookmark) this.speed.set(bookmark.scale);
+    this.demo.scale(this.speed.scale);
     this.renderController();
     this.start();
+    if (bookmark?.at) {
+      this.act('seek',bookmark.at);
+      if (!bookmark.before) this.act('pause',false);
+      if (!bookmark.playing) this.act('pause',true);
+    } else if (bookmark?.playing) this.act('pause',false);
+    else if (origin && this.selected.kind !== 'buttons') {
+      const use = this.scene.beats.findIndex(beat => beat.part === 'use');
+      if (use > 0) this.step(use);
+    }
   }
   renderController() {
     this.revision = -1;
@@ -440,8 +354,8 @@ export class Scenes {
   start(running = false) {
     this.revision = -1;
     this.sequence = 0;
-    this.drawing.flights.replaceChildren();
-    this.rotation.reset();
+    this.clearMotion();
+    this.before = !running;
     const index = this.choice?.index ?? this.selected.index;
     if (this.selected.kind === 'buttons' && this.selected.side === 2) this.demo.play_hold(index);
     else this.demo.play(index);
@@ -452,10 +366,10 @@ export class Scenes {
     this.act('go_to', index);
   }
   act(name, ...args) {
-    if (name === 'pause' && !args[0]) this.demo.wake();
-    if (name === 'go_to') {
-      this.rotation.reset();
-      this.drawing.flights.replaceChildren();
+    if (name === 'pause' && !args[0]) { this.before = false; this.demo.wake(); }
+    if (name === 'go_to' || name === 'seek') {
+      this.before = true;
+      this.clearMotion();
       this.revision = -1;
       this.sequence = 0;
     }
@@ -467,21 +381,23 @@ export class Scenes {
     const view = this.read(this.demo.frame(performance.now(), this.revision, this.sequence));
     const {scene, paused, labels, revision, sequence, scale, events} = view;
     // Only translate the physical button in instructions. Xbox A and keyboard A are outputs.
-    if (this.controller === 'dse') for (const beat of scene.beats) beat.act = beat.act.replace(/\bA\b/g, 'Cross');
+    const printed = this.drawing.art.printed;
+    if (printed?.A) for (const beat of scene.beats) beat.act = beat.act.replace(/\bA\b/g, printed.A);
     // The first input is already down at time zero. Preview its location on Base until Play.
     const ready = paused && !scene.begun && scene.at === 0;
     if (ready) {
       paintLabels(this.drawing, this.base, this.base, true, scale);
-      paintState(this.drawing, {timers:[], surfaces:{}, scale}, 'click');
+      paintState(this.drawing, {timers:[], surfaces:{}, scale}, 'both');
       paintBeyond(this.drawing, []);
     } else {
       if (labels) paintLabels(this.drawing, labels, this.base, this.revision < 0 || this.mode !== view.mode, scale);
       this.mode = view.mode;
-      paintState(this.drawing, view, 'click');
+      paintState(this.drawing, view, 'both');
       paintBeyond(this.drawing, view.beyond);
       paintEvents(this.drawing, events);
     }
     this.rotation.update(this.drawing.body, view.gyro);
+    this.now = view.now;
     this.tell(scene, view.now, view.gyro);
     Object.assign(this, {scene, paused, revision:ready ? -1 : revision, sequence:ready ? 0 : sequence});
     const running = scene.playing && !paused;

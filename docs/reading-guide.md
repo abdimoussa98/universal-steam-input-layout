@@ -6,6 +6,10 @@ Where the knowledge is. `resources/` holds what stays true across releases;
 The [testing guide](testing.md) documents test organization, shared observations,
 controller/source boundaries and local/CI validation.
 
+The [viewer guide](guide.md) covers desktop and mobile navigation, gestures, supported
+controllers and shared modules. Its [capture manifest](guide/captures.json) identifies
+the layout and viewport used for each screenshot.
+
 ## `resources/`
 
 | Document | What is in it |

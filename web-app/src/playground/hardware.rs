@@ -75,6 +75,33 @@ fn has(frame: &InputFrame, control: &str) -> bool {
     }
 }
 impl Real {
+    pub(super) fn observe(&mut self, engine: &crate::demo::Engine, input: &Input) {
+        let Input::Surface {
+            source,
+            position,
+            touching,
+            ..
+        } = input
+        else {
+            return;
+        };
+        let Some(side) = PADS.iter().position(|&pad| pad == source) else {
+            return;
+        };
+        let pad = PadContact {
+            touching: *touching,
+            position: position.map(|v| (v * 1000.).round() as i16),
+        };
+        self.contact(engine, side, &pad);
+    }
+
+    pub(super) fn contact(&mut self, engine: &crate::demo::Engine, side: usize, pad: &PadContact) {
+        // PadIntent uses this flag only on a fresh landing.
+        let second =
+            side == 1 && pad.touching && engine.stack_titles().contains(&"RTP: Double Tap");
+        self.pad_intents[side].report(engine.now, pad, second);
+    }
+
     pub(super) fn pad_overlay(&self, source: &str, now: u64) -> Option<&'static str> {
         let side = PADS.iter().position(|name| *name == source)?;
         self.pad_intents[side].overlay(now)
@@ -245,13 +272,7 @@ impl Playground {
             return;
         };
         let engine = &self.session.engine;
-        // A second touch outside the scroll ends stays a mouse until lift. The layout
-        // still decides whether the landing actually starts Circular Scroll.
-        let second = side == 1
-            && pad.touching
-            && !old.pads[side].as_ref().is_some_and(|p| p.touching)
-            && engine.stack_titles().contains(&"RTP: Double Tap");
-        self.real.pad_intents[side].report(engine.now, pad, second);
+        self.real.contact(engine, side, pad);
         let surface = engine.surfaces.get(PADS[side]);
         let pressed = surface.is_some_and(|s| s.click);
         // A completed swipe or an active wheel owns this contact through lift.

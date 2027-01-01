@@ -11,7 +11,6 @@ const titles = {
 const presses = ['center', 'overlap', 'edge'];
 const sides = ['left', 'right'];
 const center = right => right ? 'Middle Click' : 'Caps Lock';
-const idle = {touching: false, click: false, x: 0, y: 0};
 const lifted = 'Thumb lifted. The next press can select a new layer.';
 
 function copy(right, topic) {
@@ -29,61 +28,40 @@ function copy(right, topic) {
   }
 }
 
-// A frame is a pure function of the scrubber position, including when seeking backwards.
-function pressFrame(t, topic, pad) {
-  if (t >= 4400) return [idle, lifted];
-  const edge = topic === 'edge', overlap = topic === 'overlap';
-  const start = edge ? .895 : overlap ? Math.sqrt(((pad.inner + pad.outer) / 2) ** 2 - .29 ** 2) : .04;
-  const f = ease((t - 1560) / 1780);
-  const x = start + ((edge ? -.895 : .90) - start) * f;
-  const y = edge ? -.18 * x : overlap ? -.29 : -.40 + .37 * f;
-  const click = t >= 780 && t < 3690;
-  const capture = t < 780 ? null : edge ? 'edge' : 'middle';
-  let note = 'Press the diagram or play the example.';
-  if (overlap) note = 'The thumb ring overlaps both regions.';
-  if (edge) note = 'Press outside the center circle.';
-  if (click && edge) note = Math.hypot(x, y) <= pad.outer ? 'Neutral center. No button is down.' : 'Only the current direction is pressed.';
-  if (click && !edge) note = t < 2750 ? 'Center Click takes over the whole pad.' : 'The output stays the same at the edge.';
-  if (capture && !click) note = 'Pressure released. Lift to clear the held layer.';
-  return [{x, y, touching: true, overlay: 'click', click, capture}, note];
-}
-function scrollFrame(t, option) {
-  if (t < 700) return [{x: .12, y: -.12, touching: true, overlay: 'touch'}, 'Tap and lift to open the second-touch window.'];
-  if (t < 2070) return [idle, 'Both ends are ready. Hold either one.', {progress: (t - 700) / 1600}];
-  if (t >= 6060) return [idle, 'Thumb lifted. The scroll layer is clear.'];
-  if (option === 2) return [{x: .12, y: -.12, touching: true, overlay: 'touch'}, 'A second touch in the middle stays in mouse mode.'];
-  const angle = Math.PI * (2.1 * ease((t - 2600) / 2700) - .6 * ease((t - 5300) / 700) + option);
-  return [{touching: true, circling: true, x: .72 * Math.sin(angle), y: -.72 * Math.cos(angle),
-    wheel: t < 2600 ? 0 : t > 5300 ? -1 : 1},
-  t > 5300 ? 'Reverse to change the scroll direction.' : 'Follow the dotted circle to scroll.'];
-}
-function frame(t, topic, option, pad) {
-  if (presses.includes(topic)) return pressFrame(t, topic, pad);
-  if (topic === 'scroll') return scrollFrame(t, option);
-  if (t >= 4400) return [idle, lifted];
-  const a = (start, duration) => ease((t - start) / duration);
-  const contact = {x: 0, y: 0, touching: true, overlay: 'touch'};
+// The path supplies only physical inputs. Time is slowed for the illustration.
+// Resample from a fixed grid so scrubbing and playing dispatch the same reports.
+function sample(t, topic, option, pad) {
+  const easeAt = (start, duration) => ease((t - start) / duration);
+  if (topic === 'scroll') {
+    if (t < 700) return [[.12,-.12],false,'Tap and lift to open the second-touch window.'];
+    if (t < 2070) return [[],false,'Both ends are ready. Hold either one.'];
+    if (t >= 6060) return [[],false,lifted];
+    if (option === 2) return [[.12,-.12],false,'The center stays in mouse mode.'];
+    const angle = Math.PI * (2.1 * easeAt(2600,2700) - .6 * easeAt(5300,700) + option);
+    return [[.72 * Math.sin(angle),-.72 * Math.cos(angle)],false,
+      t > 5300 ? 'Reverse to change the scroll direction.' : 'Follow the dotted circle to scroll.'];
+  }
+  if (t >= 4400) return [[],false,lifted];
   if (topic === 'swipe') {
-    const r = .755 * a(550, 1300) - 1.275 * a(2390, 1420);
-    [contact.x, contact.y] = ways[option].map(n => n * r);
-    if (r >= .30 || t >= 1850) contact.swiped = option;
-    return [contact, contact.swiped == null ? 'Drag from the center toward any label.' : pad.swipe[option].text + ' stays active until you lift.'];
+    const reach = .755 * easeAt(550,1300) - 1.275 * easeAt(2390,1420);
+    return [ways[option].map(n => n * reach),false,'Drag from the center toward any label.'];
   }
   if (topic === 'mouse') {
-    contact.x = -.54 + 1.15 * a(300, 1950) - .95 * a(2250, 1840);
-    contact.y = .48 * Math.cos(2 * Math.PI * a(300, 3880));
-    return [contact, 'Drag anywhere on the pad to try it.'];
+    return [[-.54 + 1.15 * easeAt(300,1950) - .95 * easeAt(2250,1840),
+      .48 * Math.cos(2 * Math.PI * easeAt(300,3880))],false,'Drag anywhere on the pad to try it.'];
   }
-  contact.y = -.38;
-  contact.x = .05 + (option ? .24 * a(1400, 200) : .17 * a(1300, 1060));
-  contact.overlay = t < 540 ? null : 'click';
-  if (t < 540) return [contact, 'Rest your thumb. This demo slows down the wait.'];
-  if (option && contact.x >= .19) return [{...contact, overlay: 'touch'}, 'The touch view stays open when you pause.'];
-  if (!option && t >= 2830) return [{...contact, capture: 'middle', click: t < 3820},
-    t < 3820 ? 'A press locks the center.' : 'Lift to clear the layer.'];
-  return [contact, 'The click map stays open while you aim slowly.'];
+  if (topic === 'intent') {
+    const x = .05 + (option ? .24 * easeAt(1400,200) : .17 * easeAt(1300,1060));
+    return [[x,-.38],!option && t >= 2830 && t < 3820,'Rest to preview clicks. Move quickly to switch to touch.'];
+  }
+  const edge = topic === 'edge', overlap = topic === 'overlap';
+  const start = edge ? .895 : overlap ? Math.sqrt(((pad.inner + pad.outer) / 2) ** 2 - .29 ** 2) : .04;
+  const f = easeAt(1560,1780);
+  const x = start + ((edge ? -.895 : .90) - start) * f;
+  const y = edge ? -.18 * x : overlap ? -.29 : -.40 + .37 * f;
+  return [[x,y],t >= 780 && t < 3690,edge ? 'Press outside the center circle.' :
+    overlap ? 'The thumb ring overlaps both regions.' : 'Press the diagram or play the example.'];
 }
-
 function readings(p, right, pad) {
   if (p.circling) return ['Circular Scroll', p.wheel ? pad.circle[p.wheel > 0 ? 0 : 1].cap : 'None', 'circle'];
   if (p.swiped != null) return ['None', pad.swipe[p.swiped].text];
@@ -100,18 +78,12 @@ export class PadLesson {
   constructor(find, app) {
     this.app = app;
     this.node = find('pad-lesson');
-    this.unavailable = find('no-pads');
-    this.reference = find('pad-link');
     this.el = id => find('lesson-' + id);
     this.diagram = this.el('diagram');
     this.bar = this.el('bar');
     this.play = this.el('play');
     this.topic = 'center';
     this.right = false;
-    for (const side of sides) this.el(side).onclick = () => {
-      this.right = side === 'right';
-      this.selectPad();
-    };
     this.el('reset').onclick = () => this.reset();
     this.play.onclick = () => this.toggle();
     this.bar.oninput = () => {
@@ -123,6 +95,7 @@ export class PadLesson {
       event.preventDefault();
       if (!this.manual) {
         this.reset();
+        this.app.reset_pad_example();
         this.manual = true;
         this.start = performance.now();
       }
@@ -143,17 +116,16 @@ export class PadLesson {
     this.pads = pads;
     this.shapes = shapes;
     const supported = sides.every(side => pads[side + '_trackpad']?.centre && shapes[side + '_trackpad']);
-    this.node.hidden = this.reference.hidden = !supported;
-    this.unavailable.hidden = supported;
-    if (supported) this.selectPad();
+    this.node.hidden = !supported;
+    document.getElementById('single-pad').hidden = !pads.center_trackpad;
   }
-  selectPad() {
+  selectPad(right) {
     this.stop();
-    const side = this.right ? 'right' : 'left', source = side + '_trackpad';
-    for (const [i, name] of sides.entries()) {
-      press(this.el(name), name === side);
-      mark(this.el('pair').children[i], 'data-current', name === side);
-    }
+    this.right = right;
+    const side = right ? 'right' : 'left', source = side + '_trackpad';
+    this.source = source;
+    for (const [i,name] of sides.entries()) mark(this.el('pair').children[i],'data-current',name === side);
+    put(document.getElementById('pad-title'),right ? 'Right trackpad' : 'Left trackpad');
     this.pad = this.pads[source];
     const shape = this.shapes[source], corner = shape.corner * 200 / shape.size[0];
     this.local = s('g', {'data-lesson-pad': source, transform: 'rotate(' + shape.angle + ')'},
@@ -182,6 +154,14 @@ export class PadLesson {
   }
   choose(option) {
     this.option = option;
+    const direction = ['up','right','down','left'][option];
+    const path = {
+      scroll:'motion/scroll/' + (option ? 'bottom' : 'top'), mouse:'motion/pointer',
+      swipe:'motion/swipe/' + direction, edge:'held/' + (this.right ? 'mouse' : 'arrow') + '/right'
+    }[this.topic] ?? 'held/middle/' + (this.right ? 'right' : 'left');
+    const link = document.getElementById('pad-gesture');
+    link.hidden = this.topic === 'intent' || (this.topic === 'scroll' && option === 2);
+    link.href = '#gestures/' + path;
     [...this.el('extra').children].forEach((button, i) => press(button, i === option));
     this.reset();
   }
@@ -202,7 +182,7 @@ export class PadLesson {
     cancelAnimationFrame(this.animation);
     const pressing = presses.includes(this.topic);
     const elapsed = Math.round(performance.now() - this.start);
-    const {contact, progress, wheel} = JSON.parse(this.app.pad_example(this.right, elapsed, at, pressing));
+    const {contact, progress, wheel} = JSON.parse(this.app.pad_contact(this.source, elapsed, at, pressing));
     const gate = this.topic === 'scroll' && progress != null;
     contact.wheel = wheel;
     if (this.topic !== 'intent') contact.overlay = pressing ? 'click' : 'touch';
@@ -221,6 +201,9 @@ export class PadLesson {
   }
   stop() {
     this.playing = this.manual = false;
+    this.cursor = 0;
+    this.wheel = 0;
+    this.map?.clear();
     if (this.pointer != null && this.diagram.hasPointerCapture(this.pointer)) {
       this.diagram.releasePointerCapture(this.pointer);
     }
@@ -234,7 +217,24 @@ export class PadLesson {
   }
   draw(elapsed) {
     this.elapsed = elapsed;
-    this.paint(...frame(elapsed, this.topic, this.option, this.pad));
+    if (this.cursor > elapsed + 10) this.stop();
+    while (this.cursor <= elapsed) {
+      const t = this.cursor, [at,click,hint] = sample(t,this.topic,this.option,this.pad);
+      // A 137 ms gap between touches, independent of the real playback speed.
+      const ms = this.topic === 'scroll' && t <= 2070 ? t/10 :
+        this.topic === 'scroll' ? 207 + (t-2070)/4 : t/4;
+      const frame = JSON.parse(this.app.pad_contact(this.source,Math.floor(ms),at,click));
+      if (frame.wheel) this.wheel = frame.wheel;
+      this.sampled = {...frame, hint};
+      this.cursor += 10;
+    }
+    const {contact,progress,hint} = this.sampled;
+    contact.wheel = this.wheel;
+    let note = hint;
+    if (contact.swiped != null) note = this.pad.swipe[contact.swiped].text + ' stays active until you lift.';
+    if (contact.capture) note = !contact.click ? 'Pressure released. Lift to clear the held layer.' :
+      contact.capture === 'middle' ? 'Center Click takes over the whole pad.' : 'Only the current direction is pressed.';
+    this.paint(contact,note,progress != null && this.topic === 'scroll' ? {progress} : null);
     this.bar.value = elapsed;
     put(this.el('time'), (elapsed / 1000).toFixed(1) + ' / ' + (this.bar.max / 1000).toFixed(1) + ' s');
     this.player();
@@ -247,7 +247,8 @@ export class PadLesson {
   }
   toggle() {
     if (this.playing) {
-      this.stop();
+      this.playing = false;
+      cancelAnimationFrame(this.animation);
       this.player();
       return;
     }

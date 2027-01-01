@@ -116,6 +116,13 @@ impl WebHandle {
             .sample(right, now, at, press)
             .to_string()
     }
+    pub fn pad_contact(&self, source: &str, now: u32, at: &[f64], press: bool) -> String {
+        self.lesson
+            .borrow_mut()
+            .get_or_insert_with(|| PadLesson::new(&self.play.borrow()))
+            .at_source(source, now, at, press)
+            .to_string()
+    }
     /// The layouts, the chosen one's recipes, and its modifier buttons.
     pub fn catalog(&self) -> String {
         self.play.borrow().catalog().to_string()
@@ -358,6 +365,10 @@ impl Demonstration {
     }
     pub fn next(&mut self) {
         self.play.next();
+    }
+    /// Restore a lesson bookmark, without delivering its input to the live page.
+    pub fn seek(&mut self, ms: u32) {
+        self.play.seek_before(u64::from(ms).min(60_000));
     }
     pub fn go_to(&mut self, line: usize) {
         self.play.go_to(line);

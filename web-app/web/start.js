@@ -12,8 +12,9 @@ const assetUrl = path => {
 // Recreate the Rust client so the new session/port takes effect. Guide links stay in the same paired session.
 const pairing = () => location.hash.startsWith('#companion=') ? location.hash : '';
 const paired = pairing();
+let guide;
 window.addEventListener('hashchange', () => {
-  if (![...document.querySelectorAll('#guide nav a')].some(link => link.hash === location.hash) && pairing() !== paired) location.reload();
+  if (!guide?.resolve(location.hash.slice(1)) && pairing() !== paired) location.reload();
 });
 try {
   const { installDownloads } = await import(assetUrl('./downloads.js').href);
@@ -29,6 +30,7 @@ try {
   const app = new WebHandle();
   const { Page } = await import(assetUrl('./app.js').href);
   const page = new Page(app);
+  guide = page.guide;
   window.keybindApp = app;
   document.body.classList.add('ready');
   status.remove();

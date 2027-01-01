@@ -147,7 +147,7 @@ export function paintModifier(part, modifier) {
   mark(part.modifier, 'data-on', modifier?.preview ?? modifier?.active);
 }
 export function paintExample(part, distance, state) {
-  paintModifier(part, state);
+  paintModifier(part, distance ? state : null);
   paintLean(part, {y: -distance}, false, way => way === 'dpad_north' && state.forward);
 }
 /** Where the thumb has the stick, and the ways that the layout counts as pressed. */

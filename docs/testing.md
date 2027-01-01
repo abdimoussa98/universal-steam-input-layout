@@ -16,6 +16,12 @@ builders and conversion sources; [publishing](publishing.md) defines release
 validation and immutable tagged snapshots. Dated findings retain their own
 historical sources and commands.
 
+## Viewer and Guide
+
+The [Guide checks](guide.md#reproduce-the-checks) cover controller-specific lessons,
+responsive navigation, captured frames, timing and the local recording index. Run them
+against a fresh viewer bundle. A browser report and a device test are separate results.
+
 ## Running tests
 
 Run commands from the repository root:
@@ -123,7 +129,7 @@ Some examples of existing fixture boundaries:
 | Checks | Source and cases |
 |---|---|
 | Neptune cursor, recovery, gyro and held-input contracts | Current Neptune default/alternative; raw numeric and readable forms, duplicate-key detection and runtime-ID roundtrip. Gyro tuning also compares the July reference. |
-| Controller registry | All three controllers, both gyros and both variants; directory/header identity, gyro style and controller-local snapshot ownership. |
+| Controller registry | All four controller families, both gyro choices and both button variants; directory/header identity, gyro style and controller-local snapshot ownership. |
 | Conversion rules | Independent small synthetic layouts for each rule, including absent/moved chord controls and wrong-source failures. |
 | Whole-pad transformation | Frozen Ibex 1.0 default after only the whole-pad step; this is not the final DSE conversion. |
 | Conversion integration | C1 current provenance; C2 real CLI audit on Ibex/DSE; C3 independently sourced Neptune 90.74 roundtrip; C5 final DSE versus source pad models, both variants. |

@@ -231,7 +231,13 @@ impl Playground {
                 }
                 _ => acts[0].to_string(),
             };
-            json!({"index": index, "name": recipe.name, "how": acts.join(" › "), "tone": tone, "choices":choices, "shortcut":shortcut})
+            let id = match recipe.name {
+                "Circle to scroll" => "scroll",
+                "Swipe for keys" => "swipe",
+                "Mouse movement" => "pointer",
+                _ => tone.unwrap_or_default(),
+            };
+            json!({"id":id,"index": index, "name": recipe.name, "how": acts.join(" › "), "tone": tone, "choices":choices, "shortcut":shortcut})
         };
         let group = |kind: Kind| {
             let ours = self.recipes.iter().enumerate();

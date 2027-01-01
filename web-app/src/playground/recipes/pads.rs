@@ -13,6 +13,12 @@ const DIRS: [(&str, [f64; 2]); 4] = [
     ("Left", [-0.85, 0.]),
 ];
 
+pub(super) fn dual(layout: &Layout) -> bool {
+    [LEFT, RIGHT]
+        .iter()
+        .all(|source| crate::playground::labels::has(layout, source))
+}
+
 pub(super) fn append(scenes: &mut Vec<Recipe>, layout: &Layout, dual: bool) {
     if !dual && !layout.has("center_trackpad") {
         return;

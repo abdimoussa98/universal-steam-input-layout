@@ -54,19 +54,26 @@ impl Playground {
         self.clean();
         self.watched = Some(watched);
     }
+    pub(super) fn before_input(&mut self, at: u64) {
+        self.session.run_up_to(at, |e, i| self.real.observe(e, i));
+    }
+
     /// Go to a line of the scene, before anything of it is done. It goes on from there unless it is stopped.
     pub fn go_to(&mut self, line: usize) {
         let recipe = self.watched.as_ref().map(|w| &w.recipe);
         let Some(at) = recipe.and_then(|r| Some(r.beats.get(line)?.at)) else {
             return;
         };
+        self.seek_before(at);
+    }
+    pub(crate) fn seek_before(&mut self, at: u64) {
         let paused = self.session.paused;
         if let Some(watched) = self.watched.take() {
             self.begin(watched);
         }
         while self.session.engine.now < at {
             let next = at.min(self.session.engine.now + LOOK_MS);
-            self.session.run_up_to(next);
+            self.before_input(next);
             self.look();
         }
         self.skipped = self.session.engine.output.sequence;

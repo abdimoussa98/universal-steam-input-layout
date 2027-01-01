@@ -168,7 +168,7 @@ button.main { background:#e9ecf2; border-color:#e9ecf2; color:#0e1014; font-weig
 .slide + output { min-width:42px; font-size:12px; font-weight:600; font-variant-numeric:tabular-nums }
 [type=range]:not(:where(#lesson-bar)) { --thumb:14px; --line:linear-gradient(#2b313e,#2b313e) center / 100% 3px no-repeat; appearance:none; width:118px; height:22px; margin:0; cursor:pointer; border-radius:8px }
 /* A dot for each of the seven speeds, where the middle of the thumb stops, and one for the size that fits, in the middle. */
-#speed { background:radial-gradient(circle,#5a6478 1.6px,transparent 2.1px) calc(.6*var(--thumb) - 10%) 0 / calc((100% - var(--thumb))/6) 100%,var(--line) }
+:is(#speed,#demo-speed) { background:radial-gradient(circle,#5a6478 1.6px,transparent 2.1px) calc(.6*var(--thumb) - 10%) 0 / calc((100% - var(--thumb))/6) 100%,var(--line) }
 #size { background:radial-gradient(circle,#5a6478 1.6px,transparent 2.1px),var(--line) }
 [type=range]:not(:where(#lesson-bar))::-webkit-slider-thumb { appearance:none; width:var(--thumb); height:var(--thumb); border-radius:50%; background:#e9ecf2; border:0; box-shadow:0 0 0 3px #0b0c0f }
 [type=range]:not(:where(#lesson-bar))::-moz-range-thumb { width:var(--thumb); height:var(--thumb); border-radius:50%; background:#e9ecf2; border:0; box-shadow:0 0 0 3px #0b0c0f }
@@ -773,7 +773,7 @@ body > .play { flex:1 0 auto; height:auto }
 }
 
 /* Keep the native popover centred where CSS anchors are unavailable or space is tight. */
-#layouts {
+.picker-panel {
   width:min(390px,96vw); max-height:94dvh; padding:12px; color:var(--text); background:var(--surface);
   border:1px solid #364151; border-radius:11px; box-shadow:0 14px 36px #0009; overscroll-behavior:contain;
 }
@@ -787,34 +787,29 @@ body > .play { flex:1 0 auto; height:auto }
   }
 }
 #layouts b { display:block; margin:0 0 6px 3px }
-#layouts .pick { gap:3px; padding:3px; background:#0f1218; border-color:#292f3b }
-#layouts .pick + b { margin-top:14px }
-#layouts button { min-height:37px; flex:1; padding:0 10px; font-size:13px; font-weight:560; border-radius:6px; line-height:1.2; color:#cdd4df }
-#layouts button[aria-pressed=true] { background:var(--selected); color:white; border-color:var(--selected-edge) }
+:is(#layouts,#systems) .pick { gap:3px; padding:3px; background:#0f1218; border-color:#292f3b }
+:is(#layouts,#systems) .pick + b { margin-top:14px }
+:is(#layouts,#systems) button { min-height:37px; flex:1; padding:0 10px; font-size:13px; font-weight:560; border-radius:6px; line-height:1.2; color:#cdd4df }
+:is(#layouts,#systems) button[aria-pressed=true] { background:var(--selected); color:white; border-color:var(--selected-edge) }
 #controllers { flex-direction:column }
 #controllers button { display:flex; justify-content:space-between; align-items:center }
 #controllers .quiet { font-size:11px; line-height:15px; color:#949fb3; font-weight:480; letter-spacing:.12px }
 #controllers [aria-pressed=true] .quiet { color:#becada }
 @media (min-width:821px) and (min-height:521px) and (pointer:fine) {
-  #layouts button { min-height:34px }
+  :is(#layouts,#systems) button { min-height:34px }
 }
 @media (max-width:820px) {
   .top { margin-top:max(9px,env(safe-area-inset-top)) }
 }
 @media (max-width:350px) {
-  #layouts button { font-size:12px; padding-inline:6px }
+  :is(#layouts,#systems) button { font-size:12px; padding-inline:6px }
 }
 #guide { display:grid; grid-template-columns:var(--sidebar-width) minmax(0,1fr); gap:var(--sidebar-gap); padding:14px 18px; width:100%; max-width:1600px; margin:0 auto }
 #guide nav { display:flex; flex-direction:column; position:sticky; top:20px; align-self:start; gap:11px; max-height:calc(100dvh - 40px); overflow-y:auto; scrollbar-width:thin }
-#layouts a { display:block; text-align:center; color:#97e4cb; padding:12px 0 2px }
-.guide-topics,#scenes { display:grid; gap:2px; padding:5px; background:var(--surface); border:1px solid var(--edge); border-radius:12px }
-#scenes { background:none; border-color:transparent }
 @media (min-height:681px) {
   .strip { padding-top:14px }
 }
 #guide a { color:#91dfcd; text-underline-offset:4px }
-#guide nav a { color:#bcc4d2; text-decoration:none; display:flex; align-items:center; min-height:35px; font-size:13px; font-weight:570; padding:6px 10px; border-radius:8px }
-#guide nav a[aria-current] { color:white; background:var(--selected); box-shadow:inset 0 0 0 1px var(--selected-edge) }
 #guide article { max-width:820px; background:var(--surface); border:1px solid var(--edge); border-radius:11px; padding:clamp(18px,3vw,44px); outline:none; font-size:15px; line-height:1.65 }
 #guide article p { color:#c1c9d6; margin:14px 0 }
 #guide article h2,.sens-intro h2 { font-size:24px; letter-spacing:-.5px }
@@ -848,27 +843,15 @@ body > .play { flex:1 0 auto; height:auto }
 #manual summary { padding:14px 0; border-top:1px solid var(--line); cursor:pointer; color:#97e4cb }
 
 #sensitivity { min-width:0 }
-#watch-swipe { display:flex; align-items:center; min-height:44px; width:fit-content }
+#touchpad-swipes { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:4px }
+#touchpad-swipes a { display:flex; align-items:center; min-height:44px; width:fit-content }
 @media (max-width:800px) {
   #guide { padding-inline:0 }
-  #guide > :is(article,nav,#trackpads),.sens-intro { margin-inline:var(--left,10px) var(--right,10px) }
+  #guide > nav,#guide-content > :is(article,#trackpads),.sens-intro { margin-inline:var(--left,10px) var(--right,10px) }
   #guide nav { max-width:calc(100vw - 20px) }
 }
 
 
-#guide article .compare{background:#0f1218;border:1px solid #2a303c;border-radius:14px;padding:20px;margin-top:24px}
-.phase{display:flex;gap:4px;padding:3px;margin:0 auto 16px;background:#1c222c;border-radius:10px;width:fit-content}
-.phase button{background:none;border:none;color:#b6bfcd;font-size:13px}
-.phase button[aria-pressed=true]{background:#304941;color:#aff1da}
-.stateRow,.route{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.stateRow{border-top:1px solid #292f39;padding:16px 0 10px}
-.stateRow>div:first-child span{display:block;color:#a2adbf;font-size:13px}
-.route{color:#768397}
-.route span{min-width:86px;text-align:center;background:#181d26;padding:6px 12px;border-radius:7px;font-weight:600;font-size:14px;color:#aab5c5}
-.route span.phaseActive{color:#bcecdf;background:#21413c;box-shadow:inset 0 0 0 1px #498978}
-.stateRow:last-child .phaseActive{color:#a9e6ff;background:#153849;box-shadow:inset 0 0 0 1px #427e95}
-#guide article #why{color:#deebef;font-size:14px;margin:10px 0 28px}
-#guide article .tip{border-top:1px solid #313845;padding-top:16px;margin:25px 0 0;font-size:13px}
 #sensitivity .sens-intro{padding:12px 0 20px}
 #sensitivity .sens-intro p{font-size:14px;margin:6px 0 0;max-width:540px}
 #downloads #customize { width:100%; margin:0; border-top:1px solid var(--line); padding:0 }
@@ -882,14 +865,6 @@ body > .play { flex:1 0 auto; height:auto }
 #downloads #download-change { background:none; border:none; padding:5px 0; color:#97e1cc; text-decoration:underline; text-underline-offset:4px }
 @media(max-width:800px) {
   #guide nav { position:static; max-height:none; overflow:visible }
-  .guide-topics { grid-template-columns:repeat(2,minmax(0,1fr)) }
-  #guide nav a { min-height:44px; padding:6px 8px; line-height:17px }
-  #guide article .compare { padding:10px }
-  .stateRow { flex-direction:column; align-items:stretch }
-  .stateRow>div:first-child span { display:inline; margin-left:10px }
-  .route { gap:3px }
-  .route span { min-width:0; flex:1; padding:5px 3px; font-size:12px }
-  .phase button { font-size:12px; padding:6px }
   #downloads .yours { flex-basis:100% }
 }
 
@@ -986,34 +961,20 @@ body > .play { flex:1 0 auto; height:auto }
   #sensitivity .sens-parts { padding:0 0 24px }
 }
 #gestures { width:100%; min-width:0; margin:0 auto; outline:none; --size:1; --share:1 }
-#scenes button:not(:where(#gestures *)) { display:flex; align-items:center; text-align:left; width:100%; white-space:normal; min-height:34px; padding:6px 10px; color:#bac5d7; font-size:13px; font-weight:570; background:none; border:1px solid transparent; border-radius:8px }
-#scenes [data-group] > button { justify-content:space-between; min-height:40px; color:#dde4ef; padding-right:16px }
-#scenes [aria-expanded]::after { content:""; width:6px; height:6px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(-45deg) }
-#scenes [aria-expanded=true]::after { transform:rotate(-135deg) }
-#scenes [data-group] + div { border-top:1px solid var(--edge) }
-#scenes [data-group] > div { display:grid; gap:2px; margin-bottom:6px }
-#scenes [data-scene] { gap:10px; padding-inline:15px 14px }
-#scenes [data-scene]::after { margin-left:auto; opacity:.8; width:5px; height:5px }
-#scenes .shortcuts { margin:0 0 3px 25px }
-#scenes .shortcuts button { justify-content:space-between; gap:4px; font-size:13px; min-height:36px }
-#scenes .shortcuts [aria-current] { font-weight:600 }
-#scenes .shortcuts button span { font-weight:500; color:#b6bfce }
-#scenes .shortcuts [aria-current] span { color:var(--text) }
-#scenes .shortcuts > span { display:block; color:#b6bfce; font-size:12px; padding:4px 10px 7px }
 #scene-note button { border:0; background:none; padding:0; font:inherit; color:inherit; text-decoration:underline; text-underline-offset:3px; min-height:32px }
 #scene-note button:hover { color:var(--text) }
 #demo-stage .stick[data-touched]:not([data-leaning]) > .thumb { opacity:1; stroke:#94e9d6; fill:#94e9d633; stroke-width:1; transform:scale(2) }
 
-#scenes [data-scene]::before,#scene-title::before { content:""; width:15px; flex:none; height:3px; border-radius:3px; background:var(--tone,#8393ab) }
+#scene-title::before { content:""; width:15px; flex:none; height:3px; border-radius:3px; background:var(--tone,#8393ab) }
 .demo-heading,.step-info { display:flex; align-items:center; justify-content:space-between; color:#a7b2c4; font-size:12px; font-weight:550; gap:6px }
 #scene-title { margin:0; display:flex; align-items:center; gap:9px; color:var(--text); font-size:22px; font-weight:680; line-height:36px; letter-spacing:-.4px }
 #scene-title::before { width:6px; height:19px }
 #sens-case,.walk { display:flex; gap:3px; padding:3px; background:var(--surface); border:1px solid var(--edge); border-radius:11px }
 #sens-case { margin-top:12px }
 #sens-case button { min-height:38px; border:1px solid transparent; flex:1; font-weight:570; font-size:13px; color:#bcc4d2; padding:5px; border-radius:8px; background:none; white-space:normal }
-#scenes [aria-current]:not(:where(#gestures *)),#sens-case [aria-pressed=true] { background:var(--selected); color:var(--text); border-color:var(--selected-edge) }
+#sens-case [aria-pressed=true] { background:var(--selected); color:var(--text); border-color:var(--selected-edge) }
 @media(hover:hover) {
-  :is(#scenes,#sens-case) button:not(:where(#gestures *),[aria-current],[aria-pressed=true]):hover,#guide nav a:not([aria-current]):hover { background:#232a36 }
+  #sens-case button:not([aria-pressed=true]):hover { background:#232a36 }
 }
 #scene { margin:13px 0 4px }
 .step-info b { font-weight:630; font-size:11px; text-transform:uppercase; letter-spacing:1px; white-space:nowrap }
@@ -1037,18 +998,15 @@ body > .play { flex:1 0 auto; height:auto }
 #demo-stage .shell { fill:url(#demo-shell-shade) }
 #demo-stage { --key-fill:url(#demo-key-shade) }
 .walk { padding:5px; gap:5px }
-.walk button,.walk select { display:flex; align-items:center; justify-content:center; flex:1; min-width:0; height:40px; padding:0 4px; border:none; border-radius:8px; font-size:14px; font-weight:570; color:#d3dbe8 }
+.walk button { display:flex; align-items:center; justify-content:center; flex:1; min-width:0; height:40px; padding:0 4px; border:none; border-radius:8px; font-size:14px; font-weight:570; color:#d3dbe8 }
 .walk button { background:none }
-.walk select { background:#272e3a; text-align:center }
+
 .walk svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round }
 #scene-play { background:#203a37; color:#acf2e2; box-shadow:inset 0 0 0 1px #32564e; gap:6px; flex:1.75 }
 #scene-play:not([data-goes]) .pause,#scene-play[data-goes] .play { display:none }
 @media(hover:hover) { .walk button:enabled:hover { background:#2c3441 } }
 @media(max-width:800px) {
-  #scenes,#scenes [data-group] > div { grid-template-columns:minmax(0,1fr) }
-  #scenes .shortcuts { margin-left:22px }
-  #scenes button:not(:where(#gestures *)),#scenes .shortcuts button { font-size:14px; min-height:44px; padding-inline:12px }
-  #gestures { padding:4px 0 16px }
+  #gestures { padding:4px var(--right,10px) 16px var(--left,10px) }
   #gestures .demo-heading { display:none }
   #scene-note { margin:0 }
   #scene-note button { min-height:44px }
@@ -1056,19 +1014,11 @@ body > .play { flex:1 0 auto; height:auto }
   #scene .line { min-height:67px }
   #scene .line b { font-size:16px }
   #scene .line p { font-size:13px }
-  .walk button,.walk select { min-height:44px }
-}
-@media(min-width:600px) and (max-width:800px) and (orientation:landscape) {
-  .guide-topics { grid-template-columns:repeat(4,minmax(0,1fr)) }
-}
-@media(max-width:530px) {
-}
-@media(max-width:355px) {
-  #guide nav a { font-size:12px; padding-inline:5px }
+  .walk button { min-height:44px }
 }
 #sensitivity details { grid-column:1/-1 }
 #sensitivity summary { cursor:pointer; font-weight:600 }
-#turning { border-block:1px solid var(--edge); margin-top:18px; padding-bottom:14px; scroll-margin-top:14px }
+
 #sens-case button { font-size:12px; min-width:0; padding-inline:3px }
 #sens-ramps { display:flex; gap:6px; margin:14px 0; height:82px }
 #sens-ramps div { display:grid; flex:1; place-content:end center; text-align:center; font-size:11px; color:#cbd4e1; padding-bottom:6px; background:linear-gradient(#24423f,#24423f) bottom / 100% var(--height) no-repeat }
@@ -1107,6 +1057,7 @@ body > .play { flex:1 0 auto; height:auto }
 :is(#stage,#demo-stage) .surface[data-mapped]:has(.pad-map[data-clear]):not([data-exit],[data-parked]) > .face { stroke:#a0ded4; stroke-width:2.4 }
 .surface[data-mapped],.surface[data-mapped] * { cursor:none }
 .pad-map { text-rendering:geometricPrecision; pointer-events:none; font-weight:600; text-anchor:middle; dominant-baseline:central }
+.pad-keys { --arm:#242c36; --center:#242c36; --seam:#303947 }
 .pad-keys > :is(path,rect) { fill:var(--arm); stroke:var(--seam); stroke-width:1.25; stroke-linejoin:round }
 .pad-keys rect { fill:var(--center) }
 .pad-keys text { fill:#c8d2df }
@@ -1193,15 +1144,13 @@ body > .play { flex:1 0 auto; height:auto }
 }
 #pad-lesson :is(button,input):focus-visible { outline:2px solid var(--mint); outline-offset:2px }
 #pad-lesson button[aria-pressed=true] { background:#2d3543; color:#f6f9ff; border-color:#464f60 }
-#pad-lesson :is(.lesson-heading,.brand,.pad-sides,.mapping,.ref,.readings,.seek,.transport) { display:flex; align-items:center }
+#pad-lesson :is(.lesson-heading,.brand,.mapping,.ref,.readings,.seek,.transport) { display:flex; align-items:center }
 .lesson-heading { justify-content:space-between; gap:18px }
 .lesson-heading .brand { gap:8px; color:var(--mint); font-size:13px; font-weight:650; letter-spacing:.11em; text-transform:uppercase }
 #pad-lesson .icon { width:19px; height:19px; stroke:currentColor; stroke-width:1.8; fill:none; stroke-linecap:round; stroke-linejoin:round; flex:none }
 .lesson-heading h2 { font-size:34px; letter-spacing:-.04em; line-height:1.2; margin:5px 0 0; font-weight:700 }
 #lesson-title { font-size:24px; line-height:1.22; letter-spacing:-.025em; margin:0 }
 #pad-lesson p { color:var(--soft); line-height:1.5 }
-.pad-sides { background:#161a21; border-radius:13px; border:1px solid var(--line); padding:4px; gap:3px }
-.pad-sides button { flex:1; min-width:0; display:flex; gap:10px; align-items:center; justify-content:center }
 .pad-icon { width:17px; height:17px; border-radius:4px; background:#12171e; border:1.6px solid currentColor; transform:rotate(9deg); display:grid; place-items:center }
 .pad-icon::after { content:""; width:5px; height:5px; border:1px solid currentColor; border-radius:50% }
 #lesson-right .pad-icon { transform:rotate(-9deg) }
@@ -1260,7 +1209,6 @@ body > .play { flex:1 0 auto; height:auto }
   .lesson-heading h2 { font-size:27px; margin:0 }
   .lesson-heading .brand { font-size:12px; gap:5px }
   .lesson-heading > div:first-child { display:flex; flex-direction:row-reverse; justify-content:space-between; align-items:center; width:100% }
-  .pad-sides { width:100% }
   #pad-lesson .pad-sides button { font-size:14px; padding:9px 5px; min-height:39px }
   #pad-lesson .mapping { display:block; margin:10px 0; padding:10px 13px }
   .mapping .ref { justify-content:center; gap:8px }
@@ -1299,4 +1247,64 @@ body > .play { flex:1 0 auto; height:auto }
   #pad-lesson :is(.pad-sides,#lesson-topics) button { font-size:13px }
   .lesson-heading h2 { font-size:23px }
   #pad-lesson .mapping { padding-inline:5px }
+}
+
+/* Shared layout and download popovers. */
+#systems { --surface:#151920; --selected:#2c3441; --selected-edge:#3d4859; width:min(320px,94vw) }
+#systems .pick { flex-direction:column }
+#system-choice { display:flex; align-items:center; gap:12px; background:#151920; color:var(--text); border:1px solid #364151 }
+#system-choice svg { width:15px }
+.picker-trigger[aria-expanded=true] svg { transform:rotate(180deg) }
+#guide-content { min-width:0 }
+#guide-content > :is(article,#trackpads) { margin-inline:auto }
+#guide #gestures { box-sizing:border-box }
+#guide-notice { color:#b8c3d4; font-size:14px }
+#guide nav { gap:0 }
+#lesson-list,#lesson-row { background:var(--surface); border:1px solid var(--edge); border-radius:11px }
+#lesson-list { padding:6px }
+#lesson-list [data-topic] { border-bottom:1px solid var(--edge); padding-block:2px }
+#lesson-list [data-topic] > div { padding:2px 0 4px 9px }
+#lesson-list button,.gesture-name { display:flex; width:100%; align-items:center; gap:8px; text-align:left; white-space:normal; padding:7px 10px; border:0; border-radius:7px; background:none; color:#bec7d5; font-size:13px; font-weight:550; min-height:36px; line-height:1.23 }
+#lesson-list button[aria-expanded],#lesson-list > button { color:#e6eaf1; font-weight:600; min-height:40px }
+#lesson-list button[aria-expanded]::before,#lesson-row > span:last-child::after { content:'+'; width:10px; text-align:center; font-size:16px; font-weight:420; color:#9baecc }
+#lesson-list button[aria-expanded=true]::before,#lesson-row[aria-expanded=true] > span:last-child::after { content:'−'; color:#bcd2e0 }
+#lesson-list > button { padding-left:28px; margin-top:3px }
+#lesson-list [aria-current] { background:var(--selected); color:#fff; box-shadow:inset 0 0 0 1px var(--selected-edge) }
+#lesson-list [data-group] > div { display:grid; gap:4px; padding:2px 0 4px 6px }
+#lesson-list [data-scene]::before { content:''; width:12px; flex:none; height:3px; background:var(--tone,#94a1b6); border-radius:2px }
+#lesson-list small { margin-left:auto; text-align:right; color:#bac4d2; font-size:12px; font-weight:480 }
+#lesson-list .gesture-name { color:#e6eaf1; min-height:28px; padding-bottom:4px }
+#lesson-list .shortcuts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; border-left:1px solid #323c4b; margin-left:7px; padding:1px 0 3px 7px }
+#lesson-list .shortcuts button { padding:7px; font-size:12px; flex-wrap:wrap; gap:3px; overflow-wrap:anywhere }
+#lesson-list .shortcuts:has(small) { grid-template-columns:1fr }
+#lesson-list :focus-visible,#lesson-row:focus-visible { outline:2px solid #97e4cb; outline-offset:1px }
+@media(hover:hover) {
+  #lesson-list button:hover > span { color:white; text-decoration:underline; text-underline-offset:4px }
+}
+#lesson-row { display:none }
+.demo-speed { display:flex; align-items:center; padding:2px 8px; margin:5px 0 0; gap:12px }
+.demo-speed label,.demo-speed input { flex:1; min-width:0; max-width:none }
+.demo-speed output { text-align:right }
+#pad-gesture { display:inline-block; padding:10px 0; font-size:14px }
+@media(min-width:801px) {
+  body:has(#guide:not([hidden])) { --sidebar-width:clamp(245px,26.6vw,310px) }
+  #guide nav { scrollbar-gutter:auto }
+  #guide nav #lesson-list { min-width:0 }
+}
+@media(max-width:800px) {
+  #guide { padding-top:8px }
+  #guide-content > :is(article,#trackpads),#guide-notice { margin-inline:var(--left,10px) var(--right,10px) }
+  #lesson-row { display:flex; align-items:center; width:100%; min-height:59px; padding:9px 12px; text-align:left; gap:10px; white-space:normal; color:var(--text) }
+  #lesson-row::before { content:''; background:var(--tone,#94e9d6); width:5px; border-radius:3px; height:30px; flex:none }
+  #lesson-row strong { font-size:16px }
+  #lesson-row small { display:block; font-size:12px; font-weight:480; color:#bdc8d7; margin-top:2px }
+  #lesson-row small:empty { display:none }
+  #lesson-row > span:last-child { display:flex; margin-left:auto; gap:8px; font-size:12px; color:#c3d2e0; align-items:center }
+  #lesson-row > span:last-child::after { color:#94e9d6 }
+  #lesson-row[aria-expanded=true] { border-radius:11px 11px 0 0; background:#202630 }
+  #lesson-row[aria-expanded=true] + #lesson-list { border-top:none; border-radius:0 0 11px 11px }
+  #lesson-list button,#lesson-list .shortcuts button,#lesson-list button[aria-expanded],#lesson-list > button { min-height:44px; font-size:14px }
+  #lesson-list .shortcuts button { font-size:13px }
+  #scene { margin-top:2px }
+  .demo-speed { padding-inline:4px }
 }

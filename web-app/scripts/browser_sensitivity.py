@@ -222,20 +222,15 @@ def pages(browser):
     browser.size(1440, 900)
     browser.click('.pages a:last-child')
     browser.wait(lambda: shown(browser) == SENSITIVITY, 'Guide returns to the previous topic')
-    browser.click('#guide [href="#modes"]')
-    browser.wait(lambda: browser.js('return document.querySelector("#modes").checkVisibility()'), 'layers and modes opens')
-    for phase, names in [('first', ['Mod 0', 'Gyro']), ('last', ['Base', 'Gyro'])]:
-        browser.click(f'#modes .phase button:{phase}-child')
-        assert browser.js('return location.hash') == '#modes'
-        assert browser.js('return [...document.querySelectorAll("#modes .phaseActive")].map(el => el.textContent)') == names
-    browser.click('#guide [href="#wasd"]')
+    browser.click('#lesson-list [data-topic=sticks] > button')
+    browser.click('#guide [data-path=wasd]')
     browser.wait(lambda: browser.js('return document.querySelector("#wasd").checkVisibility()'), 'the example opens')
     browser.js('const lean = document.querySelector("#lean"); lean.value = 60; lean.dispatchEvent(new Event("input"))')
     browser.wait(lambda: browser.text('#result') == 'Modifier + W', 'a gentle lean combines both keys')
     assert browser.js('return document.querySelector(".travel .modifier-zone").hasAttribute("data-on")')
     browser.click('#fast')
     browser.wait(lambda: 'skipped' in browser.text('#result'), 'a quick flick skips the modifier')
-    browser.click('#guide [href="#sensitivity"]')
+    browser.click('#guide [data-path=sensitivity]')
     browser.wait(lambda: shown(browser) == SENSITIVITY, 'and so does the tab there')
     # A controller that is used meanwhile brings its own screen, which is there on the way back.
     plug(browser, EDGE)

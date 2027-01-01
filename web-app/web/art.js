@@ -169,7 +169,7 @@ const neptune = {
   pads: {left_trackpad: {at: [267, 355], size: [188, 188], angle: 0, corner: 24}, right_trackpad: {at: [2 * middle - 267, 355], size: [188, 188], angle: 0, corner: 24}},
 };
 const dse = {
-  title: 'DualSense Edge', printed: {Select: 'Create', Start: 'Options'}, view: [270, -13, 1043, 837], controls: [296, -7, 991, 645], unit: 1.18, most: {buttons: 1.15, pads: 1.3}, axis: 791.5,
+  title: 'DualSense Edge', printed: {Select: 'Create', Start: 'Options', A:'Cross'}, view: [270, -13, 1043, 837], controls: [296, -7, 991, 645], unit: 1.18, most: {buttons: 1.15, pads: 1.3}, axis: 791.5,
   shell: whole('M791 128C734 129 677 131 620 136C596 137 574 140 553 143C500 150 448 158 410 168C400 171 396 172 393 176C382 191 359 250 352 271C311 378 281 503 289 618C293 668 307 762 361 783C374 788 386 789 400 785C451 770 469 708 486 663C491 650 495 639 500 627C506 610 512 588 528 577C538 571 585 566 595 568L791 568Z', 791.5),
   deck: whole('M791 128C734 129 677 131 620 136C604 136.9 589 138.5 576 140.3L592.7 330C597 378 537 395 537 455C537 530 492 590 462 660C440 712 428 765 400 785C451 770 469 708 486 663C491 650 495 639 500 627C506 610 512 588 528 577C538 571 585 566 595 568L791 568Z', 791.5),
   dots: [{at: [791.5, 440], r: 20}],

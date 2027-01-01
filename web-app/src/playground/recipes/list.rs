@@ -26,6 +26,15 @@ struct Hand {
     aim: Option<&'static str>,
 }
 impl Hand {
+    fn for_layout(layout: &Layout) -> Self {
+        let [left, right] = modifiers(layout);
+        Self {
+            left,
+            right,
+            feels: layout.controls().contains(THUMB),
+            aim: layout.holds_gyro().then(|| aim_button(layout)),
+        }
+    }
     fn left(&self) -> String {
         names::control(self.left)
     }
@@ -62,15 +71,11 @@ impl Hand {
     }
 }
 pub(super) fn of(layout: &Layout) -> Vec<Recipe> {
-    let [left, right] = modifiers(layout);
-    let feels = layout.controls().contains(THUMB);
-    let aim = layout.holds_gyro().then(|| aim_button(layout));
-    let hand = Hand {
-        left,
-        right,
-        feels,
-        aim,
-    };
+    let hand = Hand::for_layout(layout);
+    let Hand {
+        left, right, feels, ..
+    } = hand;
+    let dual = super::pads::dual(layout);
     let mut scenes = vec![
         modifier(&hand, "Mod 0", "Modifier 0", left),
         modifier(&hand, "Mod 1", "Modifier 1", right),
@@ -90,7 +95,7 @@ pub(super) fn of(layout: &Layout) -> Vec<Recipe> {
         tap(left, "Down"),
         tap_then_hold(left, "Scroll Down"),
     ]);
-    if feels {
+    if dual {
         scenes.push(circle("Top", -1.));
         scenes.push(super::pads::swipe("left_trackpad", 0));
     } else if layout.has("center_trackpad") {
@@ -104,8 +109,15 @@ pub(super) fn of(layout: &Layout) -> Vec<Recipe> {
         tap(right, "Up"),
         tap_then_hold(right, "Scroll Up"),
     ];
-    if feels {
-        more.push(held_gyro(LEFT_STICK, "Left stick"));
+    if layout.controls().contains("joystick/touch") {
+        let left_hold = held_gyro(LEFT_STICK, "Left stick");
+        if feels {
+            more.push(left_hold);
+        } else {
+            scenes.push(left_hold);
+        }
+    }
+    if dual {
         more.push(circle("Bottom", 1.));
     }
     for mut route in more {
@@ -116,7 +128,7 @@ pub(super) fn of(layout: &Layout) -> Vec<Recipe> {
     reverse.alternate = true;
     scenes.push(reverse);
     scenes.extend(super::motion::keys());
-    super::pads::append(&mut scenes, layout, feels);
+    super::pads::append(&mut scenes, layout, dual);
     scenes
 }
 fn modifier(hand: &Hand, name: &'static str, layer: &'static str, button: &str) -> Recipe {

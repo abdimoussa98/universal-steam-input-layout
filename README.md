@@ -10,6 +10,9 @@ where the exceptions register allows it. See the
 [runtime rules](resources/Layout%20Vocabulary.md#runtime-rules-author-confirmed-2026-09-30)
 and the [Layer Definition of Done](resources/Layer%20Definition%20of%20Done.md).
 
+See the [interactive Guide](docs/guide.md) for controller-specific lessons, gesture shortcuts,
+trackpad examples and stick settings. You can follow along without connecting a controller.
+
 ## Install
 
 Paste one line. It finds Steam's folder, shows which older layouts it updates before it does, and keeps a copy of them.

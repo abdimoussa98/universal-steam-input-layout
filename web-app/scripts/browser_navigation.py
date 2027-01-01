@@ -3,40 +3,59 @@
 from browser_page import A, choose, fresh
 
 
-TOPICS = ('gestures', 'modes', 'trackpads', 'wasd', 'sensitivity', 'controls', 'guide', 'steam')
+TOPICS = ('gestures', 'trackpads', 'right-pad', 'wasd', 'turning', 'sensitivity')
 
 
 def current(browser, topic):
-    browser.wait(lambda: browser.js('return document.querySelector("#guide nav a[aria-current]")?.hash') == '#' + topic,
+    section = 'trackpads' if topic=='right-pad' else topic
+    browser.wait(lambda: browser.js("return demoPage.find('#'+arguments[0]).checkVisibility()",section),
                  f'the Guide opens {topic}')
     browser.run('await demoPage.frames(2)')
     wrong = browser.js("""
-      const nav = document.querySelector('#guide nav'), current = nav.querySelector('a[aria-current]');
-      const panel = document.getElementById(current.hash === '#guide' ? 'which' : current.hash.slice(1));
-      const picker = current.hash === '#gestures' && innerWidth <= 800;
-      const wrong = [];
-      if (innerWidth > 800 && current.hash === '#gestures') {
-        const box = q => document.querySelector(q).getBoundingClientRect();
-        for (const [header, column, edge] of [['.pages','nav','left'],['.pages','nav','right'],
-             ['#layout-choice','#gestures','left'],['.actions','#gestures','right']]) {
-          const target = column === 'nav' ? '#guide nav' : column;
-          if (Math.abs(box(header)[edge] - box(target)[edge]) > 1) wrong.push(header + ' alignment');
-        }
+      const nav = document.querySelector('#guide nav'), path = arguments[0], wrong = [];
+      const active = nav.querySelectorAll('[aria-current]');
+      if(active.length!==1 || !active[0].dataset.path.startsWith(path)) wrong.push('selection');
+      if(innerWidth>800 && path==='gestures'){
+        const box = q=>demoPage.find(q).getBoundingClientRect();
+        for (const [control,area,edge] of [['.pages','#guide nav','left'],['.pages','#guide nav','right'],
+             ['#layout-choice','#gestures','left'],['.actions','#gestures','right']])
+          if(Math.abs(box(control)[edge]-box(area)[edge])>1) wrong.push(control+' alignment');
       }
-      if (picker && getComputedStyle(current, '::after').content !== 'none') wrong.push('false disclosure');
-      if (document.title !== current.textContent || document.querySelector('.pages [aria-current]').hash !== current.hash)
-        wrong.push('title or tab');
-      if (!nav.checkVisibility() || nav.scrollWidth > nav.clientWidth + 1) wrong.push('sideways scroll');
-      if (document.documentElement.scrollWidth > innerWidth) wrong.push('page overflow');
-      if (document.activeElement !== (picker ? current : panel)) wrong.push('focus');
-      if (!(picker ? document.querySelector('#scenes') : panel).checkVisibility()) wrong.push('content');
-      for (const link of nav.querySelectorAll('.guide-topics a')) {
+      if (innerWidth<=800 && !demoPage.find('#lesson-list').hidden) wrong.push('open');
+      if(document.querySelector('.pages [aria-current]').hash!==location.hash) wrong.push('tab');
+      if(!nav.checkVisibility() || nav.scrollWidth>nav.clientWidth+1) wrong.push('nav overflow');
+      if(document.documentElement.scrollWidth>innerWidth) wrong.push('overflow');
+      for(const link of nav.querySelectorAll('button')){
+        if(!link.checkVisibility())continue;
         const box = link.getBoundingClientRect();
-        if (box.height < 35 || box.right > innerWidth || box.x < 0 || link.scrollWidth > link.clientWidth + 1)
-          wrong.push(link.textContent);
+        if(box.height<(innerWidth<=800?44:35) || link.scrollWidth>link.clientWidth+1)wrong.push(link.textContent);
       }
-      return wrong;""")
-    assert not wrong, (topic, wrong)
+      return wrong;
+    """,topic)
+    assert not wrong,(topic,wrong)
+
+
+def open_lesson(browser,path):
+    mobile = browser.js('return innerWidth<=800')
+    press = browser.tap if mobile else browser.click
+    if mobile:
+        press('#lesson-row')
+    button = f'#lesson-list [data-path="{path}"]'
+    for selector in browser.js("""
+      let node = demoPage.find(arguments[0]), result = [];
+      for(const key of ['topic','group']){
+        const parent=node.closest('[data-'+key+']');
+        if (parent && parent.firstChild.getAttribute('aria-expanded')!=='true')
+          result.push('[data-'+key+'='+parent.dataset[key]+'] > button');
+      }
+      return result;
+    """,button):
+        press(selector)
+    press(button)
+    if mobile:
+        assert browser.js("return document.activeElement.id === 'lesson-row'")
+    else:
+        assert browser.js("return document.activeElement===demoPage.find(arguments[0])", button)
 
 
 def controls(browser, touch):
@@ -81,66 +100,58 @@ def visit(browser, width, height):
     controls(browser, touch)
     press('.pages a:last-child')
     current(browser, 'gestures')
-    assert browser.js("return [...document.querySelectorAll('#guide .guide-topics a')].map(a=>a.hash.slice(1))") == list(TOPICS)
-    for topic in TOPICS[1:] + ('gestures',):
-        press(f'#guide nav a[href="#{topic}"]')
-        current(browser, topic)
-        if topic == 'modes':
-            for i in (1, 2):
-                press(f'.phase button:nth-child({i})')
-                assert browser.js("return [...document.querySelectorAll('.phaseActive')].map(n=>n.textContent)") == [
-                    'Mod 0' if i == 1 else 'Base', 'Gyro']
-        if topic == 'trackpads':
-            for side in ('right', 'left'):
-                press('#lesson-' + side)
-                assert browser.js("return demoPage.find(arguments[0]).getAttribute('aria-pressed')", '#lesson-' + side) == 'true'
+    for path in TOPICS[1:]:
+        open_lesson(browser,path)
+        current(browser,path)
+    open_lesson(browser,'gestures/stateful/gamepad/right')
+    current(browser,'gestures')
+    press('#scene-next')
+    assert browser.text('#scene .step-info b').startswith('Step 2')
     if width <= 800:
-        press('#scenes [data-scene][aria-current]')
-        assert not browser.js("return demoPage.find('#gestures').checkVisibility()")
-        press('#scenes [data-scene][aria-current]')
-        browser.wait(lambda: browser.js("return demoPage.find('#scenes #scene-play').checkVisibility()"), 'inline player')
-    press('#guide nav a[href="#wasd"]')
-    current(browser, 'wasd')
-    press('#fast')
-    browser.wait(lambda: 'skipped' in browser.text('#result'), 'a flick skips the modifier')
-    press('.pages a:first-child')
-    browser.wait(lambda: browser.js("return demoPage.find('#stage').checkVisibility()"), 'back to the Playground')
-    press('.pages a:last-child')
-    current(browser, 'wasd')
+        press('#lesson-row')
+        press('#lesson-list [data-group=held] > button')
+        press('#lesson-row')
+    else:
+        press('#scenes [data-group=stateful] > button')
+        press('#scenes [data-group=held] > button')
+    assert browser.text('#scene .step-info b').startswith('Step 2')
+    open_lesson(browser,'wasd')
     browser.js('history.back()')
-    browser.wait(lambda: browser.js("return !location.hash && demoPage.find('#stage').checkVisibility()"), 'history back')
+    current(browser,'gestures')
+    assert browser.text('#scene .step-info b').startswith('Step 2')
     browser.js('history.forward()')
-    current(browser, 'wasd')
-    press('#guide nav a[href="#guide"]')
-    current(browser, 'guide')
+    current(browser,'wasd')
     press('.pages a:first-child')
-    browser.wait(lambda: browser.js("return !location.hash && demoPage.find('#stage').checkVisibility()"), 'back to the Playground')
+    browser.wait(lambda: browser.js("return !location.hash"), 'back to Playground')
     press('.pages a:last-child')
-    current(browser, 'guide')
-    press('#guide nav a[href="#gestures"]')
-    current(browser, 'gestures')
+    current(browser,'wasd')
+    open_lesson(browser,'gestures/stateful/gyro')
     press('.pages a:first-child')
     browser.wait(lambda: browser.js("return !location.hash"), 'return from Gestures')
-    print(f'PASS: all eight Guide topics, controls and history at {width} × {height}', flush=True)
+    print(f'PASS: Guide, controls and history at {width} × {height}',flush=True)
 
 
 def rotation(browser):
-    """Turning a phone sideways and back preserves the list or the demo the reader chose."""
-    browser.size(390, 844, touch=True)
-    choose(browser, 'ibex', 'default')
-    browser.js("location.hash = 'gestures'")
-    current(browser, 'gestures')
-    for player in (False, True):
-        browser.tap('#scenes [data-scene][aria-current]')
-        if player:
-            browser.wait(lambda: browser.js("return demoPage.find('#gestures').checkVisibility()"), 'gesture open')
-        browser.size(932, 430, touch=True)
-        assert browser.js("return ['#scenes','#gestures'].every(id => demoPage.find(id).checkVisibility())")
-        browser.size(390, 844, touch=True)
-        visible = browser.js("return ['#scenes','#gestures'].map(id => demoPage.find(id).checkVisibility())")
-        assert visible == [True, player], ('rotation changed the selected view', visible)
-    browser.js("location.hash = ''")
-    browser.wait(lambda: browser.js("return demoPage.find('#stage').checkVisibility()"), 'playground after rotation')
+    browser.size(390,844,touch=True)
+    choose(browser,'ibex','default')
+    browser.js("location.hash='gestures'")
+    current(browser,'gestures')
+    browser.tap('#scene-next')
+    for by in ('escape','outside','rotate'):
+        browser.tap('#lesson-row')
+        if by=='escape':
+            browser.keys('\ue00c')
+        elif by=='outside':
+            browser.js("demoPage.find('#scene-play').click()")
+        else:
+            browser.size(932,430,touch=True)
+            assert browser.js("return demoPage.find('#lesson-list').checkVisibility()")
+            browser.size(390,844,touch=True)
+        current(browser,'gestures')
+        assert browser.text('#scene .step-info b').startswith('Step 2')
+        assert browser.text('#scene-play')=='Play'
+    browser.js("location.hash=''")
+    browser.wait(lambda:browser.js("return demoPage.find('#stage').checkVisibility()"),'home')
 
 
 def landscape(browser):
@@ -158,41 +169,37 @@ def landscape(browser):
 def overlays(browser):
     """The previous page's dialogs and popovers must not block or steal focus from a history destination."""
     browser.size(1440, 900)
-    browser.js("location.hash = 'modes'")
-    current(browser, 'modes')
-    for button, panel in (('#download', '#downloads'), ('#layout-choice', '#layouts'), ('#connection', '#help')):
-        browser.click('#guide nav a[href="#steam"]')
-        current(browser, 'steam')
+    browser.js("location.hash='modes'")
+    current(browser,'gestures')
+    for button,panel in (('#download','#downloads'),('#layout-choice','#layouts'),('#connection','#help')):
+        open_lesson(browser,'wasd')
         browser.click(button)
-        browser.wait(lambda: browser.js('return demoPage.find(arguments[0]).checkVisibility()', panel), 'opened ' + panel)
+        browser.wait(lambda:browser.js('return demoPage.find(arguments[0]).checkVisibility()',panel),'opened '+panel)
         browser.js('history.back()')
-        browser.wait(lambda: browser.js('return location.hash') == '#modes', 'back to Modes')
-        browser.run('await demoPage.frames(3)')
-        assert not browser.js('return demoPage.find(arguments[0]).checkVisibility()', panel), panel
-        current(browser, 'modes')
+        current(browser,'gestures')
+        assert not browser.js('return demoPage.find(arguments[0]).checkVisibility()',panel),panel
     browser.click('.pages a:first-child')
-    browser.wait(lambda: browser.js("return demoPage.find('#stage').checkVisibility()"), 'playground after overlays')
+    browser.wait(lambda:browser.js("return demoPage.find('#stage').checkVisibility()"),'home')
 
 
 def reselect(browser):
-    """Following an active topic again should focus its visible content without restarting it."""
-    for width in (1440, 390):
-        browser.size(width, 844, touch=width < 800)
+    for width in (1440,390):
+        browser.size(width,844,touch=width<800)
         for topic in TOPICS:
-            browser.js('location.hash = arguments[0]', topic)
-            current(browser, topic)
-            if topic == 'trackpads':
-                browser.js("""const bar = demoPage.find('#lesson-bar');
-                    bar.value = 1200; bar.dispatchEvent(new Event('input'))""")
-            for link in ('#guide nav a[aria-current]', '.pages a:last-child'):
-                browser.js('document.querySelector(arguments[0]).focus()', link)
-                browser.keys('\ue007')
-                current(browser, topic)
-                assert browser.js('return scrollY') == 0, (width, topic, link)
-                if topic == 'trackpads':
-                    assert browser.js("return demoPage.find('#lesson-bar').valueAsNumber") == 1200
-        browser.js("location.hash = ''")
-        browser.wait(lambda: browser.js("return demoPage.find('#stage').checkVisibility()"), 'playground after reselect')
+            browser.js('location.hash=arguments[0]',topic)
+            current(browser,topic)
+            if topic=='trackpads':
+                browser.js("const bar=demoPage.find('#lesson-bar');bar.value=1200;bar.dispatchEvent(new Event('input'))")
+            active=browser.js("return demoPage.find('#lesson-list [aria-current]').dataset.path")
+            open_lesson(browser,active)
+            browser.js("demoPage.find('.pages a:last-child').focus()")
+            browser.keys('\ue007')
+            current(browser,topic)
+            assert browser.js('return scrollY')==0
+            if topic=='trackpads':
+                assert browser.js("return demoPage.find('#lesson-bar').valueAsNumber")==1200
+        browser.js("location.hash=''")
+        browser.wait(lambda:browser.js("return demoPage.find('#stage').checkVisibility()"),'home')
 
 
 def navigation(browser):
@@ -220,11 +227,19 @@ def navigation(browser):
     fresh(browser)
     assert browser.js("return document.querySelector('.pages a:last-child').hash") == '#gestures'
     browser.click('#layout-choice')
-    browser.click('#layouts a')
-    current(browser, 'guide')
-    browser.js("location.hash = 'turning'")
-    browser.wait(lambda: browser.js("return document.activeElement.id === 'turning'"), 'legacy turning link')
-    assert browser.js("return document.querySelector('#guide nav a[aria-current]').hash") == '#sensitivity'
+    browser.js("demoPage.find('#controllers button').focus()")
+    browser.keys('\ue015')
+    browser.keys('\ue00c')
+    browser.click('#download')
+    browser.click('#system-choice')
+    browser.click('#systems button:nth-child(3)')
+    assert browser.js("return demoPage.find('#template-os').value")=='linux'
+    browser.click('.close-downloads')
+    for old in ['steam','controls','guide','modes','gestures/held/unknown']:
+        browser.js('location.hash=arguments[0]',old)
+        current(browser,'gestures')
+    browser.js("location.hash='turning'")
+    current(browser,'turning')
     for i, result in enumerate(('Gyro pauses', 'Gyro keeps aiming', 'No speed ramps'), 1):
         browser.click(f'#sens-case button:nth-child({i})')
         assert browser.text('#sens-turn strong') == result

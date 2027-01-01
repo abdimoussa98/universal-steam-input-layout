@@ -24,7 +24,6 @@
         <b>Controller</b><div class="pick" id="controllers" role="group" aria-label="Controller"></div>
         <b>Gyro</b><div class="pick" id="gyros" role="group" aria-label="Gyro"></div>
         <b>Buttons</b><div class="pick" id="variants" role="group" aria-label="Variant"></div>
-        <a href="#guide">Which layout?</a>
       </div>
       <div class="actions">
         <button type="button" id="connection" popovertarget="help">Connect</button>
@@ -92,40 +91,26 @@
   </main>
   </div>
   <section id="guide" hidden>
-    <nav aria-label="Guide contents">
-      <div class="guide-topics">
-        <a href="#gestures">Gestures</a><a href="#modes">Layers and modes</a>
-        <a href="#trackpads">Trackpads</a><a href="#wasd">WASD modifier</a>
-        <a href="#sensitivity">Sensitivity</a><a href="#controls">Playground controls</a>
-        <a href="#guide">Which layout?</a><a href="#steam">Steam setup</a>
-      </div>
-      <div id="scenes" hidden></div>
+    <nav aria-label="Guide lessons">
+      <button type="button" id="lesson-row" aria-expanded="false" aria-controls="lesson-list"><span><strong></strong><small></small></span><span>Lessons</span></button>
+      <div id="lesson-list"></div>
     </nav>
+    <div id="guide-content">
+    <p role="status" hidden id="guide-notice"></p>
     <section id="gestures" aria-label="Gestures" tabindex="-1" hidden>
-      <div class="demo-heading"><h2 id="scene-title"></h2><span>Watch only</span></div>
+      <div class="demo-heading"><h2 id="scene-title"></h2><span id="scene-shortcut"></span></div>
       <div id="scene">
         <div class="step-info"><b></b><span></span></div><ol class="steps"></ol>
         <div class="line" aria-live="polite"><b></b><span></span><p></p></div>
       </div>
       <div id="demo-stage" inert></div>
       <div class="walk" role="group" aria-label="Gesture playback">
-        <select id="demo-speed" aria-label="Playback speed"><option value="1">1×</option><option value="2">½×</option><option value="4" selected>¼×</option><option value="8">⅛×</option></select>
       </div>
+      <div class="demo-speed"><label class="slide" for="demo-speed">Speed <input type="range" id="demo-speed"></label><output id="demo-speed-now" for="demo-speed"></output></div>
       <p id="scene-note"></p>
     </section>
-    <article id="which" tabindex="-1">
-      <h2>Which layout?</h2>
-      <p>Try <strong>Always gyro, Default</strong> first. Choose the controller Steam recognizes, then decide how you want to aim and fire.</p>
-      <h3>When should the gyro aim?</h3>
-      <p>From Base, tap <b id="gyro-buttons"></b> together and release to enter Gyro mode. Repeat to leave it. Resting a thumb in Base alone won’t switch modes.</p>
-      <p id="stick-aim"><b>Always</b> aims while you touch either stick. <b>Hold</b> needs that touch plus a bumper or trigger. For a brief aim from Base, double-touch either stick and stay on the second touch for Held Gyro.</p>
-      <p id="button-aim">This layout doesn’t require stick touch. In Gyro mode, <b>Always</b> aims continuously. <b>Hold</b> aims while you hold a bumper or trigger. Your device must supply gyro input.</p>
-      <h3>Which buttons should fire?</h3>
-      <p><b>Default</b> puts the mouse buttons on L2 and R2 and the modifiers on L1 and R1. <b>Alternative</b> swaps those pairs, putting the mouse buttons on the bumpers for a shorter press.</p>
-      <a href="#steam">Next · Steam setup →</a>
-    </article>
     <article id="wasd" tabindex="-1" hidden>
-      <h2>WASD modifier</h2>
+      <h2>Left stick</h2><h3>WASD modifier</h3>
       <p><b>The walk-key slot starts empty.</b> In Steam, open the left stick’s WASD Modifier and add your game’s walk key. This example supplies one so you can see what happens.</p>
       <p>This applies to WASD movement, including Base. Steering and Gamepad use different stick mappings.</p>
       <div class="example">
@@ -137,42 +122,19 @@
         <p id="result" role="status">Try either move. The example previews a key in the empty slot at one tenth speed.</p></div>
       </div>
     </article>
-    <article id="modes" tabindex="-1" hidden>
-      <h2>Layers and modes</h2>
-      <p><b>Stateful layers</b> stay active until you switch out. You start in Base. Tap both modifiers together to enter Gyro and let go to stay there.</p>
-      <p><b>Held layers</b> depend on a button or touch. Release a modifier to drop its layer. Lift your thumb to end a touch. A pad can stop sending a click but keep its mapping until lift.</p>
-      <div class="compare">
-      <div class="phase" role="group" aria-label="Compare layer states"><button aria-pressed="false">While pressed</button><button aria-pressed="true">After release</button></div>
-      <div class="stateRow"><div><b>Held layer</b><span>Mod 0</span></div><div class="route"><span>Base</span> → <span>Mod 0</span> → <span>Base</span></div></div>
-      <div class="stateRow"><div><b>Stateful layer</b><span>Gyro</span></div><div class="route"><span>Base</span> → <span>Gyro</span> → <span>Gyro</span></div></div>
-      </div>
-      <p id="why" role="status"></p>
-      <h3>Can you use both?</h3>
-      <p>Yes. Hold Mod 0 while Gyro is active. Let go and you’re back in Gyro. The mode underneath stays on.</p>
-      <h3>Which stick clicks enter Gamepad?</h3>
-      <p id="menu-pairs"></p>
-      <p class="tip" id="pad-link">The <b>Center Click</b> held layer sends Caps Lock on the left and Middle Click on the right. Try both in <a href="#trackpads">Trackpads</a>.</p>
-      <p class="tip">Choose <a href="#gestures" aria-controls="scenes">Gestures</a> in the Guide to watch each move.</p>
-    </article>
     <section id="trackpads" aria-label="Trackpads" tabindex="-1" hidden>
-      <article id="no-pads" hidden>
-        <h2>Trackpads</h2>
-        <p id="single-pad">DualSense Edge uses one pad for directional swipes. <a id="watch-swipe" href="#gestures">Watch Swipe for keys →</a></p>
-        <p id="without-pad">The generic layout doesn’t supply pad clicks, swipes or Circular Scroll.</p>
-        <p>Choose Steam Controller or Steam Deck for separate left and right pads and both Center Click mappings. <a href="#guide">Which layout?</a></p>
+      <article id="single-pad" hidden>
+        <h2>Touchpad</h2>
+        <p>Swipe in one direction, then lift to release the key. Choose a direction to watch it on the controller.</p>
+        <div id="touchpad-swipes"></div>
+        <p id="touchpad-click"></p>
       </article>
       <div id="pad-lesson">
         <div class="lesson-heading">
           <div>
             <div class="brand">
               <svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Guide</div>
-            <h2>Trackpads</h2>
-          </div>
-          <div class="pad-sides" id="lesson-sides" role="group" aria-label="Trackpad">
-            <button id="lesson-left">
-              <span class="pad-icon"></span>Left trackpad</button>
-            <button id="lesson-right">
-              <span class="pad-icon"></span>Right trackpad</button>
+            <h2 id="pad-title">Trackpads</h2>
           </div>
         </div>
         <section class="mapping" aria-label="Center Click mapping">
@@ -215,6 +177,7 @@
                 <h3 id="lesson-title"></h3>
                 <p id="lesson-desc"></p>
                 <div id="lesson-extra"></div>
+                <a id="pad-gesture">Watch gesture →</a>
               </div>
               <div>
                 <div id="lesson-hint">
@@ -243,25 +206,17 @@
         </details>
       </div>
     </section>
-    <article id="controls" tabindex="-1" hidden>
-      <h2>Playground controls</h2>
-      <p><b>Click</b> is the default. Press a button, click a stick or drag it to lean. Use <b>Touch</b> to swipe or rest a thumb on a touch-sensitive surface. Bumpers, triggers and back buttons still work. Switch to Click for the face buttons.</p>
-      <p id="available-touch"></p>
-      <p>When a connected controller supplies both touch and clicks, the selector changes to <b>Both</b> automatically. Use Click or Touch for inputs left to the screen. Disconnect to resume your last choice.</p>
-      <h3>Combine inputs</h3>
-      <p>Turn on <b>Keep held</b> to hold one control while you press another. Choose <b>Reset</b> to clear the inputs and return to Base.</p>
-      <p>Use <b>Size</b> to resize the controller. <b>Speed</b> slows the simulation so you can see short gestures. Watch and step through examples in <a href="#gestures">Gestures</a>.</p>
-    </article>
-    <article id="steam" tabindex="-1" hidden>
-      <h2>Steam setup</h2>
-      <h3>1. Get your layout</h3>
-      <p>Choose <b>Download</b> above for your platform’s instructions. The one-line installer uses the released defaults. For custom sensitivity, download your edited files.</p>
-      <h3>2. Install the template</h3>
-      <p>For a manual install, copy the desired VDF files into <code>controller_base/templates/</code> inside your Steam folder.</p>
-      <p id="generic-setup">If Steam recognizes your device as generic, go to Settings → Controller and turn on <b>Enable Steam Input for generic controllers</b>.</p>
-      <h3>3. Apply it to a game</h3>
-      <p>Open the game’s controller settings in Steam. Choose the matching template for the detected controller, then apply the layout.</p>
-    </article>
+        <article hidden id="turning" aria-labelledby="edge-title" tabindex="-1">
+          <h2 id="edge-title">Right stick</h2>
+          <p>In Gyro mode, push the right stick to full tilt. Compare what happens when you hold a button before reaching the edge.</p>
+          <div id="sens-case" role="group" aria-label="Right stick at full tilt">
+            <button aria-pressed="true">Stick only</button><button aria-pressed="false">Mouse held</button><button aria-pressed="false">Mod held</button>
+          </div>
+          <div id="sens-ramps"><div>Base<b></b></div><div>Ramp 1<b></b></div><div>Ramp 2<b></b></div></div>
+          <div id="sens-turn" role="status"><strong></strong><p></p></div>
+          <p>These are horizontal Steam settings. Ease back to leave the ramps. The outer dead zone sets where the curve reaches full speed, independently of the ramp trigger.</p>
+        <p><a href="#sensitivity">Adjust sensitivity →</a></p>
+        </article>
     <section id="sensitivity" aria-labelledby="sensitivity-title" tabindex="-1" hidden>
       <div class="sens-intro">
         <div><h2 id="sensitivity-title">Sensitivity</h2>
@@ -312,16 +267,7 @@
         <h3 id="sens-curve-title">Right stick curve</h3>
         <div id="sens-curve" class="graph"></div>
         <p id="sens-curve-said" class="said"></p>
-        <section id="turning" aria-labelledby="edge-title" tabindex="-1">
-          <h3 id="edge-title">At the edge</h3>
-          <p>In Gyro mode, push the right stick to full tilt. Compare what happens when you hold a button before reaching the edge.</p>
-          <div id="sens-case" role="group" aria-label="Right stick at full tilt">
-            <button aria-pressed="true">Stick only</button><button aria-pressed="false">Mouse held</button><button aria-pressed="false">Mod held</button>
-          </div>
-          <div id="sens-ramps"><div>Base<b></b></div><div>Ramp 1<b></b></div><div>Ramp 2<b></b></div></div>
-          <div id="sens-turn" role="status"><strong></strong><p></p></div>
-          <p>These are horizontal Steam settings. Ease back to leave the ramps. The outer dead zone sets where the curve reaches full speed, independently of the ramp trigger.</p>
-        </section>
+        <p><a href="#turning">Compare the right stick turning ramps →</a></p>
         <h3><label for="sens-inner-slide">Inner dead zone <span>%: nothing up to here</span></label></h3>
         <div class="set"><input type="range" id="sens-inner-slide" min="0" max="1000"><input type="number" id="sens-inner" aria-label="Inner dead zone of the right stick, in percent" min="0" max="80" step="0.1" inputmode="decimal"></div>
         <h3><label for="sens-outer-slide">Outer dead zone <span>%: full speed from here</span></label></h3>
@@ -351,6 +297,7 @@
       </details>
     </div>
   </section>
+    </div>
   </section>
   <div id="status" role="status"><span class="spinner"></span>Loading the layout playground…</div>
   <div id="help" popover aria-labelledby="help-title">
@@ -383,7 +330,7 @@
       </details>
     </div>
     <section class="one-line" aria-labelledby="one-line-title">
-      <div><h3 id="one-line-title">Install with one line</h3><select aria-label="Your system" id="template-os"><option value="windows">Windows</option><option value="macos">macOS</option><option value="linux">Linux / SteamOS</option><option value="other">Other OS</option></select></div>
+      <div><h3 id="one-line-title">Install with one line</h3><button id="system-choice" type="button" aria-label="Your system"></button><div id="systems" popover><div class="pick" role="group" aria-label="Your system"></div></div><select hidden aria-label="Your system" id="template-os"><option value="windows">Windows</option><option value="macos">macOS</option><option value="linux">Linux / SteamOS</option><option value="other">Other OS</option></select></div>
       <div class="code-block"><pre tabindex="0"><code></code></pre><button type="button" id="copy-command"><span>Copy command</span>
         <svg class="copy" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"/></svg>
         <svg class="copied" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg>
@@ -394,6 +341,7 @@
 
     <details id="manual"><summary>Or save the files yourself</summary>
     <p class="download-help"></p>
+    <p>For manual installation, copy the VDF into <code>controller_base/templates/</code> in your Steam folder. In your game’s controller settings, choose the matching template and apply it.</p>
     <div class="download-everything"><button type="button" id="save-layouts" disabled>Choose folder &amp; save all</button></div>
     <div class="layout-list"></div>
     <p>Default uses L2/R2 for aim and fire. Alternative uses L1/R1.</p>

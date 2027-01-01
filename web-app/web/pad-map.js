@@ -89,6 +89,15 @@ export class PadMap {
     this.at = at;
     if (this.state) this.paint(...this.state);
   }
+  clear() {
+    clearTimeout(this.returning);
+    cancelAnimationFrame(this.frame);
+    this.last = this.returning = this.owner = this.caption = this.state = null;
+    this.pose = this.goal = rest;
+    this.until = 0;
+    for (const animation of this.rim.getAnimations({subtree:true})) animation.cancel();
+    this.rim.replaceChildren();
+  }
   paint(pad, contact, mode, timer) {
     // A short action may finish drawing after lift, but never across input modes.
     if (this.state && this.state[2] !== mode) this.until = 0;
@@ -194,6 +203,11 @@ export class PadMap {
     if (this.caption === key) return;
     this.caption = key;
     const old = this.rim.lastElementChild;
+    // Never leave a second caption in a slot, even during rapid reversals.
+    while (this.rim.firstElementChild !== old) this.rim.firstElementChild.remove();
+    for (const side of old?.children ?? []) {
+      for (const transition of side.getAnimations()) transition.cancel();
+    }
     const group = s('g', {'data-action':strong});
     this.rim.append(group);
     this.rimAlpha = null;
@@ -207,13 +221,14 @@ export class PadMap {
       if (previous?.textContent === word) {
         group.append(previous);
       } else {
+        previous?.remove();
         const text = label();
         put(text,word);
         attr(text, {class:'pad-label felt', 'font-size':size, 'data-release':note});
         if (length === 124) attr(text,{textLength:length,lengthAdjust:'spacingAndGlyphs'});
         const side = s('g',{'data-side':i,transform:'translate('+x*100+' '+y*100+') rotate('+[0,90,0,-90][i]+')'},text);
         group.append(side);
-        if (old && !reduced.matches) side.animate([{opacity:0},{opacity:0,offset:.35},{opacity:1}],{duration:305,easing:'ease-in-out'});
+        if (old && !reduced.matches) side.animate([{opacity:0},{opacity:1}],{duration:180,easing:'ease-in-out'});
       }
       return length/2+(this.border ? 9 : 8);
     });

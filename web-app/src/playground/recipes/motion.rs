@@ -78,7 +78,10 @@ pub(super) fn buttons(recipes: &[Recipe], layout: &super::Layout) -> serde_json:
             } else {
                 format!("Hold {key}")
             };
-            json!({"name":button,"tone":tone,"index":tap,"choices":[
+            json!({"id":match key {
+                    "Escape"=>"select","Tab"=>"start","Enter"=>"select-start","Backspace"=>"start-select",
+                    _ if other=>"right-modifier", _=>"left-modifier",
+                },"name":button,"tone":tone,"index":tap,"choices":[
                 {"index":tap,"label":"Tap","result":key},
                 {"index":again,"label":"Tap, then hold","result":repeated},
                 {"index":hold,"label":"Hold","result":layer}

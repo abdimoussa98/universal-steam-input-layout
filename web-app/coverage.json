@@ -18,6 +18,8 @@
  "panels.js": 98,
  "player.js": 98,
  "pointer.js": 98,
+ "guide.js": 90,
+ "controls.js": 90,
  "scenes.js": 99,
  "sensitivity.js": 98,
  "sensitivity-file.js": 98,

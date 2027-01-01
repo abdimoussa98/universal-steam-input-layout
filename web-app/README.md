@@ -2,8 +2,9 @@
 
 A browser playground that runs the released Steam Input layouts. You need no
 Steam and no controller: play with the mouse, a touch screen or the keyboard.
-Choose Steam Controller, Steam Deck or DualSense Edge, Default or Alternative;
-the version beside them is the release you are playing. The playground never
+Choose Steam Controller, Steam Deck, DualSense Edge or a generic controller.
+Choose Always or Hold for gyro and Default or Alternative for buttons.
+The selected release determines the bindings. The playground never
 sends keys or mouse events to other applications.
 
 - **The controller** in the middle says on each control what it does right now: a tap on the control's face, a
@@ -14,15 +15,14 @@ sends keys or mouse events to other applications.
 - **Stateful Layers** shows the current mode, including Base and Menu. Hold Select and Start together to enter Menu.
 - **Held Layers** highlights every active hold. Click a layer to perform its gesture and keep it held. Click again to release.
   Steam Controller and Steam Deck also show Held Gyro (tap a stick and rest on it), Circular Scroll (tap the right pad
-  and touch its top), Arrow Keys (press the left pad edge), Mouse Buttons (press the right pad edge), and Center Click
-  (press either pad center). The two center clicks share one button. DualSense Edge arrows use a mode shift.
+  and touch either end), Arrow Keys (press the left pad edge), Mouse Buttons (press the right pad edge), and Center Click
+  (press either pad center). Choose Caps Lock or Middle Click within Center Click. DualSense Edge arrows use a mode shift.
 - **The bar over the controller** shows a press as it runs: how long until a tap
   becomes a hold, the window for a second tap, and what each way on would do.
-- **Left**: the layers on now, top first, each with what it is about to do by itself;
-  gestures to watch; and what happened, one row for each press.
-- **Right**: the control you point at, on every layer; the keyboard, mouse and Xbox pad
-  that the game sees; and the controller's motion. Click a key for the ways to press it.
-- **Guide** explains the layouts, modes and WASD modifier. Its **Sensitivity** section covers Aimlabs sens, RWS, precision zone, stick and its dead zones, what they come to, and where Steam has them.
+- **Outputs** show what the game receives. Point to a control to compare its bindings
+  across layers. Click a keyboard key to see ways to press it.
+- **[Guide](../docs/guide.md)** uses the selected layout and the Playground controller.
+  In **Sensitivity**, compare Aimlabs sensitivity, RWS, the precision zone and stick settings.
   The three are tied, so moving one moves all, unless you untie the zone or the stick. The stick's ramps and the modifiers' half always go with Base.
   They go into the layouts you download, under a name and title that say what you changed. Nothing changed gives the original.
 
@@ -65,7 +65,7 @@ A second touch in the middle or at either side stays in mouse mode until lift.
 In **Touch** and **Both**, a mint line runs down around the pad during the second-tap window.
 **Click** only presses the mapped buttons.
 The center wins the overlap on entry. An edge press stays directional through neutral
-until lift. Guide → Layers and modes illustrates all three cases. The views leave
+until lift. Guide → Trackpads illustrates all three cases. The views leave
 connected controller input alone.
 
 *Click* expands the map on hover, presses
@@ -76,7 +76,7 @@ and leans, and is never felt as a touch. *Touch* only feels a thumb there. Bumpe
 | Press | Click, or hold | Space or Enter |
 | Keep a button held | Right-click, or **Keep held** and then the button; again lets go | Shift + Space |
 | Lean a stick, press a pad | *Click*: drag the stick, click the pad; right-click leaves a stick there | Arrows; Space clicks |
-| Swipe a pad | *Touch*: drag on it, or use two fingers on a laptop. To scroll with the right pad, tap its top or bottom twice, hold, and go round | Arrows |
+| Swipe a pad | *Touch*: drag on it, or use two fingers on a laptop. To scroll with the right pad, tap anywhere, lift, then touch the top or bottom within 150 ms and circle | Arrows |
 | Aim with the gyro | *Touch*: double tap a stick, and the thumb stays until the next tap. Then drag the body | Space twice |
 | Tilt while gyro is active | Drag the body. On a phone, use *Touch* or a second finger | Arrows in the motion card, Shift rolls |
 
@@ -99,9 +99,9 @@ and leans, and is never felt as a touch. *Touch* only feels a thumb there. Bumpe
   In Steering, try the left stick all the way up or down when the arrows show that exit.
 - **Guide** opens on **Gestures** and remembers the selected topic while you move between pages.
   The read-only player uses the Playground controller with an independent input session.
-  Expand a gesture to see its shortcuts. The player stays beside the list on desktop and
-  sits under the selected shortcuts on phones. Switching shortcuts resets the demo at the
-  same speed. Only Play starts playback.
+  Expand a group in the desktop sidebar or open **Lessons** below the layout selector on mobile.
+  Closing the menu leaves the same player in view. Each new shortcut starts paused.
+  Both speed sliders start at 1/8× and have seven stops from 1/64× to 1×.
 - **Button gestures** groups Tap, Tap, then hold, and Hold by physical control. For an
   ordered pair, hold the first button and vary the second. The Hold shortcut links to the
   corresponding layer lesson. Back restores the previous shortcut, step and speed.
@@ -110,9 +110,11 @@ and leans, and is never felt as a touch. *Touch* only feels a thumb there. Bumpe
 - **Gamepad** has two entries from Base. Hold Select and click L3, or hold Start and click R3.
   Release the stick before the menu button. On DualSense Edge these buttons are Create and Options.
   To leave Gamepad, either menu button works with either stick.
-- **Sensitivity → At the edge** compares right-stick turning with no button, a mouse button or
-  a modifier held. The graph follows your temporary settings. **Which layout?** explains when
-  Gyro starts aiming. **Playground controls** and **Steam setup** cover the viewer and installation.
+- **Sticks → Left stick** illustrates the WASD modifier. **Right stick** compares
+  the turning ramps with no button, a mouse button or a modifier held. Its graph
+  follows your temporary Sensitivity settings.
+- **Trackpads** follows the selected device. The Edge has a single Touchpad lesson
+  with four swipe links. Generic controllers omit this section.
 - **Reloading** restores the layout's own sensitivity and bindings, resets Size to 100% and
   returns the simulated controller to 1/8×. Use Download to keep a customized file before reloading.
 - **Motion** shows yaw, pitch, roll, their rates and the active minimum movement threshold.

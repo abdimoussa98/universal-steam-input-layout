@@ -1,5 +1,7 @@
 // The page: one loop that asks the layout how things stand and shows it. Nothing here decides what a press means.
 import {h, mark, press, put, s} from './dom.js';
+import {Guide} from './guide.js';
+import {Speed, picker, systemPicker} from './controls.js';
 import {Controller, ownerOf} from './controller.js';
 import {paintExample, paintBeyond, paintEvents, paintLabels, paintState} from './paint.js';
 import {installHands} from './hands.js';
@@ -20,10 +22,6 @@ import {cancelSound, enableSound, tick} from './sound.js';
 
 const find = id => document.getElementById(id);
 const titles = {ibex: 'Steam Controller', neptune: 'Steam Deck', dse: 'DualSense Edge', generic: 'Generic controller'};
-/** The slider's right end is full speed, and each step to the left is half as fast. */
-const FULL = 6;
-const fraction = scale => scale === 1 ? '1×' : `1/${scale}×`;
-
 export class Page {
   constructor(app) {
     this.app = app;
@@ -31,6 +29,9 @@ export class Page {
     this.seen = {labels: -1, event: 0, epoch: -1};
     this.panels = new Panels(find);
     this.scenes = new Scenes(find, app, json => this.read(json));
+    this.guide = new Guide(find,this.scenes,(path,related) => this.navigate(path,related));
+    this.scenes.visit = path => this.guide.visit(path,true);
+    this.speed = new Speed(find,'speed',scale => this.act('scale',scale));
     this.exits = new WaysOut(find, (revision, index) => this.act('play_exit', revision, index));
     this.lookup = new Lookup(find, app);
     this.outputs = new Outputs(find, subject => this.lookup.show(subject));
@@ -54,7 +55,7 @@ export class Page {
     this.looking();
     this.load();
     this.pages();
-    this.compareModes();
+
     addEventListener('blur', () => { this.release(); this.wake(); });
     addEventListener('resize', () => { if (!this.away) this.draw(); });
     document.addEventListener('visibilitychange', () => {
@@ -63,19 +64,6 @@ export class Page {
       this.wake();
     });
     this.wake();
-  }
-  compareModes() {
-    const phases = [...document.querySelectorAll('#modes .phase button')];
-    const compare = index => {
-      phases.forEach((button, i) => press(button, index === i));
-      for (const row of document.querySelectorAll('#modes .route')) {
-        [...row.children].forEach((cell, i) => cell.classList.toggle('phaseActive', i === index + 1));
-      }
-      put(find('why'), index ? 'Mod 0 ends and Base takes over. Gyro stays active.'
-        : 'Both examples start in Base. Each now has a different set of controls active.');
-    };
-    phases.forEach((button, i) => button.addEventListener('click', () => compare(i)));
-    compare(1);
   }
   /** The chosen layout is another one: draw its controller and read its labels afresh. */
   load() {
@@ -94,24 +82,14 @@ export class Page {
     put(find('controller-name'), titles[layout.controller]);
     put(find('gyro-name'), layout.gyro === 'hold' ? 'Hold' : 'Always');
     put(find('variant-name'), find('variants').querySelector('[aria-pressed=true]').textContent);
-    put(find('gyro-buttons'), layout.variant === 'default' ? 'L1 and R1' : 'L2 and R2');
+
     this.files.load(layout.aim);
     this.sensitivity.load(layout.aim, this.catalog.layouts.map(({controller, gyro, variant, aim}) => [titles[controller] ?? controller, `${gyros[gyro]}, ${variant}`, aim.style]));
     this.exits.clear();
-    const {printed, pads} = this.controller.art;
-    const dual = !this.lesson.node.hidden;
-    find('stick-aim').hidden = find('pad-sensitivity').hidden = !dual;
-    find('button-aim').hidden = dual;
-    find('single-pad').hidden = !pads.center_trackpad;
-    find('without-pad').hidden = Boolean(pads.center_trackpad);
-    find('generic-setup').hidden = layout.controller !== 'generic';
-    put(find('available-touch'), dual ? 'Try both sticks and both trackpads in Touch.' : pads.center_trackpad
-      ? 'Swipe the center pad in Touch. The sticks don’t sense touch.' : 'This layout has no touch surfaces. Use Click for the sticks and buttons.');
-    const {Select: left, Start: right} = printed ?? {Select:'Select', Start:'Start'};
-    put(find('menu-pairs'), 'From Base, use ' + left + ' + L3 or ' + right + ' + R3. Crossing sides changes the result. '
-      + left + ' + R3 brings up Gyro Cursor over Gyro. ' + right + ' + L3 enters Steering.');
-    this.scenes.load(this.catalog.scenes, this.catalog.selection, layout, this.base, dual);
-    if (this.away && location.hash === '#wasd') this.replays();
+    find('pad-sensitivity').hidden = !this.base.pads.right_trackpad;
+    this.scenes.load(this.catalog.scenes,this.catalog.selection,layout,this.base);
+    this.guide.load(this.scenes.lessons,this.base);
+    if (this.away) this.turn(true);
   }
   /** What the layout says, in the names that are printed on this controller. */
   read(json) {
@@ -152,6 +130,8 @@ export class Page {
     this.wake();
   }
   pickers() {
+    picker(find('layout-choice'),find('layouts'));
+    systemPicker(find);
     const {layouts} = JSON.parse(this.app.catalog());
     const each = name => [...new Set(layouts.map(l => l[name]))];
     find('controllers').append(...each('controller').map(name => h('button', {type: 'button', 'data-controller': name, 'aria-label': titles[name] ?? name, onclick: () => this.choose({controller: name})}, titles[name], h('span', {class: 'quiet'}, layouts.find(l => l.controller === name).tag))));
@@ -162,7 +142,6 @@ export class Page {
   }
   buttons() {
     const on = (id, act) => find(id).addEventListener('click', act);
-    find('speed').addEventListener('input', event => this.act('scale', 2 ** (FULL - event.target.value)));
     on('reset', () => { cancelSound(); this.release(); this.act('reset'); });
     for (const event of ['pointerdown', 'pointerup', 'keydown', 'click']) {
       document.addEventListener(event, enableSound, {capture: true});
@@ -232,56 +211,83 @@ export class Page {
     paintExample(part, 0, JSON.parse(this.app.lean_example(0, 0)));
     put(result, 'Lean the stick or play either push at one tenth speed.');
   }
-  /** Each Guide topic has an address. Keep the paired playground’s original link. */
+  // Only selecting a lesson writes history. Preserve the exact simulation clock
+  // on the departing entry. The next entry always owns an independent demo.
+  navigate(path,related = false) {
+    if (this.scenes.demo) {
+      history.replaceState({bookmark:this.scenes.bookmark()},'');
+    }
+    const origin = related ? this.scenes.selected.label : null;
+    history.pushState({origin},'','#'+path);
+    this.turn();
+  }
   pages() {
-    const [home, guide] = document.querySelectorAll('.pages a');
+    const [home] = document.querySelectorAll('.pages a');
     if (location.hash.startsWith('#companion=')) home.href = location.hash;
-    const links = [...find('guide').querySelectorAll('nav a')];
-    const sectionFor = topic => find(topic.hash === '#guide' ? 'which' : topic.hash.slice(1));
-    const focusTopic = (topic, part) => {
-      const inline = part.id === 'gestures' && this.scenes.mobile.matches;
-      (inline || part.hidden ? topic : part).focus({preventScroll: true});
+    this.hash = () => this.turn();
+    addEventListener('hashchange',this.hash);
+    this.route = event => {
+      const link = event.target.closest('a[href^="#"]');
+      if (!link || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      if (link.hash === location.hash) {
+        event.preventDefault();
+        scrollTo({top:0,behavior:'instant'});
+        this.focusPage();
+      } else if (this.scenes.demo && !link.hash.startsWith('#companion=')) {
+        event.preventDefault();
+        this.navigate(link.hash.slice(1));
+      }
     };
-    // Following the current link fires no hashchange. Use the same focus and
-    // scroll position without restarting a lesson or creating a history entry.
-    for (const link of [guide, ...links]) link.addEventListener('click', event => {
-      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || link.hash !== location.hash) return;
-      const topic = links.find(item => item.hash === link.hash);
-      event.preventDefault();
-      scrollTo({top: 0, behavior: 'instant'});
-      focusTopic(topic, sectionFor(topic));
-    });
-    const turn = () => {
-      const edge = location.hash === '#turning';
-      const topic = links.find(link => link.hash === (edge ? '#sensitivity' : location.hash));
-      this.away = Boolean(topic);
-      for (const panel of document.querySelectorAll('[popover]')) panel.hidePopover?.();
-      mark(home, 'aria-current', !topic && 'page');
-      mark(guide, 'aria-current', topic && 'page');
-      for (const link of links) mark(link, 'aria-current', link === topic && 'page');
-      document.title = topic?.textContent ?? 'Layout playground';
-      mark(document.querySelector('.play'), 'hidden', this.away);
-      find('guide').hidden = !topic;
-      const part = topic && sectionFor(topic);
-      for (const section of find('guide').children) if (section.tagName !== 'NAV') section.hidden = section !== part;
-      scrollTo({top: 0, behavior: 'instant'});
-      cancelAnimationFrame(this.exampleFrame);
-      this.exits.clear();
-      if (part === find('trackpads')) this.lesson.reset();
-      else this.lesson.stop();
-      this.scenes.show(topic?.hash === '#gestures');
-      if (topic?.hash === '#wasd') this.replays();
-      if (topic) {
-        guide.href = topic.hash;
-        cancelSound();
-        this.release();
-        focusTopic(topic, edge ? find('turning') : part);
-        if (edge) find('turning').scrollIntoView({block:'center'});
-      } else this.draw();
-      this.wake();
-    };
-    addEventListener('hashchange', turn);
-    turn();
+    document.addEventListener('click',this.route);
+    this.turn();
+  }
+  focusPage() {
+    if (!this.away) return;
+    (this.guide.mobile.matches ? this.guide.row : this.part).focus({preventScroll:true});
+  }
+  turn(changed = false) {
+    const [home,guide] = document.querySelectorAll('.pages a');
+    const requested = location.hash.slice(1), path = this.guide.resolve(requested);
+    const [page] = path.split('/');
+    const section = ['touchpad','right-pad'].includes(page) ? 'trackpads' : page;
+    this.away = !!path;
+    for (const panel of document.querySelectorAll('[popover]')) if (!changed) panel.hidePopover?.();
+    mark(home,'aria-current',!path && 'page');
+    mark(guide,'aria-current',path && 'page');
+    document.querySelector('.play').hidden = this.away;
+    find('guide').hidden = !path;
+    this.part = find(section);
+    for (const child of find('guide-content').children) child.hidden = child !== this.part;
+    cancelAnimationFrame(this.exampleFrame);
+    this.exits.clear();
+    this.lesson.stop();
+    if (page === 'gestures') this.scenes.select(path);
+    const saved = !changed && history.state?.bookmark;
+    const bookmark = saved?.selection === this.catalog.selection ? saved : null;
+    const unsupported = path && requested !== path && !['gestures','modes','controls','guide','steam','sticks'].includes(requested)
+      && !(requested === 'trackpads' && path === 'touchpad');
+    if (changed || unsupported) history.replaceState(null,'','#'+path);
+    this.scenes.show(page === 'gestures',bookmark,history.state?.origin);
+    if (path) {
+      if (section === 'trackpads' && page !== 'touchpad') this.lesson.selectPad(page === 'right-pad');
+      if (page === 'wasd') this.replays();
+      document.title = this.guide.select(path);
+      guide.href = location.hash;
+      if (unsupported) {
+        const status = find('guide-notice');
+        status.hidden = false;
+        put(status,'That lesson isn’t available on this layout. Showing ' + (page === 'gestures' ? this.scenes.selected.label : document.title) + '.');
+      }
+      cancelSound();
+      this.release();
+      if (!changed) this.focusPage();
+    } else {
+      this.guide.disclose(false);
+      document.title = 'Layout playground';
+      this.draw();
+    }
+    if (!changed) scrollTo({top:bookmark?.y ?? 0,behavior:'instant'});
+    this.wake();
   }
   /** Point at a control to read it on every layer. */
   looking() {
@@ -302,7 +308,7 @@ export class Page {
     this.coming = 0;
     let view = this.next();
     // A controller that is connected or used brings its own screen.
-    if (!this.scenes.demo && view.selection !== this.catalog.selection) {
+    if (view.selection !== this.catalog.selection) {
       this.load();
       view = this.next();
     }
@@ -349,14 +355,14 @@ export class Page {
     if (!view.paused) for (const event of view.events) if (['haptic', 'beep', 'gyro_tick'].includes(event.kind)) tick(event.at, view.scale, event.kind);
   }
   controls(view) {
-    find('speed').value = FULL - Math.log2(view.scale);
-    mark(find('speed'), 'aria-valuetext', view.scale === 1 ? 'Full speed' : `${view.scale} times slower`);
-    put(find('speed-now'), fraction(view.scale));
-    find('speed').disabled = view.live;
+    this.speed.set(view.scale,view.live);
     put(find('trouble'), view.error ?? '');
     mark(this.stage.node, 'data-live', view.live);
   }
   stop() {
+    removeEventListener('hashchange',this.hash);
+    document.removeEventListener('click',this.route);
+    this.guide.destroy();
     this.lesson.stop();
     this.scenes.show(false);
     clearTimeout(this.sleeping);

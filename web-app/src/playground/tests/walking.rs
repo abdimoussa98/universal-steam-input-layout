@@ -94,10 +94,10 @@ fn a_line_that_is_gone_to_is_as_it_was_when_it_played() {
                 played.play(index);
                 let at = play.recipes[index].beats[line].at;
                 for ms in (0..at).step_by(16) {
-                    played.session.run_up_to(ms);
+                    played.before_input(ms);
                     played.look();
                 }
-                played.session.run_up_to(at);
+                played.before_input(at);
                 played.look();
                 play.pause(true);
                 play.go_to(line);
@@ -171,4 +171,61 @@ fn every_layer_is_offered_after_a_reset() {
             }
         }
     });
+}
+
+#[test]
+fn demo_replays_pad_contacts_even_between_frames() {
+    let mut play = Playground::new();
+    let i = play
+        .recipes
+        .iter()
+        .position(|r| r.name == "Mouse movement")
+        .unwrap();
+    begin(&mut play, i, &mut 0.);
+    play.tick(195.);
+    assert_eq!(
+        play.view(0, 0)["surfaces"]["right_trackpad"]["overlay"],
+        "click"
+    );
+    play.tick(470.);
+    assert_eq!(
+        play.view(0, 0)["surfaces"]["right_trackpad"]["overlay"],
+        "touch"
+    );
+    play.go_to(1);
+    assert_eq!(
+        play.view(0, 0)["surfaces"]["right_trackpad"]["overlay"],
+        "click"
+    );
+    play.go_to(0);
+    assert!(play.view(0, 0)["surfaces"]["right_trackpad"].is_null());
+}
+
+#[test]
+fn trackpads_and_stick_touch_are_independent() {
+    use crate::{demo::Layout, playground::recipes::Recipe};
+    let catalog = Layout::catalog().unwrap();
+    let mut layout = (*catalog[Layout::first("ibex")]).clone();
+    let mut no_pads = layout.clone();
+    for layer in &mut no_pads.layers {
+        layer.sources.remove("left_trackpad");
+        layer.sources.remove("right_trackpad");
+    }
+    let recipes = Recipe::all(&no_pads);
+    assert!(recipes.iter().any(|r| r.name == "Held Gyro"));
+    assert!(!recipes.iter().any(|r| r.name == "Swipe for keys"));
+
+    for layer in &layout.layers {
+        if let Some(id) = layer.sources.get("right_joystick") {
+            layout.groups[*id].inputs.remove("touch");
+        }
+    }
+    let recipes = Recipe::all(&layout);
+    assert!(recipes.iter().any(|r| r.name == "Circle to scroll"));
+    let touches: Vec<_> = recipes
+        .iter()
+        .filter(|r| r.name == "Held Gyro")
+        .map(|r| r.choice.as_deref())
+        .collect();
+    assert_eq!(touches, [Some("Left stick")]);
 }

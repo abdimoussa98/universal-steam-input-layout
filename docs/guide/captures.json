@@ -1,0 +1,100 @@
+[
+  {
+    "model": "ibex",
+    "gyro": "always",
+    "buttons": "default",
+    "version": "1.10",
+    "hash": "addacfb42e933487dc77a9e0cc815292b94147ebb76d764b693a32438098f1ab",
+    "file": "gamepad.png",
+    "viewport": [
+      1366,
+      900
+    ],
+    "lesson": "gestures/stateful/gamepad/left",
+    "sha256": "9e25f0f451e217e3d9308040ad0d2ae7d9774b5043111a11028e8e614922e27a"
+  },
+  {
+    "model": "ibex",
+    "gyro": "always",
+    "buttons": "default",
+    "version": "1.10",
+    "hash": "addacfb42e933487dc77a9e0cc815292b94147ebb76d764b693a32438098f1ab",
+    "file": "lesson.png",
+    "viewport": [
+      390,
+      844
+    ],
+    "lesson": "gestures/stateful/gamepad/right",
+    "sha256": "2bcb572a7771efd78810553f93546ab35904837041b89171becfbe760d497ee3"
+  },
+  {
+    "model": "ibex",
+    "gyro": "always",
+    "buttons": "default",
+    "version": "1.10",
+    "hash": "addacfb42e933487dc77a9e0cc815292b94147ebb76d764b693a32438098f1ab",
+    "file": "lessons.png",
+    "viewport": [
+      390,
+      844
+    ],
+    "lesson": "gestures/stateful/gamepad/right",
+    "sha256": "7557dfa5c8d2d717a4a8dbca0d6a091a85a224d28c00bbcda2fb44ecfbf54934"
+  },
+  {
+    "model": "ibex",
+    "gyro": "always",
+    "buttons": "default",
+    "version": "1.10",
+    "hash": "addacfb42e933487dc77a9e0cc815292b94147ebb76d764b693a32438098f1ab",
+    "file": "swipe.png",
+    "viewport": [
+      1366,
+      900
+    ],
+    "lesson": "Playground",
+    "sha256": "b9769ab3261dd4603e402b3edce0f85aaa8fee0ebe0e3171bf813a9bf1afce1d"
+  },
+  {
+    "model": "neptune",
+    "gyro": "always",
+    "buttons": "default",
+    "version": "90.86",
+    "hash": "ab846c5972d07acc2bdf35623b03e483cd3ff7d15e4d85766a078e6899cd5b34",
+    "file": "deck.png",
+    "viewport": [
+      1366,
+      900
+    ],
+    "lesson": "right-pad",
+    "sha256": "dbafe246d388e399b7c21825cda21f2444d426750d33356ad45afa79b26496b5"
+  },
+  {
+    "model": "dse",
+    "gyro": "always",
+    "buttons": "default",
+    "version": "1.10",
+    "hash": "fe42b2d38df376ac20dfe156a0b561a2558dc379f4a9dff4d7b50f7271b500de",
+    "file": "touchpad.png",
+    "viewport": [
+      1366,
+      900
+    ],
+    "lesson": "touchpad",
+    "sha256": "366f52d739dd9ef23d4256b86057b27153ab75e6a03258f5243c18aa9efd2e8a"
+  },
+  {
+    "model": "generic",
+    "gyro": "always",
+    "buttons": "default",
+    "version": "1.0",
+    "hash": "9eae3577e9c479c4fd266b8091fd5692baf866b561cc7d5ebf8f192f791ba5b0",
+    "file": "turning.png",
+    "viewport": [
+      1366,
+      900
+    ],
+    "lesson": "turning",
+    "sha256": "8af059cc7cec773ae4c23a308c5c5c9ebec9a34fc4d32351247485957931eedb"
+  }
+]

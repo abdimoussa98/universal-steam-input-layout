@@ -56,9 +56,14 @@ impl Session {
         self.wall = None;
     }
     pub fn run_to(&mut self, end: u64) {
+        self.run_observed(end, |_, _| {});
+    }
+    /// Observe every report before dispatch, even if several fall between paints.
+    pub(crate) fn run_observed(&mut self, end: u64, mut observe: impl FnMut(&Engine, &Input)) {
         if self.replaying {
             while let Some(event) = self.replay.get(self.replay_index).filter(|e| e.at <= end) {
                 self.engine.advance_to(event.at);
+                observe(&self.engine, &event.input);
                 self.engine.input(&event.input);
                 self.replay_index += 1;
             }
@@ -70,9 +75,9 @@ impl Session {
     }
     /// Go on to this moment, before anything that is played then.
     #[cfg(any(feature = "web", test))]
-    pub(crate) fn run_up_to(&mut self, at: u64) {
+    pub(crate) fn run_up_to(&mut self, at: u64, observe: impl FnMut(&Engine, &Input)) {
         if let Some(before) = at.checked_sub(1) {
-            self.run_to(before);
+            self.run_observed(before, observe);
         }
         self.engine.advance_to(at);
         self.logical = at as f64;

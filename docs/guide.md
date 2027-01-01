@@ -1,0 +1,94 @@
+# Guide and Playground
+
+Pick a controller, gyro setting and button layout in the [viewer](https://layout.champloo.dev/). Open **Guide → Gestures**. To try Gamepad from Base, expand **Stateful layers** and choose **Select + L3** or **Start + R3**. Press **Play**. The controller shows the inputs in order, including when to release them. You can follow the same sequence yourself in Playground.
+
+![Desktop Guide showing the two Gamepad shortcuts and the controls for left entry](guide/gamepad.png)
+
+## Finding a lesson
+
+On desktop the sidebar stays beside the example. At widths up to 800 CSS pixels, tap the full **Lessons** row under the layout selector. The list opens above the example. Tap the row again, select a lesson, tap outside or press Escape to close. You can scroll down to the current example with the list open.
+
+| Current lesson on mobile | Choosing a different shortcut |
+| --- | --- |
+| ![Gamepad, right entry with the list closed](guide/lesson.png) | ![The same player below the open lesson list](guide/lessons.png) |
+
+A plus or minus opens or closes a group. Only the current lesson gets a filled background. A single entry such as Gyro Cursor is one target including its shortcut. Paired entries have a plain heading and separate buttons. Browsing, closing a group and resizing all preserve the player. Opening a different gesture starts it paused. The **Previous** and **Next** controls and step bars let you inspect each input. Restart returns to the beginning.
+
+- **Stateful layers** stay active until you exit. The lesson shows entry, use and exit.
+- **Held layers** follow a held control. The two Center Click entries show their different outputs.
+- **Button gestures** starts with the physical button or ordered pair. Compare **Tap**, **Tap, then hold** and **Hold**. For a pair, keep the first button down and vary the second. Follow the related lesson to see the full layer in use. Back restores the previous gesture, step and speed.
+- **Trackpad gestures** shows the swipes, scroll entries and mouse travel available on the selected layout. **Trackpads** opens the exercises for that device.
+- **Sticks** covers the WASD modifier on the left and the two turning ramps on the right. **Sensitivity** changes the draft used for the graphs and the download. Reloading restores the release values.
+
+The Guide and Playground sliders each start at **1/8×** and offer 1/64×, 1/32×, 1/16×, 1/8×, 1/4×, 1/2× and 1×. Changing demonstration speed leaves the live controller running at real time. Playground retains its manual Click or Touch selection.
+
+## What changes with the layout
+
+Each family has four layouts covering Always and Hold gyro with Default and Alternative buttons. The counts include each named shortcut or timing choice individually.
+
+| Controller | Choices per layout | Trackpads | Stick touch |
+| --- | ---: | --- | --- |
+| Steam Controller | 52 | Left and right exercises | Both sticks, including Held Gyro |
+| Steam Deck | 52 | Left and right exercises with Deck geometry | Both sticks, including Held Gyro |
+| DualSense Edge | 37 | [One touchpad](guide/touchpad.png) with four swipes and directional presses. Mute sends Middle Click. | No touch gesture |
+| Generic | 33 | No pad lessons | No touch gesture |
+
+**Gyro** is a mode. Always and Hold determine when aiming starts in that mode. On the two Steam devices, rest a thumb on a stick. Hold also requires an aim button. Edge and generic layouts have no stick-touch requirement. A physical device needs a gyro to provide real motion. The alternative layout changes which pair of buttons acts as modifiers. Read the shortcut on the selected lesson. Edge uses Create, Options and Cross for physical inputs. The output can still be Xbox A.
+
+Gyro moves the drawing smoothly. Gyro Cursor applies a minimum movement threshold, so small movements accumulate before a visible step. Playground’s Motion panel reports the underlying movement. The Guide uses the same tilt behavior. Its demonstration is isolated from any hands on the live controller.
+
+### Swipes and clicks
+
+In Playground, select **Touch**, start near the middle of the left pad and swipe up. Tab lights on the keyboard. The bottom caption changes from Backspace to **Lift to release**. Reversing direction keeps Tab until you lift. The other directions send Enter (right), Backspace (down) and Escape (left).
+
+![Actual Playground swipe with Tab held and one release caption](guide/swipe.png)
+
+In **Click**, the center wins when the thumb overlaps center and edge. Center Click holds Caps Lock on the left pad or Middle Click on the right. Starting on the edge selects Arrow Keys or Mouse Buttons. You can change direction on that pad without switching into Center Click until you lift.
+
+A connected thumb starts on the combined map. Resting for 180 ms previews a click. Purposeful movement retracts the cross. The left pad draws a dotted swipe line. The right pad follows mouse travel with a ring. The [Playground reference](../web-app/README.md#try-it) lists the movement thresholds. These previews leave the layout in charge of the binding.
+
+On the right pad, tap anywhere and lift, then touch and hold either end within 150 ms. Both ends light during the window. Circle to scroll. Try **Middle** in the exercise to see why that second contact stays in mouse movement. Lift before starting again.
+
+![Steam Deck right trackpad exercise with Circular Scroll active](guide/deck.png)
+
+### Sticks and sensitivity
+
+The left stick exercise temporarily supplies a walk key to demonstrate the unassigned WASD modifier slot. Compare a slow push with a flick. In Playground the modifier zone appears during eligible left-stick movement. For the [right stick](guide/turning.png), compare stick only, mouse held and modifier held. A change in Sensitivity updates these values. Download the customized file before reloading to keep it.
+
+## Shared modules
+
+All paths below start in [web-app](../web-app). A lesson supplies physical inputs. The engine computes active layers, outputs, contacts and motion. Separate sessions prevent a demo or exercise from touching the Playground’s state.
+
+| Owner | Responsibility |
+| --- | --- |
+| [Layout and view](../web-app/src/playground/view.rs), [recipes](../web-app/src/playground/recipes.rs) and [list](../web-app/src/playground/recipes/list.rs) | Expose the selected layout, sensed controls, aim button, labels, recipe IDs, choices and ordered steps. Pad presence and stick contact are evaluated independently. |
+| [Session](../web-app/src/demo/session.rs), [walk](../web-app/src/playground/walk.rs), [hardware](../web-app/src/playground/hardware.rs) and [pad intent](../web-app/src/playground/pad_intent.rs) | Dispatch each timestamped report, including a lift between frames. Reconstruct contact history on seek. Only simulated time scales. |
+| [Pad exercise](../web-app/src/playground/pad_lesson.rs) and [illustration](../web-app/web/pad-lesson.js) | Sample a thumb path or direct drag in an isolated engine. Pass source, time, position and pressure through `pad_contact`. Draw the returned contact, capture, timer and wheel. A fresh exercise clears prior contact. |
+| [Guide](../web-app/web/guide.js) and [app](../web-app/web/app.js) | Build one tree and one selected path for both presentations. Keep disclosure state separate from selection. Only navigation writes history. A missing choice falls back to an available lesson with an explanation. |
+| [Scenes](../web-app/web/scenes.js) and [controls](../web-app/web/controls.js) | Own the private demo, play, pause, seek, bookmarks and disposal. Share speed formatting and picker behavior. A change of layout releases the old session and resets its drawing. |
+| [Controller](../web-app/web/controller.js), [art](../web-app/web/art.js), [paint](../web-app/web/paint.js) and [pad map](../web-app/web/pad-map.js) | Use one model and renderer for both pages. Keep drawing references unique. Each pad caption slot has one owner through transitions. Reset outstanding animation on replay and seek. |
+| [Sensitivity](../web-app/web/sensitivity.js), [panel](../web-app/web/sensitivity-panel.js) and [writer](../web-app/web/sensitivity-file.js) | Calculate once from layout values and the current draft. The right-stick illustration and downloads use those values. |
+
+### Add a lesson
+
+1. Start from a released layout and reproduce the input in Playground. Record the expected output and release behavior independently. Test a layout where that input is unavailable.
+2. Add the timed physical sequence in `src/playground/recipes/`, then give it a stable ID and any named choices. Gate it on available bindings. Keep short Hold entries linked to the same full recipe.
+3. Map any new choice keys in `web/guide.js`. Use `#gestures/<group>/<lesson>/<choice>` for a variation, for example `#gestures/stateful/gamepad/right`. Keep the ID independent of display text and runtime index. Preserve existing URLs when adding or reordering choices.
+4. Reuse the shared stage and controls. Use `aria-expanded` for an open section and `aria-current` for the current lesson. Keep phone targets at least 44 CSS pixels tall. Check keyboard dismissal, focus return, history, a controller switch during playback and a stale link.
+5. Update the expected inventory and independent assertions in the checks below. Recapture affected screenshots and review the resulting clips before publishing.
+
+## Reproduce the checks
+
+Build from the repository root with the [viewer toolchain](../web-app/README.md#build-and-validate). The full build compiles the current releases into the bundle. The recording tools also need Python packages `playwright`, `imageio-ffmpeg`, `numpy` and `pillow`, a local Chrome installation and Playwright WebKit. Keep the recording directory outside the repository. Use a new directory for each build so a resumed run cannot reuse older clips.
+
+```sh
+python3 web-app/scripts/build_web.py
+python3 web-app/scripts/check_guide.py
+python3 web-app/scripts/capture_guide.py
+python3 web-app/scripts/record_guide.py ../guide-clips --jobs 4
+python3 web-app/scripts/review_guide.py ../guide-clips
+```
+
+[The screenshot manifest](guide/captures.json) records viewport, release version, source layout SHA-256 and PNG SHA-256. The swipe capture drives the Playground with the mouse. Guide captures use the actual page, selected layout and player.
+
+The recording run enumerates 696 choices across 16 layouts at 1200 × 900 and 390 × 844. It samples the player at 20 fps at 1× and compares engine state with an isolated 1/8× reference at equivalent input times. Each MP4 has a JSON timeline. Review decodes every frame, checks for missing movement and stuck output, compares desktop and mobile timelines and tests known results such as Tab and Caps Lock. Open `index.html` beside `review.csv` for paired videos and step samples. Inspect the selected frames and replay any questionable clip. The timings come from a controlled clock. Device latency and actual Steam scheduling require separate physical testing.
