@@ -125,5 +125,12 @@
     slider.dispatchEvent(new Event('input', {bubbles: true}));
   };
   const engine = () => JSON.parse(keybindApp.diagnostic_snapshot());
-  window.demoPage = {find, at, owner, face, words, frames, point, press, mode, swipe, gesture, settle, speed, engine};
+  // Start the next sample with the test's chosen pointer and speed after a full UI reset.
+  const restart = (scale = 1) => {
+    const pointer = document.querySelector('#pointer [aria-pressed=true]');
+    find('#reset').click();
+    pointer?.click();
+    speed(scale);
+  };
+  window.demoPage = {find, at, owner, face, words, frames, point, press, mode, swipe, gesture, settle, speed, engine, restart};
 })();

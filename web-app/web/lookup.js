@@ -50,13 +50,18 @@ export class Lookup {
     this.modifier = find('wasd-link');
     this.table = find('lookup');
     this.layers = new Map();
+    this.reset();
+  }
+  reset(controller) {
+    this.controller = controller;
+    this.drawn = '';
     this.subject = {control: 'button_diamond/button_y'};
   }
   /** Another layout: everything read so far is about the old one. */
   forget(controller) {
     this.controller = controller;
     this.layers.clear();
-    if (this.subject.control && !controller.parts.has(this.subject.control)) this.subject = {control: 'button_diamond/button_y'};
+    if (this.subject.control && !controller.parts.has(this.subject.control)) this.reset(controller);
     this.drawn = '';
   }
   /** Read one more layer, a little at a time so a frame is never late. Returns whether there was one. */

@@ -1,6 +1,7 @@
 // The page Sensitivity: the numbers to choose, what they come to, and where Steam has them.
 import {h, mark, press, put} from './dom.js';
-import {LIMITS, Sensitivity, mixed} from './sensitivity.js';
+import {gyroRule} from './motion.js';
+import {LIMITS, Sensitivity, mixed, scaledStick} from './sensitivity.js';
 import {Dial, StickCurve, ZoneLine} from './sensitivity-pictures.js';
 
 /** What a slider says from one end to the other. Each step of these is as large a change as the next, so that the usual ones have the most room. */
@@ -88,26 +89,14 @@ export class SensitivityPanel extends SensitivityInputs {
     super(find, 'sens');
     this.dials = [new Dial(this.find('across'), false), new Dial(this.find('up'), true)];
     this.pictures = [new ZoneLine(find), new StickCurve(find)];
-    const cases = [...this.find('case').children];
-    const outcomes = [
-      ['Gyro pauses', 'If you’re aiming without a button, gyro pauses through both speed increases. Hold already needs a button to aim.'],
-      ['Gyro keeps aiming', 'Hold a mouse button before full tilt. Both increases still occur while you aim.'],
-      ['No speed ramps', 'Neither extra speed layer engages. Mod 0 and Mod 1 use half of Base. Held Gyro Cursor may also activate.']
-    ];
-    cases.forEach((button, i) => button.onclick = () => {
-      cases.forEach((item, j) => press(item, i === j));
-      mark(this.find('ramps'), 'data-blocked', i === 2);
-      const [title, body] = this.find('turn').children;
-      put(title, outcomes[i][0]);
-      put(body, outcomes[i][1]);
-    });
-    cases[0].click();
+    this.turning = new Turning(this.find);
     this.find('download').addEventListener('click', download);
   }
   /** `styles` has a name, which of its layouts it is and the conversion style of each layout. */
-  load(own, styles) {
+  load(layout, styles) {
     this.styles(styles);
-    super.load(own);
+    this.turning.load(layout);
+    super.load(layout.aim);
   }
   /** Which controllers turn by which style, and which layout where a controller's own differ. */
   styles(all) {
@@ -122,10 +111,7 @@ export class SensitivityPanel extends SensitivityInputs {
     super.show(all);
     const {sens} = this, {own} = sens;
     this.notes(sens);
-    [...this.find('ramps').children].forEach((bar, i) => {
-      bar.style.setProperty('--height', 100 * sens.stick[i] / sens.stick[2] + '%');
-      put(bar.firstElementChild, sens.stick[i] + '%');
-    });
+    this.turning.update(sens);
     this.steps(sens);
     both(sens.rws, own.mixer).forEach((rws, i) => this.dials[i].update(rws * 100));
     for (const picture of this.pictures) picture.update(sens);
@@ -148,6 +134,80 @@ export class SensitivityPanel extends SensitivityInputs {
     for (const [name, text] of Object.entries(told)) put(find(name), String(text));
     stick.forEach((value, i) => put(find(`at-stick-${i}`), i ? `${value}, ${times(capped ? value / stick[0] : wanted[i] / wanted[0])} Base` : String(value)));
     put(find('at-vertical'), own.vertical.slice(1).join(' and '));
+  }
+}
+
+/** Read-only examples. Only the Sensitivity editor can modify a draft. */
+class Turning {
+  constructor(find) {
+    this.find = find;
+    for (const name of ['layer', 'case']) {
+      const buttons = [...find(name).children];
+      this[name] = buttons.findIndex(button => button.getAttribute('aria-pressed') === 'true');
+      buttons.forEach((button, index) => button.onclick = () => {
+        buttons.forEach(item => press(item, item === button));
+        this[name] = index;
+        this.draw();
+      });
+    }
+  }
+  load(layout) {
+    const {aim} = layout;
+    this.rule = gyroRule(layout);
+    put(this.find('activation'), this.rule.text);
+    this.mod = aim.mod_buttons.join(' or ');
+    this.mouse = aim.mouse_buttons.join(' or ');
+    const [mouse, mod] = this.find('case').querySelectorAll('small');
+    put(mouse, this.mouse);
+    put(mod, this.mod);
+  }
+  update({own, stick}) {
+    this.own = own;
+    this.stick = stick;
+    this.held = own.mod_stick.map(value => scaledStick(value, own.stick[0], stick[0]));
+    const tiles = this.find('modifier');
+    tiles.querySelectorAll('span').forEach((tile, i) => {
+      put(tile.querySelector('b'), this.held[i] + '%');
+      put(tile.querySelector('small'), this.speed(i));
+    });
+    put(tiles.querySelector('p'), 'Hold ' + this.mod + ' before the edge to block both ramps.');
+    const [base, gyro] = this.held;
+    put(this.find('compare'), `Hold ${this.mod} before reaching the edge to block both ramps. Base uses ${base}% (${this.speed(0).toLowerCase()}). Gyro uses ${gyro}% (${this.speed(1).toLowerCase()}).`);
+    this.draw();
+  }
+  speed(i) {
+    const value = this.held[i];
+    if (value * 2 === this.stick[0]) return 'Half speed';
+    if (value === this.stick[0]) return 'Normal speed';
+    return value === LIMITS.stick[0] ? 'Steam minimum' : 'Rounded';
+  }
+  draw() {
+    const blocked = this.case === 2, chart = this.find('ramps');
+    const first = blocked ? this.held[this.layer] : this.stick[0];
+    mark(chart, 'data-blocked', blocked);
+    put(chart.querySelector('span'), blocked ? 'Mod held' : 'Normal');
+    [...chart.children].forEach((bar, i) => {
+      const value = i ? this.stick[i] : first;
+      bar.style.setProperty('--height', 100 * value / this.stick[2] + '%');
+      put(bar.lastElementChild, i && blocked ? 'Off' : value + '%');
+    });
+    const [title, body] = this.find('turn').children;
+    const [effect, why] = this.outcome();
+    put(title, effect);
+    put(body, why);
+  }
+  outcome() {
+    const {hold, feels} = this.rule;
+    if (this.case === 2) return [this.speed(this.layer) + ' · Ramps off',
+      this.layer ? 'The right stick keeps its normal speed. Held Gyro Cursor can also activate.' :
+        'The right stick uses the Base modifier setting. Gyro stays off.'];
+    const ramps = `Ramp 1 starts at the edge. Hold there for ${this.own.after} ms to reach Ramp 2. Ease back to leave the ramps.`;
+    const mouse = this.case === 1;
+    if (!this.layer) return ['Both ramps available', (mouse ? 'Hold ' + this.mouse + ' before the edge. ' : '') + ramps];
+    if (mouse) return ['Gyro stays on through both ramps',
+      `Hold ${this.mouse} before the edge${hold && feels ? ' and keep touching a stick' : ''}. ${ramps}`];
+    return hold ? ['Gyro stays off without a button', ramps] :
+      ['Gyro pauses at the edge', 'Aiming pauses through both ramps. ' + ramps];
   }
 }
 

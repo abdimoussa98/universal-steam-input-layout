@@ -47,6 +47,17 @@ export class Tilt {
       if (on.moved) this.level();
     });
   }
+  reset() {
+    for (const [id, drag] of this.drags) {
+      clearTimeout(drag.still);
+      if (this.stage.hasPointerCapture(id)) this.stage.releasePointerCapture(id);
+    }
+    this.drags.clear();
+    this.last = null;
+    this.keyTilt = false;
+    this.shown = [0, 0, 0];
+    this.rotation.reset();
+  }
   level() {
     if (!this.aims()) return;
     this.app.recenter();

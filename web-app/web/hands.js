@@ -145,7 +145,11 @@ export function installHands(root, {app, controller, pointer, keeping, wake}) {
   root.addEventListener('focusout', () => [...held.keys()].forEach(release));
   /** Forget every finger, as when the page is left or another layout comes up. */
   return () => {
-    for (const on of down.values()) clearTimeout(on.wait);
+    slide = {at: -Infinity};
+    for (const [id, on] of down) {
+      clearTimeout(on.wait);
+      if (root.hasPointerCapture(id)) root.releasePointerCapture(id);
+    }
     down.clear();
     held.clear();
     app.let_go_all();

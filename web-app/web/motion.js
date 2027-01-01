@@ -17,6 +17,14 @@ const waits = {
   hold: {touch: 'Rest a thumb on a stick and hold a bumper or trigger to aim', click: 'Choose Touch, rest a thumb on a stick and hold a bumper or trigger to aim', bare: 'Hold a bumper or trigger to aim'},
   tap: {touch: 'Double tap a stick to aim', click: 'Choose Touch and double tap a stick to aim'},
 };
+/** Physical activation in the Gyro layer. Held Gyro has its own entry gesture. */
+export function gyroRule(layout) {
+  const feels = layout.feels.includes('joystick'), hold = layout.gyro === 'hold';
+  const rule = hold
+    ? feels ? 'Touch either stick and hold a bumper or trigger. Deflection alone doesn’t count as touch.' : 'Hold a bumper or trigger. No stick touch is needed.'
+    : feels ? 'Touch or deflect either stick to aim.' : 'Aiming starts as soon as you enter Gyro.';
+  return {feels, hold, text: 'Gyro layer · ' + (hold ? 'Hold' : 'Always') + ' — ' + rule};
+}
 export class Motion {
   constructor(find) {
     this.touchMode = find('pointer').querySelector('[data-pointer="touch"]');
@@ -30,8 +38,12 @@ export class Motion {
     this.card = find('motion');
     this.card.append(h('ul', {}, this.rows.map(row => row.node)));
   }
-  /** `feels` is whether a stick of this controller feels a thumb. */
-  update({gyro, live, beyond, chips, replaying}, mode, feels) {
+  load(layout) {
+    this.rule = gyroRule(layout);
+    this.badge.title = this.rule.text;
+  }
+  update({gyro, live, beyond, chips, replaying}, mode) {
+    const {feels} = this.rule;
     const {state, turned, rate, step, layer} = gyro, on = state === 'on';
     // The thumb on a real stick that feels it needs nothing chosen on the page, and a real gyro no body to drag.
     const [thumb, hand] = ['stick/touch', 'gyro'].map(what => live && !beyond.some(id => id.endsWith(what)));

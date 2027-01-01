@@ -85,7 +85,8 @@ export class Page {
     put(find('variant-name'), find('variants').querySelector('[aria-pressed=true]').textContent);
 
     this.files.load(layout.aim);
-    this.sensitivity.load(layout.aim, this.catalog.layouts.map(({controller, gyro, variant, aim}) => [titles[controller] ?? controller, `${gyros[gyro]}, ${variant}`, aim.style]));
+    this.motion.load(layout);
+    this.sensitivity.load(layout, this.catalog.layouts.map(({controller, gyro, variant, aim}) => [titles[controller] ?? controller, `${gyros[gyro]}, ${variant}`, aim.style]));
     this.exits.clear();
     find('pad-sensitivity').hidden = !this.base.pads.right_trackpad;
     this.scenes.load(this.catalog.scenes,this.catalog.selection,layout,this.base);
@@ -144,11 +145,47 @@ export class Page {
   }
   buttons() {
     const on = (id, act) => find(id).addEventListener('click', act);
-    on('reset', () => { cancelSound(); this.release(); this.act('reset'); });
+    on('reset', () => this.resetPlayground());
     for (const event of ['pointerdown', 'pointerup', 'keydown', 'click']) {
       document.addEventListener(event, enableSound, {capture: true});
     }
     on('download', () => this.download());
+  }
+  /** A fresh Playground with the same layout, live device and Guide drafts. */
+  resetPlayground() {
+    cancelSound();
+    this.release();
+    this.exits.clear();
+    this.exits.open = true;
+    this.tilt.reset();
+    this.outputs.reset();
+    this.keep.set(false);
+    this.pointer.set('click');
+    this.size.set(100);
+    this.stage.node.scrollTo(0, 0);
+    for (const part of this.controller.parts.values()) {
+      if (part.map) {
+        part.map.clear();
+        part.map.hover(null);
+      }
+    }
+    this.seen.labels = -1;
+    this.lookup.reset(this.controller);
+    this.seen.event = 0;
+    this.act('reset');
+    const status = find('reset-status');
+    this.dismissReset?.();
+    status.replaceChildren('Playground reset');
+    const dismiss = this.dismissReset = () => {
+      clearTimeout(timer);
+      put(status, '');
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('keydown', dismiss);
+      this.dismissReset = null;
+    };
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('keydown', dismiss);
+    const timer = setTimeout(dismiss, 1600);
   }
   /** The layouts to download, with the visitor's sensitivity in them where that isn't the layout's own. */
   download(transferred = false) {
@@ -322,6 +359,7 @@ export class Page {
       return;
     }
     this.view = view;
+    if (view.routes || view.busy) this.dismissReset?.();
     if (view.epoch !== this.seen.epoch) this.controller.flights.replaceChildren();
     this.seen.epoch = view.epoch;
     this.show(view);
@@ -351,7 +389,7 @@ export class Page {
     this.exits.update(view, this.controller);
     this.outputs.update(view);
     this.tilt.update(this.controller, view);
-    this.motion.update(view, this.pointer.mode, this.layout.feels.some(source => source.endsWith('joystick')));
+    this.motion.update(view, this.pointer.mode);
     this.strip.update(view);
     this.controls(view);
     if (!view.paused) for (const event of view.events) if (['haptic', 'beep', 'gyro_tick'].includes(event.kind)) tick(event.at, view.scale, event.kind);

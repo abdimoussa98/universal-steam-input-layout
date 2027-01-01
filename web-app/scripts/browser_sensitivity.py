@@ -47,6 +47,9 @@ def together(browser):
         assert curve == edge, ('At the edge must follow the current curve', curve, edge)
         return curve
     assert ramps() == aim['stick'], ramps()
+    def modifiers():
+        return browser.js('return [...document.querySelectorAll("#sens-modifier b")].map(n=>parseFloat(n.textContent))')
+    assert modifiers() == aim['mod_stick']
     give(browser, 'sens', 1.25)
     turn = 5760 / aim['dots']
     assert numbers(browser, 'dots', 'stick') == [5760, round(aim['stick'][0] * turn)], numbers(browser)
@@ -71,6 +74,7 @@ def together(browser):
     assert numbers(browser, 'stick', 'rws') == [10, aim['rws'] / 200], 'by hand no lower than Steam goes, and it moves alone'
     give(browser, 'keep', None)
     assert numbers(browser, 'stick') == [10], 'what was typed stays when it is tied again'
+    assert modifiers() == [10, 10], 'Steam minimum applies to both modifier settings'
     browser.click('#sens-reset')
     for name, twice in (('stick', aim['stick'][0] * 2), ('zone', aim['zone'] / 50), ('rws', aim['rws'] / 50)):
         give(browser, name, twice)
@@ -78,6 +82,7 @@ def together(browser):
         assert ramps() == [v * 2 for v in aim['stick']], 'with both ramps'
         browser.click('#sens-reset')
     give(browser, 'stick', 113)
+    assert modifiers() == [57, 113], 'round the modifier as in the exported file'
     assert words(browser, 'at-stick-2') == '188, 1.67× Base', 'their share is the layout’s, not that of the rounded numbers'
     give(browser, 'stick-slide', 1000)
     assert numbers(browser, 'rws') == [30] and numbers(browser, 'stick') == [round(aim['stick'][0] * 3000 / aim['rws'])], 'its slider goes as far as the RWS does'

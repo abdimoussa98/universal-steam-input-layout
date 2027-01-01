@@ -8,7 +8,7 @@ from browser_ways import pointers
 # once, full, when the thumb has left, and only gets shorter.
 WATCH = '''
   const [target, scale] = args, {find, at, point, frames} = demoPage, wrong = new Set();
-  find('#reset').click(); demoPage.speed(scale); await frames(12);
+  demoPage.restart(scale); await frames(12);
   const words = [...document.querySelectorAll('.controller .legend')], pads = [...document.querySelectorAll('.surface[data-pad]')];
   const where = node => { const on = node.closest('[data-control],[data-stick],[data-pad],[data-map]'); return demoPage.owner(on) + (node.matches('.felt') ? ' felt' : ''); };
   const seen = words.map(node => ({text: node.textContent, light: +getComputedStyle(node).opacity, since: -Infinity, gone: null})), lines = pads.map(() => ({left: 0, runs: 0}));

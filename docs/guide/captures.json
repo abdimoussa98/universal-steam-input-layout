@@ -11,7 +11,7 @@
       900
     ],
     "lesson": "gestures/stateful/gamepad/left",
-    "sha256": "d3cb5cd9337b800a6c6d8a07285e4f53d8bc99b175312a63daf06993f1d8d7e8"
+    "sha256": "9284092aa3a963830bd2ce3bf1c5d0113f0d17582919da4ca03041fabc7e6311"
   },
   {
     "model": "ibex",
@@ -53,7 +53,7 @@
       900
     ],
     "lesson": "Playground",
-    "sha256": "2f5609e2df23eab55852fb38fd1e987b22ebe775380e3aeb3597756c3e1908db"
+    "sha256": "f2f9767e93d52c0e8482e2927372b3e20bcb0669358cbdb80747dbe703e908cd"
   },
   {
     "model": "neptune",
@@ -67,7 +67,7 @@
       900
     ],
     "lesson": "right-pad",
-    "sha256": "ba8c6d6d63bb7bd9b4d936cf73a8561fa55178945be7b031f1a2802e7f45761f"
+    "sha256": "d208c93ce5b11ddba5013f411a45585c3eb2b94b8e4944d13aa3a0ecd723bafd"
   },
   {
     "model": "dse",
@@ -81,7 +81,7 @@
       900
     ],
     "lesson": "touchpad",
-    "sha256": "1f7144fa06263e9b6b5edeb9d28b5d9f100a5ff9e6736b33c1816ca680f3ed77"
+    "sha256": "e21ae8305ccbe38e8511bc6c3f08a56476214a469f8af43ae89eee2522099b8a"
   },
   {
     "model": "generic",
@@ -95,6 +95,6 @@
       900
     ],
     "lesson": "turning",
-    "sha256": "03f29651c7def960d711e0a3fa2bbc03974ff6ae5944eef7688bf7939b2edab5"
+    "sha256": "2379f75a0343b986c4d1fd157313dbafad0a24e1ccfe4385e7eceb4499003627"
   }
 ]

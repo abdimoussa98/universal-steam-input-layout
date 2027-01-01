@@ -141,6 +141,12 @@ impl Playground {
         self.session.reset();
         self.clean();
     }
+    /// Explicit Playground reset. A connected controller keeps running in real time.
+    pub fn reset_playground(&mut self) {
+        self.slow = SLOW;
+        self.session.scale = if self.live { 1 } else { SLOW };
+        self.reset();
+    }
     fn clean(&mut self) {
         self.hands = Hands::default();
         self.queue.clear();

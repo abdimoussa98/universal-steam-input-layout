@@ -6,7 +6,7 @@ from pathlib import Path
 
 from record_guide import Quiet, Server
 
-SIZES = [(1440, 900), (820, 1100), (801, 900), (800, 900), (667, 331), (430, 932), (393, 880), (390, 844), (375, 667), (320, 568)]
+SIZES = [(1440, 900), (820, 1100), (801, 900), (800, 900), (844, 390), (667, 331), (430, 932), (393, 880), (390, 844), (375, 667), (320, 568)]
 CHECK = """([model,mobile,gyro,variant])=>{
     const q=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
     const test=(b,s)=>{if(!b)throw Error(model+' '+innerWidth+' '+s)};
@@ -71,6 +71,27 @@ CHECK = """([model,mobile,gyro,variant])=>{
         if(!button)continue;
         button.click();
         test(current()===button,'wrong lesson '+id);
+        if(id==='turning'){
+            const rule=q('#sens-activation').textContent;
+            const expected=gyro==='hold'?(dual?'Touch either stick and hold':'Hold a bumper'):
+                (dual?'Touch or deflect':'Aiming starts');
+            test(rule.includes(expected)&&q('#gyro-state').title===rule,'activation '+rule);
+            const cases=all('#sens-case button');
+            const [mouse,mod]=variant==='default'?['L2 or R2','L1 or R1']:['L1 or R1','L2 or R2'];
+            test(cases[1].textContent.includes(mouse)&&cases[2].textContent.includes(mod),'button names');
+            for(const [i,layer] of all('#sens-layer button').entries()){
+                layer.click();
+                for(const [k,choice] of cases.entries()){
+                    choice.click();
+                    const chart=all('#sens-ramps b').map(b=>b.textContent).join();
+                    const speeds=k===2?(i?'150%,Off,Off':'75%,Off,Off'):'150%,200%,250%';
+                    test(chart===speeds,'turning speeds '+chart);
+                    if(i&&k===0)test(q('#sens-turn strong').textContent.includes(gyro==='hold'?'off':'pauses'),'gyro edge');
+                    fit('turning case');
+                }
+            }
+            cases[0].click();
+        }
         fit(id);
     }
 }"""
@@ -78,7 +99,7 @@ CHECK = """([model,mobile,gyro,variant])=>{
 
 def check(browser, url):
     for width, height in SIZES:
-        mobile = width <= 800
+        mobile = width <= 800 or (height <= 520 and height < width <= 1180)
         # Each pass changes controllers in one tab. Start the next pass in a fresh tab
         # to stay below WebKit's pushState/replaceState limit during accelerated navigation.
         choices = [('always', 'default')]

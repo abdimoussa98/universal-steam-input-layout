@@ -9,6 +9,11 @@ const steps = [1, 1.08, 1.18, 1.3, 1.5];
 export class Stage {
   constructor(find) {
     this.node = find('stage');
+    // The fixed landscape drawing starts below the toolbar, even if a long name wraps.
+    const top = document.querySelector('.top');
+    new ResizeObserver(() => {
+      this.node.style.setProperty('--header-bottom', top.offsetHeight + 'px');
+    }).observe(top);
   }
   /** What the style sheet has room for here, the whole controller or only what a hand can press: see `Controller`. */
   get form() { return getComputedStyle(this.node).getPropertyValue('--form').trim(); }

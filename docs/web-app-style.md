@@ -49,7 +49,10 @@ Use named CSS custom properties for shared values. The table records the existin
 
 ## Layout and behavior
 
-- Above 800 px, keep the Guide sidebar aligned under the page switcher and content aligned under the layout summary. At 800 px and below, the Lessons row sits below the layout summary. Reuse the same lesson list and mounted controller.
+- Use one centered 1600 px shell for both routes. The header shares column widths, gaps, safe areas and scrollbar space. At a given viewport and scroll position, the tabs, layout fields and actions must stay within one CSS pixel of their positions when switching pages. Align the Guide sidebar and the wide Playground history column under the tabs.
+- At 800 px and below, use the Lessons row below the layout summary. Also use it in landscape up to 1180 × 520 px. Keep the header across the top, with the controller beside the controls or instructions below. Reuse the same lesson list and mounted controller.
+- Keep **Reset Playground** in the controller heading. Put Ways out on a second line on phones. Reserve space so the controller stays steady when a layer opens. Announce completion in the same heading. Speed and Size have separate controls below the controller.
+- Use the same segmented buttons for Base / Gyro and the three right-stick examples. Display the physical button names and show **Off** for unavailable ramps. Label modifier speeds in both layers beside the sensitivity editor.
 - Preserve safe areas, short landscape arrangements and the existing narrow layout selector. Keep the first useful action visible on small phones. Test long controller names, Alternative and Linux / SteamOS together.
 - Opening the lesson list pushes content down. Closing it restores the same player and progress. Tap outside or press Escape to dismiss. Dismissal must not also press the controller or start a gesture. Restore keyboard focus to the relevant trigger.
 - Keyboard users can operate native controls, navigate picker options with arrow keys, Home and End, and close with Escape. A nested picker closes before its parent dialog. Selecting a lesson updates history. Merely expanding a group leaves history alone.

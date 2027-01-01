@@ -170,7 +170,7 @@ def rotation(browser):
             browser.js("demoPage.find('#scene-play').click()")
         else:
             browser.size(932,430,touch=True)
-            assert browser.js("return demoPage.find('#lesson-list').checkVisibility()")
+            browser.wait(lambda:browser.js("return demoPage.find('#lesson-row').checkVisibility() && demoPage.find('#lesson-list').hidden"),'closed after rotation')
             browser.size(390,844,touch=True)
         current(browser,'gestures')
         assert browser.text('#scene .step-info b').startswith('Step 2')
@@ -189,6 +189,14 @@ def landscape(browser):
             return name.x < rect.x - 1 || name.right > rect.right + 1 || rect.right > innerWidth;
         }).map(button => button.textContent)""")
         assert not outside, (width, outside)
+        # The sticky header's document offset grows with scroll. Its height alone
+        # determines where the fixed drawing starts, including after a resize.
+        browser.js('scrollTo(0,400)')
+        browser.size(width-2, height, touch=True)
+        browser.run('await demoPage.frames(3)')
+        assert browser.js("""const box=s=>demoPage.find(s).getBoundingClientRect();
+            return box('#stage').height>0 && Math.abs(box('.top').bottom-box('#stage').top)<=1""")
+        browser.js('scrollTo(0,0)')
 
 
 def overlays(browser):
@@ -251,6 +259,18 @@ def picker_labels(browser, width, height):
         if button == '#system-choice':
             press('#download')
         check(button, False)
+        # On a quick reopen, a delayed toggle event must never let the first click
+        # land on the Playground or the download dialog behind the menu.
+        assert browser.run("""const button = demoPage.find(args[0]);
+          const panel = document.getElementById(button.getAttribute('popovertarget'));
+          button.click();
+          await Promise.resolve();
+          const item = panel.querySelector('button');
+          const r = item.getBoundingClientRect();
+          const hit = item.contains(document.elementFromPoint(r.x + r.width/2, r.y + r.height/2));
+          panel.hidePopover();
+          await demoPage.frames(2);
+          return hit;""",button), (button,width,'first choice obscured')
         press(button)
         check(button, True)
         if button == '#layout-choice' and width == 667:
@@ -267,6 +287,60 @@ def picker_labels(browser, width, height):
         check(button, False)
     assert browser.js("return demoPage.find('#downloads').open")
     press('.close-downloads')
+
+
+def anchors(browser):
+    """Check the same header grid at the same scroll position on both pages."""
+    for w,h in ((2560,1440),(1920,1080),(1440,900),(801,900),(800,900),(390,844),(320,460),(844,390),(667,331)):
+        browser.size(w,h,touch=w<1000)
+        def boxes():
+            browser.run("scrollTo(0,0); await demoPage.frames(2)")
+            return browser.js("""return [...document.querySelectorAll('.pages a,#layout-choice,.field,.actions')].flatMap(el=>{
+                const {x,y,width,height}=el.getBoundingClientRect();
+                return [x,y,width,height];
+            })""")
+        start = boxes()
+        browser.js("location.hash='gestures'")
+        browser.wait(lambda:browser.js("return !document.querySelector('#guide').hidden"), 'Guide')
+        guide = boxes()
+        browser.js("location.hash=''")
+        browser.wait(lambda:browser.js("return !document.querySelector('.play').hidden"), 'Playground')
+        for other in (guide,boxes()):
+            assert max(abs(x-y) for x,y in zip(start,other))<=1,(w,h,start,other)
+        assert browser.js("return document.querySelector('#chips').offsetWidth <= 1564")
+
+
+def reset_playground(browser):
+    browser.size(1440,900)
+    choose(browser,'ibex','default')
+    browser.run("""const {find,frames}=demoPage;
+      find('#size').value=120; find('#size').dispatchEvent(new Event('input'));
+      demoPage.speed(2); find('[data-pointer=touch]').click();
+      find('#keep').click(); find('layer:gyro').click(); await frames(5);""")
+    browser.wait(lambda:browser.js("return !demoPage.find('#show-exits').hidden"), 'Ways out')
+    browser.click('#show-exits')
+    browser.click('#reset')
+    browser.run("await demoPage.frames(3)")
+    assert browser.snapshot()['stack']==['Base'] and not browser.snapshot()['held']
+    assert browser.js("""const {find}=demoPage;
+      return find('#size').value==='100' && find('#speed-now').textContent==='1/8×' &&
+        find('#pointer [aria-pressed=true]').dataset.pointer==='click' &&
+        find('#keep').getAttribute('aria-pressed')==='false' && !find('#log').childElementCount &&
+        find('#reset-status').textContent==='Playground reset'""")
+    browser.click('layer:gyro')
+    browser.wait(lambda:browser.js("return !demoPage.find('#routes').hidden"),'Ways out opens after reset')
+    x, y = browser.at('#routes button')
+    browser.cdp('Input.dispatchMouseEvent', {'type':'mouseMoved', 'x':x, 'y':y})
+    browser.wait(lambda:browser.js("return !!document.querySelector('#routes [data-preview]')"), 'preview exit')
+    browser.js("demoPage.find('#reset').click()")
+    browser.wait(lambda:browser.js("return !document.querySelector('#stage [data-exit]') && demoPage.find('#routes').hidden"),'reset clears preview')
+    browser.run("""const {find,at,point,frames}=demoPage;
+      point('pointerdown',at('pad:right_trackpad')); await frames(3);
+      find('#reset').click(); find('#reset').click();
+      point('pointerup',at('pad:right_trackpad')); await frames(3);""")
+    assert not browser.snapshot()['held'] and not browser.snapshot()['timers']
+    assert not browser.snapshot()['output']['down'] and browser.snapshot()['stack']==['Base']
+    fresh(browser)
 
 
 def navigation(browser):
@@ -286,6 +360,8 @@ def navigation(browser):
     }""")
     browser.reload()
     current_page(browser, 0)
+    anchors(browser)
+    reset_playground(browser)
     for size in ((1440, 900), (393, 880), (667, 331), (320, 568)):
         picker_labels(browser, *size)
     browser.size(1440, 900)
@@ -333,9 +409,16 @@ def navigation(browser):
         current(browser,'gestures')
     browser.js("location.hash='turning'")
     current(browser,'turning')
-    for i, result in enumerate(('Gyro pauses', 'Gyro keeps aiming', 'No speed ramps'), 1):
+    for i, result in enumerate(('Gyro pauses at the edge', 'Gyro stays on through both ramps', 'Normal speed'), 1):
         browser.click(f'#sens-case button:nth-child({i})')
-        assert browser.text('#sens-turn strong') == result
+        assert result in browser.text('#sens-turn strong')
+    def chart():
+        return browser.js("return [...document.querySelectorAll('#sens-ramps b')].map(n=>n.textContent)")
+    assert chart()==['150%','Off','Off']
+    browser.click('#sens-layer button:first-child')
+    assert chart()==['75%','Off','Off']
+    browser.click('#sens-case button:first-child')
+    assert chart()==['150%','200%','250%']
     browser.js("location.hash = ''")
     browser.wait(lambda: browser.js("return demoPage.find('#stage').checkVisibility()"), 'home')
     reselect(browser)

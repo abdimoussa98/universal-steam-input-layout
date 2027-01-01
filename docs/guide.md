@@ -6,7 +6,7 @@ In the [viewer](https://layout.champloo.dev/), select **Change** to pick a contr
 
 ## Finding a lesson
 
-On desktop the sidebar stays beside the example. At widths up to 800 CSS pixels, tap **Show lessons** under the layout selector. The list opens above the example. Tap **Hide lessons**, select a lesson, tap outside or press Escape to close. You can scroll down to the current example with the list open.
+Playground and Guide share the same header and a maximum width of 1600 CSS pixels. On desktop the sidebar stays beside the example. At widths up to 800 px and on short landscape phones, tap **Show lessons** under the layout selector. The list opens above the example. Tap **Hide lessons**, select a lesson, tap outside or press Escape to close. Rotating the phone closes the list and keeps your place. In landscape, the controller sits beside the instructions.
 
 | Current lesson on mobile | Choosing a different shortcut |
 | --- | --- |
@@ -33,7 +33,14 @@ Each family has four layouts covering Always and Hold gyro with Default and Alte
 | DualSense Edge | 37 | [One touchpad](guide/touchpad.png) with four swipes and directional presses. Mute sends Middle Click. | No touch gesture |
 | Generic | 33 | No pad lessons | No touch gesture |
 
-**Gyro** is a mode. Always and Hold determine when aiming starts in that mode. On the two Steam devices, rest a thumb on a stick. Hold also requires an aim button. Edge and generic layouts have no stick-touch requirement. A physical device needs a gyro to provide real motion. The alternative layout changes which pair of buttons acts as modifiers. Read the shortcut on the selected lesson. Edge uses Create, Options and Cross for physical inputs. The output can still be Xbox A.
+**Always** and **Hold** determine when aiming starts in the Gyro layer. A physical device needs a gyro to provide real motion. The [right stick lesson](https://layout.champloo.dev/#turning) shows the rule for your selected layout.
+
+| Controller | Always | Hold |
+| --- | --- | --- |
+| Steam Controller and Steam Deck | Touch or deflect either stick. | Touch either stick and hold any bumper or trigger. Deflection alone does not count as touch. |
+| DualSense Edge and Generic | Enter Gyro to start aiming. | Hold any bumper or trigger. |
+
+**Held Gyro** is a separate shortcut on the two Steam devices. Double tap a stick and keep your thumb on it. On Edge, Create, Options and Cross name physical inputs. The output can still be Xbox A.
 
 Gyro moves the drawing smoothly. Gyro Cursor applies a minimum movement threshold, so small movements accumulate before a visible step. Playground’s Motion panel reports the underlying movement. The Guide uses the same tilt behavior. Its demonstration is isolated from any hands on the live controller.
 
@@ -53,7 +60,27 @@ On the right pad, tap anywhere and lift, then touch and hold either end within 1
 
 ### Sticks and sensitivity
 
-The left stick exercise temporarily supplies a walk key to demonstrate the unassigned WASD modifier slot. Compare a slow push with a flick. In Playground the modifier zone appears during eligible left-stick movement. For the [right stick](guide/turning.png), compare stick only, mouse held and modifier held. A change in Sensitivity updates these values. Download the customized file before reloading to keep it.
+The left stick exercise temporarily supplies a walk key to demonstrate the unassigned WASD modifier slot. Compare a slow push with a flick. In Playground the modifier zone appears during eligible left-stick movement. Moving the left stick alone never starts a turning ramp.
+
+In **Sticks → Right stick**, choose **Base** or **Gyro**. Compare a push to the edge with a button held **before** you reach the edge. Default uses L2 or R2 for mouse buttons and L1 or R1 for Mod 0 or Mod 1. Alternative swaps those pairs.
+
+| At the right stick edge | Base | Gyro |
+| --- | --- | --- |
+| Stick only | 150% → 200% → 250% | Same ramps. Always pauses aiming during both ramps. Hold is already off. |
+| Mouse held | Both ramps | Both ramps. Aiming continues if the activation conditions above are met. |
+| Mod held | 75%, half speed. No ramps. | 150%, normal speed. No ramps. Held Gyro Cursor can also activate. |
+
+These are the released horizontal stick settings across all 16 layouts. Ramp 1 starts at the edge. Hold there for 250 ms to reach Ramp 2. Ease back to leave the ramps. The outer dead zone determines where the normal curve reaches full speed independently of this trigger.
+
+![Right stick comparison in the Guide](guide/turning.png)
+
+**Sensitivity** shows both modifier values beside the right stick setting. Edits update the comparison and Download using Steam’s rounding and limits. Save a customized file before reloading to keep your changes.
+
+### Reset Playground
+
+Use **Reset Playground** above the controller to return to Base. It releases simulated inputs, stops exit playback, clears timers, motion, outputs and history, resets the binding lookup and reopens Ways out for the next layer. It restores Click, turns Keep held off, centers the drawing at 100% and returns simulation speed to 1/8×. A short “Playground reset” message confirms the action.
+
+Your layout, live connection, calibration, Guide progress and sensitivity drafts stay in place. Connected input still plays at 1×. A button held on a physical controller can reappear on its next report.
 
 ## Shared modules
 

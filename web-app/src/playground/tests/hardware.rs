@@ -369,3 +369,16 @@ fn connected_pad_scroll_miss_cannot_turn_into_click_preview() {
         "touch"
     );
 }
+#[test]
+fn resetting_the_playground_restores_the_default_clock_even_after_disconnect() {
+    let mut play = Playground::new();
+    play.scale(2);
+    play.reset_playground();
+    assert_eq!(play.session.scale, 8);
+    play.scale(4);
+    play.set_live(true);
+    play.reset_playground();
+    assert_eq!(play.session.scale, 1);
+    play.set_live(false);
+    assert_eq!(play.session.scale, 8);
+}

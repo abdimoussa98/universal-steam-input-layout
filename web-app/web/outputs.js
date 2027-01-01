@@ -113,10 +113,19 @@ export class Outputs {
     mark(this.rodent, 'data-moving', true);
     this.rodent.style.transform = `translate(${(dx * reach).toFixed(1)}px,${(dy * reach).toFixed(1)}px)`;
     clearTimeout(this.rests);
-    this.rests = setTimeout(() => {
-      mark(this.rodent, 'data-moving', false);
-      this.rodent.style.transform = '';
-    }, SLID);
+    this.rests = setTimeout(() => this.rest(), SLID);
+  }
+  rest() {
+    mark(this.rodent, 'data-moving', false);
+    this.rodent.style.transform = '';
+  }
+  reset() {
+    clearTimeout(this.rests);
+    this.rest();
+    for (const node of this.keys.values()) {
+      clearTimeout(node.fade);
+      mark(node, 'data-sent', false);
+    }
   }
   flash(id) {
     const node = this.keys.get(id);

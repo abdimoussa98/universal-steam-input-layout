@@ -134,6 +134,7 @@ def aiming(browser):
     browser.wait(lambda: browser.js('return demoPage.find(".body").style.transform') == '', 'it settles')
     assert still(browser)[:2] == before, 'the page stays'
     fresh(browser)
+    browser.tap('[data-pointer=touch]')
     browser.fingers('touchStart', stick)
     browser.fingers('touchEnd')
     browser.fingers('touchStart', stick)

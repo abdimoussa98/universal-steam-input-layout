@@ -7,6 +7,8 @@ const YAW = 0.05;
 export const LIMITS = {rws: [0, 3000], dots: [1, 32000], zone: [0, 1500], stick: [10, 10000]};
 /** A value as Steam's slider takes it. */
 export const within = (kind, value) => Math.min(LIMITS[kind][1], Math.max(LIMITS[kind][0], Math.round(value)));
+/** Preserve a layer's share of the normal speed, with the same bounds in preview and download. */
+export const scaledStick = (value, normal, chosen) => within('stick', value * chosen / normal);
 
 /** The mouse counts of a full turn, from what the menu of Aimlabs says. */
 export const dotsFor = sens => 360 / (YAW * sens);

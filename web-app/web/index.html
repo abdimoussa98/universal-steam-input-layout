@@ -43,6 +43,8 @@
     <section class="centre">
       <div class="moment">
         <div class="rail-heading"><h2 id="rail-title" aria-live="polite"></h2><span id="held-note"></span>
+          <span id="reset-status" role="status"></span>
+          <button type="button" id="reset">Reset Playground</button>
           <button type="button" id="show-exits" aria-expanded="true" aria-controls="routes" hidden>Ways out</button>
         </div>
       </div>
@@ -69,7 +71,6 @@
           <output id="size-now" for="size"></output>
           <label class="slide" for="speed">Speed <input type="range" id="speed" min="0" max="6" step="1" value="3"></label>
           <output id="speed-now" for="speed"></output>
-          <button type="button" id="reset">Reset</button>
         </div>
       </div>
       <p id="trouble" role="alert"></p>
@@ -120,6 +121,7 @@
         <button id="slow">Push slowly</button> <button id="fast">Flick to the edge</button>
         <p id="result" role="status">Try either move. The example previews a key in the empty slot at one tenth speed.</p></div>
       </div>
+      <p>Moving the left stick alone won’t start a turning ramp. See <a href="#turning">Right stick</a> for turning speeds and gyro activation.</p>
     </article>
     <section id="trackpads" aria-label="Trackpads" tabindex="-1" hidden>
       <article id="single-pad" hidden>
@@ -207,14 +209,19 @@
     </section>
         <article hidden id="turning" aria-labelledby="edge-title" tabindex="-1">
           <h2 id="edge-title">Right stick</h2>
-          <p>In Gyro mode, push the right stick to full tilt. Compare what happens when you hold a button before reaching the edge.</p>
-          <div id="sens-case" role="group" aria-label="Right stick at full tilt">
-            <button aria-pressed="true">Stick only</button><button aria-pressed="false">Mouse held</button><button aria-pressed="false">Mod held</button>
+          <h3>When gyro turns on</h3>
+          <p id="sens-activation"></p>
+          <div id="sens-layer" role="group" aria-label="Layer">
+            <button aria-pressed="false">Base</button><button aria-pressed="true">Gyro</button>
           </div>
-          <div id="sens-ramps"><div>Base<b></b></div><div>Ramp 1<b></b></div><div>Ramp 2<b></b></div></div>
+          <div id="sens-case" role="group" aria-label="Right stick at full tilt">
+            <button aria-pressed="true">Stick only</button><button aria-pressed="false">Mouse held<small></small></button><button aria-pressed="false">Mod held<small></small></button>
+          </div>
+          <div id="sens-ramps"><div><span></span><b></b></div><div>Ramp 1<b></b></div><div>Ramp 2<b></b></div></div>
           <div id="sens-turn" role="status"><strong></strong><p></p></div>
-          <p>These are horizontal Steam settings. Ease back to leave the ramps. The outer dead zone sets where the curve reaches full speed, independently of the ramp trigger.</p>
-        <p><a href="#sensitivity">Adjust sensitivity →</a></p>
+          <h3>Mod 0 or Mod 1</h3>
+          <p id="sens-compare"></p>
+          <p><a href="#sensitivity">Adjust sensitivity →</a></p>
         </article>
     <section id="sensitivity" aria-labelledby="sensitivity-title" tabindex="-1" hidden>
       <div class="sens-intro">
@@ -245,6 +252,11 @@
         <div class="set"><input type="range" id="sens-stick-slide" min="0" max="1000"><input type="number" id="sens-stick" aria-label="Right stick, Steam’s Mouse Sensitivity in %" min="10" max="10000" step="1" inputmode="numeric"></div>
         <label class="tick"><input type="checkbox" id="sens-keep">Tied to the gyro</label>
         <p id="sens-stick-note"></p>
+        <div id="sens-modifier">
+          <h3>With Mod 0 or Mod 1 held</h3>
+          <div><span>Base<b></b><small></small></span><span>Gyro<b></b><small></small></span></div>
+          <p></p><a href="#turning">Compare right stick turns →</a>
+        </div>
         <p id="pad-sensitivity">There’s no separate right-pad sensitivity setting here.</p>
         <p id="sens-capped">Steam’s stick goes from 10 to 10,000, so not all of this fits.</p>
       </section>
@@ -266,7 +278,6 @@
         <h3 id="sens-curve-title">Right stick curve</h3>
         <div id="sens-curve" class="graph"></div>
         <p id="sens-curve-said" class="said"></p>
-        <p><a href="#turning">Compare the right stick turning ramps →</a></p>
         <h3><label for="sens-inner-slide">Inner dead zone <span>%: nothing up to here</span></label></h3>
         <div class="set"><input type="range" id="sens-inner-slide" min="0" max="1000"><input type="number" id="sens-inner" aria-label="Inner dead zone of the right stick, in percent" min="0" max="80" step="0.1" inputmode="decimal"></div>
         <h3><label for="sens-outer-slide">Outer dead zone <span>%: full speed from here</span></label></h3>
@@ -278,7 +289,7 @@
         <ol>
           <li><b>Another sens in Aimlabs</b><p>Change <em>Dots Per 360°</em>, now <b id="sens-at-dots"></b>. Steam’s <em>Turn Camera 360°</em> action shows whether it is right: one press turns exactly once.</p></li>
           <li><b>Faster or slower gyro</b><p>Change <em>Gyro ° Sensitivity</em>, now <b id="sens-at-rws"></b>. That is the RWS. For fine aim to feel the same, <em>Gyro Precision Speed</em> goes with it, now <b id="sens-at-zone"></b>.</p></li>
-          <li><b>After either one, the stick</b><p>Change <em>Mouse Sensitivity</em> of the right stick by as much, in Base and in two layers. Keep their <em>Vertical Scale</em> at <span id="sens-at-vertical"></span>. The layers <em>Modifier 0</em> and <em>Modifier 1</em> have half of Base.</p>
+          <li><b>After either one, the stick</b><p>Change <em>Mouse Sensitivity</em> of the right stick by as much, in Base and in two layers. Keep their <em>Vertical Scale</em> at <span id="sens-at-vertical"></span>. Use the modifier values shown under Right stick for Base and Gyro.</p>
             <dl><dt>Base</dt><dd id="sens-at-stick-0"></dd><dt>Turning Ramp Up 0</dt><dd id="sens-at-stick-1"></dd><dt>Turning Ramp Up 1</dt><dd id="sens-at-stick-2"></dd></dl></li>
           <li><b>The stick’s dead zones</b><p>Change the custom <em>Deadzone</em> of the right stick in Base: inner <b id="sens-at-inner"></b> and outer <b id="sens-at-outer"></b>, of 32767.</p></li>
           <li><b>Vertical against horizontal</b><p>Change <em>Vertical/Horizontal Output Mixer</em>, <span id="sens-at-mixer"></span> here: vertical is <span id="sens-at-share"></span> of horizontal.</p></li>

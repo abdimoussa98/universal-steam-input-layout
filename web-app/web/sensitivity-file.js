@@ -1,7 +1,7 @@
 // The chosen sensitivity, written into a layout file. Every value is found by the names Steam shows, never by where it was in
 // another release, and only the value itself is replaced, so that all the rest of the file stays as it was, to the letter.
 
-import {within} from './sensitivity.js';
+import {scaledStick} from './sensitivity.js';
 
 const TOKEN = /"((?:[^"\\]|\\.)*)"|[{}]/g;
 export const RAMPS = ['Turning Ramp Up 0', 'Turning Ramp Up 1'];
@@ -78,7 +78,7 @@ export function written(text, values) {
   const changes = [[at.title, at.title.value + inTitle(values)],
     [at.rws, rws], [at.dots, dots], [at.zone, zone], [at.inner, inner], [at.outer, outer], ...at.stick.map((place, i) => [place, stick[i]]),
     // The modifiers keep their share of Base.
-    ...at.held.map(place => [place, within('stick', place.value * stick[0] / at.stick[0].value)])];
+    ...at.held.map(place => [place, scaledStick(place.value, at.stick[0].value, stick[0])])];
   let next = text;
   // From the end to the start, so that no change moves the place of another.
   for (const [{at: [from, to]}, value] of changes.sort(([a], [b]) => b.at[0] - a.at[0])) next = next.slice(0, from) + value + next.slice(to);

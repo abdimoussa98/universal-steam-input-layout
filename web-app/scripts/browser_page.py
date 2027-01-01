@@ -17,8 +17,11 @@ def engine(browser, *path):
 
 def fresh(browser):
     """Nothing held, at full speed."""
-    browser.click('#reset')
+    touch = browser.js("return demoPage.find('#stage').dataset.pointer==='touch'")
+    (browser.tap if browser.touch else browser.click)('#reset')
     browser.js('demoPage.speed(1)')
+    if touch:
+        mode(browser, 'touch')
     browser.wait(lambda: engine(browser, 'held') == [] and engine(browser, 'output', 'events') == [], 'a fresh start')
     browser.run('await demoPage.frames(1)')  # The drawing shows it too.
 
@@ -183,9 +186,9 @@ def sizing(browser):
         choose(browser, controller, 'default')
         full = pick(100)
         for percent in (40, 70, 160):
+            fresh(browser)
             size = pick(percent)
             assert all(abs(now / (then - bar) - percent / 100) < .02 for now, then, bar in zip(size, full, bars())), (controller, percent, size, full, bars())
-            fresh(browser)
             for control, typed in ((A, 'f'), ('control:dpad/dpad_north', 'f1')):
                 browser.click(control)
                 browser.wait(lambda: engine(browser, 'output', 'text') == typed, f'{controller} at {percent}%: {control} plays')
@@ -261,7 +264,7 @@ def speed(browser):
     def passes():
         return browser.run(CLOCKED % """
           const place = demoPage.at('control:button_diamond/button_a');
-          demoPage.find('#reset').click(); demoPage.point('pointerdown', place); await demoPage.frames(2);
+          demoPage.point('pointerdown', place); await demoPage.frames(2);
           const before = demoPage.engine().now;
           demoClock.advance(1600);
           demoPage.point('pointerup', place); await demoPage.frames(2);
@@ -303,7 +306,7 @@ def clock(browser):
       page.point('pointerdown', page.at('control:switch/left_bumper'), 2);
       keybindApp.pause(false); await page.settle(20);
       check(!page.engine().held.length, 'letting go during a pause counts once time runs');
-      page.find('#reset').click(); await page.frames(2);
+      page.restart(); await page.frames(2);
       check(!frame().recorded, 'nothing to replay yet');
       await page.press('control:button_diamond/button_a'); await page.settle(400);
       check(page.engine().output.text === 'f', 'A types');
@@ -590,7 +593,7 @@ def double_tap(browser):
               return [map.hasAttribute('data-window'),getComputedStyle(map.querySelector('.tap-ends')).visibility,
                 map.hasAttribute('data-scroll')];
             };
-            find('#reset').click(); speed(1); await settle(60);
+            demoPage.restart(); await settle(60);
             const remaining = () => parseFloat(pad.querySelector('.tap-ends > path').getAttribute('stroke-dasharray'));
             const start = await step('pointerdown', 40), open = await step('pointerup', 20);
             const arc = [remaining()];
@@ -636,7 +639,7 @@ def double_tap(browser):
                       wheel:demoPage.engine().output.wheel,stack:demoPage.engine().stack.length};
                   };
                   const go = async (type, x, y, wait) => { demoPage.point(type, demoPage.at(name, x, y), 0, {pointerType, ...(type === 'pointerdown' ? {} : {target: pad})}); await demoPage.settle(wait * scale); };
-                  demoPage.find('#reset').click(); demoPage.speed(scale); await demoPage.settle(50 * scale);
+                  demoPage.restart(scale); await demoPage.settle(50 * scale);
                   await go('pointerdown', ...first, 60); await go('pointerup', ...first, 60);
                   const between = shown();
                   await go('pointerdown', ...second, 20);
@@ -830,7 +833,7 @@ def mode(browser, pointer):
 
 TOUCHING = CLOCKED % '''
   const [target, x, y] = args, {find, at, point, settle, engine} = demoPage, node = find(target);
-  find('#reset').click(); demoPage.speed(1); await settle(20);
+  demoPage.restart(); await settle(20);
   point('pointerdown', at(target, x, y)); await settle(400);
   const {held, surfaces, output} = engine();
   point('pointerup', at(target, x, y)); await settle(400);
@@ -942,7 +945,7 @@ def clicking(browser):
 
 RESTING = CLOCKED % """
   const [goal, source] = args, {at, point, settle, find} = demoPage, on = () => find('#gyro-state').hasAttribute('data-on');
-  const begin = async () => { find('#reset').click(); demoPage.speed(1); await settle(20); if (goal !== 'base') {
+  const begin = async () => { demoPage.restart(); await settle(20); if (goal !== 'base') {
     find(`layer:${goal}`).click();
     // Paint the new layer before advancing through the brief period that preserves labels across a tap.
     await settle(1200); await settle(300);
@@ -987,7 +990,7 @@ def resting(browser):
 
 DOUBLE_TAP = CLOCKED % """
   const [target, scale, gap] = args, {at, point, settle, find, engine} = demoPage;
-  find('#reset').click(); demoPage.speed(scale); await settle(20);
+  demoPage.restart(scale); await settle(20);
   for (const wait of [gap, 300]) { point('pointerdown', at(target)); await settle(80 * scale); point('pointerup', at(target)); await settle(wait * scale); }
   return [find('#gyro-state').textContent, engine().held];
 """

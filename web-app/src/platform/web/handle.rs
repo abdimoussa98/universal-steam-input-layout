@@ -228,7 +228,7 @@ impl WebHandle {
         self.now().replay();
     }
     pub fn reset(&self) {
-        self.now().reset();
+        self.now().reset_playground();
     }
     pub fn pause(&self, paused: bool) {
         self.now().pause(paused);

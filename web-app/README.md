@@ -24,7 +24,8 @@ sends keys or mouse events to other applications.
   across layers. Click a keyboard key to see ways to press it.
 - **[Guide](../docs/guide.md)** uses the selected layout and the Playground controller.
   In **Sensitivity**, compare Aimlabs sensitivity, RWS, the precision zone and stick settings.
-  The three are tied, so moving one moves all, unless you untie the zone or the stick. The stick's ramps and the modifiers' half always go with Base.
+  You can untie the zone or the stick. Holding Mod 0 or Mod 1 blocks both turning ramps.
+  The stick uses half speed in Base and normal speed in Gyro. See [Sticks and sensitivity](../docs/guide.md#sticks-and-sensitivity).
   They go into the layouts you download, under a name and title that say what you changed. Nothing changed gives the original.
 
 Every label and forecast is made by doing that press on a copy of the engine that
@@ -85,8 +86,11 @@ and leans, and is never felt as a touch. *Touch* only feels a thumb there. Bumpe
   a button and press another. Turned sideways, several fingers play at once.
 - **Tap a modifier** and watch the bar: the window for a double tap runs down while you can
   still use it. The page starts at an eighth of full speed, which slows the layout and its
-  timers together. **Speed** and **Size** sit beside **Reset**. A connected controller
+  timers together. **Speed** and **Size** sit below the controller. A connected controller
   runs at full speed. Layout sounds start once the browser allows audio after an interaction.
+- **[Reset Playground](../docs/guide.md#reset-playground)** above the controller clears the simulation,
+  returns to Base and restores Click, 100% size and 1/8× speed. Your selected layout, connection,
+  Guide progress and download settings stay in place.
   The keyboard lights up live keys. **What happened** lists previous actions.
 - **The brighter words** on a stick are what your hand does there, or, with no hand on it, what it reaches first: the clicks.
 - **Stateful Layers** stay on. **Held Layers** follow the controls you hold. The bar only offers

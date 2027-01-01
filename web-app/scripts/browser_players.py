@@ -130,6 +130,10 @@ def beside(browser, hand, ident, home):
         manual_mode(browser, pointer)
         for place, *wanted in table:
             browser.click('#reset')  # What was pressed before is no longer listed. The controller plays on.
+            manual_mode(browser, 'click')
+            assert browser.text('#speed-now') == '1×'
+            if pointer == 'touch':
+                mode(browser, pointer)
             for move, want in zip(('press', 'drag'), wanted):
                 # Two touches soon after each other are a double tap.
                 browser.wait(lambda: engine(browser, 'countdowns') == [], 'no window is open')

@@ -56,8 +56,10 @@ Each controller has two ways to turn the gyro on, and each comes in two variants
 
 | Layout | The gyro aims in Gyro mode |
 |---|---|
-| **Always gyro** | While a thumb is on a stick. On the DualSense Edge and generic controllers, which can't sense a thumb, always |
-| **Hold gyro** | While a thumb is on a stick and any bumper or trigger is held. On those two, while any bumper or trigger is held |
+| **Always gyro** | Steam Controller and Steam Deck aim when you touch or deflect either stick. DualSense Edge and generic controllers aim as soon as you enter Gyro. |
+| **Hold gyro** | Hold any bumper or trigger. On Steam Controller and Steam Deck, also touch either stick. Deflection alone does not count as touch. |
+
+At the right stick’s edge, active gyro pauses during the turning ramps unless you already hold a bumper or trigger. A mouse button keeps both ramps. Mod 0 or Mod 1 blocks them and sets stick sensitivity to half speed in Base or normal speed in Gyro. See [Sticks and sensitivity](docs/guide.md#sticks-and-sensitivity).
 
 | Variant | Triggers | Modifiers |
 |---|---|---|

@@ -1,4 +1,5 @@
 //! What the page's sensitivity section opens with: the numbers that the layout itself has, in the units of its file.
+use super::{gestures, names};
 use crate::demo::Layout;
 use serde_json::{Value, json};
 
@@ -11,6 +12,19 @@ fn number(layout: &Layout, title: &str, source: &str, name: &str) -> Option<u32>
     let group = &layout.groups[*layer.sources.get(source)?];
     group.settings.get(name)?.parse().ok()
 }
+/// The right stick inherits the underlying layer's speed when a modifier only replaces its bindings.
+fn modifier_speeds(layout: &Layout, button: &str, index: usize) -> [Option<u32>; 2] {
+    let speed = |title: &str| number(layout, title, STICK, "sensitivity");
+    let title = format!("{button}: Modifier {index}");
+    let base = speed("Base");
+    [
+        speed(&title).or(base),
+        speed(&format!("Gyro | {title}"))
+            .or_else(|| speed("Gyro"))
+            .or(base),
+    ]
+}
+
 pub(super) fn aim(layout: &Layout) -> Value {
     let number = |title: &str, source: &str, name: &str| number(layout, title, source, name);
     let gyro = |name| number("Base", "gyro", name);
@@ -32,7 +46,10 @@ pub(super) fn aim(layout: &Layout) -> Value {
         })
         .unzip();
     let base = |name| number("Base", STICK, name).map(u64::from);
+    let modifiers = gestures::modifiers(layout).map(names::control);
     json!({
+        "mod_stick": modifier_speeds(layout, &modifiers[0], 0),
+        "mod_buttons": modifiers, "mouse_buttons": gestures::mouse_buttons(layout).map(names::control),
         "rws": gyro("gyro_natural_sensitivity"), "dots": gyro("flickstick_rotation_sensitivity"),
         "mixer": gyro("gyro_vertical_horizontal_ratio"), "zone": gyro("gyro_precision_speed"),
         "style": gyro("gyro_to_2d_conversion_style"),
@@ -62,6 +79,12 @@ mod tests {
             let style = if layout.controller == "neptune" { 2 } else { 4 };
             assert_eq!(of("style"), style, "{}", layout.label());
             assert_eq!(aim["stick"], json!([150, 200, 250]));
+            assert_eq!(aim["mod_stick"], json!([75, 150]));
+            let right = aim["mod_buttons"][1].as_str().unwrap();
+            assert_eq!(
+                aim["mod_stick"],
+                json!(super::modifier_speeds(&layout, right, 1))
+            );
             assert_eq!(aim["vertical"], json!([100, 75, 60]));
             assert_eq!(of("after"), 250);
             assert_eq!(aim["reach"], json!([3280, 32000, 29031]));

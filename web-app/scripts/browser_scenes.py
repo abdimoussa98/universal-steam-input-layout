@@ -370,9 +370,12 @@ def roomy(sizes, touch=False):
             for controller, variant in LAYOUTS:
                 choose(browser, controller, variant)
                 ok = browser.js('''const r = document.querySelector('#demo-stage .controller').getBoundingClientRect();
+                    const scene = document.querySelector('#scene').getBoundingClientRect();
+                    const controls = document.querySelector('.walk').getBoundingClientRect();
+                    const beside = matchMedia('(max-height:520px) and (max-width:1180px) and (orientation:landscape)').matches;
                     return document.documentElement.scrollWidth<=innerWidth && r.width>0 && r.left>=-1 && r.right<=innerWidth+1 &&
-                      document.querySelector('#scene').getBoundingClientRect().bottom<=r.top &&
-                      document.querySelector('.walk').getBoundingClientRect().top>=r.bottom''')
+                      (beside ? r.right <= Math.min(scene.left, controls.left) && controls.top >= scene.bottom :
+                        scene.bottom <= r.top && controls.top >= r.bottom)''')
                 assert ok, (width,height,controller)
             show(browser, False)
         print('PASS: Guide drawing fits', sizes, flush=True)

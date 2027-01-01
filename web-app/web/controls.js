@@ -96,6 +96,9 @@ export function picker(trigger, panel) {
     if (open && trigger.matches(':focus-visible')) panel.querySelector('[aria-pressed=true]')?.focus();
   };
   refresh();
+  // Native popovers can accept a second input before the queued toggle event.
+  // Place the panel as soon as showPopover() completes, including on a rapid reopen.
+  panel.addEventListener('beforetoggle', () => queueMicrotask(refresh));
   panel.addEventListener('toggle', refresh);
   panel.addEventListener('keydown', event => {
     const buttons = [...panel.querySelectorAll('button:enabled')].filter(b => b.getClientRects().length);

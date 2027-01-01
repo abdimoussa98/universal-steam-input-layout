@@ -43,10 +43,12 @@ export class Guide {
     this.row = find('lesson-row');
     this.menu = find('lesson-list');
     this.showList = disclosure(this.row, this.menu, 'lessons');
-    this.mobile = matchMedia('(max-width:800px)');
+    this.mobile = matchMedia('(max-width:800px), (max-height:520px) and (max-width:1180px) and (orientation:landscape)');
+    this.orientation = matchMedia('(orientation:landscape)');
     this.row.onclick = () => this.disclose(!this.open);
     this.resize = () => this.disclose(false);
     this.mobile.addEventListener('change',this.resize);
+    this.orientation.addEventListener('change',this.resize);
     this.key = e => {
       if (this.open && e.key === 'Escape') {
         this.disclose(false);
@@ -66,6 +68,7 @@ export class Guide {
   }
   destroy() {
     this.mobile.removeEventListener('change',this.resize);
+    this.orientation.removeEventListener('change',this.resize);
     document.removeEventListener('keydown',this.key);
     document.removeEventListener('click',this.dismiss,true);
   }
