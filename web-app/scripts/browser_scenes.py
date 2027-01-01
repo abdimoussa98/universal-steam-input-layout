@@ -223,7 +223,9 @@ def walked(browser):
     show(browser)
     def browse(group):
         browser.tap('#lesson-row')
-        browser.tap(f'#scenes [data-group={group}] > button')
+        toggle = f'#scenes [data-group={group}] > button'
+        if browser.js('return demoPage.find(arguments[0]).getAttribute("aria-expanded") !== "true"', toggle):
+            browser.tap(toggle)
     browse('stateful')
     browser.tap('#scenes [data-tone=cursor]')
     assert browser.text('#scene-play') == 'Play'

@@ -68,6 +68,16 @@ function placePicker(trigger, panel) {
   style.top = (up ? box.top - gap - panel.offsetHeight : box.bottom + gap) + 'px';
 }
 
+// Move only the list. A page scroll here would move the trigger and lesson too.
+export function revealSelection(list, item) {
+  if (!item?.getClientRects().length) return;
+  const top = list.getBoundingClientRect().top + list.clientTop;
+  const box = item.getBoundingClientRect();
+  if (box.top < top || box.bottom > top + list.clientHeight) {
+    list.scrollTop += box.top - top + (box.height - list.clientHeight) / 2;
+  }
+}
+
 // Keep the native popover for light dismissal, Escape and focus restoration.
 // The layout picker has several groups, the system picker commits one choice.
 export function picker(trigger, panel) {
@@ -79,6 +89,12 @@ export function picker(trigger, panel) {
   // Selecting a longer value can wrap a field while the viewport stays unchanged.
   const size = new ResizeObserver(place);
   const scroll = trigger.closest('dialog') ?? window;
+  // Multiple fields can be selected. Remember which one was edited last.
+  let recent;
+  panel.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (button) recent = button;
+  });
   const refresh = () => {
     const open = panel.matches(':popover-open');
     mark(trigger, 'aria-expanded', String(open));
@@ -93,7 +109,12 @@ export function picker(trigger, panel) {
       window.removeEventListener('resize', place);
       scroll.removeEventListener('scroll', place);
     }
-    if (open && trigger.matches(':focus-visible')) panel.querySelector('[aria-pressed=true]')?.focus();
+    if (open) {
+      const first = panel.querySelector('[aria-pressed=true]');
+      const item = panel.contains(recent) && recent.matches('[aria-pressed=true]') ? recent : first;
+      revealSelection(panel, item);
+      if (trigger.matches(':focus-visible')) item?.focus({preventScroll:true});
+    }
   };
   refresh();
   // Native popovers can accept a second input before the queued toggle event.

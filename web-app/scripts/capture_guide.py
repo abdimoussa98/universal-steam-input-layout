@@ -40,7 +40,7 @@ def capture(browser, url, name, model, path, mobile):
         page.wait_for_selector(f'[data-path="{path}"][aria-current=page]',state="attached")
     if name == 'lessons':
         page.tap('#lesson-row')
-        page.tap('#scenes [data-group=stateful] > button')
+        assert page.locator('#lesson-list [aria-current=page]').is_visible()
     if name == 'swipe':
         page.locator('[data-pointer=touch]').click()
         x, y = page.locator('#stage [data-pad=left_trackpad]').evaluate('''el=>{

@@ -27,6 +27,8 @@ When adding a browser module, register it in `SCRIPTS` in `scripts/release_manif
 
 ## Regression checks by change
 
+- **Reopening menus.** Use `revealSelection` in `web/controls.js`. Restore the active lesson's ancestors from the resolved path before measuring. Check actual visibility inside the list before a test driver can scroll it. Cover a deep shortcut, manual browsing, keyboard opening, a short landscape picker and uninterrupted playback.
+
 - **Selection and messages.** Check exactly one `aria-current="page"` and one selected fill within each navigation set. Remove the attribute on inactive items. Keep `aria-current="step"`, expansion, keyboard focus and simultaneous held layers independent. Verify an unavailable lesson names its replacement once and clears on a valid selection.
 - **Input.** In `web/pointer.js`, Click is the default. Use `Input::Feel` to keep simulated clicks from triggering touch bindings. Read touch capabilities from the layout. Touch leaves thumb clicks idle. Both runs automatically for connected thumb input. Restore the manual choice on disconnect. Check `data-lead`, bumpers, triggers and rear buttons in each mode. Extend `scripts/browser_ways.py` for new inputs and `scripts/browser_players.py` for new devices.
 - **Gestures.** Put timed input in `src/playground/recipes/`. Update `src/playground/tests/recipes.rs` and `story.rs`. Discover exits by exercising inputs. Check supported and absent lessons across the four controller families, both gyro choices and both button variants. Compare each changed sequence with Playground, including release.

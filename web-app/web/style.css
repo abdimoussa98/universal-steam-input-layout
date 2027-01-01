@@ -877,6 +877,7 @@ summary::-webkit-details-marker { display:none }
 #downloads #download-change { background:none; border:none; padding:5px 0; color:#97e1cc; text-decoration:underline; text-underline-offset:4px }
 @media (max-width:800px), (max-height:520px) and (max-width:1180px) and (orientation:landscape) {
   #guide nav { position:static; max-height:none; overflow:visible }
+  #guide #lesson-list { max-height:max(132px,100dvh - 220px); overflow-y:auto; overscroll-behavior:contain }
   #downloads .yours { flex-basis:100% }
 }
 
@@ -1343,6 +1344,7 @@ summary::-webkit-details-marker { display:none }
   #demo-stage { grid-column:1; grid-row:1 / 6; max-width:min(96%,390px); margin-top:0 }
   #lesson-row small { display:inline; margin-left:12px }
   #guide #lesson-row { min-height:44px; padding-block:6px }
+  #guide #lesson-list { max-height:max(120px,100dvh - 150px) }
 }
 @media (min-width:580px) and (max-height:520px) and (max-width:1180px) and (orientation:landscape) {
   .top { container-name:wide; --sidebar-width:clamp(146px,24vw,216px); --sidebar-gap:clamp(5px,1.3vw,12px) }

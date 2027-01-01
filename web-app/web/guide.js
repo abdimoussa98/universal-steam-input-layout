@@ -1,6 +1,6 @@
 // One catalog, two presentations. A disclosure never changes the current lesson.
 import {currentPage, h, mark, put} from './dom.js';
-import {disclosure} from './controls.js';
+import {disclosure, revealSelection} from './controls.js';
 
 const groups = {stateful:'Stateful layers', held:'Held layers', buttons:'Button gestures', motion:'Trackpad gestures'};
 const tone = {scroll:'circle', swipe:'arrow', pointer:'mouse'};
@@ -46,7 +46,10 @@ export class Guide {
     this.mobile = matchMedia('(max-width:800px), (max-height:520px) and (max-width:1180px) and (orientation:landscape)');
     this.orientation = matchMedia('(orientation:landscape)');
     this.row.onclick = () => this.disclose(!this.open);
-    this.resize = () => this.disclose(false);
+    this.resize = () => {
+      if (!this.mobile.matches) this.restore();
+      this.disclose(false);
+    };
     this.mobile.addEventListener('change',this.resize);
     this.orientation.addEventListener('change',this.resize);
     this.key = e => {
@@ -72,12 +75,13 @@ export class Guide {
     document.removeEventListener('keydown',this.key);
     document.removeEventListener('click',this.dismiss,true);
   }
+  restore() {
+    this.topic = topicOf(this.page);
+    this.group = this.path?.split('/')[1];
+  }
   disclose(open) {
     this.open = open;
-    if (open) {
-      this.topic = topicOf(this.page);
-      this.group = '';
-    }
+    if (open) this.restore();
     this.update();
   }
   branch(kind, id, name, panel, run) {
@@ -89,7 +93,8 @@ export class Guide {
     const panel = h('div',{id:'lessons-'+id},children);
     return this.branch('topic', id, name, panel, () => {
       this.topic = this.topic === id ? '' : id;
-      this.group = '';
+      if (this.topic === topicOf(this.page)) this.restore();
+      else this.group = '';
       this.update();
     });
   }
@@ -166,10 +171,9 @@ export class Guide {
   }
   select(path) {
     this.path = path;
-    const [page,kind] = path.split('/');
+    const [page] = path.split('/');
     this.page = page;
-    this.topic = topicOf(page);
-    this.group = kind;
+    this.restore();
     const row = this.scenes.selected;
     const option = row.options[row.side];
     const [label,shortcut] = article[page] ?? [row.label,[option.text,option.detail].filter(Boolean).join(' · ')];
@@ -183,5 +187,8 @@ export class Guide {
     this.showList(!this.mobile.matches || this.open);
     for (const {kind,id,show} of this.branches) show(this[kind] === id);
     for (const [path,node] of this.links) currentPage(node, path === this.path);
+    if (this.topic === topicOf(this.page)) {
+      revealSelection(this.mobile.matches ? this.menu : this.menu.parentElement, this.links.get(this.path));
+    }
   }
 }

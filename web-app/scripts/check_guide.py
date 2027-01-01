@@ -49,9 +49,20 @@ CHECK = """([model,mobile,gyro,variant])=>{
         test(q('#demo-speed-now').textContent===(n===6?'1×':'1/'+(64>>n)+'×'),'speed '+n);
         test(q('#speed-now').textContent==='1/8×','Playground changed');
     }
-    if(mobile)q('#lesson-row').click();
+    const reopen=()=>{
+        const toggle=mobile?q('#lesson-row'):q('#lesson-list [data-topic=gestures] > button');
+        if(toggle.getAttribute('aria-expanded')==='true')toggle.click();
+        const y=scrollY;
+        toggle.click();
+        const pane=q(mobile?'#lesson-list':'#guide nav').getBoundingClientRect();
+        const item=current().getBoundingClientRect();
+        test(item.height>0 && item.top>=pane.top-1 && item.bottom<=pane.bottom+1,'selection out of view');
+        test(scrollY===y,'opening scrolled the page');
+    };
+    reopen();
     for(const branch of all('#scenes [data-group] > button')){
         if(branch.getAttribute('aria-expanded')!=='true')branch.click();
+        test(branch.getAttribute('aria-expanded')==='true','manual browsing overridden');
         checkActions();
         fit(branch.textContent);
         test(all('#lesson-list [aria-current]').length===1,'multiple selected');
@@ -61,11 +72,15 @@ CHECK = """([model,mobile,gyro,variant])=>{
             test(el.scrollWidth<=el.clientWidth+1,'clipped '+el.textContent);
         }
     }
+    reopen();
     if(mobile)document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
     test(!mobile||q('#lesson-list').hidden,'close');
     test(q('#demo-stage svg')===drawing&&q('#scene .line').textContent===instruction,'lesson reset');
     checkActions();
     fit('lesson');
+    all('#scenes [data-group=buttons] [data-path]').at(-1).click();
+    reopen();
+    if(mobile)q('#lesson-row').click();
     for(const id of ['wasd','turning','touchpad','trackpads','right-pad','sensitivity']){
         const button=q('[data-path="'+id+'"]');
         if(!button)continue;

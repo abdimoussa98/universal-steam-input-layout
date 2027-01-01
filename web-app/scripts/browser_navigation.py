@@ -131,9 +131,18 @@ def visit(browser, width, height):
         press('#lesson-row')
         press('#lesson-list [data-group=held] > button')
         press('#lesson-row')
+        press('#lesson-row')
     else:
         press('#scenes [data-group=stateful] > button')
         press('#scenes [data-group=held] > button')
+        press('#lesson-list [data-topic=gestures] > button')
+        press('#lesson-list [data-topic=gestures] > button')
+    assert browser.js("""const item=document.querySelector('#lesson-list [aria-current=page]');
+        const r=item.getBoundingClientRect();
+        return item.dataset.path==='gestures/stateful/gamepad/right' && r.height &&
+          item.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))"""), 'current shortcut visible on reopen'
+    if width <= 800:
+        press('#lesson-row')
     assert browser.text('#scene .step-info b').startswith('Step 2')
     open_lesson(browser,'wasd')
     browser.js('history.back()')
@@ -283,6 +292,10 @@ def picker_labels(browser, width, height):
         check(button, False)
         press(button)
         check(button, True)
+        if button == '#layout-choice' and width == 667:
+            assert browser.js("""const menu=demoPage.find('#layouts').getBoundingClientRect();
+                const last=demoPage.find('[data-variant=default]').getBoundingClientRect();
+                return last.top >= menu.top && last.bottom <= menu.bottom"""), 'reveal the last changed field'
         browser.keys('\ue00c')
         check(button, False)
     assert browser.js("return demoPage.find('#downloads').open")

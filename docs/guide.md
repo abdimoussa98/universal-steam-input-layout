@@ -8,6 +8,8 @@ In the [viewer](https://layout.champloo.dev/), select **Change** to pick a contr
 
 Playground and Guide share the same header and a maximum width of 1600 CSS pixels. On desktop the sidebar stays beside the example. At widths up to 800 px and on short landscape phones, tap **Show lessons** under the layout selector. The list opens above the example. Tap **Hide lessons**, select a lesson, tap outside or press Escape to close. Rotating the phone closes the list and keeps your place. In landscape, the controller sits beside the instructions.
 
+Reopen **Lessons** or the selected desktop section to see the current shortcut highlighted. You can browse other groups without changing the lesson or restarting the example.
+
 | Current lesson on mobile | Choosing a different shortcut |
 | --- | --- |
 | ![Gamepad, right entry with the list closed](guide/lesson.png) | ![The same player below the open lesson list](guide/lessons.png) |
