@@ -62,9 +62,27 @@ def chosen(browser):
         return files.querySelector('.control-action')?.textContent === (files.open ? 'Hide' : 'Show')"""),
         'an updated file title keeps its native disclosure action')
     assert browser.js('return document.querySelector("#sens-rws").value !== "4.00"')
-    browser.click('#download-change')
-    browser.wait(lambda: browser.js('return !document.querySelector("#downloads").open && document.activeElement.id === "sensitivity" && document.querySelector(".play").hidden'), 'Change it goes to the page')
-    assert browser.js('return document.querySelector("#sens-rws").value') == '4.00', 'preview copies the draft'
+
+    def preview():
+        if not browser.js('return document.querySelector("#customize").open'):
+            browser.click('#customize summary')
+        browser.click('#download-change')
+        browser.wait(lambda: browser.js("""return !document.querySelector("#downloads").open
+            && document.querySelector(".play").hidden && document.querySelector("#sensitivity").checkVisibility()
+            && document.activeElement.id === "lesson-row" && document.querySelector("#lesson-row strong").textContent === "Sensitivity"
+            && location.hash === "#sensitivity" """), 'preview opens the selected Sensitivity lesson and focuses its selector')
+        assert browser.js('return document.querySelector("#sens-rws").value') == '4.00', 'preview copies the draft'
+
+    preview()
+    # Reopening the same preview keeps one history entry. Returning from Playground must reopen the hidden lesson.
+    entries = browser.js('return history.length')
+    browser.click('#download')
+    preview()
+    assert browser.js('return history.length') == entries
+    browser.click('.pages a')
+    browser.wait(lambda: browser.js('return !document.querySelector(".play").hidden'), 'back in Playground')
+    browser.click('#download')
+    preview()
     browser.js("const field = document.querySelector('#sens-rws'); field.value = 3.5; field.dispatchEvent(new Event('input'))")
     browser.click('#download')
     assert 'RWS 4.00' in line(), 'experiments in Guide leave downloads alone'

@@ -154,7 +154,8 @@ export class Guide {
     return (this.scenes.lessons.find(row => row.kind === kind) ?? this.scenes.lessons[0]).options[0].path;
   }
   visit(path, related = false) {
-    const active = this.path === path;
+    // Playground remembers the last lesson. A preview from Download still needs to open Guide.
+    const active = this.path === path && !this.find('guide').hidden;
     this.disclose(false);
     if (!active) this.navigate(path,related);
     this.row.focus({preventScroll:true});

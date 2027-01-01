@@ -190,8 +190,7 @@ export class Page {
   download(transferred = false) {
     window.openLayoutDownloads({panel: this.files, transferred, change: () => {
       this.sensitivity.copyFrom(this.files);
-      if (location.hash === '#sensitivity') find('sensitivity').focus();
-      else location.hash = 'sensitivity';
+      this.guide.visit('sensitivity');
     }});
   }
   /** Run the same stick and engine on a separate clock, without moving the playground. */
