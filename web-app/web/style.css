@@ -493,8 +493,10 @@ p + .set { margin-top:10px }
 /* Here the page is as high as the window. The slider stands in its margin, so that the drawing keeps its room. */
 @media (min-width:1400px) {
   .under { margin-bottom:-7px }
-  /* In a lower window the page scrolls, and the controller still has all of itself in view. */
-  .centre { position:sticky; top:12px; align-self:start; height:min(100%,max(400px,100vh - 134px)) }
+  /* The two side panels constrain this row. Put exits after it so adding
+     an exit never shrinks the drawing or changes the hit targets. */
+  .centre { position:relative; align-self:start; height:min(100%,max(400px,100vh - 134px)); max-height:max(620px,100dvh - 305px) }
+  #live-exits { position:absolute; inset:100% 0 auto }
   /* Layers come and go, and what is under them stays where it is. */
   #stack { height:141px; align-content:start }
 }
@@ -931,8 +933,6 @@ summary::-webkit-details-marker { display:none }
 }
 @media(min-width:1050px) {
   #live-exits .exit-options:has(.exit-tools) { min-height:var(--prior,0px) }
-  .centre:has(#live-exits:not([hidden])) { position:static }
-  .centre:has(#live-exits:not([hidden])) #stage { min-height:320px }
 }
 @media(max-width:800px),(max-height:520px) {
   .exits header button { min-height:44px }

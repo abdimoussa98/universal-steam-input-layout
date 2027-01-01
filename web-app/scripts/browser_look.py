@@ -435,8 +435,10 @@ def steady(browser):
         browser.run(STATE, gestures[state])
         for width in range(320, 1500, 20):
             browser.size(width, 800)
-            top = browser.js('scrollTo(0, 0); return Math.round(document.querySelector("#stage").getBoundingClientRect().y)')
-            places.setdefault(width, set()).add(top)
+            position = browser.js('''scrollTo(0, 0);
+              const {y,height} = document.querySelector('#stage').getBoundingClientRect();
+              return [Math.round(y), Math.round(height)]''')
+            places.setdefault(width, set()).add(tuple(position))
     moves = {width: sorted(tops) for width, tops in places.items() if len(tops) > 1}
     assert not moves, f'the drawing moves with the layer in windows this wide: {moves}'
     print(f'PASS: the drawing stays where it is in every layer, at {len(places)} widths', flush=True)
