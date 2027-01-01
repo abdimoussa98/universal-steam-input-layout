@@ -4,6 +4,10 @@ import {disclosure} from './controls.js';
 import {destination, exitGroups, exitKey, icon, outline} from './cues.js';
 import {centerBinding} from './strip.js';
 
+// WebKit exposes a boolean cue property on buttons. Keep the actual routes
+// outside the DOM so the browser cannot coerce a preview into a boolean.
+const previews = new WeakMap();
+
 // Each leaf keeps the index in the Rust revision. Opening a group never
 // selects its first button, including when the real controller owns it.
 function alternatives(ways, art) {
@@ -15,13 +19,14 @@ function alternatives(ways, art) {
       const effect = cue.output ? ' · ' + cue.output : '';
       const label = cue.during ? 'Hold ' + key + ' for ' + cue.during.name + ', then release' : cue.how;
       const node = h('button', {type:'button', 'aria-disabled':cue.manual && 'true'}, h('b', {}, label + effect), result, action);
-      return Object.assign(node, {index, cue});
+      previews.set(node, cue);
+      return Object.assign(node, {index});
     });
     if (buttons.length === 1) return buttons;
     const result = h('span');
     destination(result, items[0].cue);
     const head = h('button', {type:'button'}, h('b', {}, title), result);
-    head.cue = group;
+    previews.set(head, group);
     const keys = h('div', {id:'exit-keys-'+items[0].index, class:'exit-keys', role:'group', 'aria-label':title});
     const show = disclosure(head, keys);
     show(false);
@@ -33,6 +38,7 @@ function alternatives(ways, art) {
     };
     buttons.forEach((button,i) => {
       const key = exitKey(items[i]);
+      previews.set(key, items[i].cue);
       key.choose = () => {
         reset();
         mark(key, 'aria-pressed', 'true');
@@ -130,7 +136,7 @@ export class WaysOut {
       this.preview(button);
       return this.measure();
     }
-    if (!button.expand && button.cue?.manual) return;
+    if (!button.expand && previews.get(button)?.manual) return;
     if (button.expand) {
       this.clear();
       for (const other of this.box.querySelectorAll('button[aria-expanded=true]')) {
@@ -151,8 +157,9 @@ export class WaysOut {
     if (this.current === button) return;
     if (this.current) this.current.removeAttribute('data-preview');
     this.current = button;
-    if (button?.cue) mark(button, 'data-preview', true);
-    outline(this.controller, button?.cue);
+    const cue = previews.get(button);
+    if (cue) mark(button, 'data-preview', true);
+    outline(this.controller, cue);
   }
   clear() {
     this.pointer = this.start = this.selected = null;

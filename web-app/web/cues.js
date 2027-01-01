@@ -88,7 +88,5 @@ export function exitGroups(ways, art, lesson = false) {
 }
 
 export function exitKey(item) {
-  const key = h('button',{type:'button','aria-label':item.cue.how, 'aria-pressed':'false'},item.key);
-  key.cue = item.cue;
-  return key;
+  return h('button',{type:'button','aria-label':item.cue.how, 'aria-pressed':'false'},item.key);
 }

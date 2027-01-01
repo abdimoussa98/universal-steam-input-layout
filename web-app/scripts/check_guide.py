@@ -112,6 +112,27 @@ CHECK = """([model,mobile,gyro,variant])=>{
 }"""
 
 
+def check_playground_exit(page, mobile):
+    """The selected key stays outlined after touchend or moving the mouse away."""
+    page.locator('.pages a').first.click()
+    page.locator('button[data-goal=gyro]').click()
+    page.wait_for_function("document.querySelector('#rail-title').textContent === 'Gyro'")
+    page.locator('button[data-goal=mod0]').click()
+    page.wait_for_selector('#routes button[aria-expanded]')
+    group = page.locator('#routes button[aria-expanded]:has(+ .exit-keys [aria-label="Press A"])')
+    key = page.locator('#routes .exit-keys:not([hidden]) [aria-label="Press A"]')
+    for button in (group, key):
+        if mobile:
+            button.tap()
+        else:
+            button.click()
+            page.mouse.move(1, 1)
+    page.wait_for_function("document.querySelector('#routes [aria-pressed=true]') !== null", timeout=4000)
+    marked = page.locator('#stage [data-exit]').evaluate_all('nodes => nodes.map(n=>n.dataset.control)')
+    assert marked == ['button_diamond/button_a'], ('exit preview', marked)
+    assert page.locator('#rail-title').inner_text() == 'Held Gyro Cursor'
+
+
 def check(browser, url):
     for width, height in SIZES:
         mobile = width <= 800 or (height <= 520 and height < width <= 1180)
@@ -129,6 +150,9 @@ def check(browser, url):
             page.wait_for_selector('#demo-stage .controller')
             for model in ('ibex', 'neptune', 'dse', 'generic'):
                 page.evaluate(CHECK, [model, mobile, gyro, variant])
+                assert not errors, errors
+            if width in (1440, 390):
+                check_playground_exit(page, mobile)
                 assert not errors, errors
             page.close()
         print(browser.browser_type.name, width, height, 4 * len(choices), 'layouts passed', flush=True)
