@@ -69,9 +69,20 @@ SETUP = """async layout=>{
     const at=scene.at, line=q('#scene .line');
     if(scene.playing && line.firstChild.textContent!==scene.beats[at].act)throw Error('Instruction mismatch');
     const exiting=Array.from(root.querySelectorAll('[data-exit]'),e=>e.dataset.control||e.dataset.stick||e.dataset.pad);
-    if(scene.playing && scene.beats[at].part!=='leave' && exiting.length)throw Error('Stale exit');
+    const leaving=scene.beats[at]?.part==='leave';
+    const routes=scene.cue?.routes;
+    const id=c=>c.endsWith('_trigger') ? c+'/edge' : c;
+    const drawn=kind=>Array.from(root.querySelectorAll('[data-exit='+kind+']'),e=>e.dataset.control||e.dataset.stick||e.dataset.pad);
+    const actualCue=leaving?scene.cue.controls.map(id):[];
+    const all=new Set([...actualCue,...(routes?.ways??[]).flatMap(w=>w.controls)]);
+    if(exiting.length!==all.size || exiting.some(c=>!all.has(c)))throw Error('Incorrect alternatives '+at);
+    const taken=drawn('taken');
+    if(taken.length!==actualCue.length || taken.some(c=>!actualCue.includes(c)))throw Error('Incorrect active exit '+at);
+    if(q('#scene-exits').hidden===Boolean(routes?.ways.length>1))throw Error('Incorrect exit panel '+at);
+    if(routes && player.selected.kind==='held' && q('#scene .step-info span').textContent!=='Exit '+routes.name)throw Error('Wrong heading');
+    if(leaving && scene.cue.sticks && root.querySelectorAll('.direction:not([display])').length!==2)throw Error('Missing stick directions');
     return {ms,at,mode:actual.mode,keys:actual.down.map(k=>k.id),held:actual.held,
-      tilt:player.drawing.body.style.transform,gyro:gyro.state,contacts:surfaces,exiting,playing:scene.playing};
+      tilt:player.drawing.body.style.transform,gyro:gyro.state,contacts:surfaces,exiting,taken,playing:scene.playing};
   };
   return {profile,hash:JSON.parse(app.diagnostic_snapshot()).sha256,
     paths:[...document.querySelectorAll('[data-path^="gestures/"]')].map(n=>n.dataset.path)};

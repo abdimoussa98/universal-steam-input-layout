@@ -100,3 +100,52 @@ fn the_ways_out_stay_the_same_until_one_is_taken() {
         }
     });
 }
+
+#[test]
+fn cursor_exit_choices_match_the_hand_and_the_current_step() {
+    use super::hands::Table;
+    use crate::playground::gestures::modifiers;
+    on_each_layout(|index, layout| {
+        let mut table = Table::on(index);
+        let sides = modifiers(layout);
+        for (i, recipe) in Recipe::all(layout).iter().enumerate() {
+            if recipe.name != "Held Gyro Cursor" {
+                continue;
+            }
+            let side = usize::from(recipe.alternate);
+            let at = recipe
+                .beats
+                .iter()
+                .position(|b| b.part == Part::Leave)
+                .unwrap();
+            table.play.play(i);
+            table.play.go_to(at);
+            let view = table.play.view(0, 0);
+            let routes = &view["scene"]["cue"]["routes"];
+            assert_eq!(routes["goal"], "temp");
+            let ways = routes["ways"].as_array().unwrap();
+            let of = |kind: &str| ways.iter().find(|w| w["kind"] == kind).unwrap();
+            assert_eq!(of("release")["controls"][0], sides[side]);
+            let hold = of("hold");
+            assert_eq!(hold["controls"][0], sides[1 - side]);
+            assert_eq!(hold["during"]["goal"], "mod2");
+            assert_eq!(hold["goal"], ["mod0", "mod1"][side]);
+            let presses: Vec<_> = ways.iter().filter(|w| w["kind"] == "press").collect();
+            assert_eq!(presses.len(), 12);
+            for press in &presses {
+                assert_eq!(press["stack"], presses[0]["stack"], "{press}");
+                assert!(press["output"].is_string(), "{press}");
+            }
+            let a = presses
+                .iter()
+                .find(|w| w["controls"][0] == "button_diamond/button_a")
+                .unwrap();
+            assert_eq!(a["output"], ["G", "H"][side]);
+            table.play.go_to(at + 1);
+            assert_eq!(
+                table.play.view(0, 0)["scene"]["cue"]["routes"]["goal"],
+                hold["goal"]
+            );
+        }
+    });
+}

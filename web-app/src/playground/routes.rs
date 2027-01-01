@@ -1,6 +1,6 @@
 //! Exits from the live stack, using the same probes as the Guide.
 use super::{
-    LATCH, Move, Plan, Playground, Thumb,
+    Hands, LATCH, Move, Plan, Playground, Thumb,
     gestures::{HOLDS, MODES, shown},
     labels::STICKS,
     names,
@@ -29,6 +29,9 @@ struct Route {
     sticks: bool,
     vertical: Option<&'static str>,
     manual: bool,
+    kind: &'static str,
+    output: Option<String>,
+    during: Option<Value>,
     /// Equal destinations alone do not imply the same remaining modifiers.
     stack: Vec<usize>,
     #[serde(skip)]
@@ -47,10 +50,12 @@ fn label(goal: &str) -> String {
 }
 
 const EXIT: &str = "exit";
+const HOLD_MS: u64 = 350;
 #[derive(Clone, Copy, PartialEq)]
 enum Action {
     Gesture(Way),
     Vertical(i8),
+    Hold(&'static str),
 }
 
 fn push(s: &str, y: f64, amount: f64) -> Move {
@@ -91,8 +96,27 @@ fn deflect(plan: &mut Plan, vertical: f64) -> &mut Plan {
 }
 
 impl Action {
+    fn kind(self) -> &'static str {
+        match self {
+            Self::Hold(_) => "hold",
+            Self::Vertical(_) => "vertical",
+            Self::Gesture(way) => match way {
+                Way::LetGo(_) => "release",
+                Way::Lift(_) => "lift",
+                Way::Press(_) => "press",
+                Way::Sticks => "sticks",
+                Way::Modifiers(_) => "modifiers",
+                Way::Click(..) => "click",
+                Way::Lean(..) => "lean",
+            },
+        }
+    }
     fn instruction(self) -> Exit {
         match self {
+            Self::Hold(control) => Exit {
+                controls: vec![control],
+                how: format!("Hold {}, then release", names::control(control)),
+            },
             Self::Vertical(sign) => Exit {
                 controls: vec![STICKS[0]],
                 how: format!(
@@ -116,12 +140,13 @@ impl Action {
     fn release(self) -> bool {
         matches!(self, Self::Gesture(Way::LetGo(_) | Way::Lift(_)))
     }
-    fn plan(self, play: &Playground) -> Plan {
-        let mut p = Plan::new(&play.session.engine, &play.hands);
+    fn plan(self, engine: &Engine, hands: &Hands) -> Plan {
+        let mut p = Plan::new(engine, hands);
         let down = |c: &str| Move::Hold(c.into(), EXIT.into());
         let up = |c: &str| Move::LetGo(c.into(), EXIT.into());
         let lift = |s: &str| Move::Lift(s.into(), EXIT.into());
         match self {
+            Self::Hold(c) => p.act(down(c)).wait(HOLD_MS).act(up(c)),
             Self::Vertical(sign) => deflect(&mut p, sign.into()),
             Self::Gesture(way) => match way {
                 Way::LetGo(c) => p.act(Move::LetGo(c.into(), LATCH.into())),
@@ -155,27 +180,54 @@ impl Action {
         };
         p
     }
+    fn output(self, after: &Engine) -> Option<String> {
+        if let Self::Gesture(Way::Press(c)) = self {
+            after
+                .output
+                .events
+                .iter()
+                .find(|e| {
+                    matches!(e.kind.as_str(), "down" | "tap" | "carry")
+                        && e.from.iter().any(|id| id == c)
+                })
+                .map(|e| names::output(&e.detail).0)
+        } else {
+            None
+        }
+    }
     // Probe the entire move including the return to neutral. A real finger can
     // only be lifted by its owner, so describe that release without scheduling it.
-    fn route(self, play: &Playground, layer: &str) -> Option<Route> {
-        let mut after = self.plan(play).settled(500);
+    fn route(self, state: &Origin, layer: &str) -> Option<Route> {
+        let Origin {
+            engine,
+            hands,
+            manual,
+        } = *state;
+        let mut after = self.plan(engine, hands).settled(500);
         let owned = match self {
-            Self::Gesture(Way::LetGo(c)) => play.hands.latched().any(|l| l == c),
-            Self::Gesture(Way::Lift(s)) => play.hands.parked().any(|l| l == s),
+            Self::Gesture(Way::LetGo(c)) => hands.latched().any(|l| l == c),
+            Self::Gesture(Way::Lift(s)) => hands.parked().any(|l| l == s),
             _ => true,
         };
-        let mut manual = !owned || play.live || play.session.replaying;
+        let mut manual = !owned || manual;
         if after.wears(layer) {
+            // The other modifier dismisses the cursor on press, but tapping it
+            // toggles Gyro and can restore the cursor. Probe a complete hold.
+            if let Self::Gesture(Way::Press(c)) = self
+                && super::gestures::modifiers(&engine.layout).contains(&c)
+            {
+                return Self::Hold(c).route(state, layer);
+            }
             if !self.release() {
                 return None;
             }
             if let Self::Gesture(way) = self {
-                after = way.after(&play.session.engine);
+                after = way.after(engine);
                 manual = true;
             }
         }
         let goal = top(&after);
-        if goal == top(&play.session.engine) || after.error.is_some() {
+        if goal == top(engine) || after.error.is_some() {
             return None;
         }
         let vertical = match self {
@@ -183,7 +235,17 @@ impl Action {
             Self::Vertical(_) => Some("down"),
             _ => None,
         };
+        let during = if let Self::Hold(c) = self {
+            let mut p = Plan::new(engine, hands);
+            p.act(Move::Hold(c.into(), EXIT.into()));
+            Some(destination(&p.settled(HOLD_MS)))
+        } else {
+            None
+        };
         Some(Route {
+            kind: self.kind(),
+            output: self.output(&after),
+            during,
             exit: self.instruction(),
             goal,
             name: label(goal),
@@ -196,8 +258,28 @@ impl Action {
     }
 }
 
+struct Origin<'a> {
+    engine: &'a Engine,
+    hands: &'a Hands,
+    manual: bool,
+}
 pub(super) fn current(play: &Playground) -> Option<Routes> {
-    let engine = &play.session.engine;
+    discover(Origin {
+        engine: &play.session.engine,
+        hands: &play.hands,
+        manual: play.live || play.session.replaying,
+    })
+}
+/// Freeze options at the start of each exit, before the scripted input.
+pub(super) fn preview(engine: &Engine) -> Option<Routes> {
+    discover(Origin {
+        engine,
+        hands: &Hands::resting(engine),
+        manual: true,
+    })
+}
+fn discover(state: Origin) -> Option<Routes> {
+    let engine = state.engine;
     let goal = top(engine);
     let layer = names::named(goal)?;
     // A pending timer is not a way out. Avoid attributing a timeout to
@@ -208,7 +290,7 @@ pub(super) fn current(play: &Playground) -> Option<Routes> {
     let mut ways: Vec<Route> = vec![];
     if goal == "steering" {
         for sign in [-1, 1] {
-            if let Some(route) = Action::Vertical(sign).route(play, layer) {
+            if let Some(route) = Action::Vertical(sign).route(&state, layer) {
                 if let Some(first) = ways.first_mut().filter(|r| r.goal == route.goal) {
                     first.vertical = Some("both");
                     first.exit.how.push_str(" or down");
@@ -219,7 +301,7 @@ pub(super) fn current(play: &Playground) -> Option<Routes> {
         }
     }
     for way in ways::of(engine, layer) {
-        if let Some(route) = Action::Gesture(way).route(play, layer) {
+        if let Some(route) = Action::Gesture(way).route(&state, layer) {
             ways.push(route);
         }
     }
@@ -262,7 +344,7 @@ impl Playground {
                 return;
             }
         }
-        self.schedule(Some(action.plan(self)));
+        self.schedule(Some(action.plan(&self.session.engine, &self.hands)));
         self.exiting = true;
         self.look();
     }

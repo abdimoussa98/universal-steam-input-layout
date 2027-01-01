@@ -24,6 +24,29 @@ Use **Show** or **Hide** to open or close a group. You can tap anywhere on its r
 
 The Guide and Playground sliders each start at **1/8×** and offer 1/64×, 1/32×, 1/16×, 1/8×, 1/4×, 1/2× and 1×. Changing demonstration speed leaves the live controller running at real time. Playground retains its manual Click or Touch selection.
 
+## Ways out
+
+The step bar fills in mint while you enter or use a layer and in rose while you exit. The bright red outlines show the action being demonstrated. The quieter outlines show other choices. Two outward arrows mean **push both sticks out together**.
+
+On an exit step with several choices, select a route under **Ways out** to pause and inspect it. Press **Play** to resume the original demonstration. In Playground, opening a group or selecting a button previews the exit. Use that row’s **Play** to perform it. **Manual** means you need to perform the input yourself.
+
+### Try Held Gyro Cursor
+
+Open **Held layers → Held Gyro Cursor** and choose the left or right modifier. Skip to the first exit step. Keep the original modifier down for the first three options.
+
+| Choice | Result |
+| --- | --- |
+| Both sticks | Push both sticks out together. Mod 0 or Mod 1 stays on. |
+| One button | Press one face button, D-pad direction, menu button or stick click. Its binding fires and the original modifier stays on. Choose a button to see its output. |
+| Hold the opposite modifier | Mod 2 takes over while both are held. Release the second modifier to return to the first. A quick tap can toggle Gyro and bring Held Gyro Cursor back. |
+| Release the original modifier | The modifier also ends. These examples return to Held Gyro on Steam Controller and Steam Deck, or Gyro on DualSense Edge and Generic. |
+
+![Steam Controller showing the two-stick exit and the other choices on mobile](guide/exits.png)
+
+The button names follow the controller. In this DualSense Edge example, pressing **Cross** sends **H**. The next exit step explains how to leave **Mod 1**.
+
+![DualSense Edge with Cross selected in the one-button group](guide/edge-exit.png)
+
 ## What changes with the layout
 
 Each family has four layouts covering Always and Hold gyro with Default and Alternative buttons. The counts include each named shortcut or timing choice individually.
@@ -95,7 +118,8 @@ All paths below start in [web-app](../web-app). A lesson supplies physical input
 | [Pad exercise](../web-app/src/playground/pad_lesson.rs) and [illustration](../web-app/web/pad-lesson.js) | Sample a thumb path or direct drag in an isolated engine. Pass source, time, position and pressure through `pad_contact`. Draw the returned contact, capture, timer and wheel. A fresh exercise clears prior contact. |
 | [Guide](../web-app/web/guide.js) and [app](../web-app/web/app.js) | Build one tree and one selected path for both presentations. Keep disclosure state separate from selection. Only navigation writes history. A missing choice falls back to an available lesson with an explanation. |
 | [Controls](../web-app/web/controls.js) and [style guide](web-app-style.md) | Share picker placement, disclosure actions, native summaries and speed controls. |
-| [Scenes](../web-app/web/scenes.js), [Ways out](../web-app/web/ways-out.js) and [cues](../web-app/web/cues.js) | Keep the Guide player and Playground exit previews independent. Both draw the same outlines and directions. A layout change releases the old demo and resets its drawing. |
+| [Route discovery](../web-app/src/playground/routes.rs) | Simulate exits from the current Playground state or the start of each Guide exit step. Preserve control IDs, action type, output, temporary layer and settled stack. Keep each step’s choices stable until the next step. |
+| [Scenes](../web-app/web/scenes.js), [Ways out](../web-app/web/ways-out.js) and [cues](../web-app/web/cues.js) | Share grouping, physical names, button choices, outlines, directions and destinations. Guide owns playback. Playground owns live previews and execution. A layout change releases the old demo and resets its drawing. |
 | [Controller](../web-app/web/controller.js), [art](../web-app/web/art.js), [paint](../web-app/web/paint.js) and [pad map](../web-app/web/pad-map.js) | Use one model and renderer for both pages. Keep drawing references unique. Each pad caption slot has one owner through transitions. Reset outstanding animation on replay and seek. |
 | [Sensitivity](../web-app/web/sensitivity.js), [panel](../web-app/web/sensitivity-panel.js) and [writer](../web-app/web/sensitivity-file.js) | Calculate once from layout values and the current draft. The right-stick illustration and downloads use those values. |
 

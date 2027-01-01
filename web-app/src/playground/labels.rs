@@ -215,6 +215,14 @@ impl Pad {
 pub(super) fn has(layout: &Layout, source: &str) -> bool {
     layout.layers.iter().any(|l| l.sources.contains_key(source))
 }
+/// A swipe lesson must name the output of this pad in this layout.
+pub(super) fn swipe_keys(engine: &Engine, source: &str) -> [String; 4] {
+    Ask::new(engine)
+        .pad(source)
+        .swipe
+        .map(|key| key.map_or_else(|| "Unbound".into(), |k| k.text))
+}
+
 /// One moment of the layout, and what is about to happen in it anyway.
 struct Ask<'a> {
     engine: &'a Engine,

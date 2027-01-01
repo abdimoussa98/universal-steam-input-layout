@@ -14,6 +14,8 @@ SHOTS = [
     ("gamepad", "ibex", "gestures/stateful/gamepad/left", False),
     ("lesson", "ibex", "gestures/stateful/gamepad/right", True),
     ("lessons", "ibex", "gestures/stateful/gamepad/right", True),
+    ("exits", "ibex", "gestures/held/temp/left", True),
+    ("edge-exit", "dse", "gestures/held/temp/right", False),
     ("swipe", "ibex", "", False),
     ("deck", "neptune", "right-pad", False),
     ("touchpad", "dse", "touchpad", False),
@@ -38,6 +40,12 @@ def capture(browser, url, name, model, path, mobile):
     if path:
         page.evaluate('path=>location.hash=path',path)
         page.wait_for_selector(f'[data-path="{path}"][aria-current=page]',state="attached")
+    if name in ('exits', 'edge-exit'):
+        page.locator('#scene .steps [data-part=leave] button').first.click()
+        if name == 'edge-exit':
+            page.locator('#scene-exits [data-kind=press]').click()
+            page.locator('#scene-exits [aria-label="Press Cross"]').click()
+            assert 'sends H' in page.locator('#scene .line').inner_text()
     if name == 'lessons':
         page.tap('#lesson-row')
         assert page.locator('#lesson-list [aria-current=page]').is_visible()
@@ -63,7 +71,7 @@ def capture(browser, url, name, model, path, mobile):
     page.wait_for_timeout(550)
     assert not errors, errors
     file = DOCS / (name+'.png')
-    page.screenshot(path=file,full_page=name in ('lessons','deck','turning'))
+    page.screenshot(path=file,full_page=name in ('lessons','deck','turning','exits','edge-exit'))
     page.close()
     return {**profile, 'file':file.name,'viewport':[width,height], 'lesson':path or 'Playground',
             'sha256':hashlib.sha256(file.read_bytes()).hexdigest()}

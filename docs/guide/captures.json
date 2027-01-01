@@ -11,7 +11,7 @@
       900
     ],
     "lesson": "gestures/stateful/gamepad/left",
-    "sha256": "9284092aa3a963830bd2ce3bf1c5d0113f0d17582919da4ca03041fabc7e6311"
+    "sha256": "c62b8895de8d7d1d19bb53787be1da5b90738c4879f2f33e13605886183acd6c"
   },
   {
     "model": "ibex",
@@ -25,7 +25,7 @@
       844
     ],
     "lesson": "gestures/stateful/gamepad/right",
-    "sha256": "6d4ea9d434b9c83913d93fcc2a31776be86cac65c8c75be2a84a3c43b4156aa1"
+    "sha256": "43246ead1b383bb53ca5732bba56fb284ad714cf847b3b5b51355956a9af38e5"
   },
   {
     "model": "ibex",
@@ -39,7 +39,35 @@
       844
     ],
     "lesson": "gestures/stateful/gamepad/right",
-    "sha256": "fc91805feaa6a99b48318ec71287c29a670116e4d12778dcb2f2c68ba0a37719"
+    "sha256": "ccd2d1a84ced989e48fcf688c4334fe93e242281d50c8dbad32a70c1ec95ac99"
+  },
+  {
+    "model": "ibex",
+    "gyro": "always",
+    "buttons": "default",
+    "version": "1.10",
+    "hash": "addacfb42e933487dc77a9e0cc815292b94147ebb76d764b693a32438098f1ab",
+    "file": "exits.png",
+    "viewport": [
+      390,
+      844
+    ],
+    "lesson": "gestures/held/temp/left",
+    "sha256": "2837b966bccd7b203672ba1a85805aa2adec8a4aa483d4fabc17b46e40ef1221"
+  },
+  {
+    "model": "dse",
+    "gyro": "always",
+    "buttons": "default",
+    "version": "1.10",
+    "hash": "fe42b2d38df376ac20dfe156a0b561a2558dc379f4a9dff4d7b50f7271b500de",
+    "file": "edge-exit.png",
+    "viewport": [
+      1366,
+      900
+    ],
+    "lesson": "gestures/held/temp/right",
+    "sha256": "8b4b85f281502123e7d8f5406b80c3e77fa1bb3ddba5e0d161b7254b98630b51"
   },
   {
     "model": "ibex",
@@ -53,7 +81,7 @@
       900
     ],
     "lesson": "Playground",
-    "sha256": "f2f9767e93d52c0e8482e2927372b3e20bcb0669358cbdb80747dbe703e908cd"
+    "sha256": "38b634cf30b45c176912e36313a06c01044812e7c6ee88ae7f2744a079b8e5c9"
   },
   {
     "model": "neptune",

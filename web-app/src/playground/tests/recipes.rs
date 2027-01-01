@@ -5,7 +5,7 @@ use crate::{
     playground::{Playground, names, recipes::Recipe},
 };
 use std::sync::Arc;
-fn scene(layout: &Layout, name: &str) -> Recipe {
+fn scene(layout: &Arc<Layout>, name: &str) -> Recipe {
     Recipe::all(layout)
         .into_iter()
         .find(|r| r.name == name)

@@ -1,45 +1,30 @@
 // Playground exit previews and playback. Only Rust decides which routes are available.
 import {h, mark, put} from './dom.js';
 import {disclosure} from './controls.js';
-import {destination, icon, outline} from './cues.js';
+import {destination, exitGroups, exitKey, icon, outline} from './cues.js';
 import {centerBinding} from './strip.js';
 
 // Each leaf keeps the index in the Rust revision. Opening a group never
 // selects its first button, including when the real controller owns it.
-function alternatives(ways) {
-  const groups = new Map(), rows = [];
-  ways.forEach((cue, index) => {
-    const [first] = cue.controls;
-    const family = cue.how.startsWith('Press ') ?
-      first.startsWith('dpad/') || first.startsWith('button_diamond/') ? 'Face buttons or D-pad' : 'Other buttons'
-      : cue.sticks && cue.how.includes(' + ') ? cue.how.split(' + ')[0] + ' + button' : '';
-    const key = JSON.stringify([family, cue.stack, cue.goal, cue.manual]);
-    if (!family || !groups.has(key)) {
-      const group = {family, items:[]};
-      groups.set(key, group);
-      rows.push(group);
-    }
-    groups.get(key).items.push({cue, index});
-  });
-  return rows.flatMap(({family, items}) => {
-    const buttons = items.map(({cue, index}) => {
+function alternatives(ways, art) {
+  return exitGroups(ways,art).flatMap(({title,items,cue:group}) => {
+    const buttons = items.map(({cue, index, key}) => {
       const result = h('span');
       destination(result, cue);
       const action = cue.manual ? h('small', {}, 'Manual') : h('i', {class:'exit-play'}, icon('play'), 'Play');
-      const node = h('button', {type:'button', 'aria-disabled':cue.manual && 'true'}, h('b', {}, cue.how), result, action);
+      const effect = cue.output ? ' · ' + cue.output : '';
+      const label = cue.during ? 'Hold ' + key + ' for ' + cue.during.name + ', then release' : cue.how;
+      const node = h('button', {type:'button', 'aria-disabled':cue.manual && 'true'}, h('b', {}, label + effect), result, action);
       return Object.assign(node, {index, cue});
     });
     if (buttons.length === 1) return buttons;
     const result = h('span');
     destination(result, items[0].cue);
-    const label = cue => cue.how.replace(/^Press /,'').split(' + ').at(-1);
-    const names = items.map(({cue}) => label(cue));
-    const title = family === 'Other buttons' ? names.slice(0,-1).join(', ')+' or '+names.at(-1) : family;
     const head = h('button', {type:'button'}, h('b', {}, title), result);
+    head.cue = group;
     const keys = h('div', {id:'exit-keys-'+items[0].index, class:'exit-keys', role:'group', 'aria-label':title});
     const show = disclosure(head, keys);
     show(false);
-    const arrows = {'D-pad up':'↑', 'D-pad right':'→', 'D-pad down':'↓', 'D-pad left':'←'};
     const choice = h('div', {class:'exit-choice', hidden:true});
     const reset = () => {
       choice.hidden = true;
@@ -47,8 +32,7 @@ function alternatives(ways) {
       for (const key of keys.children) mark(key, 'aria-pressed', 'false');
     };
     buttons.forEach((button,i) => {
-      const key = h('button', {type:'button', 'aria-label':button.cue.how, 'aria-pressed':'false'}, arrows[names[i]] || names[i]);
-      key.cue = button.cue;
+      const key = exitKey(items[i]);
       key.choose = () => {
         reset();
         mark(key, 'aria-pressed', 'true');
@@ -116,7 +100,9 @@ export class WaysOut {
         this.preview(row(e));
       } else if (e.pointerType === 'mouse' && this.pointer == null) this.preview(row(e));
     };
-    box.onpointerleave = () => { if (this.pointer == null) this.clear(); };
+    // Touch sends pointerleave immediately after a tap. Keep the chosen
+    // preview until dismissal, even when hover or focus temporarily moves.
+    box.onpointerleave = () => { if (this.pointer == null) this.preview(this.selected); };
     box.onpointerup = e => {
       if (e.pointerId !== this.pointer) return;
       const action = this.start && this.start === target(e) && row(e);
@@ -131,7 +117,7 @@ export class WaysOut {
       this.execute(e.target.closest('#routes button'));
     };
     box.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) this.preview(e.target); });
-    box.addEventListener('focusout', () => this.clear());
+    box.addEventListener('focusout', () => this.preview(this.selected));
     box.onkeydown = e => { if (e.key === 'Escape') this.clear(); };
     window.addEventListener('blur', () => this.clear());
     document.addEventListener('visibilitychange', () => this.clear());
@@ -140,16 +126,21 @@ export class WaysOut {
     if (!button || this.pending) return;
     if (button.choose) {
       button.choose();
+      this.selected = button;
       this.preview(button);
       return this.measure();
     }
-    if (button.cue?.manual) return;
+    if (!button.expand && button.cue?.manual) return;
     if (button.expand) {
       this.clear();
       for (const other of this.box.querySelectorAll('button[aria-expanded=true]')) {
         if (other !== button) other.expand();
       }
       button.expand();
+      if (button.getAttribute('aria-expanded') === 'true') {
+        this.selected = button;
+        this.preview(button);
+      }
       return this.measure();
     }
     this.clear();
@@ -164,7 +155,7 @@ export class WaysOut {
     outline(this.controller, button?.cue);
   }
   clear() {
-    this.pointer = this.start = null;
+    this.pointer = this.start = this.selected = null;
     this.preview(null);
   }
   update({routes, rail, surfaces, busy, epoch, route_revision: revision}, controller) {
@@ -189,7 +180,7 @@ export class WaysOut {
       put(this.find('rail-title'), rail?.headline ?? 'Nothing is held');
     }
     this.box.scrollTop = 0;
-    this.box.replaceChildren(...alternatives(active?.ways ?? []));
+    this.box.replaceChildren(...alternatives(active?.ways ?? [], controller.art));
     this.measure();
   }
 }

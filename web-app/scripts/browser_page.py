@@ -1511,6 +1511,12 @@ def pad_views(browser):
     browser.click('layer:mod0')
     browser.wait(lambda: browser.js("return document.querySelectorAll('#routes button[aria-expanded]').length") == 2, 'grouped exits')
     browser.click('#more-routes')
+    browser.wait(lambda: browser.js("""const list = demoPage.find('#routes');
+        const hold = [...list.querySelectorAll(':scope > button')].find(b => b.textContent.includes('for Mod 2'));
+        return hold && list.scrollTop > 0 && list.scrollTop <= hold.offsetTop &&
+            list.scrollTop + list.clientHeight >= hold.offsetTop + hold.offsetHeight;"""), 'show the opposite hold')
+    assert browser.text('#more-routes') == 'More'
+    browser.click('#more-routes')
     browser.wait(lambda: browser.text('#more-routes') == 'First', 'reach the last exit')
     assert browser.js("""const list = demoPage.find('#routes');
         return list.scrollTop > 0 && list.scrollTop + list.clientHeight >= list.scrollHeight - 1""")
@@ -1534,7 +1540,7 @@ def pad_views(browser):
       if (!choice.hidden) return false;
       key.click();
       return key.getAttribute('aria-pressed') === 'true' && !choice.hidden &&
-        choice.querySelector('b').textContent === key.getAttribute('aria-label') &&
+        choice.querySelector('b').textContent.startsWith(key.getAttribute('aria-label')) &&
         demoPage.find('#rail-title').textContent === 'Held Gyro Cursor';''')
     assert selection, 'choosing a control previews its exit without playing it'
     browser.js("document.querySelector('#routes .exit-choice:not([hidden]) button').click()")

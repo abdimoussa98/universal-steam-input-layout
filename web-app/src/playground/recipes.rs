@@ -75,7 +75,7 @@ pub(super) struct Recipe {
     pub end: u64,
 }
 impl Recipe {
-    pub fn all(layout: &Layout) -> Vec<Self> {
+    pub fn all(layout: &std::sync::Arc<Layout>) -> Vec<Self> {
         list::of(layout)
     }
     fn option(mut self, label: impl Into<String>) -> Self {
@@ -170,7 +170,10 @@ impl Watched {
                         how: beat.act.clone(),
                     });
                 }
-                json!({"controls":controls, "sticks":sticks, "vertical":steering.then_some("both"),
+                let routes = target.as_ref().and_then(|_| {
+                    super::routes::preview(&recipe.until(engine.fork(), beat.at))
+                });
+                json!({"controls":controls, "sticks":sticks, "routes":routes, "vertical":steering.then_some("both"),
                    "target":target,"start":beat.at, "end":end})
             })
             .collect();

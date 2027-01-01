@@ -70,7 +70,7 @@ impl Hand {
         }
     }
 }
-pub(super) fn of(layout: &Layout) -> Vec<Recipe> {
+pub(super) fn of(layout: &std::sync::Arc<Layout>) -> Vec<Recipe> {
     let hand = Hand::for_layout(layout);
     let Hand {
         left, right, feels, ..
@@ -97,10 +97,9 @@ pub(super) fn of(layout: &Layout) -> Vec<Recipe> {
     ]);
     if dual {
         scenes.push(circle("Top", -1.));
-        scenes.push(super::pads::swipe("left_trackpad", 0));
-    } else if layout.has("center_trackpad") {
-        scenes.push(super::pads::swipe("center_trackpad", 0));
     }
+    let mut swipes = super::pads::swipes(layout, dual);
+    scenes.extend(swipes.next());
     let mut more = vec![
         both_modifiers(right, left, "Mod 1"),
         function(START),
@@ -120,15 +119,16 @@ pub(super) fn of(layout: &Layout) -> Vec<Recipe> {
     if dual {
         more.push(circle("Bottom", 1.));
     }
+    more.push(menu(START, SELECT));
     for mut route in more {
         route.alternate = true;
         scenes.push(route);
     }
-    let mut reverse = menu(START, SELECT);
-    reverse.alternate = true;
-    scenes.push(reverse);
     scenes.extend(super::motion::keys());
-    super::pads::append(&mut scenes, layout, dual);
+    scenes.extend(swipes);
+    if dual {
+        super::pads::append(&mut scenes);
+    }
     scenes
 }
 fn modifier(hand: &Hand, name: &'static str, layer: &'static str, button: &str) -> Recipe {

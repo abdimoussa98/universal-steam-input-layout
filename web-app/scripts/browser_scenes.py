@@ -1,4 +1,4 @@
-"""The Guide owns playback. Only explicit exit previews outline the live controller."""
+"""Guide playback shows alternatives. Only explicit previews outline the live controller."""
 import json
 from pathlib import Path
 
@@ -6,7 +6,7 @@ from browser_labels import choose
 from browser_page import fresh
 from browser_look import SIDEWAYS, SIZES, TABLET, UPRIGHT
 
-EXITS = {(e['controller'], e['variant']): e      # hold gyro ends every layer the same way
+EXITS = {(e['controller'], e.get('gyro', 'always'), e['variant']): e
          for e in json.loads((Path(__file__).resolve().parents[1] / 'tests/fixtures/demo-exits.json').read_text())}
 # The groups on the page and the layer, by its name in the layout, that each gesture is about.
 GROUPS = {
@@ -22,14 +22,14 @@ LAYERS = {**GROUPS['Held layers'], **GROUPS['Stateful layers'], 'Tap, then hold'
 MODES = set(GROUPS['Stateful layers'])
 SINGLE = {'Held Gyro', 'Center Click', 'Mouse Buttons', 'Arrow Keys', 'Circular scroll', 'Mouse movement'}
 LACKS = {'dse': SINGLE, 'generic': SINGLE | {'Swipe for keys'}}
-LAYOUTS = tuple(which for which in (('ibex', 'default'), ('neptune', 'default'), ('dse', 'alternative'), ('generic', 'default')) if which in EXITS)
+LAYOUTS = tuple(which for which in (('ibex', 'default'), ('neptune', 'default'), ('dse', 'alternative'), ('generic', 'default')) if (which[0], "always", which[1]) in EXITS)
 RED = 'rgb(255, 77, 94)'
 
-def expected(controller, variant, layer, alternate=False):
+def expected(controller, variant, layer, alternate=False, gyro="always"):
     """Every control that has a part in a way out of this layer."""
     modifiers = ('left_trigger/edge', 'right_trigger/edge') if variant == 'alternative' else ('switch/left_bumper', 'switch/right_bumper')
     both, found = {'sticks': ('joystick', 'right_joystick'), 'modifiers': modifiers}, set()
-    fixture = EXITS[controller, variant]
+    fixture = EXITS[controller, gyro, variant]
     ways = fixture['alternate'] if alternate and layer in fixture['alternate'] else fixture['layers']
     for way in ways.get(layer, ()):
         kind, *named = way.replace('let go', 'let_go').split()
@@ -83,7 +83,7 @@ try {
     if (at!==last) {
       const outlined = [...document.querySelectorAll('#demo-stage [data-exit]')].map(n=>[
         n.dataset.control || n.dataset.stick || n.dataset.pad,
-        getComputedStyle(n.querySelector(':scope > .face, :scope > .well')).stroke]);
+        getComputedStyle(n.querySelector(':scope > .face, :scope > .well')).stroke, n.dataset.exit]);
       const arrows = document.querySelectorAll('#demo-stage .direction:not([display])').length;
       const line = find('#scene .line');
       for (const pad of document.querySelectorAll('#demo-stage .pad-map')) {
@@ -124,7 +124,8 @@ def played(controller, variant):
                 if not view['leaving']:
                     assert not view['outlined'] and not view['arrows']
                     continue
-                assert view['target'] and all(c == RED for _, c in view['outlined']), (name, view)
+                assert view['target'] and all(c == (RED if kind == 'taken' else 'rgb(200, 121, 131)')
+                                              for _, c, kind in view['outlined']), (name, view)
                 if name == 'Steering':
                     assert view['vertical'] == 2 and not view['arrows'], view
                 if view['act'] == 'Push both sticks out':
@@ -134,11 +135,66 @@ def played(controller, variant):
             alternate = side == 0 if name == 'Held Gyro' else side == 1
             wanted = expected(controller, variant, layer, alternate)
             if wanted and exits:
-                controls = {c for c, _ in exits[0]['outlined']}
-                assert controls and controls <= wanted, (name, controls, wanted)
+                controls = {c for c, _, _ in exits[0]['outlined']}
+                assert controls == wanted, (name, controls, wanted)
+        inspect_routes(browser, controller)
         show(browser, False)
         print(f'PASS: {len(routes)} isolated demonstrations on {controller}', flush=True)
     return part
+
+
+def inspect_routes(browser, controller):
+    """Check complete groups separately from the bright, demonstrated action."""
+    browser.run("""
+      const {find,frames} = demoPage;
+      const check = (ok,message)=>{if(!ok)throw Error(message)};
+      const marks = () => [...document.querySelectorAll('#demo-stage [data-exit=taken]')]
+        .map(n=>n.dataset.control||n.dataset.stick||n.dataset.pad);
+      const box=find('#scene-exits'), caption=()=>find('#scene .line').textContent;
+      const keyButtons=()=>[...box.querySelectorAll('.exit-keys:not([hidden]) button')];
+      const visit = path => {
+        find('[data-path="gestures/'+path+'"]').click();
+        find('#scene .steps [data-part=leave] button').click();
+        check(!box.hidden,path);
+      };
+      for(const side of ['left','right']){
+        visit('held/temp/'+side);
+        const count=box.querySelectorAll('.exit-options button').length;
+        check(count===4,'count '+count);
+        const press = kind=>box.querySelector('[data-kind='+kind+']').click();
+        press('press');
+        check(marks().length===12 && keyButtons().length===12,'missing actions');
+        const key=args[0]==='dse'?'Cross':'A';
+        keyButtons().find(b=>b.textContent===key).click();
+        check(caption().includes('Press '+key) && caption().includes('sends '+(side==='left'?'G':'H')),'binding '+caption());
+        check(marks().join()==='button_diamond/button_a','wrong face button');
+        press('hold');
+        check(caption().includes('Mod 2') && marks().length===1,'opposite');
+        press('release');
+        check(marks().length===1,'release');
+        press('sticks');
+        check(marks().length===2,'sticks');
+        find('#scene-next').click();
+        check(box.hidden && find('#scene .step-info span').textContent==='Exit Mod '+(side==='left'?0:1),'stale step');
+      }
+      for(const path of ['stateful/gamepad/right','stateful/menu/left','stateful/steering','held/mod2/right']){
+        visit(path);
+        for(const b of box.querySelectorAll('.exit-options button')){
+          b.click();
+          for(const key of keyButtons()){
+            key.click();
+            check(marks().length===2,'missing pair '+key.textContent);
+          }
+        }
+      }
+      visit('held/temp/left');
+      box.querySelector('[data-kind=press]').click();
+      find('#scene-play').click();
+      check(marks().join()==='joystick,right_joystick','resume restores the script');
+      find('#scene-restart').click();
+      check(box.hidden && !marks().length,'stale preview');
+      await frames(1);
+    """,controller)
 
 
 def put_away(browser):
@@ -201,6 +257,13 @@ def put_away(browser):
     show(browser)
     show(browser, False)
     assert browser.snapshot()['stack'] == before
+    group = '#routes button[aria-expanded]:has(+ .exit-keys [aria-label="Press Y"])'
+    browser.tap(group)
+    key = '#routes .exit-keys:not([hidden]) button:nth-child(5)'
+    browser.tap(key)
+    browser.run('await demoPage.frames(3)')
+    assert marked() == ['button_diamond/button_y'], 'keep the selected key outlined after touchend'
+    browser.tap(group)
     browser.tap('#routes button:nth-child(2) .exit-play')
     browser.wait(lambda: browser.text('#rail-title') == 'Mod 0', 'two sticks leave Mod 0 held')
     assert 'switch/left_bumper' in browser.snapshot()['held']

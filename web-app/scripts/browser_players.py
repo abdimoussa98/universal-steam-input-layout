@@ -314,6 +314,20 @@ def cable(browser):
     browser.wait(lambda: engine(browser, 'surfaces', 'joystick', 'position') == [0, -1] and 'left_trigger/edge' in held(browser), 'sticks and triggers')
     usb()
     holds([], 'and lets go')
+    usb(0x100)
+    browser.wait(lambda: browser.text('#rail-title') == 'Held Gyro Cursor', 'live modifier held')
+    assert browser.js("""const routes = demoPage.find('#routes');
+        const manual = routes.querySelector('button[aria-disabled=true]');
+        if (!manual || !manual.textContent.includes('Manual') || routes.querySelector('.exit-play')) return false;
+        manual.click();
+        return true;"""), 'live exits are manual'
+    browser.run('await demoPage.frames(3)')
+    holds(['switch/left_bumper'], 'preview cannot release a connected hand')
+    assert browser.text('#rail-title') == 'Held Gyro Cursor'
+    usb(0x1100)
+    browser.wait(lambda: browser.text('#rail-title') == 'Mod 0', 'a physical face button ends the cursor')
+    usb()
+    holds([], 'release after the manual exit')
     usb(0x1000)
     holds(['button_diamond/button_a'], 'held as it is unplugged')
     browser.js('fakeUsb.pull(fakePad)')

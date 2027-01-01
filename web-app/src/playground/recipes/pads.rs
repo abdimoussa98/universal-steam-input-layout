@@ -19,17 +19,19 @@ pub(super) fn dual(layout: &Layout) -> bool {
         .all(|source| crate::playground::labels::has(layout, source))
 }
 
-pub(super) fn append(scenes: &mut Vec<Recipe>, layout: &Layout, dual: bool) {
-    if !dual && !layout.has("center_trackpad") {
-        return;
-    }
+pub(super) fn swipes(layout: &std::sync::Arc<Layout>, dual: bool) -> impl Iterator<Item = Recipe> {
     let pad = if dual { LEFT } else { "center_trackpad" };
-    for i in 1..4 {
-        scenes.push(swipe(pad, i));
-    }
-    if !dual {
-        return;
-    }
+    let keys = layout.has(pad).then(|| {
+        let engine = crate::demo::Engine::new(layout.clone());
+        crate::playground::labels::swipe_keys(&engine, pad)
+    });
+    keys.into_iter()
+        .flatten()
+        .enumerate()
+        .map(move |(i, key)| swipe(pad, i, &key))
+}
+
+pub(super) fn append(scenes: &mut Vec<Recipe>) {
     for side in [LEFT, RIGHT] {
         scenes.push(center(side));
         for i in 0..4 {
@@ -51,9 +53,8 @@ pub(super) fn append(scenes: &mut Vec<Recipe>, layout: &Layout, dual: bool) {
     );
 }
 
-pub(super) fn swipe(pad: &str, i: usize) -> Recipe {
+fn swipe(pad: &str, i: usize, key: &str) -> Recipe {
     let (direction, way) = DIRS[i];
-    let key = ["Tab", "Enter", "Backspace", "Escape"][i];
     let name = if pad == LEFT { "left pad" } else { "touchpad" };
     let mut r = Script::default()
         .enter(

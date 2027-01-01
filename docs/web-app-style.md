@@ -26,6 +26,8 @@ Use one interactive row with the subject at the start, any secondary value benea
 - **Selection visibility.** Scroll only the list. Leave fully visible selections in place and center hidden selections where space allows. In the layout picker, prioritize the last changed field if its selection is still current. Preserve keyboard focus behavior, page position and playback.
 - **Choices** take the active fill. The Gamepad heading stays plain. Select + L3 and Start + R3 are separate choices. Use the controller’s actual printed names on Edge. Sensitivity opens directly and has no trailing action.
 - **Ways out** keeps its existing red emphasis and real destination arrows. The section toggle and nested choice groups use Show / Hide. Keep Play for an executable exit and Manual for an exit the user must perform. More / First scroll through the list.
+- **Exit choices** use physical names from the controller artwork. Group only actions with matching type and outcome. Distinguish one button from a simultaneous pair in the instructions. Draw the selected cue in bright red and available alternatives in muted rose. Keep touch selections visible after lift. Reserve directional arrows for deflections.
+- **Gesture progress** uses a solid mint fill (`#94e9d6` on `#284b47`) or a rose exit fill (`#ff7586` on `#522733`). Keep the step number, action label and full step target. Update the title and alternatives together at the next step. Selecting a Guide exit pauses for inspection and never sends input.
 - **Links** use descriptive destinations. Retain arrows that encode movement, scroll direction, exit destination or back navigation. The menu treatment does not alter stick labels, keycaps, motion cues or controller glyphs.
 
 ## Visual system

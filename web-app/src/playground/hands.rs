@@ -32,6 +32,23 @@ pub(super) struct Hands {
     thumbs: BTreeMap<String, Vec<(String, Thumb)>>,
 }
 impl Hands {
+    /// A recorded touch must survive an exit probe that clicks the same
+    /// stick. Otherwise releasing R3 also lifts the thumb that owns Held Gyro.
+    pub(super) fn resting(engine: &Engine) -> Self {
+        let mut hands = Self::default();
+        for (source, touch) in &engine.surfaces {
+            if touch.touching {
+                let thumb = Thumb {
+                    position: touch.position,
+                    press: touch.numb || touch.click,
+                };
+                hands
+                    .thumbs
+                    .insert(source.clone(), vec![(LATCH.into(), thumb)]);
+            }
+        }
+        hands
+    }
     pub fn latched(&self) -> impl Iterator<Item = &String> {
         let held = self.held.iter().filter(|(_, hands)| hands.contains(LATCH));
         held.map(|(control, _)| control)

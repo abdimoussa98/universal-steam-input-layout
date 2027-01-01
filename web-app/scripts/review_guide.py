@@ -8,6 +8,20 @@ from pathlib import Path
 import subprocess
 import sys
 
+from browser_scenes import LAYERS, expected
+
+
+def check_exit(meta):
+    """Compare every frame of the first exit with the independent layout fixture."""
+    first = next((i for i, beat in enumerate(meta['beats']) if beat['part'] == 'leave'), None)
+    if first is None:
+        return True
+    name, profile = meta['label'], meta['profile']
+    right = meta['path'].endswith('/right')
+    alternate = not right if name == 'Held Gyro' else right
+    controls = expected(profile['controller'], profile['variant'], LAYERS.get(name), alternate, profile['gyro'])
+    return not controls or all(set(f['exiting']) == controls for f in meta['frames'] if f['at'] == first)
+
 
 def check(path):
     import imageio_ffmpeg
@@ -30,6 +44,8 @@ def check(path):
         times = [k for k,f in enumerate(frames) if f['at']==i]
         selected.append(max(times, key=lambda t: scores[t]))
     issues = []
+    if not check_exit(meta):
+        issues.append('exit alternatives')
     last = frames[-1]
     route = meta['path']
     menu = route.endswith(('-start/hold','-select/hold'))

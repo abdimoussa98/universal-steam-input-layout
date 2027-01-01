@@ -211,7 +211,7 @@ fn trackpads_and_stick_touch_are_independent() {
         layer.sources.remove("left_trackpad");
         layer.sources.remove("right_trackpad");
     }
-    let recipes = Recipe::all(&no_pads);
+    let recipes = Recipe::all(&std::sync::Arc::new(no_pads));
     assert!(recipes.iter().any(|r| r.name == "Held Gyro"));
     assert!(!recipes.iter().any(|r| r.name == "Swipe for keys"));
 
@@ -220,7 +220,7 @@ fn trackpads_and_stick_touch_are_independent() {
             layout.groups[*id].inputs.remove("touch");
         }
     }
-    let recipes = Recipe::all(&layout);
+    let recipes = Recipe::all(&std::sync::Arc::new(layout));
     assert!(recipes.iter().any(|r| r.name == "Circle to scroll"));
     let touches: Vec<_> = recipes
         .iter()
