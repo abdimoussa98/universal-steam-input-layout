@@ -33,10 +33,10 @@ jobs:
       tags: ${{ steps.pending.outputs.tags }}
       commits: ${{ steps.pending.outputs.commits }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0          # every tag, to find each controller's latest release
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.9"
       - id: pending
@@ -59,14 +59,14 @@ jobs:
         commit: ${{ fromJSON(needs.plan.outputs.commits) }}
         part: ["1", "2", "3", "4", "audits"]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ matrix.commit }}
           fetch-depth: 0          # ancestry and immutable tagged snapshots are test inputs
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.9"
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: "26"
       - name: Install the VDF exporter (pfwobcke.vscode-vdf 5.12.3)
@@ -88,7 +88,7 @@ jobs:
           --run-id '${{ github.run_id }}:${{ github.run_attempt }}:${{ matrix.commit }}'
       - name: Save the assigned test outcomes and scenario evidence
         if: always() && matrix.part != 'audits'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-evidence-${{ matrix.commit }}-${{ github.run_attempt }}-${{ matrix.part }}
           path: evidence-${{ matrix.part }}.json
@@ -109,17 +109,17 @@ jobs:
       matrix:
         commit: ${{ fromJSON(needs.plan.outputs.commits) }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ matrix.commit }}
           fetch-depth: 0
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.9"
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: "26"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: test-evidence-${{ matrix.commit }}-${{ github.run_attempt }}-*
           merge-multiple: true
@@ -142,13 +142,13 @@ jobs:
       contents: write
       actions: write              # to start the playground's workflow
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.9"
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: "26"
       - name: Install the VDF exporter (pfwobcke.vscode-vdf 5.12.3)
