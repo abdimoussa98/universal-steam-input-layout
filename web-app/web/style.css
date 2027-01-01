@@ -99,7 +99,6 @@ button.main { background:#e9ecf2; border-color:#e9ecf2; color:#0e1014; font-weig
   #chips button { min-width:36px; min-height:40px }
 }
 @media (max-width:620px) and (max-height:740px) and (orientation:portrait) {
-  .strip { padding-top:4px }
   #chips .kind { padding:2px 3px; row-gap:1px }
   #chips em { padding-block:2px; line-height:12px }
   #chips button { min-height:36px; padding-block:1px; gap:2px }
@@ -758,7 +757,7 @@ summary::-webkit-details-marker { display:none }
 }
 @media (max-width:620px) and (max-height:740px) and (orientation:portrait) {
   .toolbar { row-gap:5px }
-  #layout-choice { padding-block:7px }
+  #layout-choice { padding-block:6px; min-height:44px }
 }
 @container (max-width:383px) {
   .pages a,.actions button { padding-inline:7px; font-size:12px }
@@ -897,9 +896,11 @@ summary::-webkit-details-marker { display:none }
 #show-exits { display:flex; align-items:center; gap:5px; font-size:12px; font-weight:600; color:#ff8490; background:none; padding:0; border:0; min-height:26px; margin-left:auto }
 #show-exits .control-action { color:inherit; font-size:inherit }
 .centre { --exit-height:44px; --rail-height:calc(2 * var(--exit-height) + 4px) }
-/* With browser bars open, leave space for a wide font to wrap Held Gyro Cursor. */
+/* A wide font can wrap Held Gyro Cursor onto three lines. Tighten the gaps,
+   keeping the reset and exit targets at full size on short phones. */
 @media (max-width:620px) and (max-height:740px) and (orientation:portrait) {
-  .centre { --exit-height:38px }
+  .strip,main { padding-top:4px }
+  #chips { gap:4px }
 }
 /* On short desktops recover drawing room from the gaps around the two exits. */
 @media (min-width:1241px) and (max-height:840px) and (pointer:fine) {
