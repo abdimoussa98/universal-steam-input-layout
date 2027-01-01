@@ -1,6 +1,7 @@
 """The page Sensitivity: its numbers go together, its pictures follow them, and it says where Steam has them."""
 import re
 from browser_labels import choose
+from browser_navigation import current_page
 from browser_look import SIDEWAYS, WIDE, wear
 from browser_phone import UPRIGHT
 from browser_players import BUTTON, EDGE, does, plug, pull, up
@@ -255,11 +256,14 @@ def paired(browser):
     browser.covered()
     browser.js('window.stays = true; location.hash = arguments[0]', link)
     browser.wait(lambda: browser.js(ready), 'a pairing link is a new start')
+    current_page(browser, 0)
     browser.js('window.stays = true; location.hash = "sensitivity"')
     browser.wait(lambda: shown(browser) == SENSITIVITY, 'Sensitivity opens beside a pairing')
+    current_page(browser, 1)
     browser.click('.pages a')
     browser.wait(lambda: shown(browser) == PLAYGROUND, 'and closes')
     assert browser.js('return window.stays && location.hash') == link, 'with the same pairing, and without a new start'
+    current_page(browser, 0)
     browser.covered()
     browser.js('location.hash = ""')
     browser.wait(lambda: browser.js(ready), 'without the link it starts anew, unpaired')

@@ -224,7 +224,6 @@ main { flex:1 0 auto; min-height:min(680px, max(580px, 100dvh - 170px)); height:
 .ways { display:flex; flex-wrap:wrap; gap:4px 18px }
 .ways b { font-weight:600; margin-right:6px }
 .ways span { color:#bcc4d2 }
-#input-status[data-error] { color:#ff9a9a }
 #help { position:fixed; inset:56px 18px auto auto; width:min(340px,90vw); margin:0; padding:14px 16px; color:var(--text); background:var(--panel); border:1px solid #3a4252; border-radius:12px; box-shadow:0 12px 40px #000a; font-size:12.5px; line-height:1.45 }
 #help ul { display:grid; gap:10px; color:#bcc4d2 }
 #help b { color:var(--text); font-weight:600 }
@@ -648,7 +647,7 @@ p + .set { margin-top:10px }
 #downloads button:disabled { opacity:.5; cursor:wait }
 #downloads .download-everything { display:flex; flex-wrap:wrap; gap:10px; margin:4px 0 16px }
 .one-line { margin:20px 0 }
-.one-line > div:first-child { display:flex; gap:10px; align-items:center; justify-content:space-between }
+.one-line > div:first-child { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between }
 #downloads .one-line h3 { margin:0 }
 #downloads .one-line p { margin:10px 0 }
 .code-block { display:flex; align-items:center; background:#0b0d10; border:1px solid #303842; border-radius:8px }
@@ -682,8 +681,29 @@ p + .set { margin-top:10px }
 body { display:flex; flex-direction:column }
 body:not(.ready) > .top { visibility:hidden }
 body > .play { flex:1 0 auto; height:auto }
+/* Shared controls and feedback, including popovers outside the page header. */
+:root {
+  --surface:#151920; --edge:#2a303c; --selected:#2c3441; --selected-edge:#3d4859;
+  --action:#aebac9; --focus:#97e4cb;
+}
+.control-action {
+  margin-left:auto; flex:none; min-width:4ch; text-align:right; white-space:nowrap;
+  color:var(--action); font-size:12px; font-weight:550; line-height:1.3;
+}
+.picker-trigger .control-action { min-width:6.3ch }
+summary { display:flex; align-items:center; justify-content:space-between; gap:10px; list-style:none; cursor:pointer }
+summary::-webkit-details-marker { display:none }
+:is(summary,.picker-trigger,.picker-panel button,.pages a,#lesson-list button,#lesson-row,#show-exits):focus-visible {
+  outline:2px solid var(--focus); outline-offset:1px;
+}
+:is(#guide-notice,#input-status,#trouble,#downloads [role=status]) {
+  overflow-wrap:anywhere; font-size:14px; line-height:1.4;
+}
+#guide-notice,#input-status:not(:empty) { color:#b8c3d4; margin-block:6px }
+#input-status[data-error] { color:#ff9a9a }
+#guide-notice { text-wrap:balance; padding:8px 12px; border-left:3px solid var(--gyro); background:var(--surface) }
+
 /* Page navigation, layout summary and actions share the width left beside the controller. */
-.top,#guide { --surface:#151920; --edge:#2a303c; --selected:#2c3441; --selected-edge:#3d4859 }
 .top {
   flex:none; container-type:inline-size;
   margin:max(12px,env(safe-area-inset-top)) var(--right,18px) 0 var(--left,18px);
@@ -704,23 +724,21 @@ body > .play { flex:1 0 auto; height:auto }
 .pages,.actions button,#layout-choice { border:1px solid var(--edge); border-radius:11px; background:var(--surface) }
 .pages a,.actions button { display:grid; place-items:center; font-size:13px; line-height:1.2; font-weight:600; white-space:nowrap }
 .pages a { min-height:36px; padding:0 15px; border-radius:8px; color:#c2cad5; text-decoration:none }
-.pages a[aria-current] { color:#f1f4f7; background:var(--selected); box-shadow:inset 0 0 0 1px var(--selected-edge) }
 .actions button { min-height:44px; padding:0 14px; color:#e0e6ee }
 #download { background:#203a37; border-color:#32544e; color:#a5ecda }
-#input-status:not(:empty) { display:block; margin-top:6px; overflow-wrap:anywhere }
+#input-status:not(:empty) { display:block }
 #layout-choice {
-  grid-area:layout; display:grid; grid-template-columns:1.68fr 1fr 1.09fr 16px; align-items:center;
-  gap:6px; min-width:0; padding:7px 13px; text-align:left; anchor-name:--layout;
+  grid-area:layout; display:grid; grid-template-columns:1.68fr 1fr 1.09fr auto; align-items:center;
+  gap:6px; min-width:0; padding:7px 13px; text-align:left; white-space:normal;
 }
 #layout-choice .field { display:grid; gap:3px; justify-items:start }
 #layout-choice .field+.field { border-left:1px solid #323b48; padding-left:14px }
 #layout-choice small,#layouts b { color:var(--muted); font-size:10px; line-height:1.2; font-weight:680; letter-spacing:1.05px; text-transform:uppercase }
-#layout-choice strong { font-size:13px; font-weight:620; line-height:16px; color:#edf0f6 }
-#layout-choice svg { width:16px; color:#aebac9 }
-#layout-choice:has(+ :popover-open) { border-color:#647886 }
-#layout-choice:has(+ :popover-open) svg { transform:rotate(180deg) }
+#layout-choice strong { overflow-wrap:anywhere; font-size:13px; font-weight:620; line-height:16px; color:#edf0f6 }
+#layout-choice .control-action { font-size:11px }
+.picker-trigger[aria-expanded=true] { border-color:#647886 }
 @media (hover:hover) {
-  .pages a:not([aria-current]):hover,#layout-choice:hover,.actions button:hover:not(:disabled) { background:#242936; color:white }
+  .pages a:not([aria-current="page"]):hover,#layout-choice:hover,.actions button:hover:not(:disabled) { background:#242936; color:white }
   #download:hover:not(:disabled) { background:#2a4b46; color:#bbffee }
 }
 @container (max-width:970px) {
@@ -730,7 +748,7 @@ body > .play { flex:1 0 auto; height:auto }
 @media (min-width:801px) {
   .pages { justify-self:stretch }
   .pages a { flex:1 }
-  #layout-choice { grid-template-columns:1.7fr 1fr 1fr 16px }
+  #layout-choice { grid-template-columns:1.7fr 1fr 1fr auto }
 }
 /* The Playground also uses a narrow header beside the controller in landscape. */
 @media (max-width:800px) {
@@ -745,7 +763,7 @@ body > .play { flex:1 0 auto; height:auto }
   .pages a { flex:1 }
   .pages a { min-height:33px; padding-inline:clamp(8px,2.8vw,16px) }
   .actions button { min-height:41px; padding-inline:clamp(9px,2.8vw,16px) }
-  #layout-choice { order:1; flex:1 0 100%; padding:9px 10px; grid-template-columns:1.65fr 1fr 1.09fr 16px }
+  #layout-choice { order:1; flex:1 0 100%; padding:9px 10px; grid-template-columns:1.65fr 1fr 1.09fr auto }
   #layout-choice small,#layouts b { font-size:9.5px }
 }
 @container (max-width:383px) {
@@ -756,7 +774,7 @@ body > .play { flex:1 0 auto; height:auto }
 }
 @container (max-width:327px) {
   .pages a,.actions button { padding-inline:5px; font-size:11.5px }
-  #layout-choice { grid-template-columns:1.6fr .9fr 1.15fr 14px; padding-inline:7px }
+  #layout-choice { grid-template-columns:1.6fr .9fr 1.15fr auto; padding-inline:7px }
   #layout-choice strong { font-size:11px }
   #layout-choice small { font-size:9px }
   #layout-choice .field+.field { padding-left:5px }
@@ -766,30 +784,29 @@ body > .play { flex:1 0 auto; height:auto }
   .toolbar { display:grid; grid-template-columns:1fr; grid-template-areas:"pages" "layout" "actions" }
   .pages,.actions { justify-self:stretch }
   .pages a,.actions button { flex:1 }
-  #layout-choice { order:0; grid-template-columns:1fr 1fr 14px; row-gap:7px }
+  #layout-choice { order:0; grid-template-columns:.78fr 1.22fr auto; row-gap:7px }
   #layout-choice .field:first-child { grid-column:1/3 }
   #layout-choice .field:nth-child(2) { border:0; padding:0 }
-  #layout-choice svg { grid-column:3; grid-row:1/3 }
+  #layout-choice .control-action { grid-column:3; grid-row:1/3 }
 }
 
-/* Keep the native popover centred where CSS anchors are unavailable or space is tight. */
+/* The layout and system menus use the same trigger placement and choice rows. */
 .picker-panel {
-  width:min(390px,96vw); max-height:94dvh; padding:12px; color:var(--text); background:var(--surface);
-  border:1px solid #364151; border-radius:11px; box-shadow:0 14px 36px #0009; overscroll-behavior:contain;
+  position:fixed; inset:auto; margin:0; overflow:auto; overscroll-behavior:contain;
+  padding:12px; color:var(--text); background:var(--surface); border:1px solid #364151;
+  border-radius:11px; box-shadow:0 14px 36px #0009;
 }
+/* A narrow landscape header can be smaller than a controller name and its version. */
+#layouts { width:min(284px,calc(100vw - 12px)) }
+.picker-trigger[aria-expanded=false] + .picker-panel { visibility:hidden }
+#systems { width:min(260px,calc(100vw - 12px)) }
+#systems .pick { flex-direction:column }
+#downloads #system-choice { display:flex; min-height:44px; align-items:center; gap:12px; background:var(--surface); color:var(--text); border:1px solid #364151 }
 .top:has(#layouts:popover-open) ~ :is(.play,#guide) { opacity:.54 }
-@supports (width:anchor-size(width)) {
-  @media (min-height:521px), (min-width:320px) and (orientation:portrait) {
-    #layouts {
-      position-anchor:--layout; margin:0; inset:max(6px,calc(anchor(bottom) + 6px)) auto auto anchor(left);
-      width:anchor-size(width); max-height:calc(100dvh - 135px);
-    }
-  }
-}
 #layouts b { display:block; margin:0 0 6px 3px }
 :is(#layouts,#systems) .pick { gap:3px; padding:3px; background:#0f1218; border-color:#292f3b }
 :is(#layouts,#systems) .pick + b { margin-top:14px }
-:is(#layouts,#systems) button { min-height:37px; flex:1; padding:0 10px; font-size:13px; font-weight:560; border-radius:6px; line-height:1.2; color:#cdd4df }
+:is(#layouts,#systems) button { min-height:44px; flex:1; padding:0 10px; font-size:13px; font-weight:560; border-radius:6px; line-height:1.2; color:#cdd4df }
 :is(#layouts,#systems) button[aria-pressed=true] { background:var(--selected); color:white; border-color:var(--selected-edge) }
 #controllers { flex-direction:column }
 #controllers button { display:flex; justify-content:space-between; align-items:center }
@@ -877,8 +894,7 @@ body > .play { flex:1 0 auto; height:auto }
 .rail-heading { display:flex; gap:9px; align-items:center; flex:1; min-width:0; min-height:26px }
 #held-note { color:#acb6c7; font-size:12px; line-height:15px; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
 #show-exits { display:flex; align-items:center; gap:5px; font-size:12px; font-weight:600; color:#ff8490; background:none; padding:0; border:0; min-height:26px; margin-left:auto }
-#show-exits svg { width:14px; height:14px; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; fill:none }
-#show-exits[aria-expanded=false] svg { transform:rotate(180deg) }
+#show-exits .control-action { color:inherit; font-size:inherit }
 .centre { --exit-height:44px; --rail-height:calc(2 * var(--exit-height) + 4px) }
 /* With browser bars open, leave space for a wide font to wrap Held Gyro Cursor. */
 @media (max-width:620px) and (max-height:740px) and (orientation:portrait) {
@@ -904,9 +920,9 @@ body > .play { flex:1 0 auto; height:auto }
 #routes button:focus-visible { outline-offset:-1px }
 #routes b { display:inline-block; font-style:normal; box-shadow:inset 0 0 0 1px #3c4554; border-radius:6px; background:#171b22; color:#d7dee9; font-weight:550; padding:4px 8px; line-height:17px }
 #routes button[data-preview] b { background:#341e26; color:#ffd3d8; box-shadow:inset 0 0 0 1px #ff5365 }
-#routes button span { color:var(--tone); font-weight:620; white-space:pre }
-#routes button span::first-letter { color:#a4afc0 }
-#routes button[data-preview] span::first-letter { color:#ff8791 }
+#routes button span:not(.control-action) { color:var(--tone); font-weight:620; white-space:pre }
+#routes button span:not(.control-action)::first-letter { color:#a4afc0 }
+#routes button[data-preview] span:not(.control-action)::first-letter { color:#ff8791 }
 #routes button small,#routes .exit-play { display:flex; position:relative; gap:5px; align-items:center; justify-content:center; margin-left:auto; min-width:60px; height:var(--exit-height); font-weight:500; font-size:12px; font-style:normal; color:#ccd6e4 }
 .exit-play::before { content:""; position:absolute; inset:5px 0; border:1px solid #384254; border-radius:8px; background:#53678230 }
 .exit-play svg { width:15px; height:15px; fill:currentColor; pointer-events:none }
@@ -921,8 +937,8 @@ body > .play { flex:1 0 auto; height:auto }
 @media(max-height:520px) and (max-width:1180px) and (orientation:landscape) {
   #routes button { display:grid; grid-template-columns:1fr 44px; grid-template-rows:auto auto; gap:2px 4px; height:64px; font-size:11px }
   #routes b { padding:2px 4px; line-height:13px; align-self:end }
-  #routes button span { padding-left:4px; align-self:start; white-space:normal }
-  #routes .exit-play,#routes button small { grid-column:2; grid-row:1/3; min-width:44px; font-size:11px }
+  #routes button span:not(.control-action) { padding-left:4px; align-self:start; white-space:normal }
+  #routes .exit-play,#routes button small,#routes .control-action { grid-column:2; grid-row:1/3; min-width:44px; font-size:11px }
   #routes .exit-play svg { display:none }
   .centre { --rail-height:132px }
 }
@@ -1029,7 +1045,7 @@ body > .play { flex:1 0 auto; height:auto }
 
 #more-routes { margin-left:auto; color:#aebacb; background:none; font-size:12px; min-height:26px; padding:0 6px; border:none }
 #more-routes:not([hidden]) + #show-exits { margin-left:0 }
-.centre:has(#show-exits[aria-expanded=false]) .rail { height:var(--rail-height); overflow:auto }
+.centre:has(#show-exits[aria-expanded=false]:not([hidden])) .rail { height:var(--rail-height); overflow:auto }
 @media (min-width:761px) {
   .rail-heading { min-width:min(100%,310px) }
 }
@@ -1249,16 +1265,10 @@ body > .play { flex:1 0 auto; height:auto }
   #pad-lesson .mapping { padding-inline:5px }
 }
 
-/* Shared layout and download popovers. */
-#systems { --surface:#151920; --selected:#2c3441; --selected-edge:#3d4859; width:min(320px,94vw) }
-#systems .pick { flex-direction:column }
-#system-choice { display:flex; align-items:center; gap:12px; background:#151920; color:var(--text); border:1px solid #364151 }
-#system-choice svg { width:15px }
-.picker-trigger[aria-expanded=true] svg { transform:rotate(180deg) }
+/* Guide navigation */
 #guide-content { min-width:0 }
 #guide-content > :is(article,#trackpads) { margin-inline:auto }
 #guide #gestures { box-sizing:border-box }
-#guide-notice { color:#b8c3d4; font-size:14px }
 #guide nav { gap:0 }
 #lesson-list,#lesson-row { background:var(--surface); border:1px solid var(--edge); border-radius:11px }
 #lesson-list { padding:6px }
@@ -1266,10 +1276,8 @@ body > .play { flex:1 0 auto; height:auto }
 #lesson-list [data-topic] > div { padding:2px 0 4px 9px }
 #lesson-list button,.gesture-name { display:flex; width:100%; align-items:center; gap:8px; text-align:left; white-space:normal; padding:7px 10px; border:0; border-radius:7px; background:none; color:#bec7d5; font-size:13px; font-weight:550; min-height:36px; line-height:1.23 }
 #lesson-list button[aria-expanded],#lesson-list > button { color:#e6eaf1; font-weight:600; min-height:40px }
-#lesson-list button[aria-expanded]::before,#lesson-row > span:last-child::after { content:'+'; width:10px; text-align:center; font-size:16px; font-weight:420; color:#9baecc }
-#lesson-list button[aria-expanded=true]::before,#lesson-row[aria-expanded=true] > span:last-child::after { content:'−'; color:#bcd2e0 }
-#lesson-list > button { padding-left:28px; margin-top:3px }
-#lesson-list [aria-current] { background:var(--selected); color:#fff; box-shadow:inset 0 0 0 1px var(--selected-edge) }
+#lesson-list > button { margin-top:3px }
+.pages a[aria-current="page"],#lesson-list button[aria-current="page"] { color:#f1f4f7; background:var(--selected); box-shadow:inset 0 0 0 1px var(--selected-edge) }
 #lesson-list [data-group] > div { display:grid; gap:4px; padding:2px 0 4px 6px }
 #lesson-list [data-scene]::before { content:''; width:12px; flex:none; height:3px; background:var(--tone,#94a1b6); border-radius:2px }
 #lesson-list small { margin-left:auto; text-align:right; color:#bac4d2; font-size:12px; font-weight:480 }
@@ -1277,9 +1285,8 @@ body > .play { flex:1 0 auto; height:auto }
 #lesson-list .shortcuts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; border-left:1px solid #323c4b; margin-left:7px; padding:1px 0 3px 7px }
 #lesson-list .shortcuts button { padding:7px; font-size:12px; flex-wrap:wrap; gap:3px; overflow-wrap:anywhere }
 #lesson-list .shortcuts:has(small) { grid-template-columns:1fr }
-#lesson-list :focus-visible,#lesson-row:focus-visible { outline:2px solid #97e4cb; outline-offset:1px }
 @media(hover:hover) {
-  #lesson-list button:hover > span { color:white; text-decoration:underline; text-underline-offset:4px }
+  #lesson-list button:hover > span:first-child { color:white; text-decoration:underline; text-underline-offset:4px }
 }
 #lesson-row { display:none }
 .demo-speed { display:flex; align-items:center; padding:2px 8px; margin:5px 0 0; gap:12px }
@@ -1299,10 +1306,10 @@ body > .play { flex:1 0 auto; height:auto }
   #lesson-row strong { font-size:16px }
   #lesson-row small { display:block; font-size:12px; font-weight:480; color:#bdc8d7; margin-top:2px }
   #lesson-row small:empty { display:none }
-  #lesson-row > span:last-child { display:flex; margin-left:auto; gap:8px; font-size:12px; color:#c3d2e0; align-items:center }
-  #lesson-row > span:last-child::after { color:#94e9d6 }
+  #lesson-row .control-action { min-width:12ch; color:#c3d2e0 }
   #lesson-row[aria-expanded=true] { border-radius:11px 11px 0 0; background:#202630 }
   #lesson-row[aria-expanded=true] + #lesson-list { border-top:none; border-radius:0 0 11px 11px }
+  summary { min-height:44px }
   #lesson-list button,#lesson-list .shortcuts button,#lesson-list button[aria-expanded],#lesson-list > button { min-height:44px; font-size:14px }
   #lesson-list .shortcuts button { font-size:13px }
   #scene { margin-top:2px }

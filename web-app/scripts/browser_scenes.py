@@ -50,7 +50,7 @@ def sorted_out(browser):
         choose(browser, controller, variant)
         # WebDriver may sort object keys. Keep DOM order in an array across the wire.
         groups = dict(browser.js('''return [...document.querySelectorAll('#scenes [data-group]')].map(g =>
-          [g.firstChild.textContent,[...g.querySelectorAll('[data-scene]')].map(o=>o.firstChild.textContent)])'''))
+          [g.querySelector(':scope > button > span:first-child').textContent,[...g.querySelectorAll('[data-scene]')].map(o=>o.firstChild.textContent)])'''))
         expected_groups = ['Stateful layers', 'Held layers', 'Button gestures', 'Trackpad gestures']
         assert list(groups) == (expected_groups[:-1] if controller == 'generic' else expected_groups), groups
         assert len(groups['Button gestures']) == 6
@@ -173,6 +173,11 @@ def put_away(browser):
     browser.run("await demoPage.frames(2)")
     assert not marked() and browser.snapshot()['stack'] == before
     play = browser.at('#routes button .exit-play')
+    browser.fingers('touchStart', play)
+    browser.wait(lambda: marked() == ['switch/left_bumper'], 'preview before cancellation')
+    browser.fingers('touchCancel')
+    browser.run('await demoPage.frames(2)')
+    assert not marked() and browser.snapshot()['stack'] == before, 'cancellation clears the preview without playing'
     browser.fingers('touchStart', left)
     browser.fingers('touchMove', play)
     browser.fingers('touchEnd')
@@ -181,9 +186,11 @@ def put_away(browser):
     browser.js("document.querySelector('#show-exits').focus()")
     browser.keys('\ue00d')
     browser.wait(lambda: browser.js("return document.querySelector('#routes').hidden"), 'collapse exits')
+    assert browser.text('#show-exits .control-action') == 'Show'
     browser.js("document.querySelector('#show-exits').focus()")
     browser.keys('\ue00d')
     browser.wait(lambda: not browser.js("return document.querySelector('#routes').hidden"), 'expand exits')
+    assert browser.text('#show-exits .control-action') == 'Hide'
     browser.js("document.querySelector('#show-exits').focus()")
     browser.keys('\ue004')
     browser.wait(lambda: marked() == ['switch/left_bumper'], 'keyboard release preview')

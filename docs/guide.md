@@ -1,18 +1,18 @@
 # Guide and Playground
 
-Pick a controller, gyro setting and button layout in the [viewer](https://layout.champloo.dev/). Open **Guide → Gestures**. To try Gamepad from Base, expand **Stateful layers** and choose **Select + L3** or **Start + R3**. Press **Play**. The controller shows the inputs in order, including when to release them. You can follow the same sequence yourself in Playground.
+In the [viewer](https://layout.champloo.dev/), select **Change** to pick a controller, gyro setting and button layout. Select **Close** when you’re done. Open **Guide → Gestures**. To try Gamepad from Base, expand **Stateful layers** and choose **Select + L3** or **Start + R3**. Press **Play**. The controller shows the inputs in order, including when to release them. You can follow the same sequence yourself in Playground.
 
 ![Desktop Guide showing the two Gamepad shortcuts and the controls for left entry](guide/gamepad.png)
 
 ## Finding a lesson
 
-On desktop the sidebar stays beside the example. At widths up to 800 CSS pixels, tap the full **Lessons** row under the layout selector. The list opens above the example. Tap the row again, select a lesson, tap outside or press Escape to close. You can scroll down to the current example with the list open.
+On desktop the sidebar stays beside the example. At widths up to 800 CSS pixels, tap **Show lessons** under the layout selector. The list opens above the example. Tap **Hide lessons**, select a lesson, tap outside or press Escape to close. You can scroll down to the current example with the list open.
 
 | Current lesson on mobile | Choosing a different shortcut |
 | --- | --- |
 | ![Gamepad, right entry with the list closed](guide/lesson.png) | ![The same player below the open lesson list](guide/lessons.png) |
 
-A plus or minus opens or closes a group. Only the current lesson gets a filled background. A single entry such as Gyro Cursor is one target including its shortcut. Paired entries have a plain heading and separate buttons. Browsing, closing a group and resizing all preserve the player. Opening a different gesture starts it paused. The **Previous** and **Next** controls and step bars let you inspect each input. Restart returns to the beginning.
+Use **Show** or **Hide** to open or close a group. You can tap anywhere on its row. Only the current lesson gets a filled background. A single entry such as Gyro Cursor is one target including its shortcut. Paired entries have a plain heading and separate buttons. Browsing, closing a group and resizing all preserve the player. Opening a different gesture starts it paused. The **Previous** and **Next** controls and step bars let you inspect each input. Restart returns to the beginning.
 
 - **Stateful layers** stay active until you exit. The lesson shows entry, use and exit.
 - **Held layers** follow a held control. The two Center Click entries show their different outputs.
@@ -65,7 +65,8 @@ All paths below start in [web-app](../web-app). A lesson supplies physical input
 | [Session](../web-app/src/demo/session.rs), [walk](../web-app/src/playground/walk.rs), [hardware](../web-app/src/playground/hardware.rs) and [pad intent](../web-app/src/playground/pad_intent.rs) | Dispatch each timestamped report, including a lift between frames. Reconstruct contact history on seek. Only simulated time scales. |
 | [Pad exercise](../web-app/src/playground/pad_lesson.rs) and [illustration](../web-app/web/pad-lesson.js) | Sample a thumb path or direct drag in an isolated engine. Pass source, time, position and pressure through `pad_contact`. Draw the returned contact, capture, timer and wheel. A fresh exercise clears prior contact. |
 | [Guide](../web-app/web/guide.js) and [app](../web-app/web/app.js) | Build one tree and one selected path for both presentations. Keep disclosure state separate from selection. Only navigation writes history. A missing choice falls back to an available lesson with an explanation. |
-| [Scenes](../web-app/web/scenes.js) and [controls](../web-app/web/controls.js) | Own the private demo, play, pause, seek, bookmarks and disposal. Share speed formatting and picker behavior. A change of layout releases the old session and resets its drawing. |
+| [Controls](../web-app/web/controls.js) and [style guide](web-app-style.md) | Share picker placement, disclosure actions, native summaries and speed controls. |
+| [Scenes](../web-app/web/scenes.js), [Ways out](../web-app/web/ways-out.js) and [cues](../web-app/web/cues.js) | Keep the Guide player and Playground exit previews independent. Both draw the same outlines and directions. A layout change releases the old demo and resets its drawing. |
 | [Controller](../web-app/web/controller.js), [art](../web-app/web/art.js), [paint](../web-app/web/paint.js) and [pad map](../web-app/web/pad-map.js) | Use one model and renderer for both pages. Keep drawing references unique. Each pad caption slot has one owner through transitions. Reset outstanding animation on replay and seek. |
 | [Sensitivity](../web-app/web/sensitivity.js), [panel](../web-app/web/sensitivity-panel.js) and [writer](../web-app/web/sensitivity-file.js) | Calculate once from layout values and the current draft. The right-stick illustration and downloads use those values. |
 

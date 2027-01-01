@@ -31,11 +31,13 @@ def write_web_assets(bundle, source=ROOT / 'web'):
         if html.count(name) != 1:
             raise ValueError(f'Expected {name} once in index.html')
         html = html.replace(name, f'{name[:-1]}?v={digest.hexdigest()}"')
-    index.write_text(html)
+    index.write_text(html, encoding='utf-8', newline='\n')
     # The page's own modules ask for each other by the same version.
     for name in SCRIPTS:
         script = bundle / name
-        script.write_text(IMPORT.sub(rf"\g<0>?v={digest.hexdigest()}", script.read_text()))
+        # V8 reports offsets in the served text. Use the same LF source on every host.
+        code = IMPORT.sub(rf"\g<0>?v={digest.hexdigest()}", script.read_text(encoding='utf-8'))
+        script.write_text(code, encoding='utf-8', newline='\n')
 
 
 def run(module):

@@ -31,7 +31,7 @@ def layout_header(browser):
         browser.js('scrollTo(0, 0)')
         top = browser.js('return document.querySelector("#chips").getBoundingClientRect().top')
         press('#layout-choice')
-        browser.wait(lambda: browser.js('return document.querySelector("#layouts:popover-open") !== null'), 'picker opens')
+        browser.wait(lambda: browser.js('return document.querySelector("#layout-choice[aria-expanded=true] + #layouts:popover-open") !== null'), 'picker opens')
         issues = browser.js("""const problems = [], box = selector => document.querySelector(selector).getBoundingClientRect();
           const menu = box('#layouts'), choice = box('#layout-choice');
           if (menu.left < 0 || menu.right > innerWidth || menu.top < 0 || menu.bottom > innerHeight) problems.push('offscreen');
@@ -1514,9 +1514,18 @@ def pad_views(browser):
     browser.click('#more-routes')
     browser.wait(lambda: browser.text('#more-routes') == 'More', 'return to the first exits')
     assert browser.js("return demoPage.find('#routes').scrollTop === 0")
-    for action in ('Choose', 'Close', 'Choose'):
+    for action in ('Show', 'Hide', 'Show'):
         assert browser.js("""const head = document.querySelector('#routes button[aria-expanded]');
-          const label = head.lastChild.textContent; head.click(); return label;""") == action
+          const panel = document.getElementById(head.getAttribute('aria-controls'));
+          const label = head.querySelector('.control-action').textContent;
+          if (panel.hidden !== (label === 'Show')) throw Error('Exit group label disagrees with visibility');
+          head.click(); return label;""") == action
+    assert browser.js("""const [first,second] = document.querySelectorAll('#routes button[aria-expanded]');
+      const isOpen = head => !document.getElementById(head.getAttribute('aria-controls')).hidden;
+      second.click();
+      if (isOpen(first) || !isOpen(second)) return false;
+      first.click();
+      return isOpen(first) && !isOpen(second);"""), 'only the selected exit group is open'
     selection = browser.js('''const group = document.querySelector('#routes [aria-expanded=true] + .exit-keys');
       const key = group.querySelector('button'), choice = group.nextElementSibling;
       if (!choice.hidden) return false;

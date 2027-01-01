@@ -6,11 +6,23 @@ from browser_page import A, choose, fresh
 TOPICS = ('gestures', 'trackpads', 'right-pad', 'wasd', 'turning', 'sensitivity')
 
 
+def current_page(browser, index):
+    """Exactly one tab carries both the current-page state and the selected fill."""
+    selected = browser.js("""
+      const tabs = [...document.querySelectorAll('.pages a')], active = tabs[arguments[0]];
+      const fill = getComputedStyle(active).backgroundColor;
+      return tabs.map(link => [link.getAttribute('aria-current'),
+        getComputedStyle(link).backgroundColor === fill && fill !== 'rgba(0, 0, 0, 0)']);
+    """, index)
+    assert selected == [['page', True] if i == index else [None, False] for i in range(2)], selected
+
+
 def current(browser, topic):
     section = 'trackpads' if topic=='right-pad' else topic
     browser.wait(lambda: browser.js("return demoPage.find('#'+arguments[0]).checkVisibility()",section),
                  f'the Guide opens {topic}')
     browser.run('await demoPage.frames(2)')
+    current_page(browser, 1)
     wrong = browser.js("""
       const nav = document.querySelector('#guide nav'), path = arguments[0], wrong = [];
       const active = nav.querySelectorAll('[aria-current]');
@@ -33,6 +45,13 @@ def current(browser, topic):
       return wrong;
     """,topic)
     assert not wrong,(topic,wrong)
+    assert browser.js("""return [...document.querySelectorAll('#guide button[aria-expanded]')].every(button => {
+        const panel = document.getElementById(button.getAttribute('aria-controls'));
+        const label = button.querySelector('.control-action');
+        const action = panel.hidden ? 'Show' : 'Hide';
+        return label.textContent === action + (button.id === 'lesson-row' ? ' lessons' : '') &&
+          button.getAttribute('aria-expanded') === String(!panel.hidden);
+    })""")
 
 
 def open_lesson(browser,path):
@@ -97,6 +116,7 @@ def visit(browser, width, height):
     browser.size(width, height, touch)
     choose(browser, 'ibex', 'default')
     press = browser.tap if touch else browser.click
+    current_page(browser, 0)
     controls(browser, touch)
     press('.pages a:last-child')
     current(browser, 'gestures')
@@ -122,12 +142,17 @@ def visit(browser, width, height):
     browser.js('history.forward()')
     current(browser,'wasd')
     press('.pages a:first-child')
-    browser.wait(lambda: browser.js("return !location.hash"), 'back to Playground')
+    # The hash can change before the browser has delivered hashchange and moved the landscape header.
+    browser.wait(lambda: browser.js("return !location.hash && demoPage.find('#stage').checkVisibility()"),
+                 'back to Playground')
+    current_page(browser, 0)
     press('.pages a:last-child')
     current(browser,'wasd')
     open_lesson(browser,'gestures/stateful/gyro')
     press('.pages a:first-child')
-    browser.wait(lambda: browser.js("return !location.hash"), 'return from Gestures')
+    browser.wait(lambda: browser.js("return !location.hash && demoPage.find('#stage').checkVisibility()"),
+                 'return from Gestures')
+    current_page(browser, 0)
     print(f'PASS: Guide, controls and history at {width} × {height}',flush=True)
 
 
@@ -202,7 +227,67 @@ def reselect(browser):
         browser.wait(lambda:browser.js("return demoPage.find('#stage').checkVisibility()"),'home')
 
 
+def picker_labels(browser, width, height):
+    """Read the same state a visitor sees, including a nested menu in Download."""
+    mobile = width <= 800
+    browser.size(width, height, touch=mobile)
+    press = browser.tap if mobile else browser.click
+
+    def check(trigger, expanded):
+        browser.wait(lambda: browser.js("""
+          const button = demoPage.find(arguments[0]), open = arguments[1];
+          const panel = document.getElementById(button.getAttribute('popovertarget'));
+          const labels = button.querySelectorAll('.control-action');
+          if (labels.length !== 1 || labels[0].textContent !== (open ? 'Close' : 'Change') ||
+              button.getAttribute('aria-expanded') !== String(open) ||
+              panel.matches(':popover-open') !== open) return false;
+          if (!open) return true;
+          const box = button.getBoundingClientRect(), menu = panel.getBoundingClientRect();
+          return (menu.bottom <= box.top || menu.top >= box.bottom) &&
+            menu.left >= 0 && menu.right <= innerWidth + 1 && menu.top >= 0 && menu.bottom <= innerHeight + 1;
+        """, trigger, expanded), f'{trigger} label, visibility and placement at {width}')
+
+    for button in ('#layout-choice', '#system-choice'):
+        if button == '#system-choice':
+            press('#download')
+        check(button, False)
+        press(button)
+        check(button, True)
+        if button == '#layout-choice' and width == 667:
+            # A longer field can increase the height of the narrow landscape header.
+            for variant in ['alternative', 'default']:
+                press(f'[data-variant={variant}]')
+                browser.run('await demoPage.frames(2)')
+                check(button, True)
+        press(button)
+        check(button, False)
+        press(button)
+        check(button, True)
+        browser.keys('\ue00c')
+        check(button, False)
+    assert browser.js("return demoPage.find('#downloads').open")
+    press('.close-downloads')
+
+
 def navigation(browser):
+    current_page(browser, 0)
+    browser.run("""for (const el of document.querySelectorAll('details')) {
+        const summary = el.querySelector('summary');
+        const labels = summary.querySelectorAll('.control-action');
+        if (labels.length !== 1) throw Error('expected one action per summary');
+        const original = el.open;
+        for (const open of [!original, original]) {
+            const toggled = new Promise(resolve => el.addEventListener('toggle',resolve,{once:true}));
+            if (open === original) el.open = open;
+            else summary.click();
+            await toggled;
+            if (labels[0].textContent !== (open ? 'Hide' : 'Show')) throw Error('wrong summary state');
+        }
+    }""")
+    browser.reload()
+    current_page(browser, 0)
+    for size in ((1440, 900), (393, 880), (667, 331), (320, 568)):
+        picker_labels(browser, *size)
     browser.size(1440, 900)
     choose(browser, 'ibex', 'default')
     fresh(browser)
@@ -227,13 +312,21 @@ def navigation(browser):
     fresh(browser)
     assert browser.js("return document.querySelector('.pages a:last-child').hash") == '#gestures'
     browser.click('#layout-choice')
+    browser.wait(lambda: browser.js("return demoPage.find('#layout-choice').getAttribute('aria-expanded')==='true'"),
+                 'picker is positioned before keyboard navigation')
     browser.js("demoPage.find('#controllers button').focus()")
     browser.keys('\ue015')
+    assert browser.js("return document.activeElement === demoPage.find('#controllers button:nth-child(2)')")
+    browser.keys('\ue010')
+    assert browser.js("return document.activeElement === demoPage.find('#variants button:last-child')")
+    browser.keys('\ue011')
+    assert browser.js("return document.activeElement === demoPage.find('#controllers button')")
     browser.keys('\ue00c')
     browser.click('#download')
     browser.click('#system-choice')
     browser.click('#systems button:nth-child(3)')
     assert browser.js("return demoPage.find('#template-os').value")=='linux'
+    assert browser.text('#system-choice .system-name') == 'Linux / SteamOS'
     browser.click('.close-downloads')
     for old in ['steam','controls','guide','modes','gestures/held/unknown']:
         browser.js('location.hash=arguments[0]',old)

@@ -1,13 +1,14 @@
 // The page: one loop that asks the layout how things stand and shows it. Nothing here decides what a press means.
-import {h, mark, press, put, s} from './dom.js';
+import {currentPage, h, mark, press, put, s} from './dom.js';
 import {Guide} from './guide.js';
-import {Speed, picker, systemPicker} from './controls.js';
+import {Speed, picker, summaryActions, systemPicker} from './controls.js';
 import {Controller, ownerOf} from './controller.js';
 import {paintExample, paintBeyond, paintEvents, paintLabels, paintState} from './paint.js';
 import {installHands} from './hands.js';
 import {Panels} from './panels.js';
 import {Lookup} from './lookup.js';
-import {Scenes, WaysOut} from './scenes.js';
+import {Scenes} from './scenes.js';
+import {WaysOut} from './ways-out.js';
 import {Outputs} from './outputs.js';
 import {Motion} from './motion.js';
 import {PadLesson} from './pad-lesson.js';
@@ -132,6 +133,7 @@ export class Page {
   pickers() {
     picker(find('layout-choice'),find('layouts'));
     systemPicker(find);
+    summaryActions();
     const {layouts} = JSON.parse(this.app.catalog());
     const each = name => [...new Set(layouts.map(l => l[name]))];
     find('controllers').append(...each('controller').map(name => h('button', {type: 'button', 'data-controller': name, 'aria-label': titles[name] ?? name, onclick: () => this.choose({controller: name})}, titles[name], h('span', {class: 'quiet'}, layouts.find(l => l.controller === name).tag))));
@@ -252,8 +254,8 @@ export class Page {
     const section = ['touchpad','right-pad'].includes(page) ? 'trackpads' : page;
     this.away = !!path;
     for (const panel of document.querySelectorAll('[popover]')) if (!changed) panel.hidePopover?.();
-    mark(home,'aria-current',!path && 'page');
-    mark(guide,'aria-current',path && 'page');
+    currentPage(home, !path);
+    currentPage(guide, !!path);
     document.querySelector('.play').hidden = this.away;
     find('guide').hidden = !path;
     this.part = find(section);

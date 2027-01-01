@@ -254,7 +254,7 @@ export function installDownloads(assetUrl) {
     }));
     if (line.hidden) manual.open = true;
     dialog.querySelector('#one-line-title').textContent = used ? 'Install custom layouts' : 'Install with one line';
-    manual.querySelector('summary').textContent = used ? 'Save custom files' : 'Or save the files yourself';
+    manual.querySelector('.file-title').textContent = used ? 'Save custom files' : 'Or save the files yourself';
     how.textContent = used ? 'Save the files with your sensitivity below, then move them to Steam’s templates folder.'
       : command ? 'Review the proposed changes before you confirm.'
         : 'This works on Windows, macOS and Linux. Choose the one you use Steam on.';

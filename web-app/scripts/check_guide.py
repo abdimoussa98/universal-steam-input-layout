@@ -6,13 +6,30 @@ from pathlib import Path
 
 from record_guide import Quiet, Server
 
-SIZES = [(1440, 900), (820, 1100), (667, 331), (430, 932), (390, 844), (375, 667), (320, 568)]
-CHECK = """([model,mobile])=>{
+SIZES = [(1440, 900), (820, 1100), (801, 900), (800, 900), (667, 331), (430, 932), (393, 880), (390, 844), (375, 667), (320, 568)]
+CHECK = """([model,mobile,gyro,variant])=>{
     const q=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
     const test=(b,s)=>{if(!b)throw Error(model+' '+innerWidth+' '+s)};
     const fit=label=>test(document.documentElement.scrollWidth<=innerWidth+1,label+' overflow');
     const current=()=>q('#lesson-list [aria-current=page]');
+    test(!q('#input-status').textContent.includes('getGamepads'),'raw API error');
+    const checkActions=()=>{
+        for(const button of all('#guide button[aria-expanded]')){
+            const action=button.querySelectorAll('.control-action');
+            const panel=document.getElementById(button.getAttribute('aria-controls'));
+            const open=button.getAttribute('aria-expanded')==='true';
+            test(panel && open===!panel.hidden,'invalid panel '+button.textContent);
+            const label=(open?'Hide':'Show')+(button.id==='lesson-row'?' lessons':'');
+            test(action.length===1&&action[0].textContent===label,'wrong action '+button.textContent);
+        }
+        test(!q('#lesson-list [data-path] .control-action'),'action on leaf');
+    };
     q('[data-controller="'+model+'"]').click();
+    q('[data-gyro="'+gyro+'"]').click();
+    q('[data-variant="'+variant+'"]').click();
+    const catalog=JSON.parse(keybindApp.catalog()), layout=catalog.layouts[catalog.selection];
+    test(layout.controller===model&&layout.gyro===gyro&&layout.variant===variant,'wrong layout');
+    test(all('.pages [aria-current]').length===1&&q('.pages a:last-child[aria-current=page]'),'Guide tab');
     const dual=['ibex','neptune'].includes(model);
     test(all('[data-path^="gestures/"]').length===(dual?52:model==='dse'?37:33),'choices');
     test(Boolean(q('[data-path=touchpad]'))===(model==='dse'),'center pad');
@@ -35,6 +52,7 @@ CHECK = """([model,mobile])=>{
     if(mobile)q('#lesson-row').click();
     for(const branch of all('#scenes [data-group] > button')){
         if(branch.getAttribute('aria-expanded')!=='true')branch.click();
+        checkActions();
         fit(branch.textContent);
         test(all('#lesson-list [aria-current]').length===1,'multiple selected');
         test(current().dataset.path===target,'selection lost');
@@ -46,6 +64,7 @@ CHECK = """([model,mobile])=>{
     if(mobile)document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
     test(!mobile||q('#lesson-list').hidden,'close');
     test(q('#demo-stage svg')===drawing&&q('#scene .line').textContent===instruction,'lesson reset');
+    checkActions();
     fit('lesson');
     for(const id of ['wasd','turning','touchpad','trackpads','right-pad','sensitivity']){
         const button=q('[data-path="'+id+'"]');
@@ -58,19 +77,25 @@ CHECK = """([model,mobile])=>{
 
 
 def check(browser, url):
-    for width,height in SIZES:
-        mobile=width<=800
-        page=browser.new_page(viewport=dict(width=width,height=height),is_mobile=mobile,has_touch=mobile,
-                              reduced_motion='reduce' if width in (320,820) else 'no-preference')
-        errors=[]
-        page.on('pageerror', lambda e: errors.append(str(e)))
-        page.goto(url+'#gestures')
-        page.wait_for_selector('#demo-stage .controller')
-        for model in ('ibex','neptune','dse','generic'):
-            page.evaluate(CHECK,[model,mobile])
-        assert not errors,errors
-        page.close()
-        print(browser.browser_type.name,width,height,'pass',flush=True)
+    for width, height in SIZES:
+        mobile = width <= 800
+        # Each pass changes controllers in one tab. Start the next pass in a fresh tab
+        # to stay below WebKit's pushState/replaceState limit during accelerated navigation.
+        choices = [('always', 'default')]
+        if width in (1440, 390):
+            choices += [('hold', 'default'), ('always', 'alternative'), ('hold', 'alternative')]
+        for gyro, variant in choices:
+            page = browser.new_page(viewport=dict(width=width, height=height), is_mobile=mobile,
+                                    has_touch=mobile, reduced_motion='reduce' if width in (320,820) else 'no-preference')
+            errors = []
+            page.on('pageerror', lambda e: errors.append(str(e)))
+            page.goto(url+'#gestures')
+            page.wait_for_selector('#demo-stage .controller')
+            for model in ('ibex', 'neptune', 'dse', 'generic'):
+                page.evaluate(CHECK, [model, mobile, gyro, variant])
+                assert not errors, errors
+            page.close()
+        print(browser.browser_type.name, width, height, 4 * len(choices), 'layouts passed', flush=True)
 
 
 if __name__ == '__main__':

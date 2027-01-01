@@ -1,5 +1,6 @@
 // One catalog, two presentations. A disclosure never changes the current lesson.
-import {h, mark, put} from './dom.js';
+import {currentPage, h, mark, put} from './dom.js';
+import {disclosure} from './controls.js';
 
 const groups = {stateful:'Stateful layers', held:'Held layers', buttons:'Button gestures', motion:'Trackpad gestures'};
 const tone = {scroll:'circle', swipe:'arrow', pointer:'mouse'};
@@ -9,11 +10,6 @@ const slots = {
 };
 const button = (attrs, ...children) => h('button',{type:'button',...attrs},children);
 const span = text => h('span',{},text);
-const branch = (name,id,run) => button({'aria-controls':id,'aria-expanded':'false',onclick:run},span(name));
-const expand = (node,open) => {
-  mark(node.firstChild,'aria-expanded',String(open));
-  node.lastChild.hidden = !open;
-};
 const article = {
   wasd:['Left stick','WASD modifier'], turning:['Right stick','Turning ramps'],
   trackpads:['Left trackpad',''], 'right-pad':['Right trackpad',''], touchpad:['Touchpad',''],
@@ -46,6 +42,7 @@ export class Guide {
     Object.assign(this,{find, scenes, navigate});
     this.row = find('lesson-row');
     this.menu = find('lesson-list');
+    this.showList = disclosure(this.row, this.menu, 'lessons');
     this.mobile = matchMedia('(max-width:800px)');
     this.row.onclick = () => this.disclose(!this.open);
     this.resize = () => this.disclose(false);
@@ -80,14 +77,18 @@ export class Guide {
     }
     this.update();
   }
+  branch(kind, id, name, panel, run) {
+    const toggle = button({onclick:run}, span(name));
+    this.branches.push({kind, id, show:disclosure(toggle, panel)});
+    return h('div', {['data-'+kind]:id}, toggle, panel);
+  }
   section(id, name, children) {
-    const toggle = branch(name, 'lessons-'+id, () => {
+    const panel = h('div',{id:'lessons-'+id},children);
+    return this.branch('topic', id, name, panel, () => {
       this.topic = this.topic === id ? '' : id;
       this.group = '';
       this.update();
     });
-    const panel = h('div',{id:'lessons-'+id},children);
-    return h('div',{'data-topic':id},toggle,panel);
   }
   leaf(path, title, hint, attrs = {}) {
     const node = button({...attrs,'data-path':path,onclick:() => this.visit(path)},span(title),hint && h('small',{},hint));
@@ -109,16 +110,17 @@ export class Guide {
   }
   load(lessons, {pads,buttons}) {
     this.links = new Map();
+    this.branches = [];
     const lists = [];
     for (const [kind,name] of Object.entries(groups)) {
       const rows = lessons.filter(r => r.kind === kind);
       if (!rows.length) continue;
       const id = 'gestures-' + kind;
-      const toggle = branch(name,id,() => {
+      const panel = h('div',{id},rows.map(r => this.entry(r)));
+      lists.push(this.branch('group',kind,name,panel,() => {
         this.group = this.group === kind ? '' : kind;
         this.update();
-      });
-      lists.push(h('div',{'data-group':kind},toggle,h('div',{id},rows.map(r => this.entry(r)))));
+      }));
     }
     const pages = ids => ids.map(id => this.leaf(id,...article[id]));
     const sections = [this.section('gestures','Gestures',h('div',{id:'scenes'},lists))];
@@ -175,12 +177,8 @@ export class Guide {
     return page === 'gestures' ? 'Gestures' : label;
   }
   update() {
-    const {row,menu,topic,group} = this;
-    menu.hidden = this.mobile.matches && !this.open;
-    put(row.lastChild,this.open ? 'Close' : 'Lessons');
-    mark(row,'aria-expanded',String(!!this.open));
-    for (const section of menu.querySelectorAll('[data-topic]')) expand(section,section.dataset.topic === topic);
-    for (const node of menu.querySelectorAll('[data-group]')) expand(node,node.dataset.group === group);
-    for (const [path,node] of this.links) mark(node,'aria-current',path === this.path && 'page');
+    this.showList(!this.mobile.matches || this.open);
+    for (const {kind,id,show} of this.branches) show(this[kind] === id);
+    for (const [path,node] of this.links) currentPage(node, path === this.path);
   }
 }

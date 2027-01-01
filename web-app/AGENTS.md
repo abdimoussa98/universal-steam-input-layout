@@ -1,90 +1,77 @@
-# Browser demo and adapter development
+# Working on Layout Playground
 
-These rules apply to the Rust overlay, browser viewer, and companion adapters.
-Preserve controller mappings, gesture timing, serialization, diagnostic IDs, and
-visible behavior when reorganizing code. Keep unrelated layout files untouched.
+Applies to the viewer, Rust engine and companion adapters. Paths below start in `web-app/` unless marked as repository paths. Run shell commands from the repository root.
 
-## Organization
+## Before editing
 
-- Keep every maintained Rust file at or below 400 physical lines, including tests
-  and examples. Run `python3 web-app/scripts/check_rust_size.py` from the repo root.
-- Clippy enforces a maximum of 60 function lines (excluding blank/comment lines),
-  cognitive complexity 15, and five arguments including `self`.
-- Split by responsibility: profiles, input, gestures, rendering, and platform
-  transport. Avoid generic `utils`/`helpers` buckets and arbitrary numbered files.
-- Keep types and implementations in the same domain module. A large type's
-  implementation may use focused child modules in that domain.
-- Keep `main.rs` and `lib.rs` focused on wiring. Keep implementation modules private;
-  use `pub(super)` or `pub(crate)` internally and explicit public re-exports.
-- The page's scripts in `web/` only draw and pass on what a hand did; what a press
-  means and when is Rust's. One file per part of the page: shapes in `art.js`, element
-  and pointer helpers in `dom.js`, one class for each thing drawn. A new file goes in
-  `SCRIPTS` in both `release_manifest.py` and `platform/server/request.rs`.
-- All four controller families share one page and one drawing code; only `art.js` differs. A key that is
-  called something else on one, as Create on the Edge, is in its `printed` there.
-- All of the controller fits every window. `style.css` says how large it is, times
-  `--size`, which the visitor sets and is 1 where it fits, and `--share`, a
-  controller's own in `art.js` where there is plenty of room, and in `--form` how much is
-  drawn (`whole`, or only the `controls` without the grips). `stage.js` measures how
-  large that came out, never the window, and makes the words larger on a small drawing,
-  up to `most` in `art.js`. Hover rules stay inside `@media (hover:hover)`.
-- `pointer.js` says what a press on a stick or pad is for: Click is the default and Touch is the other manual choice.
-  Both is automatic while a controller supplies the thumb inputs. Preserve the manual choice across connections.
-  Touch leaves thumb buttons idle. Bumpers, triggers and back buttons work in either mode. What feels a touch comes with the layout. Anything new to press has to answer to each. A
-  click reaches the engine as a thumb that isn't felt (`Input::Feel`), so no touch bind runs.
-  The drawing says what both do in either mode; `data-lead` on a stick or pad says which is in use: on a stick those words are the brighter ones.
-- The page has two halves, the playground and the Guide (including Sensitivity). `pages()` in `app.js` shows one by the address, and the playground
-  keeps up without drawing while the other is open.
-- See [the shared Guide modules](../docs/guide.md#shared-modules) before editing a lesson.
-  Keep bindings and input timing in the Playground engine. Use one catalog and a single mounted
-  player for desktop and mobile. Capture documentation from the built viewer with the scripts
-  linked there. Validate both the presence and absence of controller-specific lessons.
-- Sensitivity: `sensitivity.js` has only the sums, `sensitivity-file.js` finds and writes the values in a VDF by
-  the names Steam shows, and the panel and pictures draw. It opens with the layout's own numbers (`playground/aim.rs`), so
-  write none of them into the page. One number is chosen for the stick: the ramps and the held modifiers keep their share of it. The gyro cursor's own zone and steps are never written to.
-  A changed layout's file name and title say its numbers.
-- `install.ps1` (Windows) and `install.sh` (macOS and Linux) in the root are the one-line install. People run them from `main`,
-  so never move or rename them, and a push to `main` is their release. Both do the same: change both, and `test_install.mjs` runs
-  the one for the system it is on. They install under names without a version. An old file goes to a backup folder, unless a
-  game's settings name it: that one stays and gets the new version, or the game would lose its layout.
-- Preserve the existing public API during refactors. Do not add blanket lint
-  allowances or raise thresholds to pass. A necessary compatibility exception
-  must use a narrowly scoped `#[expect(..., reason = "...")]`. The existing
-  `InputTracker::sample_timed` signature is the sole argument-count exception.
+1. Reproduce the behavior against a built layout. For a bug, add a failing regression test before the fix. Record the layout, device or simulated input, route, viewport, expected result and actual result.
+2. Find the owner below. For UI work, consult the [web app style guide](../docs/web-app-style.md) and inspect the existing control in both Playground and Guide. Extend the shared component when the behavior matches. Document any necessary exception.
+3. Preserve public APIs, bindings, timing, serialization, diagnostic IDs and visible behavior during refactors. Keep unrelated layout files untouched. Separate file moves from behavior changes.
 
-## Validation
+## Where changes belong
 
-Run these from the repository root before finishing:
+| Change | Owner and constraints |
+| --- | --- |
+| Bindings, activation, release, timing | Rust in `src/playground/` and `src/demo/` interprets physical input. Feed the same inputs to the Guide. Never hardcode a layer outcome in a lesson or animation. |
+| Navigation | `web/app.js` owns routes, including legacy and `#companion=` links. Keep Playground running without drawing while Guide is open. Check first load, Back, Forward and reload. |
+| UI controls | `web/controls.js` owns picker, speed and disclosure behavior. Use `web/dom.js` for DOM operations and `web/style.css` for shared presentation. Read actual open state. Keep one hit target and one action label per trigger. |
+| Lessons | Read [Shared modules](../docs/guide.md#shared-modules) and [Add a lesson](../docs/guide.md#add-a-lesson). Keep stable recipe IDs and one catalog, mounted player and controller renderer across widths. Preserve playback when opening or dismissing Lessons. |
+| Exits and cues | `web/ways-out.js` owns Playground previews and exit selection. `web/scenes.js` owns Guide playback. Share outlines, destinations and playback symbols through `web/cues.js`. Opening a group or previewing a route must never execute it. |
+| Artwork and scaling | `web/art.js` owns shapes, device sizing and printed button names. `web/stage.js` measures the rendered drawing. Preserve `--size`, `--share`, `--form` and `most`. Check every controller fits at default scale. Keep hover rules inside `@media (hover:hover)`. |
+| Sensitivity | `src/playground/aim.rs` supplies defaults. `web/sensitivity.js` calculates values. `web/sensitivity-file.js` edits named VDF settings. Preserve stick ramp and modifier ratios and Gyro Cursor’s zone and steps. Share values during a visit, reset on reload and include custom values in file names and titles. |
+
+When adding a browser module, register it in `SCRIPTS` in `scripts/release_manifest.py` and `src/platform/server/request.rs` and add its coverage target to `coverage.json`. Run `scripts/test_web_assets.py` through discovery below. Edit sources and regenerate `dist/`.
+
+## Regression checks by change
+
+- **Selection and messages.** Check exactly one `aria-current="page"` and one selected fill within each navigation set. Remove the attribute on inactive items. Keep `aria-current="step"`, expansion, keyboard focus and simultaneous held layers independent. Verify an unavailable lesson names its replacement once and clears on a valid selection.
+- **Input.** In `web/pointer.js`, Click is the default. Use `Input::Feel` to keep simulated clicks from triggering touch bindings. Read touch capabilities from the layout. Touch leaves thumb clicks idle. Both runs automatically for connected thumb input. Restore the manual choice on disconnect. Check `data-lead`, bumpers, triggers and rear buttons in each mode. Extend `scripts/browser_ways.py` for new inputs and `scripts/browser_players.py` for new devices.
+- **Gestures.** Put timed input in `src/playground/recipes/`. Update `src/playground/tests/recipes.rs` and `story.rs`. Discover exits by exercising inputs. Check supported and absent lessons across the four controller families, both gyro choices and both button variants. Compare each changed sequence with Playground, including release.
+- **UI or copy.** Run fit, upright, sideways, tablet and touch checks. Inspect keyboard, pointer and touch interaction on desktop and mobile. Check both sides of 800 px, long labels and 44 px phone lesson targets. Refresh affected captures and `docs/guide/captures.json` from the built viewer. For player, input or rendering changes, follow [Reproduce the checks](../docs/guide.md#reproduce-the-checks). Record every choice at both widths in a fresh external directory, compare timelines, inspect frames and replay questionable clips.
+- **Installers.** Repository-root `install.ps1` and `install.sh` ship directly from `main`. Keep both names and behaviors paired. Back up superseded files and update game-referenced files in place. Exercise `scripts/test_install.mjs` on each target OS.
+
+## Rust boundaries
+
+Keep maintained Rust files including examples and tests within 400 physical lines. Clippy limits functions to 60 nonblank, noncomment lines, complexity to 15 and arguments to five including `self`. Preserve the sole argument exception for `InputTracker::sample_timed`. Use a narrow `#[expect(..., reason = "...")]` for necessary compatibility exceptions. Never loosen thresholds or add blanket allowances.
+
+Group types with their implementations by domain. Split large implementations into focused private children. Keep `main.rs` and `lib.rs` for wiring. Prefer `pub(super)` or `pub(crate)` internally and explicit public re-exports.
+
+## Validate before push
+
+Use [Build and validate](README.md#build-and-validate) for prerequisites and [the viewer workflow](../.github/workflows/overlay.yml) for current CI flags. Use full tags, matching Chrome and ChromeDriver, loopback access and a fresh coverage directory. The full build creates references and the bundle. The commands use a POSIX shell and `cargo-llvm-cov`.
 
 ```sh
+python3 web-app/scripts/build_web.py
 python3 web-app/scripts/check_rust_size.py
 cargo fmt --manifest-path web-app/Cargo.toml -- --check
 cargo clippy --locked --manifest-path web-app/Cargo.toml --all-targets --no-default-features -- -D warnings
-(cd overlay && cargo cover)   # the native tests, with coverage: cargo install cargo-llvm-cov
+(cd web-app && cargo cover)
 python3 web-app/scripts/page_coverage.py --rust web-app/target/coverage.json
 cargo clippy --locked --manifest-path web-app/Cargo.toml --all-targets --target wasm32-unknown-unknown --features web -- -D warnings
-node --test web-app/scripts/test_downloads.mjs web-app/scripts/test_install.mjs web-app/scripts/test_webhid.mjs web-app/scripts/test_usb_pad.mjs web-app/scripts/test_sensitivity.mjs
+cargo audit --file web-app/Cargo.lock
 python3 -m unittest discover -s web-app/scripts -p 'test_*.py'
+coverage=$(mktemp -d)
+NODE_V8_COVERAGE="$coverage/node" node --test web-app/scripts/test_downloads.mjs web-app/scripts/test_install.mjs web-app/scripts/test_webhid.mjs web-app/scripts/test_usb_pad.mjs web-app/scripts/test_sensitivity.mjs
 ```
 
-On Windows or macOS, also run strict Clippy and tests with `--features desktop`.
-For viewer/input/rendering changes, build with `python3 web-app/scripts/build_web.py`,
-run `WASM_BINDGEN_TEST_TIMEOUT=120 wasm-pack test --headless --chrome web-app --no-default-features`, then
-`python3 web-app/scripts/browser_smoke.py --bundle web-app/dist --webhid`.
-That suite with `--coverage <folder>`, then `page_coverage.py --browser <folder>`, says how much of each script ran.
-`coverage.json` holds what every number has to reach, never under 90. Raise one that has grown; never lower one.
-Each kind of control × each way to press it × Click and Touch has its outcome in the table of `browser_ways.py`, and each
-kind of controller has its lines in `browser_players.py`. A new control, way or controller needs its line there. A fault gets a failing test before its fix.
-The library's tests share 20 seconds in the browser, on a machine half as fast as
-yours: keep a broad search native only, with a plain `#[test]`.
-A new control or word must pass the suite's `fit` and its phone parts too: `upright`, `sideways`, `tablet` and `touch`.
-A gesture to watch is a scene in `src/playground/recipes/list.rs`: a script of inputs with a line for each act. Give it a row
-in the tables of `tests/recipes.rs` and `tests/story.rs`. Its ways out are found by trying them, never written down.
-Companion tests and browser checks need loopback networking. Browser checks need
-matching Chrome/ChromeDriver; the smoke script accepts explicit executable paths.
+For viewer, input or rendering changes, match CI’s 120-second WASM crate budget and ChromeDriver script timeout. Keep broad searches in native `#[test]` cases.
 
-The overlay workflow runs these checks beside publishing, which waits for none of them,
-so run them before you push; native adapter checks run
-on their respective OS. Keep the matrix intact: a host-only or default-feature
-Clippy invocation does not check browser or Windows code. Report unrun hardware
-or platform checks explicitly. Do not claim simulated input proves hardware support.
+```sh
+printf '%s\n' '{"timeouts":{"script":120000}}' > "$coverage/webdriver.json"
+WASM_BINDGEN_TEST_WEBDRIVER_JSON="$coverage/webdriver.json" WASM_BINDGEN_TEST_TIMEOUT=120 wasm-pack test --headless --chrome web-app --no-default-features
+python3 web-app/scripts/browser_smoke.py --bundle web-app/dist --webhid --coverage "$coverage/browser"
+python3 web-app/scripts/page_coverage.py --browser "$coverage/browser" --node "$coverage/node" --missing
+python3 web-app/scripts/check_guide.py
+```
+
+On Windows and macOS also run the desktop matrix. Keep each target’s checks separate.
+
+```sh
+cargo clippy --locked --manifest-path web-app/Cargo.toml --all-targets --features desktop -- -D warnings
+cargo test --locked --manifest-path web-app/Cargo.toml --features desktop
+cargo build --locked --manifest-path web-app/Cargo.toml --release --features desktop
+```
+
+Keep all coverage floors at or above 90%. Raise improved floors and never lower them.
+
+Publishing can start before quality checks finish. For an authorized release, verify CI results, the revision and file hashes in the pulled `latest` image, then check the public deployment separately. Report skipped checks and distinguish simulated input, video review and physical hardware evidence.

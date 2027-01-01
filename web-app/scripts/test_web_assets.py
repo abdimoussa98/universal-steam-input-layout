@@ -54,6 +54,8 @@ class WebAssetTests(unittest.TestCase):
                 (bundle / path).write_text('x')
             write_web_assets(bundle)
             for name in SCRIPTS:
+                # V8 reports offsets in the served source. CRLF would shift every line on Windows.
+                self.assertFalse(b'\r\n' in (bundle / name).read_bytes(), name)
                 asked = re.findall(r"^import .* from '([^']+)';$", (bundle / name).read_text(), re.M)
                 for path in asked:
                     self.assertRegex(path, r'^\./[a-z-]+\.js\?v=[0-9a-f]{64}$', name)

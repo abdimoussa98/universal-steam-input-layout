@@ -25,6 +25,8 @@ export function mark(node, name, value) {
   if (next === null) node.removeAttribute(name);
   else node.setAttribute(name, next);
 }
+// Empty aria-current still matches a presence selector. Remove it from inactive links.
+export const currentPage = (node, active) => mark(node, 'aria-current', active ? 'page' : null);
 /** Whether a button that stays in is in. */
 export const press = (node, on) => mark(node, 'aria-pressed', on ? 'true' : 'false');
 /** Follow each finger from where it lands until it leaves. `start` gives what to remember of it, or nothing to let it be. */

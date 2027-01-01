@@ -57,6 +57,10 @@ def chosen(browser):
     browser.click('#customize summary')
     browser.js("""const field = document.querySelector('#file-rws'); field.value = 4; field.dispatchEvent(new Event('input'))""")
     assert 'RWS 4.00' in line()
+    assert browser.text('#manual .file-title') == 'Save custom files'
+    browser.wait(lambda: browser.js("""const files = document.querySelector('#manual');
+        return files.querySelector('.control-action')?.textContent === (files.open ? 'Hide' : 'Show')"""),
+        'an updated file title keeps its native disclosure action')
     assert browser.js('return document.querySelector("#sens-rws").value !== "4.00"')
     browser.click('#download-change')
     browser.wait(lambda: browser.js('return !document.querySelector("#downloads").open && document.activeElement.id === "sensitivity" && document.querySelector(".play").hidden'), 'Change it goes to the page')

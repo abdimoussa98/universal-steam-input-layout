@@ -150,6 +150,8 @@ build.
 
 | Page | Read it for |
 |---|---|
+| [Layout Playground](web-app/README.md) and [Guide](docs/guide.md) | Use the viewer, choose lessons and check controller behavior |
+| [Web app style guide](docs/web-app-style.md) and [contributor instructions](web-app/AGENTS.md) | Shared controls, accessibility, responsive layouts and validation |
 | [docs/tools.md](docs/tools.md) | Every script, the library's modules, and how to run the tests |
 | [docs/building.md](docs/building.md) | How the layouts are generated, and the chain of builders |
 | [docs/publishing.md](docs/publishing.md) | The steps of a release, the tags and the release pipeline |

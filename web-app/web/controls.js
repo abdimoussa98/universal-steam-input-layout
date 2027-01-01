@@ -1,3 +1,5 @@
+import {h, mark, put} from './dom.js';
+
 // The selector stores a power of two. Rust takes the denominator, never the slot.
 const steps = [64,32,16,8,4,2,1];
 export class Speed {
@@ -23,17 +25,78 @@ export class Speed {
   }
 }
 
+// Append one quiet action to the existing hit target. The caller owns open state.
+const labels = {picker:['Change','Close'], section:['Show','Hide'], lessons:['Show lessons','Hide lessons']};
+function action(trigger, kind) {
+  const text = h('span', {class:'control-action'});
+  trigger.append(text);
+  return open => put(text, labels[kind][open ? 1 : 0]);
+}
+
+export function disclosure(trigger, panel, kind = 'section') {
+  const label = action(trigger, kind);
+  mark(trigger, 'aria-controls', panel.id);
+  return open => {
+    panel.hidden = !open;
+    mark(trigger, 'aria-expanded', String(open));
+    label(open);
+  };
+}
+
+export function summaryActions() {
+  for (const summary of document.querySelectorAll('details > summary')) {
+    const details = summary.parentNode;
+    const label = action(summary, 'section');
+    const refresh = () => label(details.open);
+    details.addEventListener('toggle', refresh);
+    refresh();
+  }
+}
+
+// Both menus stay attached to their trigger, including inside a scrolling dialog.
+// Leave the trigger exposed and scroll the choices if neither side has enough room.
+function placePicker(trigger, panel) {
+  const box = trigger.getBoundingClientRect();
+  const gap = 6;
+  const below = innerHeight - box.bottom - 2 * gap;
+  const above = box.top - 2 * gap;
+  const style = panel.style;
+  style.minWidth = box.width + 'px';
+  style.left = Math.max(gap, Math.min(box.left, innerWidth - panel.offsetWidth - gap)) + 'px';
+  const up = below < panel.scrollHeight + 2 && above > below;
+  style.maxHeight = Math.max(0, up ? above : below) + 'px';
+  style.top = (up ? box.top - gap - panel.offsetHeight : box.bottom + gap) + 'px';
+}
+
 // Keep the native popover for light dismissal, Escape and focus restoration.
 // The layout picker has several groups, the system picker commits one choice.
 export function picker(trigger, panel) {
   trigger.setAttribute('popovertarget', panel.id);
   trigger.classList.add('picker-trigger');
   panel.classList.add('picker-panel');
-  panel.addEventListener('toggle', () => {
+  const label = action(trigger, 'picker');
+  const place = () => placePicker(trigger, panel);
+  // Selecting a longer value can wrap a field while the viewport stays unchanged.
+  const size = new ResizeObserver(place);
+  const scroll = trigger.closest('dialog') ?? window;
+  const refresh = () => {
     const open = panel.matches(':popover-open');
-    trigger.setAttribute('aria-expanded', String(open));
+    mark(trigger, 'aria-expanded', String(open));
+    label(open);
+    if (open) {
+      place();
+      size.observe(trigger);
+      window.addEventListener('resize', place);
+      scroll.addEventListener('scroll', place);
+    } else {
+      size.disconnect();
+      window.removeEventListener('resize', place);
+      scroll.removeEventListener('scroll', place);
+    }
     if (open && trigger.matches(':focus-visible')) panel.querySelector('[aria-pressed=true]')?.focus();
-  });
+  };
+  refresh();
+  panel.addEventListener('toggle', refresh);
   panel.addEventListener('keydown', event => {
     const buttons = [...panel.querySelectorAll('button:enabled')].filter(b => b.getClientRects().length);
     const index = buttons.indexOf(event.target);
@@ -48,7 +111,7 @@ export function picker(trigger, panel) {
 export function systemPicker(find) {
   const os = find('template-os');
   const trigger = find('system-choice'), menu = find('systems');
-  trigger.append(document.createElement('span'),find('layout-choice').querySelector('svg').cloneNode(true));
+  const name = trigger.querySelector('.system-name');
   picker(trigger, menu);
   const choices = [...os.options].map(option => {
     const item = document.createElement('button');
@@ -64,7 +127,7 @@ export function systemPicker(find) {
   });
   menu.querySelector('.pick').append(...choices);
   const refresh = () => {
-    trigger.firstChild.textContent = os.selectedOptions[0]?.text ?? 'Your system';
+    put(name, os.selectedOptions[0]?.text ?? 'Your system');
     choices.forEach((item,i) => item.setAttribute('aria-pressed',String(os.selectedIndex === i)));
   };
   os.addEventListener('change', refresh);

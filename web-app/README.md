@@ -2,8 +2,9 @@
 
 A browser playground that runs the released Steam Input layouts. You need no
 Steam and no controller: play with the mouse, a touch screen or the keyboard.
-Choose Steam Controller, Steam Deck, DualSense Edge or a generic controller.
-Choose Always or Hold for gyro and Default or Alternative for buttons.
+Select **Change** in the layout bar to choose Steam Controller, Steam Deck,
+DualSense Edge or a generic controller. Choose Always or Hold for gyro and
+Default or Alternative for buttons. **Close** keeps your choices.
 The selected release determines the bindings. The playground never
 sends keys or mouse events to other applications.
 
@@ -93,13 +94,13 @@ and leans, and is never felt as a touch. *Touch* only feels a thumb there. Bumpe
 - **Center Click** offers **Caps Lock** on the left pad and **Middle Click** on the right.
   Select either in Held Layers. The green button shows the active binding. Select it again to
   release the simulated press. On a connected controller, lift the thumb that made the press.
-- **Ways out** lists gestures and their destinations. Hover, focus or touch a row to preview it.
+- **Ways out** lists gestures and their destinations. Use **Show** or **Hide** to expand or collapse the list and its groups. Hover, focus or touch a row to preview it.
   Click the row or press Enter or Space to play it once in Playground. On touchscreens, tap **Play**
   to run it. Sliding between rows only previews them. Release physical controls yourself.
   In Steering, try the left stick all the way up or down when the arrows show that exit.
 - **Guide** opens on **Gestures** and remembers the selected topic while you move between pages.
   The read-only player uses the Playground controller with an independent input session.
-  Expand a group in the desktop sidebar or open **Lessons** below the layout selector on mobile.
+  On desktop, select **Show** on a group in the sidebar. On mobile, tap **Show lessons** below the layout selector.
   Closing the menu leaves the same player in view. Each new shortcut starts paused.
   Both speed sliders start at 1/8× and have seven stops from 1/64× to 1×.
 - **Button gestures** groups Tap, Tap, then hold, and Hold by physical control. For an
@@ -125,6 +126,8 @@ and leans, and is never felt as a touch. *Touch* only feels a thumb there. Bumpe
   The released layouts inherit the empty slot from Base in Gyro and Steering.
 
 ## Controller input
+
+The on-screen controller works even when the browser lacks gamepad support. If the browser blocks gamepad access, the status above the viewer explains how to keep using the layout.
 
 Press a button on any controller and it plays, at full speed, on its own screen if it has one. The one used
 last plays. What it lacks, or a browser doesn't pass on, is greyed out and left to the mouse. **Connect a
@@ -184,6 +187,7 @@ activators and setting names fail compilation. The download dialog can offer a n
 The one-line install on it runs `install.ps1` or `install.sh` from the root of the repository, with the layouts of the latest
 release. `node --test web-app/scripts/test_install.mjs` runs them against a make-believe Steam.
 
+Read the [style guide](../docs/web-app-style.md) before changing any shared UI.
 Run the checks in [AGENTS.md](AGENTS.md), including the packaged browser suite:
 
 ```sh
@@ -205,7 +209,7 @@ any blocked request. Its parts run in parallel browsers (`--part`, `--jobs`):
 | `touch` | Real touches: beside a key, thumbs, a kept button, two at once, turning the phone; the drawing never moves under a finger |
 | `ways-…` | The table of every way in: each kind of control by mouse, pen, finger and keyboard, to click and to touch, pressed and dragged |
 | `page`, `layers`, `files`, `sensitivity` | Speed, size, timing, pause and replay, lookup, every layer and gesture, clicks that aren't felt, aiming, tilting, the downloads, and the sensitivity in them |
-| `navigation` | All Guide topics by mouse and touch, browser history, keyboard highlights, Controls and Ways out |
+| `navigation` | All Guide topics by mouse and touch, browser history, keyboard highlights, page selection, pickers and Ways out |
 | `scenes` and `scenes-…` | Every gesture line by line, its outlines against the simulator's ways out, and its room at every size |
 | `policy`, `hid…`, `cable`, `players…` | What the page may not do; an 8BitDo on a cable in both of its modes; seven kinds of made-up controllers: their screens, every way in by them and by the mouse beside them, two at once, WebHID that comes back by itself, and an Edge read whole |
 

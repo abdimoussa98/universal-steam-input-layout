@@ -3,11 +3,14 @@ use crate::core::{Control, Device, InputChange, InputFrame, Kind, raw_order};
 use wasm_bindgen::JsCast;
 
 pub(super) fn devices() -> Result<Vec<Device>, String> {
-    let pads = web_sys::window()
-        .ok_or("No browser window")?
-        .navigator()
-        .get_gamepads()
-        .map_err(|e| format!("Gamepad API blocked/unavailable: {}", js_error(e)))?;
+    let navigator = web_sys::window().ok_or("No browser window")?.navigator();
+    // Some browsers have no Gamepad API. The on-screen controls and HID still work.
+    let blocked = "This browser blocked gamepad access. You can still use the on-screen controls.";
+    let reader = js_sys::Reflect::get(&navigator, &"getGamepads".into()).map_err(|_| blocked)?;
+    if !reader.is_function() {
+        return Ok(Vec::new());
+    }
+    let pads = navigator.get_gamepads().map_err(|_| blocked)?;
     let mut devices = vec![];
     for value in pads.iter() {
         if value.is_null() || value.is_undefined() {

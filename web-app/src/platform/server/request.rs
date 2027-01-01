@@ -213,6 +213,8 @@ pub(super) const SCRIPTS: &[&str] = &[
     "pointer.js",
     "guide.js",
     "controls.js",
+    "cues.js",
+    "ways-out.js",
     "scenes.js",
     "sensitivity.js",
     "sensitivity-file.js",

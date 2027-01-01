@@ -211,6 +211,24 @@ def swaps(browser):
     print('PASS: with two controllers the last one used plays, and a look at another screen lasts until its next press', flush=True)
 
 
+def gamepad_access(browser):
+    """Absent hardware APIs leave the viewer usable. A blocked API needs a readable status."""
+    def with_reader(value):
+        script = f"Object.defineProperty(navigator, 'getGamepads', {{configurable:true,value:{value}}})"
+        hook = browser.cdp('Page.addScriptToEvaluateOnNewDocument', {'source': script})
+        browser.reload()
+        browser.cdp('Page.removeScriptToEvaluateOnNewDocument', hook)
+
+    with_reader('undefined')
+    assert browser.text('#input-status') == ''
+    with_reader("() => { throw new Error('internal device diagnostics') }")
+    message = 'This browser blocked gamepad access. You can still use the on-screen controls.'
+    browser.wait(lambda: browser.text('#input-status') == message, 'explain blocked access')
+    assert browser.js("return demoPage.find('#input-status').hasAttribute('data-error')")
+    browser.reload()
+    assert browser.text('#input-status') == ''
+
+
 def odd(browser):
     """What a browser has no button map for can't play, any can be put down, and a phone gets one short line."""
     plug(browser, 'Some arcade stick (Vendor: 1234 Product: 5678)', 0, '')
