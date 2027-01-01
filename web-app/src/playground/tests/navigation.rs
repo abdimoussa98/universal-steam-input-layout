@@ -256,3 +256,26 @@ fn every_playable_exit_lands_as_advertised_and_cleans_up() {
         }
     });
 }
+
+#[test]
+fn trying_an_exit_preserves_the_lesson_and_uses_its_actual_stack() {
+    use crate::playground::routes::{destination, preview};
+    for mut table in Table::every() {
+        let play = &mut table.play;
+        let index = play.recipes.iter().position(|r| r.name == "Menu").unwrap();
+        play.play(index);
+        assert!(play.branch(usize::MAX, 0).is_none());
+        let line = play.recipes[index].beats.len() - 1;
+        play.go_to(line);
+        let before = play.view(0, 0);
+        let exits = serde_json::to_value(preview(&play.session.engine)).unwrap();
+        let ways = exits["ways"].as_array().unwrap();
+        for i in [0, ways.len() - 1] {
+            let mut trial = play.branch(line, i).unwrap();
+            trial.tick(0.);
+            trial.tick(8_000.);
+            assert_eq!(destination(&trial.session.engine)["goal"], ways[i]["goal"]);
+        }
+        assert_eq!(before, play.view(0, 0));
+    }
+}

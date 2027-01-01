@@ -141,7 +141,14 @@ LOOK = '''
   if (innerWidth >= 1400) {
     const side = document.querySelector('.side.right');
     if (side.scrollHeight > side.clientHeight + 1) wrong.push(`the right side needs ${side.scrollHeight} px and has ${side.clientHeight}`);
-    if (document.documentElement.scrollHeight > innerHeight + 1) wrong.push('the page scrolls');
+    // A long exit list may extend below the fold. The drawing and the
+    // controller controls must still fit, and the last exit must be reachable.
+    const panel = document.querySelector('#live-exits');
+    const bottom = panel.hidden ? 0 : panel.getBoundingClientRect().bottom + scrollY;
+    const height = document.documentElement.scrollHeight;
+    if (height > Math.max(innerHeight,bottom+8)+1 || bottom > height+1 ||
+        document.querySelector('.under').getBoundingClientRect().bottom > innerHeight+1)
+      wrong.push('controller controls or exits out of reach');
   }
   // Words keep off the edge of their key, and in a stick's ring off both its edges.
   const outlines = new Map(), outline = path => {

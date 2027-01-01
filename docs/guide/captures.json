@@ -11,7 +11,7 @@
       900
     ],
     "lesson": "gestures/stateful/gamepad/left",
-    "sha256": "c62b8895de8d7d1d19bb53787be1da5b90738c4879f2f33e13605886183acd6c"
+    "sha256": "cbfd01f8ce940b8272ea17bfbed807b2f91361d67be6ccbe839120415f0bdef5"
   },
   {
     "model": "ibex",
@@ -39,7 +39,7 @@
       844
     ],
     "lesson": "gestures/stateful/gamepad/right",
-    "sha256": "ccd2d1a84ced989e48fcf688c4334fe93e242281d50c8dbad32a70c1ec95ac99"
+    "sha256": "49815667fa07a24e5f9e204df2d4af6beab1de475b3494b66da10dc09b44b805"
   },
   {
     "model": "ibex",
@@ -53,7 +53,7 @@
       844
     ],
     "lesson": "gestures/held/temp/left",
-    "sha256": "2837b966bccd7b203672ba1a85805aa2adec8a4aa483d4fabc17b46e40ef1221"
+    "sha256": "8cf7f94074f1f09e587d60af42662c9526c063a663dab71f0d110d6a31dc1087"
   },
   {
     "model": "dse",
@@ -67,7 +67,7 @@
       900
     ],
     "lesson": "gestures/held/temp/right",
-    "sha256": "8b4b85f281502123e7d8f5406b80c3e77fa1bb3ddba5e0d161b7254b98630b51"
+    "sha256": "b280cd95c827eb80a31a7bc3cf15dbc30996377e6e3dae38b4e6e96b55cb05c5"
   },
   {
     "model": "ibex",
@@ -81,7 +81,7 @@
       900
     ],
     "lesson": "Playground",
-    "sha256": "38b634cf30b45c176912e36313a06c01044812e7c6ee88ae7f2744a079b8e5c9"
+    "sha256": "3da85f6d3d469d8f53abb9c32f5498bc584a73fc9013b7edac571fd371aadd1f"
   },
   {
     "model": "neptune",
@@ -95,7 +95,7 @@
       900
     ],
     "lesson": "right-pad",
-    "sha256": "d208c93ce5b11ddba5013f411a45585c3eb2b94b8e4944d13aa3a0ecd723bafd"
+    "sha256": "caa6f801a955127aeca68a4fd0752ce4f4c05440e8e111ac0ac485eff22b34aa"
   },
   {
     "model": "dse",
@@ -109,7 +109,7 @@
       900
     ],
     "lesson": "touchpad",
-    "sha256": "e21ae8305ccbe38e8511bc6c3f08a56476214a469f8af43ae89eee2522099b8a"
+    "sha256": "b49c927e1d47641a4062978f206ee1844a8179f174be2559c14c658e7dc4fd46"
   },
   {
     "model": "generic",
@@ -123,6 +123,6 @@
       900
     ],
     "lesson": "turning",
-    "sha256": "2379f75a0343b986c4d1fd157313dbafad0a24e1ccfe4385e7eceb4499003627"
+    "sha256": "68817651b8c106bf7f328a89198fd656594d3900bbb1754aafb55b8c2f636261"
   }
 ]

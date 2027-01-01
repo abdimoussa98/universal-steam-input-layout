@@ -160,14 +160,27 @@ def inspect_routes(browser, controller):
       for(const side of ['left','right']){
         visit('held/temp/'+side);
         const count=box.querySelectorAll('.exit-options button').length;
-        check(count===4,'count '+count);
-        const press = kind=>box.querySelector('[data-kind='+kind+']').click();
+        check(count===5,'count '+count);
+        const press = kind=>{
+          box.querySelector('.exit-tools button')?.click();
+          box.querySelector('[data-kind='+kind+']').click();
+        };
         press('press');
-        check(marks().length===12 && keyButtons().length===12,'missing actions');
+        check(marks().length===8 && keyButtons().length===8,'missing actions');
         const key=args[0]==='dse'?'Cross':'A';
         keyButtons().find(b=>b.textContent===key).click();
         check(caption().includes('Press '+key) && caption().includes('sends '+(side==='left'?'G':'H')),'binding '+caption());
         check(marks().join()==='button_diamond/button_a','wrong face button');
+        const play = box.querySelector('.exit-play');
+        play.click();
+        check(play.disabled && play.textContent==='Playing','exit did not start');
+        const speed=find('#demo-speed');
+        speed.dispatchEvent(new Event('input'));
+        await frames(2);
+        if(side==='left'){
+          for(let i=0;i<250 && play.disabled;i++)await frames(1);
+          check(!play.disabled && caption().includes('Press '+key),'did not restore step');
+        }
         press('hold');
         check(caption().includes('Mod 2') && marks().length===1,'opposite');
         press('release');
@@ -175,20 +188,24 @@ def inspect_routes(browser, controller):
         press('sticks');
         check(marks().length===2,'sticks');
         find('#scene-next').click();
-        check(box.hidden && find('#scene .step-info span').textContent==='Exit Mod '+(side==='left'?0:1),'stale step');
+        check(box.querySelectorAll('.exit-row').length===1 && find('#scene .step-info span').textContent==='Exit Mod '+(side==='left'?0:1),'stale step');
       }
       for(const path of ['stateful/gamepad/right','stateful/menu/left','stateful/steering','held/mod2/right']){
         visit(path);
-        for(const b of box.querySelectorAll('.exit-options button')){
-          b.click();
+        const count=box.querySelectorAll('.exit-row').length;
+        for(let i=0;i<count;i++){
+          box.querySelectorAll('.exit-row')[i].click();
           for(const key of keyButtons()){
             key.click();
             check(marks().length===2,'missing pair '+key.textContent);
           }
+          box.querySelector('.exit-tools button').click();
         }
       }
       visit('held/temp/left');
+      find('#scene-play').click();
       box.querySelector('[data-kind=press]').click();
+      check(find('#scene-play').textContent==='Play' && marks().length===8,'selection must pause and preview');
       find('#scene-play').click();
       check(marks().join()==='joystick,right_joystick','resume restores the script');
       find('#scene-restart').click();
@@ -212,33 +229,22 @@ def put_away(browser):
     browser.wait(lambda: browser.snapshot()['stack'][-1] == 'Gyro', 'Gyro')
     browser.tap('#keep')
     browser.tap('control:switch/left_bumper')
-    browser.wait(lambda: browser.js("return document.querySelector('#routes button:nth-child(2) b')?.textContent") == 'Push both sticks out', 'two exits')
+    browser.wait(lambda: browser.js("return document.querySelector('#routes [data-kind=sticks] span')?.textContent") == 'Push both sticks out', 'two exits')
     before = browser.snapshot()['stack']
     def marked():
         return browser.js('''return [...document.querySelectorAll('#stage [data-exit]')].map(n=>n.dataset.control||n.dataset.stick)''')
     assert not marked()
-    browser.run("scrollTo(0,0); await demoPage.frames(2)")
-    left, sticks = browser.js('''return [...document.querySelectorAll('#routes button')].slice(0,2).map(b=>{
-        let r=b.getBoundingClientRect(); return [r.left+35,r.top+r.height/2]})''')
-    browser.fingers('touchStart', left)
-    browser.wait(lambda: marked() == ['switch/left_bumper'], 'release only')
-    browser.fingers('touchMove', sticks)
+    sticks = browser.at('#routes [data-kind=sticks]')
+    browser.fingers('touchStart', sticks)
     browser.wait(lambda: marked() == ['joystick', 'right_joystick'], 'both sticks only')
     assert browser.js("return document.querySelectorAll('#stage .direction:not([display])').length") == 2
-    browser.fingers('touchEnd')
-    browser.run("await demoPage.frames(2)")
-    assert not marked() and browser.snapshot()['stack'] == before
-    play = browser.at('#routes button .exit-play')
-    browser.fingers('touchStart', play)
-    browser.wait(lambda: marked() == ['switch/left_bumper'], 'preview before cancellation')
     browser.fingers('touchCancel')
     browser.run('await demoPage.frames(2)')
-    assert not marked() and browser.snapshot()['stack'] == before, 'cancellation clears the preview without playing'
-    browser.fingers('touchStart', left)
-    browser.fingers('touchMove', play)
-    browser.fingers('touchEnd')
-    browser.run('await demoPage.frames(4)')
-    assert not marked() and browser.snapshot()['stack'] == before
+    assert not marked() and browser.snapshot()['stack'] == before, 'cancel without playing'
+    browser.tap('#routes [data-kind=release]')
+    browser.wait(lambda: marked() == ['switch/left_bumper'], 'release only')
+    assert browser.snapshot()['stack'] == before, 'selection alone never plays'
+    browser.tap('#routes .exit-tools button')
     browser.js("document.querySelector('#show-exits').focus()")
     browser.keys('\ue00d')
     browser.wait(lambda: browser.js("return document.querySelector('#routes').hidden"), 'collapse exits')
@@ -249,34 +255,34 @@ def put_away(browser):
     assert browser.text('#show-exits .control-action') == 'Hide'
     browser.js("document.querySelector('#show-exits').focus()")
     browser.keys('\ue004')
-    browser.wait(lambda: marked() == ['switch/left_bumper'], 'keyboard release preview')
-    browser.keys('\ue004')
     browser.wait(lambda: marked() == ['joystick', 'right_joystick'], 'keyboard stick preview')
+    browser.keys('\ue004')
+    browser.wait(lambda: len(marked()) == 8, 'keyboard cluster preview')
     browser.keys('\ue00c')
     assert not marked()
     show(browser)
     show(browser, False)
     assert browser.snapshot()['stack'] == before
-    group = '#routes button[aria-expanded]:has(+ .exit-keys [aria-label="Press Y"])'
-    browser.tap(group)
-    key = '#routes .exit-keys:not([hidden]) button:nth-child(5)'
-    browser.tap(key)
+    browser.tap('#routes [data-kind=press]')
+    browser.tap('#routes .exit-keys [aria-label="Press Y"]')
     browser.run('await demoPage.frames(3)')
     assert marked() == ['button_diamond/button_y'], 'keep the selected key outlined after touchend'
-    browser.tap(group)
-    browser.tap('#routes button:nth-child(2) .exit-play')
+    browser.keys('\ue00c')
+    browser.tap('#routes [data-kind=sticks]')
+    browser.tap('#routes .exit-play')
     browser.wait(lambda: browser.text('#rail-title') == 'Mod 0', 'two sticks leave Mod 0 held')
     assert 'switch/left_bumper' in browser.snapshot()['held']
-    browser.tap('#routes button .exit-play')
+    browser.tap('#routes [data-kind=release]')
+    browser.tap('#routes .exit-play')
     browser.wait(lambda: 'switch/left_bumper' not in browser.snapshot()['held'], 'release the latch')
     fresh(browser)
     browser.tap('layer:steering')
-    browser.wait(lambda: browser.js("return !!document.querySelector('#routes button .exit-play')"), 'Steering exits')
-    browser.fingers('touchStart', browser.at('#routes button b'))
+    browser.wait(lambda: browser.js("return !!document.querySelector('#routes [data-kind=vertical]')"), 'Steering exits')
+    browser.fingers('touchStart', browser.at('#routes [data-kind=vertical]'))
     browser.wait(lambda: browser.js("return document.querySelectorAll('#stage .deflect:not([display])').length") == 2, 'vertical cues')
     browser.fingers('touchEnd')
     assert browser.snapshot()['mode'] == 'Steering'
-    browser.tap('#routes button .exit-play')
+    browser.tap('#routes .exit-play')
     browser.wait(lambda: browser.snapshot()['mode'] == 'Base', 'play the vertical exit')
     fresh(browser)
     print('PASS: touch previews, two-stick and Steering exits, and intentional playback', flush=True)
@@ -437,10 +443,8 @@ def roomy(sizes, touch=False):
                 ok = browser.js('''const r = document.querySelector('#demo-stage .controller').getBoundingClientRect();
                     const scene = document.querySelector('#scene').getBoundingClientRect();
                     const controls = document.querySelector('.walk').getBoundingClientRect();
-                    const beside = matchMedia('(max-height:520px) and (max-width:1180px) and (orientation:landscape)').matches;
                     return document.documentElement.scrollWidth<=innerWidth && r.width>0 && r.left>=-1 && r.right<=innerWidth+1 &&
-                      (beside ? r.right <= Math.min(scene.left, controls.left) && controls.top >= scene.bottom :
-                        scene.bottom <= r.top && controls.top >= r.bottom)''')
+                      scene.bottom <= r.top && controls.top >= r.bottom && Math.abs((r.left+r.right-controls.left-controls.right)/2)<=1''')
                 assert ok, (width,height,controller)
             show(browser, False)
         print('PASS: Guide drawing fits', sizes, flush=True)

@@ -43,14 +43,9 @@ export class Guide {
     this.row = find('lesson-row');
     this.menu = find('lesson-list');
     this.showList = disclosure(this.row, this.menu, 'lessons');
-    this.mobile = matchMedia('(max-width:800px), (max-height:520px) and (max-width:1180px) and (orientation:landscape)');
     this.orientation = matchMedia('(orientation:landscape)');
     this.row.onclick = () => this.disclose(!this.open);
-    this.resize = () => {
-      if (!this.mobile.matches) this.restore();
-      this.disclose(false);
-    };
-    this.mobile.addEventListener('change',this.resize);
+    this.resize = () => this.disclose(false);
     this.orientation.addEventListener('change',this.resize);
     this.key = e => {
       if (this.open && e.key === 'Escape') {
@@ -70,7 +65,6 @@ export class Guide {
     document.addEventListener('click',this.dismiss,true);
   }
   destroy() {
-    this.mobile.removeEventListener('change',this.resize);
     this.orientation.removeEventListener('change',this.resize);
     document.removeEventListener('keydown',this.key);
     document.removeEventListener('click',this.dismiss,true);
@@ -160,14 +154,11 @@ export class Guide {
     return (this.scenes.lessons.find(row => row.kind === kind) ?? this.scenes.lessons[0]).options[0].path;
   }
   visit(path, related = false) {
-    const mobile = this.mobile.matches;
     const active = this.path === path;
     this.disclose(false);
     if (!active) this.navigate(path,related);
-    if (mobile) {
-      this.row.focus({preventScroll:true});
-      if (this.row.getBoundingClientRect().top < 0) this.row.scrollIntoView({block:'start'});
-    } else this.links.get(path)?.focus({preventScroll:active});
+    this.row.focus({preventScroll:true});
+    if (this.row.getBoundingClientRect().top < 0) this.row.scrollIntoView({block:'start'});
   }
   select(path) {
     this.path = path;
@@ -184,11 +175,11 @@ export class Guide {
     return page === 'gestures' ? 'Gestures' : label;
   }
   update() {
-    this.showList(!this.mobile.matches || this.open);
+    this.showList(this.open);
     for (const {kind,id,show} of this.branches) show(this[kind] === id);
     for (const [path,node] of this.links) currentPage(node, path === this.path);
     if (this.topic === topicOf(this.page)) {
-      revealSelection(this.mobile.matches ? this.menu : this.menu.parentElement, this.links.get(this.path));
+      revealSelection(this.menu, this.links.get(this.path));
     }
   }
 }

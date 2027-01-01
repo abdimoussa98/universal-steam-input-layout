@@ -1509,41 +1509,24 @@ def pad_views(browser):
     browser.click('layer:gyro')
     browser.wait(lambda: browser.snapshot()['stack'][-1] == 'Gyro', 'Gyro')
     browser.click('layer:mod0')
-    browser.wait(lambda: browser.js("return document.querySelectorAll('#routes button[aria-expanded]').length") == 2, 'grouped exits')
-    browser.click('#more-routes')
-    browser.wait(lambda: browser.js("""const list = demoPage.find('#routes');
-        const hold = [...list.querySelectorAll(':scope > button')].find(b => b.textContent.includes('for Mod 2'));
-        return hold && list.scrollTop > 0 && list.scrollTop <= hold.offsetTop &&
-            list.scrollTop + list.clientHeight >= hold.offsetTop + hold.offsetHeight;"""), 'show the opposite hold')
-    assert browser.text('#more-routes') == 'More'
-    browser.click('#more-routes')
-    browser.wait(lambda: browser.text('#more-routes') == 'First', 'reach the last exit')
-    assert browser.js("""const list = demoPage.find('#routes');
-        return list.scrollTop > 0 && list.scrollTop + list.clientHeight >= list.scrollHeight - 1""")
-    browser.click('#more-routes')
-    browser.wait(lambda: browser.text('#more-routes') == 'More', 'return to the first exits')
-    assert browser.js("return demoPage.find('#routes').scrollTop === 0")
-    for action in ('Show', 'Hide', 'Show'):
-        assert browser.js("""const head = document.querySelector('#routes button[aria-expanded]');
-          const panel = document.getElementById(head.getAttribute('aria-controls'));
-          const label = head.querySelector('.control-action').textContent;
-          if (panel.hidden !== (label === 'Show')) throw Error('Exit group label disagrees with visibility');
-          head.click(); return label;""") == action
-    assert browser.js("""const [first,second] = document.querySelectorAll('#routes button[aria-expanded]');
-      const isOpen = head => !document.getElementById(head.getAttribute('aria-controls')).hidden;
-      second.click();
-      if (isOpen(first) || !isOpen(second)) return false;
-      first.click();
-      return isOpen(first) && !isOpen(second);"""), 'only the selected exit group is open'
-    selection = browser.js('''const group = document.querySelector('#routes [aria-expanded=true] + .exit-keys');
-      const key = group.querySelector('button'), choice = group.nextElementSibling;
-      if (!choice.hidden) return false;
+    browser.wait(lambda: browser.js("return document.querySelectorAll('#routes [data-kind=press]').length") == 2, 'grouped exits')
+    assert browser.js('''const list = demoPage.find('#routes'), rows = [...list.children];
+        return rows.length === 5 && rows.every(b => b.clientWidth === list.clientWidth && b.querySelector('.way-arrow'))
+          && list.scrollHeight === list.clientHeight && rows[3].textContent.includes('Release R1 to return to Mod 0.')
+          && rows[1].textContent.includes('Face buttons or D-pad') && rows[2].textContent.includes('Select or Start');''')
+    browser.click('#routes button:nth-child(3)')
+    assert browser.js("return document.querySelectorAll('#routes .exit-keys button').length === 4")
+    browser.click('#routes .exit-tools button')
+    browser.click('#routes button:nth-child(2)')
+    selection = browser.js('''const group = document.querySelector('#routes .exit-keys');
+      const key = group.querySelector('button'), play = demoPage.find('#routes .exit-play');
+      if (!play.disabled || group.children.length !== 8) return false;
       key.click();
-      return key.getAttribute('aria-pressed') === 'true' && !choice.hidden &&
-        choice.querySelector('b').textContent.startsWith(key.getAttribute('aria-label')) &&
+      return key.getAttribute('aria-pressed') === 'true' && !play.disabled &&
+        demoPage.find('#routes .exit-description').textContent.startsWith(key.getAttribute('aria-label')) &&
         demoPage.find('#rail-title').textContent === 'Held Gyro Cursor';''')
     assert selection, 'choosing a control previews its exit without playing it'
-    browser.js("document.querySelector('#routes .exit-choice:not([hidden]) button').click()")
+    browser.click('#routes .exit-play')
     browser.wait(lambda: browser.js("return demoPage.find('#rail-title').textContent") == 'Mod 0', 'explicit exit')
     fresh(browser)
     print('PASS: pad previews, contact ring, guide and grouped exits', flush=True)

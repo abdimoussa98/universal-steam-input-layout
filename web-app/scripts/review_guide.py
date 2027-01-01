@@ -32,7 +32,7 @@ def check(path):
     movie = path.with_suffix('.mp4')
     mobile = 'mobile' in path.parent.name
     # Includes the full controller and trigger row on each model, excludes menu and timer.
-    crop = '390:396:0:272' if mobile else '562:552:485:192'
+    crop = '390:396:0:272' if mobile else '520:494:340:208'
     stream = subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),'-loglevel','error','-xerror',
         '-threads','1','-i', str(movie), '-filter_threads','1','-vf',f'crop={crop},scale=168:168',
         '-pix_fmt','rgb24','-f','rawvideo','-'])

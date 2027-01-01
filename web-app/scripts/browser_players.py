@@ -317,8 +317,9 @@ def cable(browser):
     usb(0x100)
     browser.wait(lambda: browser.text('#rail-title') == 'Held Gyro Cursor', 'live modifier held')
     assert browser.js("""const routes = demoPage.find('#routes');
-        const manual = routes.querySelector('button[aria-disabled=true]');
-        if (!manual || !manual.textContent.includes('Manual') || routes.querySelector('.exit-play')) return false;
+        routes.querySelector('[data-kind=release]').click();
+        const manual = routes.querySelector('.exit-play');
+        if (!manual.disabled || manual.textContent !== 'Manual') return false;
         manual.click();
         return true;"""), 'live exits are manual'
     browser.run('await demoPage.frames(3)')

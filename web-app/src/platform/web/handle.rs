@@ -341,6 +341,10 @@ pub struct Demonstration {
 }
 #[wasm_bindgen]
 impl Demonstration {
+    pub fn branch(&self, line: usize, index: usize) -> Option<Demonstration> {
+        self.play.branch(line, index).map(|play| Self { play })
+    }
+
     pub fn frame(&mut self, now: f64, labels: f64, event: f64) -> String {
         // A paused step shows the controller just before its first input.
         if !self.play.view_paused() {

@@ -92,11 +92,18 @@ pub struct Playground {
 impl Playground {
     pub fn new() -> Self {
         let catalog = Layout::catalog().expect("validated executable catalog");
-        let layout = catalog[0].clone();
-        let mut playground = Self {
-            session: Session::new(layout.clone()),
+        let recipes = Recipe::all(&catalog[0]);
+        let mut playground = Self::empty(catalog, 0, recipes);
+        playground.scale(SLOW);
+        playground.look();
+        playground
+    }
+
+    fn empty(catalog: Catalog, selection: usize, recipes: Vec<Recipe>) -> Self {
+        Self {
+            session: Session::new(catalog[selection].clone()),
             catalog,
-            selection: 0,
+            selection,
             hands: Hands::default(),
             queue: VecDeque::new(),
             exiting: false,
@@ -112,17 +119,14 @@ impl Playground {
             chips: vec![],
             exits: None,
             route_revision: 0,
-            recipes: Recipe::all(&layout),
+            recipes,
             watched: None,
             stop: None,
             skipped: 0,
             epoch: 0,
             ways: Default::default(),
             story: Default::default(),
-        };
-        playground.scale(SLOW);
-        playground.look();
-        playground
+        }
     }
     pub fn choose(&mut self, index: usize) {
         let Some(layout) = self.catalog.get(index).cloned() else {

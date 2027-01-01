@@ -155,8 +155,7 @@ export class Page {
   resetPlayground() {
     cancelSound();
     this.release();
-    this.exits.clear();
-    this.exits.open = true;
+    this.exits.reset();
     this.tilt.reset();
     this.outputs.reset();
     this.keep.set(false);
@@ -282,7 +281,7 @@ export class Page {
   }
   focusPage() {
     if (!this.away) return;
-    (this.guide.mobile.matches ? this.guide.row : this.part).focus({preventScroll:true});
+    this.guide.row.focus({preventScroll:true});
   }
   turn(changed = false) {
     const [home,guide] = document.querySelectorAll('.pages a');

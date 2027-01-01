@@ -36,7 +36,7 @@ CHECK = """([model,mobile,gyro,variant])=>{
     test(Boolean(q('[data-path=right-pad]'))===dual,'two pads');
     test(Boolean(q('[data-path^="gestures/held/thumb"]'))===dual,'thumb');
     test(Boolean(q('[data-group=motion]'))===(model!=='generic'),'trackpad group');
-    test(Boolean(q('#lesson-row').offsetWidth)===mobile,'presentation');
+    test(q('#lesson-row').offsetWidth && q('#lesson-list').hidden,'presentation');
     const target='gestures/stateful/gamepad/right';
     q('[data-path="'+target+'"]').click();
     q('#scene-next').click();
@@ -50,11 +50,11 @@ CHECK = """([model,mobile,gyro,variant])=>{
         test(q('#speed-now').textContent==='1/8×','Playground changed');
     }
     const reopen=()=>{
-        const toggle=mobile?q('#lesson-row'):q('#lesson-list [data-topic=gestures] > button');
+        const toggle=q('#lesson-row');
         if(toggle.getAttribute('aria-expanded')==='true')toggle.click();
         const y=scrollY;
         toggle.click();
-        const pane=q(mobile?'#lesson-list':'#guide nav').getBoundingClientRect();
+        const pane=q('#lesson-list').getBoundingClientRect();
         const item=current().getBoundingClientRect();
         test(item.height>0 && item.top>=pane.top-1 && item.bottom<=pane.bottom+1,'selection out of view');
         test(scrollY===y,'opening scrolled the page');
@@ -68,19 +68,19 @@ CHECK = """([model,mobile,gyro,variant])=>{
         test(all('#lesson-list [aria-current]').length===1,'multiple selected');
         test(current().dataset.path===target,'selection lost');
         for(const el of all('#lesson-list button').filter(e=>e.offsetWidth)){
-            test(!mobile||el.offsetHeight>=44,'short row '+el.textContent);
+            test(el.offsetHeight>=44,'short row '+el.textContent);
             test(el.scrollWidth<=el.clientWidth+1,'clipped '+el.textContent);
         }
     }
     reopen();
-    if(mobile)document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
-    test(!mobile||q('#lesson-list').hidden,'close');
+    document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
+    test(q('#lesson-list').hidden,'close');
     test(q('#demo-stage svg')===drawing&&q('#scene .line').textContent===instruction,'lesson reset');
     checkActions();
     fit('lesson');
     all('#scenes [data-group=buttons] [data-path]').at(-1).click();
     reopen();
-    if(mobile)q('#lesson-row').click();
+    q('#lesson-row').click();
     for(const id of ['wasd','turning','touchpad','trackpads','right-pad','sensitivity']){
         const button=q('[data-path="'+id+'"]');
         if(!button)continue;
@@ -118,8 +118,8 @@ def check_playground_exit(page, mobile):
     page.locator('button[data-goal=gyro]').click()
     page.wait_for_function("document.querySelector('#rail-title').textContent === 'Gyro'")
     page.locator('button[data-goal=mod0]').click()
-    page.wait_for_selector('#routes button[aria-expanded]')
-    group = page.locator('#routes button[aria-expanded]:has(+ .exit-keys [aria-label="Press A"])')
+    page.wait_for_selector('#routes button[data-kind=press]')
+    group = page.locator('#routes button[data-kind=press]').first
     key = page.locator('#routes .exit-keys:not([hidden]) [aria-label="Press A"]')
     for button in (group, key):
         if mobile:

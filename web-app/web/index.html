@@ -45,7 +45,6 @@
         <div class="rail-heading"><h2 id="rail-title" aria-live="polite"></h2><span id="held-note"></span>
           <span id="reset-status" role="status"></span>
           <button type="button" id="reset">Reset Playground</button>
-          <button type="button" id="show-exits" aria-expanded="true" aria-controls="routes" hidden>Ways out</button>
         </div>
       </div>
       <div id="rail" class="rail">
@@ -54,7 +53,6 @@
           <div><p class="left-over"></p> <button type="button" id="put-down" title="Until its next press, the pointer plays all of the controller" hidden>Put it down</button><ul class="ways"></ul></div>
         </div>
       </div>
-      <div id="routes" role="group" aria-label="Ways out" hidden></div>
       <div id="stage" tabindex="-1"></div>
       <div class="under">
         <div class="reach">
@@ -73,6 +71,7 @@
           <output id="speed-now" for="speed"></output>
         </div>
       </div>
+      <section id="live-exits" class="exits" aria-label="Ways out" hidden></section>
       <p id="trouble" role="alert"></p>
     </section>
     <section class="side right">
@@ -107,7 +106,7 @@
       <div class="walk" role="group" aria-label="Gesture playback">
       </div>
       <div class="demo-speed"><label class="slide" for="demo-speed">Speed <input type="range" id="demo-speed"></label><output id="demo-speed-now" for="demo-speed"></output></div>
-      <section id="scene-exits" aria-label="Ways out" hidden></section>
+      <section id="scene-exits" class="exits" aria-label="Ways out" hidden></section>
       <p id="scene-note"></p>
     </section>
     <article id="wasd" tabindex="-1" hidden>

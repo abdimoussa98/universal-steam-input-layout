@@ -1,5 +1,5 @@
 // The same cue on the Playground controller and the Guide's demonstration.
-import {h, mark, put, s} from './dom.js';
+import {mark, s} from './dom.js';
 
 const icons = {restart: 'M2 6a6 6 0 1 1 0 4M2 2v4h4', back: 'M4 3v10M13 3 6 8l7 5Z', play: 'M5 3l8 5-8 5Z', pause: 'M5.5 3.5v9M10.5 3.5v9', next: 'M12 3v10M3 3l7 5-7 5Z'};
 export const icon = name => s('svg', {viewBox: '0 0 16 16', 'aria-hidden': 'true', class: name}, s('path', {d: icons[name]}));
@@ -36,7 +36,10 @@ export function outline(controller, cue, entering = false, alternatives = []) {
 }
 export function destination(node, target) {
   mark(node, 'data-tone', target?.goal);
-  put(node, target ? '→  ' + target.name : '');
+  if (node.textContent === (target?.name ?? '')) return;
+  node.replaceChildren();
+  if (target) node.append(s('svg', {class:'way-arrow', viewBox:'0 0 20 20', 'aria-hidden':'true'},
+    s('path', {d:'M2.5 10H17M11 4l6 6-6 6'})), target.name);
 }
 
 // Use the physical control ID, never a binding's output, to name a button.
@@ -49,44 +52,49 @@ const arrows = {dpad_north:'↑',dpad_east:'→',dpad_south:'↓',dpad_west:'←
 
 // Both players consume the same typed, fully simulated routes. A collection
 // of alternatives is only a preview. Only individual routes have an index.
-export function exitGroups(ways, art, lesson = false) {
+const order = ['sticks','vertical','lean','click','press','hold','release'];
+const cluster = id => /^(button_diamond|dpad)\//.test(id);
+const byFace = id => id.startsWith('button_diamond/') ? 0 : cluster(id) ? 1 : 2;
+
+export function exitGroups(ways, art) {
   const groups = new Map();
-  ways.forEach((way, index) => {
+  const label = id => arrows[id.split('/')[1]] ?? printed(art,id);
+  ways.forEach((way,index) => {
     const {kind, controls, stack, goal, manual} = way;
     const [first, second] = controls;
-    const label = id => arrows[id.split('/')[1]] ?? printed(art,id);
-    const button = label(controls.at(-1));
-    let family = '', title = way.how, key = button;
+    let family = index, how = way.how, key = label(controls.at(-1));
     if (kind === 'press') {
-      family = lesson ? 'One button' : first.startsWith('dpad/') || first.startsWith('button_diamond/')
-        ? 'Face buttons or D-pad' : 'Other buttons';
-      title = 'Press ' + button;
+      family = cluster(first) ? 'cluster' : 'other';
+      how = 'Press ' + key;
     } else if (kind === 'lean') {
-      family = 'Push the ' + (first === 'joystick' ? 'left' : 'right') + ' stick + button';
-      title = family.replace('button',button);
+      family = first === 'joystick' ? 'Left stick out' : 'Right stick out';
+      how = family + ' + ' + key;
     } else if (kind === 'click') {
+      family = 'pair';
       key = label(first) + ' + ' + label(second);
-      title = 'Hold ' + label(first) + ', click ' + label(second);
-      if (lesson) family = 'Menu button + stick click';
-    }
-    const id = JSON.stringify([kind, family || index, stack, goal, manual]);
+      how = 'Hold ' + label(first) + ', click ' + label(second);
+    } else if (kind === 'release') how = 'Release ' + key;
+    const id = JSON.stringify([kind, family, stack, goal, manual]);
     if (!groups.has(id)) groups.set(id,{family,items:[]});
-    groups.get(id).items.push({index, key, cue:{...way,how:title}});
+    groups.get(id).items.push({index, key, cue:{...way,how}});
   });
   return [...groups.values()].map(({family,items}) => {
-    if (lesson && items[0].cue.kind === 'press') {
-      const order = id => id.startsWith('button_diamond/') ? 0 : id.startsWith('dpad/') ? 1 : 2;
-      items.sort((a,b) => order(a.cue.controls[0]) - order(b.cue.controls[0]));
-    }
-    const {cue} = items[0];
-    if (items.length === 1) return {items, cue, title:cue.how};
-    const keys = items.map(i => i.key);
-    const title = family === 'Other buttons' ? keys.slice(0,-1).join(', ') + ' or ' + keys.at(-1) : family;
+    const first = items[0].cue;
+    if (items.length === 1) return {items, cue:first};
+    const rank = i => byFace(i.cue.controls.at(-1));
+    items.sort((a,b) => rank(a) - rank(b));
     const controls = [...new Set(items.flatMap(i => i.cue.controls))];
-    return {items, title, cue:{...cue, controls, how:title, output:null}};
-  });
-}
-
-export function exitKey(item) {
-  return h('button',{type:'button','aria-label':item.cue.how, 'aria-pressed':'false'},item.key);
+    const cue = {...first, controls, output:null};
+    const prefix = first.kind === 'lean' ? family : '';
+    if (family === 'pair' && items.length === 4) {
+      const names = position => [...new Set(items.map(i => label(i.cue.controls[position])))].join(' or ');
+      cue.how = 'Hold ' + names(0) + ', click ' + names(1);
+      return {items, cue, pair:[names(0),names(1)]};
+    }
+    const full = items.length === 8 && items.every(i => cluster(i.cue.controls.at(-1)));
+    const keys = full ? ['Face buttons','D-pad'] : items.map(i => i.key);
+    cue.how = (prefix ? prefix + ' + ' : '') + keys.join(' or ');
+    return {items, cue, prefix, keys};
+  }).sort((a,b) => order.indexOf(a.cue.kind) - order.indexOf(b.cue.kind) ||
+    (a.cue.kind === 'press' ? byFace(a.cue.controls[0]) - byFace(b.cue.controls[0]) : 0));
 }

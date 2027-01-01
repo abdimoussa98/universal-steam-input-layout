@@ -1,8 +1,9 @@
 // The Guide shares the exit probes and artwork, and runs its own playback session.
-import {h, mark, press, put} from './dom.js';
+import {h, mark, put} from './dom.js';
 import {Speed} from './controls.js';
 import {catalog} from './guide.js';
-import {destination, exitGroups, exitKey, icon, outline, printed} from './cues.js';
+import {ExitPanel} from './ways-out.js';
+import {destination, icon, outline, printed} from './cues.js';
 import {Rotation} from './aim.js';
 import {Stage} from './stage.js';
 import {Controller} from './controller.js';
@@ -12,7 +13,14 @@ export class Scenes {
   constructor(find, app, read) {
     Object.assign(this, {find, app, read, stage: find('demo-stage')});
     this.rotation = new Rotation();
-    this.exits = new ExitPreview(find, () => this.act('pause',true));
+    this.exits = new ExitPanel(find('scene-exits'),{
+      preview:() => {
+        if (this.exits.group && !this.paused) this.act('pause',true);
+        else if (this.paused && !this.trial) this.draw();
+      },
+      play:item => this.tryExit(item),
+      stop:() => this.stopExit()
+    });
     this.lessons = [];
     this.player = find('gestures');
     this.speed = new Speed(find,'demo-speed',scale => this.act('scale',scale));
@@ -128,6 +136,7 @@ export class Scenes {
     this.stage.replaceChildren(this.drawing.body);
   }
   start(running = false) {
+    this.exits.reset();
     this.revision = -1;
     this.sequence = 0;
     this.clearMotion();
@@ -142,6 +151,14 @@ export class Scenes {
     this.act('go_to', index);
   }
   act(name, ...args) {
+    if (this.trial && name === 'scale') {
+      this.trial.scale(...args);
+      return this.demo.scale(...args);
+    }
+    if (this.trial) {
+      this.stopExit();
+      this.exits.describe();
+    }
     if (name === 'seek' || name === 'go_to' || name === 'pause' && !args[0]) this.exits.reset();
     if (name === 'pause' && !args[0]) { this.before = false; this.demo.wake(); }
     if (name === 'go_to' || name === 'seek') {
@@ -153,7 +170,48 @@ export class Scenes {
     this.demo[name](...args);
     this.draw();
   }
+  // The engine forks the selected exit from the start of this beat. Only
+  // its drawing is borrowed. The lesson clock and Playground never advance.
+  tryExit(item) {
+    this.trial = this.demo.branch(this.scene.at,item.index);
+    this.clearMotion();
+    this.exits.describe('Playing');
+    let revision = -1, sequence = 0, finish;
+    const tick = now => {
+      const view = this.read(this.trial.frame(now,revision,sequence));
+      if (view.labels) paintLabels(this.drawing,view.labels,this.base,revision < 0,view.scale);
+      revision = view.revision;
+      sequence = view.sequence;
+      paintState(this.drawing,view,'both');
+      paintBeyond(this.drawing,view.beyond);
+      paintEvents(this.drawing,view.events);
+      outline(this.drawing,item.cue);
+      if (!view.busy && !finish) {
+        finish = now + 900;
+        this.exits.describe('Done');
+        const line = this.find('scene').querySelector('.line');
+        put(line.firstChild,'Exit complete · ' + item.cue.name);
+        destination(line.children[1],item.cue);
+        put(line.lastChild,'Returning to the paused lesson.');
+      }
+      if (now >= finish) {
+        this.stopExit();
+        this.exits.describe();
+        this.draw();
+      } else this.frame = requestAnimationFrame(tick);
+    };
+    this.frame = requestAnimationFrame(tick);
+  }
+  stopExit() {
+    if (!this.trial) return;
+    cancelAnimationFrame(this.frame);
+    this.trial.free();
+    this.trial = null;
+    this.clearMotion();
+    this.revision = -1;
+  }
   draw() {
+    if (this.trial) return;
     cancelAnimationFrame(this.frame);
     const view = this.read(this.demo.frame(performance.now(), this.revision, this.sequence));
     const {scene, paused, labels, revision, sequence, scale, events} = view;
@@ -175,7 +233,7 @@ export class Scenes {
     }
     this.rotation.update(this.drawing.body, view.gyro);
     this.now = view.now;
-    this.tell(scene, view.now, view.gyro);
+    this.tell(scene, view.now, view.gyro, paused);
     Object.assign(this, {scene, paused, revision:ready ? -1 : revision, sequence:ready ? 0 : sequence});
     const running = scene.playing && !paused;
     this.back.disabled = scene.at === 0;
@@ -187,11 +245,11 @@ export class Scenes {
     mark(this.on, 'title', title);
     if (running) this.frame = requestAnimationFrame(() => this.draw());
   }
-  tell(scene, now, gyro) {
+  tell(scene, now, gyro, paused) {
     const {at, beats, cue, playing} = scene, beat = beats[at], leaving = beat?.part === 'leave';
     const [info, steps, line] = this.find('scene').children;
-    this.exits.update(at,leaving && cue,this.drawing.art);
-    const choice = this.exits.choice;
+    this.exits.mount(at,leaving && cue.routes,this.drawing.art);
+    const choice = paused ? this.exits.choice : null;
     if (this.scene?.index !== scene.index || this.scene?.beats.length !== beats.length) {
       steps.replaceChildren(...beats.map(({act}, i) => h('li', {}, h('button', {type: 'button', title: act,
         'aria-label': 'Step ' + (i + 1) + ', ' + act, onclick: () => this.step(i)}, h('b')))));
@@ -212,9 +270,9 @@ export class Scenes {
     put(info.lastChild, playing ? action : menu ? 'Menu stays on' : 'Back in Base');
     mark(line, 'data-leaving', leaving);
     const entering = beat?.part === 'enter';
-    const [act, result] = choice ? this.exits.describe() : [beat?.act ?? 'Gesture complete',beat?.result];
+    const [act, result] = choice ? describeExit(choice) : [beat?.act ?? 'Gesture complete',beat?.result];
     put(line.firstChild, act);
-    destination(line.children[1], entering && this.selected.tone ? {name: scene.name, goal:this.selected.tone} : choice ?? cue?.target);
+    destination(line.children[1], entering && this.selected.tone ? {name: scene.name, goal:this.selected.tone} : choice?.during ?? choice ?? cue?.target);
     const threshold = gyro.step && beat?.part === 'use' ? ' Minimum movement threshold ' + gyro.threshold + '.' : '';
     const hint = cue?.routes?.ways.some(w => w.kind === 'press') && !choice ? ' Or press one button to send its binding.' : '';
     put(line.lastChild, beat ? result + threshold + hint : 'Replay or choose another gesture.');
@@ -222,70 +280,10 @@ export class Scenes {
   }
 }
 
-// A choice inspects the frozen step without moving either set of hands.
-// Resume, seek and restart restore the scripted cue.
-class ExitPreview {
-  constructor(find, inspect) {
-    this.box = find('scene-exits');
-    this.inspect = inspect;
-    this.rows = h('div',{class:'exit-options'});
-    this.keys = h('div',{class:'exit-keys'});
-    this.box.append(h('div',{class:'step-info'},h('b',{},'Ways out'),h('span',{},'Choose an exit to preview')),
-      this.rows, this.keys);
-  }
-  reset() {
-    this.box.hidden = true;
-    this.at = this.choice = null;
-  }
-  update(at, cue, art) {
-    const ways = cue?.routes?.ways;
-    if (!ways || ways.length < 2) return this.reset();
-    if (this.at === at) return;
-    this.at = at;
-    this.box.hidden = false;
-    const groups = exitGroups(ways,art,true);
-    if (ways.some(w => w.kind === 'hold')) {
-      const order = ['sticks','press','hold','release'];
-      groups.sort((a,b) => order.indexOf(a.cue.kind) - order.indexOf(b.cue.kind));
-    }
-    this.keys.hidden = true;
-    this.rows.replaceChildren(...groups.map(group => {
-      const {cue:way, title, items} = group;
-      const label = {sticks:'Both sticks', vertical:'Left stick up or down',
-        hold:'Hold ' + printed(art,way.controls[0])}[way.kind] ?? title;
-      const target = h('span');
-      destination(target, way.during ?? way);
-      const button = h('button',{type:'button','data-kind':way.kind},label,' ',target);
-      const matches = item => item.controls.length === cue.controls.length &&
-        item.controls.every(id => cue.controls.includes(id) || cue.controls.includes(id.split('/')[0]));
-      press(button,items.some(({cue}) => matches(cue)));
-      button.onclick = () => {
-        for (const row of this.rows.children) press(row,row === button);
-        this.keys.hidden = items.length < 2;
-        this.keys.replaceChildren(...items.map(item => {
-          const key = exitKey(item);
-          key.onclick = () => {
-            for (const k of this.keys.children) press(k,k === key);
-            this.choose(item.cue);
-          };
-          return key;
-        }));
-        this.choose(way);
-      };
-      return button;
-    }));
-  }
-  choose(cue) {
-    this.choice = cue;
-    this.inspect();
-  }
-  describe() {
-    const {kind, name, during, how, output} = this.choice;
-    if (during) return [how, during.name + ' takes over. Release to return to ' + name + '. A quick tap can toggle Gyro.'];
-    if (kind === 'press') return [output ? how : 'Press one highlighted button',
-      (output ? 'This also sends ' + output + '.' : 'The button still sends its mapped action.') + ' ' + name + ' stays on.'];
-    if (kind === 'click') return [how, 'Hold the menu button, click the stick and release the stick first. Return to ' + name + '.'];
-    if (kind === 'sticks') return ['Push both sticks out together','Return to ' + name + '.'];
-    return [how, 'Return to ' + name + '.'];
-  }
+function describeExit({kind,name,during,how,output}) {
+  if (during) return [how,during.name + ' takes over. Release to return to ' + name + '. A quick tap can toggle Gyro.'];
+  if (kind === 'press') return [how,(output ? 'This also sends ' + output + '.' :
+    'Press one highlighted button to send its mapped action.') + ' ' + name + ' stays on.'];
+  if (kind === 'click') return [how,'Release the stick first. Return to ' + name + '.'];
+  return [how,'Return to ' + name + '.'];
 }

@@ -43,7 +43,7 @@ def capture(browser, url, name, model, path, mobile):
     if name in ('exits', 'edge-exit'):
         page.locator('#scene .steps [data-part=leave] button').first.click()
         if name == 'edge-exit':
-            page.locator('#scene-exits [data-kind=press]').click()
+            page.locator('#scene-exits [data-kind=press]').first.click()
             page.locator('#scene-exits [aria-label="Press Cross"]').click()
             assert 'sends H' in page.locator('#scene .line').inner_text()
     if name == 'lessons':

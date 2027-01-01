@@ -1,18 +1,18 @@
 # Guide and Playground
 
-In the [viewer](https://layout.champloo.dev/), select **Change** to pick a controller, gyro setting and button layout. Select **Close** when you’re done. Open **Guide → Gestures**. To try Gamepad from Base, expand **Stateful layers** and choose **Select + L3** or **Start + R3**. Press **Play**. The controller shows the inputs in order, including when to release them. You can follow the same sequence yourself in Playground.
+In the [viewer](https://layout.champloo.dev/), select **Change** to pick a controller, gyro setting and button layout. Select **Close** when you’re done. Open **Guide → Show lessons → Gestures**. To try Gamepad from Base, expand **Stateful layers** and choose **Select + L3** or **Start + R3**. Press **Play**. The controller shows the inputs in order, including when to release them. You can follow the same sequence yourself in Playground.
 
-![Desktop Guide showing the two Gamepad shortcuts and the controls for left entry](guide/gamepad.png)
+![The Gamepad lesson in Guide with the left entry selected](guide/gamepad.png)
 
 ## Finding a lesson
 
-Playground and Guide share the same header and a maximum width of 1600 CSS pixels. On desktop the sidebar stays beside the example. At widths up to 800 px and on short landscape phones, tap **Show lessons** under the layout selector. The list opens above the example. Tap **Hide lessons**, select a lesson, tap outside or press Escape to close. Rotating the phone closes the list and keeps your place. In landscape, the controller sits beside the instructions.
+Playground and Guide share a header up to 1600 CSS pixels wide. Guide centers the lesson in one column up to 760 px wide. On any screen, choose **Show lessons** under the layout selector. The list opens above the current lesson. Choose **Hide lessons**, select a lesson, tap outside or press Escape to close it. Rotating the phone closes the list and keeps your place.
 
-Reopen **Lessons** or the selected desktop section to see the current shortcut highlighted. You can browse other groups without changing the lesson or restarting the example.
+Select **Show lessons** again to see the current shortcut highlighted. You can browse other groups without changing the lesson or restarting the example.
 
-| Current lesson on mobile | Choosing a different shortcut |
-| --- | --- |
-| ![Gamepad, right entry with the list closed](guide/lesson.png) | ![The same player below the open lesson list](guide/lessons.png) |
+![Gamepad, right entry with the list closed](guide/lesson.png)
+
+![The same player below the open lesson list](guide/lessons.png)
 
 Use **Show** or **Hide** to open or close a group. You can tap anywhere on its row. Only the current lesson gets a filled background. A single entry such as Gyro Cursor is one target including its shortcut. Paired entries have a plain heading and separate buttons. Browsing, closing a group and resizing all preserve the player. Opening a different gesture starts it paused. The **Previous** and **Next** controls and step bars let you inspect each input. Restart returns to the beginning.
 
@@ -28,16 +28,21 @@ The Guide and Playground sliders each start at **1/8×** and offer 1/64×, 1/32�
 
 The step bar fills in mint while you enter or use a layer and in rose while you exit. The bright red outlines show the action being demonstrated. The quieter outlines show other choices. Two outward arrows mean **push both sticks out together**.
 
-On an exit step with several choices, select a route under **Ways out** to pause and inspect it. Press **Play** to resume the original demonstration. In Playground, opening a group or selecting a button previews the exit. Use that row’s **Play** to perform it. **Manual** means you need to perform the input yourself.
+Find **Ways out** below the controller and its controls. Hover or focus a row to see its inputs. Select the row to inspect it. If there are several buttons or pairs, choose one. The arrow points to the destination. For a temporary hold, the smaller line explains where you return on release.
+
+- In Guide, selecting a row pauses the lesson. **Play exit** tries the selected action from the start of that exit step, then returns to the paused lesson. Use the main **Play** button to continue the original demonstration.
+- In Playground, **Play** performs the exit on the current layer. **Manual** means the input is controlled by a real hand.
+- **All exits** or Escape returns to the list. **Hide** closes it.
 
 ### Try Held Gyro Cursor
 
-Open **Held layers → Held Gyro Cursor** and choose the left or right modifier. Skip to the first exit step. Keep the original modifier down for the first three options.
+Open **Held layers → Held Gyro Cursor** and choose the left or right modifier. Skip to the first exit step. Keep the original modifier down for the first four options.
 
 | Choice | Result |
 | --- | --- |
 | Both sticks | Push both sticks out together. Mod 0 or Mod 1 stays on. |
-| One button | Press one face button, D-pad direction, menu button or stick click. Its binding fires and the original modifier stays on. Choose a button to see its output. |
+| Face buttons or D-pad | Press one face button or D-pad direction. Choose the button to see its output. The original modifier stays on. |
+| Menu buttons or stick clicks | Press one of the four named controls. Its binding fires and the original modifier stays on. |
 | Hold the opposite modifier | Mod 2 takes over while both are held. Release the second modifier to return to the first. A quick tap can toggle Gyro and bring Held Gyro Cursor back. |
 | Release the original modifier | The modifier also ends. These examples return to Held Gyro on Steam Controller and Steam Deck, or Gyro on DualSense Edge and Generic. |
 
@@ -119,7 +124,7 @@ All paths below start in [web-app](../web-app). A lesson supplies physical input
 | [Guide](../web-app/web/guide.js) and [app](../web-app/web/app.js) | Build one tree and one selected path for both presentations. Keep disclosure state separate from selection. Only navigation writes history. A missing choice falls back to an available lesson with an explanation. |
 | [Controls](../web-app/web/controls.js) and [style guide](web-app-style.md) | Share picker placement, disclosure actions, native summaries and speed controls. |
 | [Route discovery](../web-app/src/playground/routes.rs) | Simulate exits from the current Playground state or the start of each Guide exit step. Preserve control IDs, action type, output, temporary layer and settled stack. Keep each step’s choices stable until the next step. |
-| [Scenes](../web-app/web/scenes.js), [Ways out](../web-app/web/ways-out.js) and [cues](../web-app/web/cues.js) | Share grouping, physical names, button choices, outlines, directions and destinations. Guide owns playback. Playground owns live previews and execution. A layout change releases the old demo and resets its drawing. |
+| [Scenes](../web-app/web/scenes.js), [Ways out](../web-app/web/ways-out.js) and [cues](../web-app/web/cues.js) | Both pages use one `ExitPanel` for rows, details, keys, focus and explicit execution. Cues supplies physical names, grouping, outlines, directions and the destination SVG. Scenes borrows the drawing for an isolated `Demonstration.branch` and restores the paused player. Playground validates the live route revision before executing. A layout change releases the old demo and resets its drawing. |
 | [Controller](../web-app/web/controller.js), [art](../web-app/web/art.js), [paint](../web-app/web/paint.js) and [pad map](../web-app/web/pad-map.js) | Use one model and renderer for both pages. Keep drawing references unique. Each pad caption slot has one owner through transitions. Reset outstanding animation on replay and seek. |
 | [Sensitivity](../web-app/web/sensitivity.js), [panel](../web-app/web/sensitivity-panel.js) and [writer](../web-app/web/sensitivity-file.js) | Calculate once from layout values and the current draft. The right-stick illustration and downloads use those values. |
 

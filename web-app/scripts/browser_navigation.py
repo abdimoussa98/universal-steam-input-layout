@@ -27,13 +27,11 @@ def current(browser, topic):
       const nav = document.querySelector('#guide nav'), path = arguments[0], wrong = [];
       const active = nav.querySelectorAll('[aria-current]');
       if(active.length!==1 || !active[0].dataset.path.startsWith(path)) wrong.push('selection');
-      if(innerWidth>800 && path==='gestures'){
-        const box = q=>demoPage.find(q).getBoundingClientRect();
-        for (const [control,area,edge] of [['.pages','#guide nav','left'],['.pages','#guide nav','right'],
-             ['#layout-choice','#gestures','left'],['.actions','#gestures','right']])
-          if(Math.abs(box(control)[edge]-box(area)[edge])>1) wrong.push(control+' alignment');
-      }
-      if (innerWidth<=800 && !demoPage.find('#lesson-list').hidden) wrong.push('open');
+      const box = q=>demoPage.find(q).getBoundingClientRect();
+      if(path==='gestures' && ['left','right'].some(edge=>
+          Math.abs(box('#lesson-row')[edge]-box('#gestures')[edge])>1 && innerWidth>800))
+        wrong.push('lesson alignment');
+      if (!demoPage.find('#lesson-list').hidden) wrong.push('open');
       if(document.querySelector('.pages [aria-current]').hash!==location.hash) wrong.push('tab');
       if(!nav.checkVisibility() || nav.scrollWidth>nav.clientWidth+1) wrong.push('nav overflow');
       if(document.documentElement.scrollWidth>innerWidth) wrong.push('overflow');
@@ -57,8 +55,7 @@ def current(browser, topic):
 def open_lesson(browser,path):
     mobile = browser.js('return innerWidth<=800')
     press = browser.tap if mobile else browser.click
-    if mobile:
-        press('#lesson-row')
+    press('#lesson-row')
     button = f'#lesson-list [data-path="{path}"]'
     for selector in browser.js("""
       let node = demoPage.find(arguments[0]), result = [];
@@ -71,10 +68,7 @@ def open_lesson(browser,path):
     """,button):
         press(selector)
     press(button)
-    if mobile:
-        assert browser.js("return document.activeElement.id === 'lesson-row'")
-    else:
-        assert browser.js("return document.activeElement===demoPage.find(arguments[0])", button)
+    assert browser.js("return document.activeElement.id === 'lesson-row'")
 
 
 def controls(browser, touch):
@@ -127,22 +121,15 @@ def visit(browser, width, height):
     current(browser,'gestures')
     press('#scene-next')
     assert browser.text('#scene .step-info b').startswith('Step 2')
-    if width <= 800:
-        press('#lesson-row')
-        press('#lesson-list [data-group=held] > button')
-        press('#lesson-row')
-        press('#lesson-row')
-    else:
-        press('#scenes [data-group=stateful] > button')
-        press('#scenes [data-group=held] > button')
-        press('#lesson-list [data-topic=gestures] > button')
-        press('#lesson-list [data-topic=gestures] > button')
+    press('#lesson-row')
+    press('#lesson-list [data-group=held] > button')
+    press('#lesson-row')
+    press('#lesson-row')
     assert browser.js("""const item=document.querySelector('#lesson-list [aria-current=page]');
         const r=item.getBoundingClientRect();
         return item.dataset.path==='gestures/stateful/gamepad/right' && r.height &&
           item.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))"""), 'current shortcut visible on reopen'
-    if width <= 800:
-        press('#lesson-row')
+    press('#lesson-row')
     assert browser.text('#scene .step-info b').startswith('Step 2')
     open_lesson(browser,'wasd')
     browser.js('history.back()')
@@ -330,7 +317,7 @@ def reset_playground(browser):
       find('#size').value=120; find('#size').dispatchEvent(new Event('input'));
       demoPage.speed(2); find('[data-pointer=touch]').click();
       find('#keep').click(); find('layer:gyro').click(); await frames(5);""")
-    browser.wait(lambda:browser.js("return !demoPage.find('#show-exits').hidden"), 'Ways out')
+    browser.wait(lambda:browser.js("return demoPage.find('#show-exits').checkVisibility()"), 'Ways out')
     browser.click('#show-exits')
     browser.click('#reset')
     browser.run("await demoPage.frames(3)")
@@ -344,7 +331,7 @@ def reset_playground(browser):
     browser.wait(lambda:browser.js("return !demoPage.find('#routes').hidden"),'Ways out opens after reset')
     x, y = browser.at('#routes button')
     browser.cdp('Input.dispatchMouseEvent', {'type':'mouseMoved', 'x':x, 'y':y})
-    browser.wait(lambda:browser.js("return !!document.querySelector('#routes [data-preview]')"), 'preview exit')
+    browser.wait(lambda:browser.js("return !!document.querySelector('#stage [data-exit=taken]')"), 'preview exit')
     browser.js("demoPage.find('#reset').click()")
     browser.wait(lambda:browser.js("return !document.querySelector('#stage [data-exit]') && demoPage.find('#routes').hidden"),'reset clears preview')
     browser.run("""const {find,at,point,frames}=demoPage;

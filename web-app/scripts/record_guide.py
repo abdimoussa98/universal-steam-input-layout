@@ -78,7 +78,7 @@ SETUP = """async layout=>{
     if(exiting.length!==all.size || exiting.some(c=>!all.has(c)))throw Error('Incorrect alternatives '+at);
     const taken=drawn('taken');
     if(taken.length!==actualCue.length || taken.some(c=>!actualCue.includes(c)))throw Error('Incorrect active exit '+at);
-    if(q('#scene-exits').hidden===Boolean(routes?.ways.length>1))throw Error('Incorrect exit panel '+at);
+    if(q('#scene-exits').hidden===Boolean(routes?.ways.length))throw Error('Incorrect exit panel '+at);
     if(routes && player.selected.kind==='held' && q('#scene .step-info span').textContent!=='Exit '+routes.name)throw Error('Wrong heading');
     if(leaving && scene.cue.sticks && root.querySelectorAll('.direction:not([display])').length!==2)throw Error('Missing stick directions');
     return {ms,at,mode:actual.mode,keys:actual.down.map(k=>k.id),held:actual.held,

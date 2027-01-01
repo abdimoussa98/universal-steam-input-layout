@@ -314,6 +314,27 @@ fn discover(state: Origin) -> Option<Routes> {
 }
 
 impl Playground {
+    /// Try one of a lesson's exits in isolation. Start at the same instant
+    /// as the route probe, before the scripted action, even during playback.
+    #[cfg(any(feature = "web", test))]
+    pub(crate) fn branch(&self, line: usize, index: usize) -> Option<Self> {
+        let recipe = &self.watched.as_ref()?.recipe;
+        let at = recipe.beats.get(line)?.at;
+        let engine = recipe.until(Engine::new(self.session.engine.layout.clone()), at);
+        let action = preview(&engine)?.ways.get(index)?.action;
+        // Reuse the loaded layout data. An exit has no lesson of its own.
+        let mut trial = Self::empty(self.catalog.clone(), self.selection, vec![]);
+        trial.skipped = engine.output.sequence;
+        trial.scale(self.session.scale);
+        trial.session.engine = engine;
+        trial.session.stop_at(at);
+        trial.hands = Hands::resting(&trial.session.engine);
+        trial.schedule(Some(action.plan(&trial.session.engine, &trial.hands)));
+        trial.exiting = true;
+        trial.look();
+        Some(trial)
+    }
+
     pub fn play_exit(&mut self, revision: u64, index: usize) {
         if self.live
             || self.session.replaying
